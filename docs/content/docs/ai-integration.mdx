@@ -4,12 +4,29 @@ description: Point an AI assistant or coding agent at pushduck's docs in the for
 icon: Brain
 ---
 
+## Set pushduck up with an agent
+
+Paste this into Claude Code, Cursor, Codex, Copilot or any coding agent:
+
+<SetupPrompt />
+
+The prompt points at the **pushduck skill**, [`/skill.md`](https://pushduck.org/skill.md): the steps an agent needs to inspect a project, install pushduck, write the route and client for its framework and provider, set the bucket's CORS and verify an upload. To install it as a skill, so your agent picks it up whenever uploads come up:
+
+```bash
+npx skills add abhay-ramesh/pushduck
+```
+
+The skill's source is [`skills/pushduck/SKILL.md`](https://github.com/abhay-ramesh/pushduck/blob/main/skills/pushduck/SKILL.md) in the repository.
+
+## Docs as markdown
+
 Every page of these docs is also available as plain markdown, so an assistant or coding agent can read exactly the pages it needs instead of scraping HTML.
 
-## Endpoints
+### Endpoints
 
 | URL | What it returns |
 |---|---|
+| [`/skill.md`](https://pushduck.org/skill.md) | The setup skill: what to do, in order, to add pushduck to a project. |
 | [`/llms.txt`](https://pushduck.org/llms.txt) | An index in the [llms.txt](https://llmstxt.org) format: what pushduck is, and one line per page linking to its markdown. Start here. |
 | [`/llms-full.txt`](https://pushduck.org/llms-full.txt) | Every page in one file. Large; use it when a tool wants the whole corpus at once. |
 | `/docs/<page>.mdx` | One page as markdown, for example [`/docs/quick-start.mdx`](https://pushduck.org/docs/quick-start.mdx). |
@@ -23,7 +40,7 @@ Each markdown page starts with its title and URL:
 <the page, as markdown>
 ```
 
-## Using them
+### Using them
 
 Give an assistant the index and let it follow the links it needs:
 
