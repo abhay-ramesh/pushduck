@@ -242,32 +242,20 @@ jobs:
             fi
           }
 
-          # Check both packages
-          PUSHDUCK_AVAILABLE=true
-          CLI_AVAILABLE=true
+          # Each package is skipped on its own once it is on npm, so a run that
+          # published one and failed on the other can simply be run again.
+          PUSHDUCK_SKIP=false
+          CLI_SKIP=false
+          check_package_exists "pushduck" || PUSHDUCK_SKIP=true
+          check_package_exists "@pushduck/cli" || CLI_SKIP=true
 
-          if ! check_package_exists "pushduck"; then
-            PUSHDUCK_AVAILABLE=false
-          fi
-
-          if ! check_package_exists "@pushduck/cli"; then
-            CLI_AVAILABLE=false
-          fi
-
-          # If both packages already exist, this might be a retry
-          if [ "$PUSHDUCK_AVAILABLE" = false ] && [ "$CLI_AVAILABLE" = false ]; then
-            echo "⚠️ Both packages already exist. This might be a workflow retry."
-            echo "🤔 Checking if this is a valid retry scenario..."
-            
-            # Allow the workflow to continue but we'll skip actual publishing
+          echo "PUSHDUCK_SKIP=$PUSHDUCK_SKIP" >> $GITHUB_ENV
+          echo "CLI_SKIP=$CLI_SKIP" >> $GITHUB_ENV
+          if [ "$PUSHDUCK_SKIP" = true ] && [ "$CLI_SKIP" = true ]; then
+            echo "⚠️ Both packages already exist. Nothing to stage."
             echo "SKIP_PUBLISH=true" >> $GITHUB_ENV
             echo "skipped=true" >> "$GITHUB_OUTPUT"
-          elif [ "$PUSHDUCK_AVAILABLE" = false ] || [ "$CLI_AVAILABLE" = false ]; then
-            echo "❌ Partial publication detected. This is an inconsistent state."
-            echo "📋 Manual intervention may be required."
-            exit 1
           else
-            echo "✅ Version $VERSION is available for publishing both packages"
             echo "SKIP_PUBLISH=false" >> $GITHUB_ENV
             echo "skipped=false" >> "$GITHUB_OUTPUT"
           fi
@@ -277,7 +265,7 @@ jobs:
       # NODE_AUTH_TOKEN and fails with an E401 that names neither.
       - name: 📤 Publish pushduck package
         run: |
-          if [ "$SKIP_PUBLISH" = "true" ]; then
+          if [ "$PUSHDUCK_SKIP" = "true" ]; then
             echo "⏭️ Skipping pushduck publication - package already exists"
             exit 0
           fi
@@ -295,7 +283,7 @@ jobs:
 
       - name: 📤 Publish CLI package
         run: |
-          if [ "$SKIP_PUBLISH" = "true" ]; then
+          if [ "$CLI_SKIP" = "true" ]; then
             echo "⏭️ Skipping CLI publication - package already exists"
             exit 0
           fi
