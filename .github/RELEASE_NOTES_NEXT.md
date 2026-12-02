@@ -50,3 +50,13 @@ const route = upload.image().maxSize("5MB").paths({ prefix: "avatars" });
   Go and Python returned unsigned URLs and were never exposed to the read
   oracle, but their completion hooks were reachable the same way and are fixed
   by the same default.
+
+### 📦 Packaging
+
+- **The published JavaScript is no longer minified.** If your bundler
+  minifies your app (production builds of Next, Vite and the like do), it
+  minifies pushduck too, so the size you ship doesn't change. Server code
+  deployed straight from `node_modules` loads the larger, readable files.
+  What changes is that the code in `node_modules/pushduck/dist` can be
+  read and audited, and supply-chain scanners such as Socket stop flagging it
+  as minified.

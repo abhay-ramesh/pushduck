@@ -33,7 +33,11 @@ export default defineConfig({
   format: ["cjs", "esm"],
   dts: true,
   clean: true,
-  minify: true,
+  // Published JavaScript stays readable. A library has no reason to minify:
+  // the application's bundler minifies everything it ships, and minified
+  // files in a package are something supply-chain scanners flag (Socket
+  // reports them as "Minified code") and that reviewers cannot audit.
+  minify: false,
   treeshake: true,
   sourcemap: false,
   external: ["react", "next", "crypto", "vue", "svelte", "solid-js", "solid-js/store"],
@@ -50,6 +54,11 @@ export default defineConfig({
   // bundle is deprecated in tsdown, use unbundle instead
   // unbundle: false,
   outputOptions: {
+    // JSDoc already ships in the .d.ts files, which is where editors read it.
+    // Repeating it in the JavaScript tripled the tarball once minification
+    // was turned off. Annotations stay: consumer bundlers tree-shake on
+    // `@__PURE__`.
+    comments: { legal: true, annotation: true, jsdoc: false },
     // Only add "use client" to actual client entry files, not shared chunks
     banner: (chunk) => {
       // Only add to the main client entry files, not shared chunks
