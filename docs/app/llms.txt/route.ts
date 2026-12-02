@@ -53,10 +53,13 @@ export async function GET() {
 
 Install with \`npm install pushduck\`. The server defines upload routes with a schema builder; the client calls one hook per route. Every page below is markdown.
 
+**Setting pushduck up in a project?** Follow the skill at ${url("/skill.md")}: it covers inspecting the project, the route, provider config, client, bucket CORS and verification, in order.
+
 ${sections.filter(Boolean).join("\n\n")}
 
 ## Optional
 
+- [Setup skill](${url("/skill.md")}): step-by-step setup for coding agents; also \`npx skills add abhay-ramesh/pushduck\`.
 - [Full documentation](${url("/llms-full.txt")}): every page above in a single file.
 `;
 

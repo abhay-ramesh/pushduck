@@ -61,6 +61,16 @@ pnpm add pushduck
 yarn add pushduck
 ```
 
+### Set up with an AI agent
+
+Paste this into Claude Code, Cursor, Codex or any coding agent:
+
+```text
+Add file uploads to this project with pushduck. Read https://pushduck.org/skill.md and follow it.
+```
+
+Or install the skill so your agent uses it whenever uploads come up: `npx skills add abhay-ramesh/pushduck`. The skill lives in [`skills/pushduck/SKILL.md`](skills/pushduck/SKILL.md); the docs are also served as markdown at [pushduck.org/llms.txt](https://pushduck.org/llms.txt).
+
 ### Setup (3 Steps)
 
 **Step 1: Create API Route** (`app/api/upload/route.ts`)
@@ -68,7 +78,7 @@ yarn add pushduck
 ```typescript
 import { createUploadConfig } from "pushduck/server";
 
-const { s3 } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("aws", {
     bucket: process.env.AWS_BUCKET_NAME!,
     region: process.env.AWS_REGION!,
@@ -77,8 +87,8 @@ const { s3 } = createUploadConfig()
   })
   .build();
 
-const router = s3.createRouter({
-  imageUpload: s3.image().maxFileSize('5MB'),
+const router = upload.createRouter({
+  imageUpload: upload.image().maxFileSize('5MB'),
 });
 
 export const { GET, POST } = router.handlers;
@@ -118,7 +128,7 @@ export default function Upload() {
       {files.map((file) => (
         <div key={file.id}>
           {file.name} - {file.progress}%
-          {file.status === "success" && <img src={file.url} alt={file.name} />}
+          {file.status === "success" && <img src={file.presignedUrl} alt={file.name} />}
         </div>
       ))}
     </div>

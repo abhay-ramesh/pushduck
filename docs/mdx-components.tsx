@@ -1,4 +1,5 @@
 import { Mermaid } from "@/components/mdx/mermaid";
+import { SetupPrompt } from "@/components/setup-prompt";
 import { UploadDemo } from "@/components/ui/upload-demo";
 import * as Accordion from "fumadocs-ui/components/accordion";
 import * as Callout from "fumadocs-ui/components/callout";
@@ -14,6 +15,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     ...defaultMdxComponents,
     UploadDemo,
     Mermaid,
+    SetupPrompt,
     ...Steps,
     ...Callout,
     ...Tabs,
