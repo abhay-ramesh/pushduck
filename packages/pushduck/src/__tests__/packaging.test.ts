@@ -27,7 +27,8 @@
  * adding an entry point to one map but not the others.
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { builtinModules } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -201,6 +202,35 @@ describe("dependencies", () => {
     }
   });
 
+  it.skipIf(!built)(
+    "declares a peer for exactly the packages the published code imports",
+    () => {
+      // A peer is a promise about what the consumer's project must provide.
+      // Declaring one the code never imports is not harmless: package
+      // managers resolve it, and supply-chain scanners walk its whole
+      // dependency tree and report every alert they find there against
+      // pushduck. Undeclaring one the code does import breaks resolution
+      // under strict layouts (pnpm, Yarn PnP). So the set must match exactly.
+      const imported = new Set<string>();
+      for (const file of distFiles(DIST)) {
+        for (const specifier of bareSpecifiersOf(readFileSync(file, "utf8"))) {
+          imported.add(packageNameOf(specifier));
+        }
+      }
+
+      const declared = [
+        ...Object.keys(pkg.dependencies ?? {}),
+        ...Object.keys(pkg.peerDependencies ?? {}),
+      ]
+        // A type-only package satisfies the import of the package it types.
+        .map((name) => name.replace(/^@types\/(?:(.+)__)?(.+)$/, (_, scope, n) =>
+          scope ? `@${scope}/${n}` : n
+        ));
+
+      expect([...new Set(declared)].sort()).toEqual([...imported].sort());
+    }
+  );
+
   it("keeps runtime dependencies to the minimum", () => {
     // Not a style rule: every runtime dependency is one a consumer's resolver
     // has to satisfy, and one more chance of a version conflict. Anything
@@ -218,3 +248,49 @@ describe("dependencies", () => {
     }
   });
 });
+
+// ========================================
+// Helpers
+// ========================================
+
+function distFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return distFiles(path);
+    return /\.(?:mjs|cjs|d\.mts|d\.cts)$/.test(entry.name) ? [path] : [];
+  });
+}
+
+/**
+ * Every non-relative, non-builtin module a built file imports or requires.
+ *
+ * Comments are dropped first: the declaration files carry JSDoc examples
+ * (`import * as FileSystem from "expo-file-system"`) that are documentation,
+ * not imports.
+ */
+function bareSpecifiersOf(file: string): string[] {
+  const source = file
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
+  const patterns = [
+    /\bfrom\s*["']([^"']+)["']/g,
+    /\bimport\s*["']([^"']+)["']/g,
+    /\bimport\(\s*["']([^"']+)["']\s*\)/g,
+    /\brequire\(\s*["']([^"']+)["']\s*\)/g,
+  ];
+  const specifiers: string[] = [];
+  for (const pattern of patterns) {
+    for (const match of source.matchAll(pattern)) specifiers.push(match[1]);
+  }
+  return specifiers.filter(
+    (s) =>
+      !s.startsWith(".") &&
+      !s.startsWith("node:") &&
+      !builtinModules.includes(packageNameOf(s))
+  );
+}
+
+function packageNameOf(specifier: string): string {
+  const parts = specifier.split("/");
+  return specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+}

@@ -60,3 +60,8 @@ const route = upload.image().maxSize("5MB").paths({ prefix: "avatars" });
   What changes is that the code in `node_modules/pushduck/dist` can be
   read and audited, and supply-chain scanners such as Socket stop flagging it
   as minified.
+- **`svelte` and `zod` are no longer declared as peer dependencies.** pushduck
+  never imported either: the Svelte binding implements the store contract
+  structurally, and validation has its own schema builder. Nothing changes for
+  your install; scanners just stop counting their dependency trees as
+  pushduck's.

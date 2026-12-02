@@ -327,14 +327,9 @@
     "next": ">=13.0.0",
     "react": ">=18.0.0",
     "solid-js": ">=1.7.0",
-    "svelte": ">=4.0.0",
-    "vue": ">=3.3.0",
-    "zod": ">=3.20.0"
+    "vue": ">=3.3.0"
   },
   "peerDependenciesMeta": {
-    "zod": {
-      "optional": true
-    },
     "next": {
       "optional": true
     },
@@ -351,9 +346,6 @@
       "optional": true
     },
     "vue": {
-      "optional": true
-    },
-    "svelte": {
       "optional": true
     },
     "solid-js": {
