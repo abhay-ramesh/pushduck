@@ -40,6 +40,54 @@ Reassign, or chain in one expression:
 const route = upload.image().maxSize("5MB").paths({ prefix: "avatars" });
 ```
 
+**The `gcs` provider takes an HMAC key, not a service-account key.**
+
+`.provider("gcs")` failed at the first request since it was added: a
+service-account key can't produce the S3-style signature pushduck sends. It now
+uses GCS's XML API with an HMAC key ([setup guide](https://pushduck.org/docs/providers/google-cloud)):
+
+```diff
+ .provider("gcs", {
+   bucket: process.env.GCS_BUCKET!,
+-  projectId: "…",
+-  keyFilename: "./service-account.json",
++  accessKeyId: process.env.GCS_ACCESS_KEY_ID!,          // GOOG…
++  secretAccessKey: process.env.GCS_SECRET_ACCESS_KEY!,
+ })
+```
+
+**The route `suffix` option is removed.** It produced keys like
+`photo.jpg/processed`. Use `.paths({ name })` instead, which also gives you
+`name: "unique"` for collision-free keys. A *computed* prefix that resolves to
+an empty segment (`users/${undefined}`) now fails the file instead of quietly
+writing to `users/`.
+
+**A `generateKey` that returns an unsafe key now fails the file.** Keys
+containing `?`, `#`, `%`, `..`, an empty segment or a leading `/` are refused.
+Other characters are sanitised per segment, so `acme corp/x` becomes
+`acme_corp/x`. Default keys are unchanged.
+
+### 🔁 Behaviour changes to check when upgrading
+
+- **Completion checks the stored object.** Each completion makes one HEAD
+  request, and an object that breaks the route's rules is deleted. The
+  server's credentials need `s3:GetObject` and `s3:DeleteObject` on the bucket.
+  A `complete` for a key that was never uploaded gets `NOT_FOUND`.
+  `ctx.file.size` and `ctx.file.type` report the stored values.
+- **`onComplete` receives the metadata from presign.** Metadata rewritten by
+  the client at completion is no longer used.
+- **A failed completion fails the file.** If `onComplete` throws, the client
+  now marks that file `error` instead of `success`.
+- **Presigned URLs sign the declared size.** A PUT or multipart part whose
+  length differs from what was declared gets a 403 from storage. pushduck's
+  client always sends exact lengths; custom clients that compress, re-encode or
+  stream without `Content-Length` are affected.
+- **`storage.exists()` and `existsWithInfo()` throw on 403** instead of
+  reporting the object as missing. `metadata.getInfo` and `setCustom` throw
+  `UploadError` rather than a plain `Error`.
+- **`ProviderDefinition` has a required `cors` field.** This only affects code
+  that writes its own provider definitions against the type.
+
 ### 🔐 Security
 
 - **Completion was an unauthenticated read oracle (TypeScript).** On a route
