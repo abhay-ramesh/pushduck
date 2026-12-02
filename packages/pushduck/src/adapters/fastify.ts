@@ -1,4 +1,26 @@
-import type { FastifyReply, FastifyRequest } from "fastify";
+/**
+ * The parts of Fastify's `FastifyRequest` this adapter reads.
+ *
+ * Declared structurally rather than imported from `fastify` so that pushduck
+ * carries no dependency on Fastify, for the same reason `pushduck/svelte`
+ * declares the store contract itself. A real Fastify request satisfies it,
+ * which `framework-conformance.test-d.ts` checks against Fastify's own types.
+ */
+export interface FastifyRequestLike {
+  method: string;
+  url: string;
+  protocol?: string;
+  headers: Record<string, string | string[] | undefined>;
+  body?: unknown;
+}
+
+/** The parts of Fastify's `FastifyReply` this adapter writes. */
+export interface FastifyReplyLike {
+  readonly sent: boolean;
+  status(code: number): FastifyReplyLike;
+  header(name: string, value: string): unknown;
+  send(payload?: unknown): unknown;
+}
 
 /**
  * Fastify Adapter for Universal Handlers
@@ -10,12 +32,16 @@ export function toFastifyHandler(handlers: {
   GET: (request: Request) => Promise<Response>;
   POST: (request: Request) => Promise<Response>;
 }) {
-  return async (request: FastifyRequest, reply: FastifyReply) => {
+  return async (
+    request: FastifyRequestLike,
+    reply: FastifyReplyLike
+  ): Promise<void> => {
     try {
       const method = request.method as "GET" | "POST";
 
       if (!method || !(method in handlers)) {
-        return reply.status(405).send({ error: "Method not allowed" });
+        reply.status(405).send({ error: "Method not allowed" });
+        return;
       }
 
       // Convert Fastify Request to Web Request
@@ -44,7 +70,7 @@ export function toFastifyHandler(handlers: {
 /**
  * Convert Fastify Request to Web Request
  */
-function convertFastifyToWebRequest(request: FastifyRequest): Request {
+function convertFastifyToWebRequest(request: FastifyRequestLike): Request {
   // Build the full URL
   const protocol = request.protocol || "http";
   const host = request.headers.host || "localhost:3000";
@@ -86,7 +112,7 @@ function convertFastifyToWebRequest(request: FastifyRequest): Request {
  */
 async function convertWebResponseToFastify(
   response: Response,
-  reply: FastifyReply
+  reply: FastifyReplyLike
 ): Promise<void> {
   // Set status code
   reply.status(response.status);

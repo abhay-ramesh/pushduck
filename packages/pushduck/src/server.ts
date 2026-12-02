@@ -247,12 +247,12 @@ export { createS3RouterWithConfig, S3Route } from "./core/router/router-v2";
 export type { S3Router } from "./types";
 
 // Framework adapters ship on a barrel and on per-adapter subpaths:
-//   import { toExpressHandler } from 'pushduck/adapters'          // preferred
-//   import { toExpressHandler } from 'pushduck/adapters/express'  // narrower types
+//   import { toExpressHandler } from 'pushduck/adapters'
+//   import { toExpressHandler } from 'pushduck/adapters/express'
 //
-// The barrel's types reference next, express and fastify. If you install only
-// one of them and set skipLibCheck: false, import the subpath instead so the
-// peers you do not have are never referenced.
+// Neither references next, express or fastify: each adapter declares the
+// request and response shapes it uses, so no framework needs to be installed
+// for the types to resolve.
 //
 // Frameworks that speak Web-standard Request/Response need no adapter at all —
 // use `router.handlers` directly.

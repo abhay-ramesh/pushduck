@@ -11,7 +11,10 @@
 // Next.js adapters
 export { toNextJsHandler } from "./nextjs";
 export { toNextJsPagesHandler } from "./nextjs-pages";
+export type { NextApiRequestLike, NextApiResponseLike } from "./nextjs-pages";
 
 // Legacy framework adapters (needed for non-Web Standard APIs)
 export { toExpressHandler } from "./express";
+export type { ExpressRequestLike, ExpressResponseLike } from "./express";
 export { toFastifyHandler, toFastifyRouteHandler } from "./fastify";
+export type { FastifyReplyLike, FastifyRequestLike } from "./fastify";

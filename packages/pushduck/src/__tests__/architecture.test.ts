@@ -156,6 +156,11 @@ describe("architecture: each binding imports only its own framework", () => {
     { entry: "svelte.ts", allowed: [] }, // structural store contract; no import
     { entry: "solid.ts", allowed: ["solid-js"] },
     { entry: "core.ts", allowed: [] },
+    // Adapters declare the request/response shapes they use; see each file.
+    { entry: "adapters/nextjs.ts", allowed: [] },
+    { entry: "adapters/nextjs-pages.ts", allowed: [] },
+    { entry: "adapters/express.ts", allowed: [] },
+    { entry: "adapters/fastify.ts", allowed: [] },
   ];
 
   it.each(BINDINGS)("$entry imports no foreign framework", ({

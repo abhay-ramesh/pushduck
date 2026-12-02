@@ -65,3 +65,11 @@ const route = upload.image().maxSize("5MB").paths({ prefix: "avatars" });
   structurally, and validation has its own schema builder. Nothing changes for
   your install; scanners just stop counting their dependency trees as
   pushduck's.
+- **The Next.js, Express and Fastify adapters no longer depend on their
+  framework's types**, so `next`, `express`, `fastify` and `@types/express` are
+  no longer peer dependencies. Each adapter declares the request and response
+  members it uses (`ExpressRequestLike`, `FastifyReplyLike`, …), and a real
+  request from the framework satisfies them; this is checked against each
+  framework's own types in CI. `pushduck/adapters` now type-checks with
+  `skipLibCheck: false` whichever frameworks you have installed. The handlers
+  now return `Promise<void>` rather than the framework's response object.

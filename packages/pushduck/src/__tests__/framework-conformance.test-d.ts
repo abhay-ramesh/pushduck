@@ -27,6 +27,10 @@
  */
 
 import { describe, expectTypeOf, it } from "vitest";
+import { toExpressHandler } from "../adapters/express";
+import { toFastifyHandler } from "../adapters/fastify";
+import { toNextJsHandler } from "../adapters/nextjs";
+import { toNextJsPagesHandler } from "../adapters/nextjs-pages";
 import { createUploadConfig } from "../core/config/upload-config";
 
 // ========================================
@@ -159,6 +163,48 @@ describe("Next.js", () => {
     expectTypeOf<NextRequest>().toMatchTypeOf<Request>();
     expectTypeOf(GET).returns.resolves.toMatchTypeOf<Response>();
     expectTypeOf(POST).returns.resolves.toMatchTypeOf<Response>();
+  });
+
+  it("toNextJsHandler's exports accept a NextRequest", () => {
+    type NextRequest = import("next/server").NextRequest;
+    const { GET, POST } = toNextJsHandler(uploadRouter.handlers);
+
+    expectTypeOf(GET).toMatchTypeOf<(req: NextRequest) => Promise<Response>>();
+    expectTypeOf(POST).toMatchTypeOf<(req: NextRequest) => Promise<Response>>();
+  });
+
+  it("toNextJsPagesHandler satisfies NextApiHandler", () => {
+    type NextApiHandler = import("next").NextApiHandler;
+
+    const handler: NextApiHandler = toNextJsPagesHandler(uploadRouter.handlers);
+    expectTypeOf(handler).toMatchTypeOf<NextApiHandler>();
+  });
+});
+
+// ========================================
+// Express and Fastify
+// ========================================
+//
+// The adapters declare the request/response shapes they use rather than
+// importing them, so pushduck needs no dependency on either framework. These
+// assignments are what keeps those declarations honest: if Express or Fastify
+// change a member the adapter relies on, they stop compiling.
+
+describe("Express", () => {
+  it("toExpressHandler satisfies express's RequestHandler", () => {
+    type RequestHandler = import("express").RequestHandler;
+
+    const handler: RequestHandler = toExpressHandler(uploadRouter.handlers);
+    expectTypeOf(handler).toMatchTypeOf<RequestHandler>();
+  });
+});
+
+describe("Fastify", () => {
+  it("toFastifyHandler satisfies fastify's RouteHandlerMethod", () => {
+    type RouteHandlerMethod = import("fastify").RouteHandlerMethod;
+
+    const handler: RouteHandlerMethod = toFastifyHandler(uploadRouter.handlers);
+    expectTypeOf(handler).toMatchTypeOf<RouteHandlerMethod>();
   });
 });
 

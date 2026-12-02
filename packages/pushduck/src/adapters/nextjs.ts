@@ -1,5 +1,3 @@
-import type { NextRequest } from "next/server";
-
 /**
  * Next.js Adapter for Universal Handlers
  *
@@ -11,13 +9,14 @@ export function toNextJsHandler(handlers: {
   POST: (request: Request) => Promise<Response>;
 }) {
   return {
-    GET: async (req: NextRequest) => {
-      // NextRequest extends Request, so it's compatible
+    // Typed as the Web `Request` rather than imported `NextRequest`: a
+    // NextRequest is a Request, so Next accepts this signature, and pushduck
+    // needs no dependency on Next to declare it.
+    GET: async (req: Request) => {
       const response = await handlers.GET(req);
       return response; // Response is compatible with NextResponse
     },
-    POST: async (req: NextRequest) => {
-      // NextRequest extends Request, so it's compatible
+    POST: async (req: Request) => {
       const response = await handlers.POST(req);
       return response; // Response is compatible with NextResponse
     },
