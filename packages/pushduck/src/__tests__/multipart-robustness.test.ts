@@ -381,14 +381,17 @@ describe("degenerate configuration", () => {
 
     // 6 GiB, declared rather than allocated. A reader supplies the ranges, so
     // no test needs six gigabytes of memory — and it is what a file this size
-    // would realistically use anyway.
+    // would realistically use anyway. Every part is a view of one shared
+    // buffer: allocating a fresh 5 MiB per part meant 6 GiB of zeroed memory
+    // over ~1,200 parts, which took over 5s on CI's Linux runners.
     const size = 6 * 1024 * MIB;
+    const part = new ArrayBuffer(5 * MIB);
     const engine = buildEngine(server, transport, {
       enabled: false,
       createChunkReader: () => ({
         size,
         read: async (start: number, end: number) =>
-          new Uint8Array(new ArrayBuffer(end - start)),
+          new Uint8Array(part, 0, end - start),
       }),
     });
     const huge = {
