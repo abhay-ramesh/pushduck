@@ -10,6 +10,18 @@ name: Publish Packages
 on:
   release:
     types: [published]
+  # Re-publishes an existing release. A re-run replays the workflow file as it
+  # was at the tag, so a fix to this file can only reach an existing release
+  # through a fresh dispatch.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to publish (e.g. v0.8.0)"
+        required: true
+        type: string
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,6 +41,7 @@ jobs:
       - name: 📥 Checkout
         uses: actions/checkout@v6
         with:
+          ref: ${{ env.RELEASE_TAG }}
           fetch-depth: 0
 
       - name: 🏗️ Setup project
@@ -38,19 +51,23 @@ jobs:
         id: extract
         run: |
           # Extract version from release tag (remove 'v' prefix if present)
-          VERSION="${{ github.event.release.tag_name }}"
+          VERSION="${{ env.RELEASE_TAG }}"
           VERSION=${VERSION#v}
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
           # Check if it's a prerelease
           IS_PRERELEASE="${{ github.event.release.prerelease }}"
+          if [ -z "$IS_PRERELEASE" ]; then
+            # Dispatched: infer it from the tag, as create-release does.
+            [[ "$VERSION" =~ -[a-zA-Z] ]] && IS_PRERELEASE=true || IS_PRERELEASE=false
+          fi
           echo "is_prerelease=$IS_PRERELEASE" >> $GITHUB_OUTPUT
 
           # Check if packages need to be published
           echo "packages_changed=true" >> $GITHUB_OUTPUT
 
           echo "📋 Release Info:"
-          echo "  Tag: ${{ github.event.release.tag_name }}"
+          echo "  Tag: ${{ env.RELEASE_TAG }}"
           echo "  Version: $VERSION"
           echo "  Prerelease: $IS_PRERELEASE"
           echo "  Draft: ${{ github.event.release.draft }}"
@@ -75,6 +92,7 @@ jobs:
       - name: 📥 Checkout
         uses: actions/checkout@v6
         with:
+          ref: ${{ env.RELEASE_TAG }}
           fetch-depth: 0
 
       - name: 🏗️ Setup project
@@ -108,6 +126,8 @@ jobs:
     steps:
       - name: 📥 Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ env.RELEASE_TAG }}
 
       - name: 🏗️ Setup project
         uses: ./.github/actions/setup
@@ -161,6 +181,8 @@ jobs:
     steps:
       - name: 📥 Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ env.RELEASE_TAG }}
 
       - name: 🏗️ Setup project
         uses: ./.github/actions/setup
@@ -220,39 +242,30 @@ jobs:
             fi
           }
 
-          # Check both packages
-          PUSHDUCK_AVAILABLE=true
-          CLI_AVAILABLE=true
+          # Each package is skipped on its own once it is on npm, so a run that
+          # published one and failed on the other can simply be run again.
+          PUSHDUCK_SKIP=false
+          CLI_SKIP=false
+          check_package_exists "pushduck" || PUSHDUCK_SKIP=true
+          check_package_exists "@pushduck/cli" || CLI_SKIP=true
 
-          if ! check_package_exists "pushduck"; then
-            PUSHDUCK_AVAILABLE=false
-          fi
-
-          if ! check_package_exists "@pushduck/cli"; then
-            CLI_AVAILABLE=false
-          fi
-
-          # If both packages already exist, this might be a retry
-          if [ "$PUSHDUCK_AVAILABLE" = false ] && [ "$CLI_AVAILABLE" = false ]; then
-            echo "⚠️ Both packages already exist. This might be a workflow retry."
-            echo "🤔 Checking if this is a valid retry scenario..."
-            
-            # Allow the workflow to continue but we'll skip actual publishing
+          echo "PUSHDUCK_SKIP=$PUSHDUCK_SKIP" >> $GITHUB_ENV
+          echo "CLI_SKIP=$CLI_SKIP" >> $GITHUB_ENV
+          if [ "$PUSHDUCK_SKIP" = true ] && [ "$CLI_SKIP" = true ]; then
+            echo "⚠️ Both packages already exist. Nothing to stage."
             echo "SKIP_PUBLISH=true" >> $GITHUB_ENV
             echo "skipped=true" >> "$GITHUB_OUTPUT"
-          elif [ "$PUSHDUCK_AVAILABLE" = false ] || [ "$CLI_AVAILABLE" = false ]; then
-            echo "❌ Partial publication detected. This is an inconsistent state."
-            echo "📋 Manual intervention may be required."
-            exit 1
           else
-            echo "✅ Version $VERSION is available for publishing both packages"
             echo "SKIP_PUBLISH=false" >> $GITHUB_ENV
             echo "skipped=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # --loglevel verbose: when the OIDC token exchange is refused, npm logs
+      # why only at verbose, then falls back to setup-node's placeholder
+      # NODE_AUTH_TOKEN and fails with an E401 that names neither.
       - name: 📤 Publish pushduck package
         run: |
-          if [ "$SKIP_PUBLISH" = "true" ]; then
+          if [ "$PUSHDUCK_SKIP" = "true" ]; then
             echo "⏭️ Skipping pushduck publication - package already exists"
             exit 0
           fi
@@ -262,15 +275,15 @@ jobs:
           # Publish with provenance and public access
           if [[ "${{ needs.validate-release.outputs.is_prerelease }}" == "true" ]]; then
             echo "📦 Publishing prerelease version..."
-            npm stage publish --provenance --access public --tag beta
+            npm stage publish --provenance --access public --loglevel verbose --tag beta
           else
             echo "📦 Publishing stable version..."
-            npm stage publish --provenance --access public
+            npm stage publish --provenance --access public --loglevel verbose
           fi
 
       - name: 📤 Publish CLI package
         run: |
-          if [ "$SKIP_PUBLISH" = "true" ]; then
+          if [ "$CLI_SKIP" = "true" ]; then
             echo "⏭️ Skipping CLI publication - package already exists"
             exit 0
           fi
@@ -280,10 +293,10 @@ jobs:
           # Publish with provenance and public access
           if [[ "${{ needs.validate-release.outputs.is_prerelease }}" == "true" ]]; then
             echo "📦 Publishing prerelease CLI version..."
-            npm stage publish --provenance --access public --tag beta
+            npm stage publish --provenance --access public --loglevel verbose --tag beta
           else
             echo "📦 Publishing stable CLI version..."
-            npm stage publish --provenance --access public
+            npm stage publish --provenance --access public --loglevel verbose
           fi
 
       - name: 🔏 Approval needed
@@ -303,14 +316,14 @@ jobs:
       - name: 📝 Enhance release notes
         run: |
           VERSION="${{ needs.validate-release.outputs.version }}"
-          TAG="${{ github.event.release.tag_name }}"
+          TAG="${{ env.RELEASE_TAG }}"
 
           # Generate auto-generated release notes from GitHub
           echo "🤖 Generating auto-release notes..."
           if AUTO_NOTES=$(gh api repos/${{ github.repository }}/releases/generate-notes \
             --method POST \
             --field tag_name="$TAG" \
-            --field target_commitish="${{ github.event.release.target_commitish }}" \
+            --field target_commitish="${{ github.event.release.target_commitish || env.RELEASE_TAG }}" \
             --jq '.body' 2>/dev/null); then
             echo "✅ Auto-generated release notes successfully created"
           else
@@ -383,7 +396,7 @@ jobs:
           SKIPPED: ${{ needs.publish-npm.outputs.skipped }}
         run: |
           VERSION="${{ needs.validate-release.outputs.version }}"
-          TAG="${{ github.event.release.tag_name }}"
+          TAG="${{ env.RELEASE_TAG }}"
 
           echo "🎉 **Release $TAG Published Successfully!**" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -415,6 +428,8 @@ jobs:
     steps:
       - name: 📥 Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ env.RELEASE_TAG }}
 
       - name: 🚨 Create failure issue
         uses: actions/github-script@v7
