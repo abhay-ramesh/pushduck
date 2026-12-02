@@ -1,4 +1,26 @@
-import type { NextApiRequest, NextApiResponse } from "next";
+/**
+ * The parts of Next's `NextApiRequest` this adapter reads.
+ *
+ * Declared structurally rather than imported from `next` so that pushduck
+ * carries no dependency on Next, for the same reason `pushduck/svelte`
+ * declares the store contract itself. A real `NextApiRequest` satisfies it,
+ * which `framework-conformance.test-d.ts` checks against Next's own types.
+ */
+export interface NextApiRequestLike {
+  method?: string;
+  url?: string;
+  headers: Record<string, string | string[] | undefined>;
+  body?: unknown;
+}
+
+/** The parts of Next's `NextApiResponse` this adapter writes. */
+export interface NextApiResponseLike {
+  readonly headersSent: boolean;
+  status(code: number): NextApiResponseLike;
+  setHeader(name: string, value: string): unknown;
+  json(body: unknown): void;
+  send(body: unknown): void;
+}
 
 /**
  * Next.js Pages Router Adapter for Universal Handlers
@@ -10,12 +32,16 @@ export function toNextJsPagesHandler(handlers: {
   GET: (request: Request) => Promise<Response>;
   POST: (request: Request) => Promise<Response>;
 }) {
-  return async (req: NextApiRequest, res: NextApiResponse) => {
+  return async (
+    req: NextApiRequestLike,
+    res: NextApiResponseLike
+  ): Promise<void> => {
     try {
       const method = req.method as "GET" | "POST";
 
       if (!method || !(method in handlers)) {
-        return res.status(405).json({ error: "Method not allowed" });
+        res.status(405).json({ error: "Method not allowed" });
+        return;
       }
 
       // Convert NextApiRequest to Web Request
@@ -44,7 +70,7 @@ export function toNextJsPagesHandler(handlers: {
 /**
  * Convert NextApiRequest to Web Request
  */
-function convertNextApiRequestToWebRequest(req: NextApiRequest): Request {
+function convertNextApiRequestToWebRequest(req: NextApiRequestLike): Request {
   // Build the full URL
   const protocol = req.headers["x-forwarded-proto"] || "http";
   const host = req.headers.host || "localhost:3000";
@@ -79,7 +105,7 @@ function convertNextApiRequestToWebRequest(req: NextApiRequest): Request {
  */
 async function convertWebResponseToNextApiResponse(
   response: Response,
-  res: NextApiResponse
+  res: NextApiResponseLike
 ): Promise<void> {
   // Set status code
   res.status(response.status);

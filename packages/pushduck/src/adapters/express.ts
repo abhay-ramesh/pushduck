@@ -1,7 +1,30 @@
-import type {
-  Request as ExpressRequest,
-  Response as ExpressResponse,
-} from "express";
+/**
+ * The parts of Express's `Request` this adapter reads.
+ *
+ * Declared structurally rather than imported from `express` so that pushduck
+ * carries no dependency on Express or `@types/express`, for the same reason
+ * `pushduck/svelte` declares the store contract itself. A real Express
+ * request satisfies it, which `framework-conformance.test-d.ts` checks
+ * against Express's own types.
+ */
+export interface ExpressRequestLike {
+  method: string;
+  url: string;
+  originalUrl?: string;
+  protocol?: string;
+  headers: Record<string, string | string[] | undefined>;
+  body?: unknown;
+  get(name: string): string | string[] | undefined;
+}
+
+/** The parts of Express's `Response` this adapter writes. */
+export interface ExpressResponseLike {
+  readonly headersSent: boolean;
+  status(code: number): ExpressResponseLike;
+  setHeader(name: string, value: string): unknown;
+  json(body: unknown): unknown;
+  send(body: unknown): unknown;
+}
 
 /**
  * Express Adapter for Universal Handlers
@@ -13,12 +36,16 @@ export function toExpressHandler(handlers: {
   GET: (request: Request) => Promise<Response>;
   POST: (request: Request) => Promise<Response>;
 }) {
-  return async (req: ExpressRequest, res: ExpressResponse) => {
+  return async (
+    req: ExpressRequestLike,
+    res: ExpressResponseLike
+  ): Promise<void> => {
     try {
       const method = req.method as "GET" | "POST";
 
       if (!method || !(method in handlers)) {
-        return res.status(405).json({ error: "Method not allowed" });
+        res.status(405).json({ error: "Method not allowed" });
+        return;
       }
 
       // Convert Express Request to Web Request
@@ -47,10 +74,10 @@ export function toExpressHandler(handlers: {
 /**
  * Convert Express Request to Web Request
  */
-function convertExpressToWebRequest(req: ExpressRequest): Request {
+function convertExpressToWebRequest(req: ExpressRequestLike): Request {
   // Build the full URL
   const protocol = req.protocol || "http";
-  const host = req.get("host") || "localhost:3000";
+  const host = firstValue(req.get("host")) || "localhost:3000";
   const url = `${protocol}://${host}${req.originalUrl || req.url}`;
 
   // Convert headers
@@ -82,7 +109,7 @@ function convertExpressToWebRequest(req: ExpressRequest): Request {
  */
 async function convertWebResponseToExpress(
   response: Response,
-  res: ExpressResponse
+  res: ExpressResponseLike
 ): Promise<void> {
   // Set status code
   res.status(response.status);
@@ -104,4 +131,9 @@ async function convertWebResponseToExpress(
     const text = await response.text();
     res.send(text);
   }
+}
+
+/** `req.get()` returns an array for `set-cookie`; every other header is a string. */
+function firstValue(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }

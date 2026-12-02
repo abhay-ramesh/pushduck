@@ -20,10 +20,9 @@ export default defineConfig({
     "src/svelte.ts",
     "src/solid.ts",
     // The barrel is the documented entry point, but each adapter is also
-    // published on its own subpath. The barrel's .d.ts references next,
-    // express and fastify types, so a project that installs only one of them
-    // and sets skipLibCheck: false gets TS2307 for the peers it lacks.
-    // Importing a single adapter avoids pulling in the others' types.
+    // published on its own subpath. Adapters declare the request and response
+    // shapes they use instead of importing them from next, express or
+    // fastify, so neither path needs a framework installed to type-check.
     "src/adapters/index.ts",
     "src/adapters/nextjs.ts",
     "src/adapters/nextjs-pages.ts",
@@ -40,7 +39,7 @@ export default defineConfig({
   minify: false,
   treeshake: true,
   sourcemap: false,
-  external: ["react", "next", "crypto", "vue", "svelte", "solid-js", "solid-js/store"],
+  external: ["react", "crypto", "vue", "solid-js", "solid-js/store"],
   // The package is "type": "module", so a .js file is parsed as ESM by Node.
   // Emitting the CommonJS build as .js therefore produced files Node could not
   // load via require() at all. CJS must carry the .cjs extension.
