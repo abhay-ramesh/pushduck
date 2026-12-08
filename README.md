@@ -189,7 +189,7 @@ const recentFiles = await storage.list.byDate(new Date("2024-01-01"));
 - **[API Reference](https://pushduck.org/docs/api)** - Full API documentation
 - **[Examples](https://pushduck.org/docs/examples)** - Real-world examples
 - **[Providers](https://pushduck.org/docs/providers)** - S3, R2, Spaces, MinIO, Neon Object Storage
-- **[Security](https://pushduck.org/docs/guides/security)** - Security best practices
+- **[Security](https://pushduck.org/docs/guides/security/authentication)** - Security best practices
 
 ## Why Pushduck?
 
