@@ -54,15 +54,6 @@ Complete reference documentation for all pushduck APIs, from client-side hooks t
   </Card>
 
 <Card
-  title="Server Router"
-  description="Configure the server-side upload router"
-  href="/docs/api/configuration/server-router"
->
-  - Router configuration options - Middleware integration - Advanced routing
-  patterns **Essential for**: Server setup and customization
-</Card>
-
-<Card
   title="Client Options"
   description="Configure client-side behavior and defaults"
   href="/docs/api/configuration/client-options"
@@ -85,12 +76,12 @@ Complete reference documentation for all pushduck APIs, from client-side hooks t
 
 <Cards>
   <Card
-    title="S3 Router"
+    title="Routes"
     description="Create type-safe upload routes with validation"
-    href="/docs/api/s3-router"
+    href="/docs/api/routes"
   >
-    - Route definition and configuration - Built-in validation and middleware -
-    Type-safe request/response handling **Core API**: The heart of pushduck
+    What is accepted, who may upload it, where it is stored, and what happens
+    next.
   </Card>
 
   <Card
@@ -189,7 +180,7 @@ function UploadComponent() {
 graph TD
     A[Client Component] --> B[Upload Hook/Client]
     B --> C[HTTP Request]
-    C --> D[S3 Router]
+    C --> D[Routes]
     D --> E[Validation & Middleware]
     E --> F[Storage Provider]
     F --> G[File Storage]
@@ -219,7 +210,7 @@ graph TD
 ## Next Steps
 
 1. **New to pushduck?** → Start with [Quick Start](/docs/quick-start)
-2. **Setting up uploads?** → Check [S3 Router](/docs/api/s3-router)
+2. **Setting up uploads?** → Check [Routes](/docs/api/routes)
 3. **Building UI?** → Explore [React Hooks](/docs/api/client)
 4. **Managing files?** → Use [Storage API](/docs/api/storage)
 5. **Need help?** → Visit [Troubleshooting](/docs/api/troubleshooting)

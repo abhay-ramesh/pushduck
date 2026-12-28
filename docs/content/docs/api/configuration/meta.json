@@ -1,9 +1,4 @@
 {
   "title": "Configuration",
-  "pages": [
-    "upload-config",
-    "client-options",
-    "server-router",
-    "path-configuration"
-  ]
+  "pages": ["upload-config", "client-options", "path-configuration"]
 }

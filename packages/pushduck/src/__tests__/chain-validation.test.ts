@@ -41,7 +41,9 @@ describe("Schema chaining — actual validation", () => {
 
     expect((await schema.validate(jpeg)).success).toBe(true);
     expect((await schema.validate(pdf)).success).toBe(false);
-    expect((await schema.validate(pdf)).error?.code).toBe("INVALID_FILE_TYPE");
+    expect((await schema.validate(pdf)).error?.code).toBe(
+      "FILE_TYPE_NOT_ALLOWED",
+    );
   });
 
   it("types wildcard image/* accepts any image", async () => {
@@ -90,14 +92,14 @@ describe("Schema chaining — actual validation", () => {
 
     expect((await schema.validate(goodFile)).success).toBe(true);
     expect((await schema.validate(wrongType)).error?.code).toBe(
-      "INVALID_FILE_TYPE",
+      "FILE_TYPE_NOT_ALLOWED",
     );
     expect((await schema.validate(tooLarge)).error?.code).toBe(
       "FILE_TOO_LARGE",
     );
   });
 
-  it("S3ImageSchema defaults reject non-images", async () => {
+  it("an image route reject non-images", async () => {
     const s3 = buildS3();
     const schema = s3.image().maxFileSize("5MB").maxFiles(3);
 
@@ -108,7 +110,7 @@ describe("Schema chaining — actual validation", () => {
     expect((await schema.validate(pdf)).success).toBe(false);
   });
 
-  it("S3ImageSchema.formats still works after maxFiles", async () => {
+  it("formats() still works after maxFiles", async () => {
     const s3 = buildS3();
     const schema = s3.image().maxFiles(5).formats(["jpeg", "png"]);
 
@@ -117,6 +119,8 @@ describe("Schema chaining — actual validation", () => {
 
     expect((await schema.validate(jpeg)).success).toBe(true);
     expect((await schema.validate(gif)).success).toBe(false);
-    expect((await schema.validate(gif)).error?.code).toBe("INVALID_FILE_TYPE");
+    expect((await schema.validate(gif)).error?.code).toBe(
+      "FILE_TYPE_NOT_ALLOWED",
+    );
   });
 });

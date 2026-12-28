@@ -11,7 +11,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
-import { S3Route } from "../core/router/router-v2";
+import { UploadRoute } from "../core/router/route";
 import * as client from "../core/storage/client";
 
 // --- Helpers ---
@@ -87,14 +87,14 @@ describe(".expiresIn() — validation", () => {
   it("is stored in route config", () => {
     const { s3 } = makeS3();
     const route = s3.file().expiresIn(300);
-    expect(route._getConfig().expiresIn).toBe(300);
+    expect(route._definition.expiresIn).toBe(300);
   });
 
-  it("returns an S3Route instance for chaining", () => {
+  it("returns an UploadRoute instance for chaining", () => {
     const { s3 } = makeS3();
-    // s3.file() is a schema; .expiresIn() creates a new S3Route
+    // every method returns a new route
     const route = s3.file().expiresIn(300);
-    expect(route).toBeInstanceOf(S3Route);
+    expect(route).toBeInstanceOf(UploadRoute);
     // further chaining works
     expect(() => route.middleware(async () => ({}))).not.toThrow();
   });
@@ -156,7 +156,7 @@ describe(".middleware() config preservation (regression)", () => {
       .expiresIn(300)
       .middleware(async () => ({ userId: "123" }));
 
-    expect(route._getConfig().expiresIn).toBe(300);
+    expect(route._definition.expiresIn).toBe(300);
   });
 
   it("preserves paths when .middleware() is called after .paths()", () => {
@@ -167,7 +167,7 @@ describe(".middleware() config preservation (regression)", () => {
       .paths({ prefix: "uploads" })
       .middleware(async () => ({ userId: "123" }));
 
-    expect(route._getConfig().paths?.prefix).toBe("uploads");
+    expect(route._definition.paths?.prefix).toBe("uploads");
   });
 
   it("preserves onComplete when .middleware() is called after", () => {
@@ -178,13 +178,13 @@ describe(".middleware() config preservation (regression)", () => {
       .onComplete(hook)
       .middleware(async () => ({ userId: "123" }));
 
-    expect(route._getConfig().onComplete).toBe(hook);
+    expect(route._definition.onComplete).toBe(hook);
   });
 
   it("preserves all config when multiple .middleware() calls are chained", () => {
     const { s3 } = makeS3();
     const hook = vi.fn();
-    // expiresIn and onComplete start an S3Route; paths and further
+    // expiresIn and onComplete start an UploadRoute; paths and further
     // middleware calls must also preserve the accumulated config
     const route = s3
       .file()
@@ -194,7 +194,7 @@ describe(".middleware() config preservation (regression)", () => {
       .paths({ prefix: "docs" })
       .middleware(async ({ metadata }) => ({ ...metadata, step: 2 }));
 
-    const config = route._getConfig();
+    const config = route._definition;
     expect(config.expiresIn).toBe(600);
     expect(config.paths?.prefix).toBe("docs");
     expect(config.onComplete).toBe(hook);

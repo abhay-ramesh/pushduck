@@ -1,58 +1,9 @@
 /**
- * @fileoverview Fixed File Router Architecture for pushduck
+ * The upload protocol, server side: presign a file, or open a multipart upload;
+ * then finish it, on proof that this router started it.
  *
- * This module implements the correct upload flow for S3-compatible storage:
- * 1. Client requests presigned URLs from the server
- * 2. Server generates presigned URLs with validation and metadata
- * 3. Client uploads files directly to S3 using presigned URLs
- * 4. Client notifies server of upload completion for post-processing
- *
- * The router system provides:
- * - Type-safe route definitions with schema validation
- * - Object keys: `{global prefix}/{prefix}/{name}`, checked at one chokepoint
- * - Middleware support for authentication and request processing
- * - Lifecycle hooks for upload events (start, progress, complete, error)
- * - Automatic presigned URL generation and management
- *
- * @example Basic Router Setup
- * ```typescript
- * import { createUploadConfig, s3 } from 'pushduck/server';
- *
- * const config = createUploadConfig({
- *   provider: 'aws-s3',
- *   bucket: 'my-uploads',
- *   region: 'us-east-1',
- * });
- *
- * const router = s3.createRouter({
- *   profileImage: s3.image().maxFileSize('2MB'),
- *   documents: s3.file().accept(['application/pdf']).maxFiles(5),
- * }, config);
- * ```
- *
- * @example Advanced Router with Middleware
- * ```typescript
- * const authenticatedRouter = s3.createRouter({
- *   userFiles: s3.file()
- *     .maxFileSize('10MB')
- *     .middleware(async ({ req }) => {
- *       const user = await authenticateUser(req);
- *       return { userId: user.id, organizationId: user.orgId };
- *     })
- *     .paths({
- *       prefix: ({ metadata }) => `orgs/${metadata.organizationId}/users/${metadata.userId}`,
- *       name: 'unique',
- *     })
- *     .onUploadComplete(async ({ file, url, metadata }) => {
- *       await db.files.create({
- *         name: file.name,
- *         url,
- *         uploadedBy: metadata.userId,
- *       });
- *     }),
- * }, config);
- * ```
- *
+ * What a route allows is defined in `route.ts` and enforced through
+ * `effective-route.ts`. This module decides when.
  */
 
 import {
@@ -85,727 +36,23 @@ import {
 } from "./multipart-session";
 import { normalizeServerError } from "../errors/from-pushduck-error";
 import { createUniversalHandler } from "../handler/universal-handler";
-import { InferS3Input, InferS3Output, S3Schema } from "../schema";
 import {
   deleteFile,
   fileExistsWithInfo,
-  type FileInfo,
   generatePresignedDownloadUrl,
   generatePresignedUploadUrl,
   getFileUrl,
 } from "../storage/client";
 import { resolveKey, sanitizeFilename, uniqueName } from "../storage/keys";
+import type {
+  PathContext,
+  S3FileMetadata,
+  S3RoutePathConfig,
+  UploadPhase,
+  UploadRoute,
+} from "./route";
 
-// ========================================
-// Core Router Types
-// ========================================
-
-/**
- * Base context object for S3 route operations.
- * Contains the request object and optional metadata.
- *
- * @interface S3RouteContext
- */
-export interface S3RouteContext {
-  /** The incoming HTTP request */
-  req: Request;
-  /** Optional metadata from middleware or other sources */
-  metadata?: Record<string, any>;
-}
-
-/**
- * File metadata structure used throughout the upload process.
- * Contains essential information about the file being uploaded.
- *
- * @interface S3FileMetadata
- *
- * @example
- * ```typescript
- * const fileMetadata: S3FileMetadata = {
- *   name: 'document.pdf',
- *   size: 1048576, // 1MB in bytes
- *   type: 'application/pdf',
- * };
- * ```
- */
-export interface S3FileMetadata {
-  /** Original filename */
-  name: string;
-  /** File size in bytes */
-  size: number;
-  /** MIME type of the file */
-  type: string;
-}
-
-/**
- * Extended context for middleware functions.
- * Includes file metadata along with request context.
- *
- * @interface S3MiddlewareContext
- * @extends S3RouteContext
- */
-export interface S3MiddlewareContext extends S3RouteContext {
-  /** Metadata about the file being processed */
-  file: S3FileMetadata;
-  /**
-   * Which request of the upload this is. Middleware runs on every one of them,
-   * always over the same `file` and the same client `metadata` presign
-   * received, so it can authorise each request the same way. Work that must
-   * happen once — reserving quota, writing an audit row — belongs in
-   * `"presign"`; checks that must hold until the end (the caller is still
-   * signed in, still a member) belong in all of them.
-   */
-  phase: UploadPhase;
-}
-
-/**
- * The request of an upload that middleware is running for.
- *
- * - `"presign"` — the upload is being authorised: a key is chosen and a
- *   presigned URL (or multipart session) issued. Middleware's return value
- *   becomes the upload's metadata here, and only here.
- * - `"upload"` — a multipart upload is signing, listing or aborting parts.
- * - `"complete"` — the upload is being finished and `onUploadComplete` is
- *   about to run with the metadata decided at presign.
- */
-export type UploadPhase = "presign" | "upload" | "complete";
-
-/**
- * Context object for lifecycle hooks.
- * Contains file information, metadata, and upload results.
- *
- * @template T - Type of the metadata object
- * @interface S3LifecycleContext
- *
- * @example
- * ```typescript
- * const lifecycleContext: S3LifecycleContext<{ userId: string }> = {
- *   file: { name: 'image.jpg', size: 500000, type: 'image/jpeg' },
- *   metadata: { userId: 'user123' },
- *   url: 'https://bucket.s3.amazonaws.com/path/to/image.jpg',
- *   key: 'path/to/image.jpg',
- * };
- * ```
- */
-export interface S3LifecycleContext<T = any> {
-  /**
-   * Unique, stable id for this upload, the same on every retry of its
-   * completion. Use it as an idempotency key when the hook writes a row:
-   * a client may retry a completion whose response it never received.
-   * Absent only for uploads presigned before 0.8.
-   */
-  uploadId?: string;
-  /**
-   * The file as stored: `size` and `type` are what the provider reports, not
-   * what the client declared. `name` is the client's original filename.
-   */
-  file: S3FileMetadata;
-  /**
-   * The stored object, as the provider reports it. Use `size` for billing
-   * and quotas — never a client-declared size.
-   */
-  object?: FileInfo;
-  /**
-   * The metadata your middleware returned at presign — never the client's
-   * claims, whatever the completion request contains.
-   */
-  metadata: T;
-  /**
-   * Permanent storage path (e.g. 'uploads/user123/photo.jpg').
-   * Store this in your database — it never expires.
-   */
-  storagePath?: string;
-  /**
-   * Public URL of the uploaded file. Never expires if bucket has public access.
-   * Store this in your database.
-   */
-  publicUrl?: string;
-  /**
-   * Temporary presigned download URL — expires in ~1 hour.
-   * Use for immediate display only. Do NOT store in your database.
-   */
-  presignedUrl?: string;
-  /** @deprecated Use `storagePath` instead. */
-  key?: string;
-  /** @deprecated Use `publicUrl` or `presignedUrl` instead. */
-  url?: string;
-}
-
-/**
- * Middleware function type for processing requests.
- * Middleware can authenticate, validate, or transform request data.
- *
- * @template TInput - Input metadata type
- * @template TOutput - Output metadata type
- *
- * @example Authentication Middleware
- * ```typescript
- * const authMiddleware: S3Middleware<{}, { userId: string }> = async ({ req }) => {
- *   const token = req.headers.get('authorization');
- *   const user = await verifyToken(token);
- *   return { userId: user.id };
- * };
- * ```
- */
-export type S3Middleware<TInput = any, TOutput = any> = (
-  ctx: S3MiddlewareContext & { metadata: TInput },
-) => Promise<TOutput> | TOutput;
-
-/**
- * Lifecycle hook function type for upload events.
- * Hooks are called at specific points in the upload process.
- *
- * @template T - Metadata type
- *
- * @example Upload Complete Hook
- * ```typescript
- * const onComplete: S3LifecycleHook<{ userId: string }> = async ({ file, url, metadata }) => {
- *   await logUpload(file.name, url, metadata.userId);
- * };
- * ```
- */
-export type S3LifecycleHook<T = any> = (
-  ctx: S3LifecycleContext<T>,
-) => Promise<void> | void;
-
-// ========================================
-// Object Key Configuration Types
-// ========================================
-
-/**
- * What a route's `prefix`, `name` and `generateKey` functions receive.
- *
- * `metadata` is the output of the route's middleware chain, typed as such, so
- * a key built from it needs no cast.
- *
- * @template TMetadata - The middleware output type
- */
-export interface PathContext<TMetadata = any> {
-  /** The file as the client declared it. */
-  file: { name: string; type: string };
-  /** Metadata from middleware */
-  metadata: TMetadata;
-  /** The global `.paths()` configuration from `createUploadConfig()`. */
-  globalConfig: NonNullable<UploadConfig["paths"]>;
-  /** Name of the route being processed */
-  routeName: string;
-}
-
-/**
- * The folder a route's keys live under: a fixed string, or computed per file.
- *
- * Nested under the global prefix. A fixed string may end in `/`; a computed
- * one must not produce an empty segment: `users/${id}` with an empty `id` is
- * refused rather than collapsed to `users`, which would drop the scope.
- */
-export type PathPrefix<TMetadata = any> =
-  string | ((ctx: PathContext<TMetadata>) => string);
-
-/**
- * The last part of a key.
- *
- * - `"unique"` (default): the sanitised filename with a random 10-character id
- *   before the extension, `Q3 report.pdf` → `Q3_report-k3x9m2a7qp.pdf`. Never
- *   overwrites.
- * - `"original"`: the sanitised filename, `Q3_report.pdf`. Two uploads of the
- *   same name under the same prefix write the same object.
- * - a function: any relative path; it may contain `/`.
- */
-export type PathName<TMetadata = any> =
-  "original" | "unique" | ((ctx: PathContext<TMetadata>) => string);
-
-/**
- * How a route names its objects.
- *
- * A key is `{global prefix}/{prefix}/{name}`, and every key passes through the
- * same chokepoint, which refuses traversal and re-sanitises each segment.
- *
- * @example
- * ```typescript
- * .paths({
- *   prefix: ({ metadata }) => `users/${metadata.userId}`,
- *   name: 'unique',
- * })
- * // → users/42/avatar-k3x9m2a7qp.png
- * ```
- */
-export interface S3RoutePathConfig<TMetadata = any> {
-  /** Folder for this route's keys, nested under the global prefix. */
-  prefix?: PathPrefix<TMetadata>;
-  /** The last part of the key. @default "unique" */
-  name?: PathName<TMetadata>;
-  /**
-   * Escape hatch: returns the **whole** key, ignoring `prefix`, `name` and the
-   * global prefix. Still passes through the key chokepoint. Prefer `prefix`
-   * and `name`.
-   */
-  generateKey?: (ctx: PathContext<TMetadata>) => string;
-}
-
-// ========================================
-// Route Configuration
-// ========================================
-
-/**
- * Individual route configuration class that handles a single upload endpoint.
- * Provides a fluent API for configuring validation, middleware, paths, and lifecycle hooks.
- *
- * @template TSchema - The schema type for validation
- * @template TMetadata - The metadata type from middleware
- * @class S3Route
- *
- * @example Basic Route
- * ```typescript
- * const imageRoute = new S3Route(
- *   s3.image().maxFileSize('5MB'),
- *   {
- *     paths: { prefix: 'images' },
- *     onUploadComplete: async ({ file, url }) => {
- *       console.log(`Image uploaded: ${file.name} -> ${url}`);
- *     },
- *   }
- * );
- * ```
- *
- * @example Fluent API
- * ```typescript
- * const userFileRoute = s3.file()
- *   .maxFileSize('10MB')
- *   .middleware(async ({ req }) => {
- *     const user = await authenticateUser(req);
- *     return { userId: user.id };
- *   })
- *   .paths({
- *     prefix: ({ metadata }) => `users/${metadata.userId}`,
- *     name: 'unique',
- *   })
- *   .onUploadStart(async ({ file, metadata }) => {
- *     await logUploadStart(file.name, metadata.userId);
- *   })
- *   .onUploadComplete(async ({ file, url, metadata }) => {
- *     await updateUserFiles(metadata.userId, { name: file.name, url });
- *   });
- * ```
- */
-export class S3Route<TSchema extends S3Schema = S3Schema, TMetadata = any> {
-  /**
-   * Creates a new S3Route instance.
-   *
-   * @param schema - The validation schema for this route
-   * @param config - Optional route configuration
-   */
-  constructor(
-    private schema: TSchema,
-    private config: S3RouteConfig<TMetadata> = {},
-  ) {}
-
-  /**
-   * Adds middleware to process requests before file upload.
-   * Middleware functions are executed in the order they are added.
-   *
-   * @template TNewMetadata - Type of metadata returned by the middleware
-   * @param middleware - Middleware function to add
-   * @returns New route instance with middleware applied
-   *
-   * @example Authentication Middleware
-   * ```typescript
-   * const authenticatedRoute = route.middleware(async ({ req }) => {
-   *   const token = req.headers.get('authorization');
-   *   const user = await verifyToken(token);
-   *   if (!user) throw new Error('Unauthorized');
-   *   return { userId: user.id, role: user.role };
-   * });
-   * ```
-   *
-   * @example Rate Limiting Middleware
-   * ```typescript
-   * const rateLimitedRoute = route.middleware(async ({ req, file }) => {
-   *   const clientId = getClientId(req);
-   *   await checkRateLimit(clientId, file.size);
-   *   return { clientId };
-   * });
-   * ```
-   */
-  middleware<TNewMetadata>(
-    middleware: S3Middleware<TMetadata, TNewMetadata>,
-  ): S3Route<TSchema, TNewMetadata> {
-    const newConfig: S3RouteConfig<TNewMetadata> = {
-      ...(this.config as unknown as S3RouteConfig<TNewMetadata>),
-      middleware: [
-        ...(this.config.middleware || []),
-        middleware as S3Middleware<any, any>,
-      ],
-    };
-    return new S3Route(this.schema, newConfig);
-  }
-
-  /**
-   * Configures how this route names its objects: `{global prefix}/{prefix}/{name}`.
-   *
-   * Call it after `.middleware()` and the functions receive the middleware's
-   * output as `metadata`, typed.
-   *
-   * @example Per-user folder, never overwrite
-   * ```typescript
-   * s3.image()
-   *   .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
-   *   .paths({
-   *     prefix: ({ metadata }) => `users/${metadata.userId}`,
-   *     name: 'unique',
-   *   });
-   * // → users/42/avatar-k3x9m2a7qp.png
-   * ```
-   *
-   * @example Fixed folder
-   * ```typescript
-   * s3.file().paths({ prefix: 'documents' }); // → documents/report.pdf
-   * ```
-   */
-  paths(paths: S3RoutePathConfig<TMetadata>): this {
-    const newConfig = {
-      ...this.config,
-      paths: { ...this.config.paths, ...paths },
-    };
-    return new S3Route(this.schema, newConfig) as this;
-  }
-
-  /**
-   * Sets the expiration time for presigned upload URLs.
-   *
-   * Uploads and downloads have independent lifetimes. An upload window is
-   * usually minutes; a download link is usually hours. Passing a number sets
-   * the **upload** window only — the download URL returned on completion is
-   * unaffected and stays at its 1 hour default. Pass an object to set either
-   * or both.
-   *
-   * Both values must be between 1 and 604800 seconds (7 days).
-   *
-   * @param secondsOrConfig - Upload expiry in seconds, or `{ upload, download }`
-   * @returns This route instance for chaining
-   *
-   * @example Short-lived upload window (download stays at 1 hour)
-   * ```typescript
-   * const secureUpload = s3.file()
-   *   .maxFileSize('10MB')
-   *   .expiresIn(300) // upload URL expires in 5 minutes
-   * ```
-   *
-   * @example Independent upload and download lifetimes
-   * ```typescript
-   * const sharedAsset = s3.file()
-   *   .expiresIn({ upload: 300, download: 86400 })
-   * ```
-   *
-   * @example Only lengthen the download link
-   * ```typescript
-   * const report = s3.file()
-   *   .expiresIn({ download: 604800 })
-   * ```
-   *
-   * @remarks
-   * The download URL on {@link CompletionResponse.presignedUrl} is meant for
-   * immediate use. Persist the object **key**, not the URL, and mint a fresh
-   * one with `storage.download.presignedUrl(key, ttl)` when you need it —
-   * otherwise a stored URL expires while the record still points at it.
-   */
-  /**
-   * Whether a completion must present the token issued at presign.
-   *
-   * **On by default.** Presign always issues the token and the current client
-   * always returns it, so the only callers without one are clients older than
-   * the token and callers who never presigned at all — and the second group is
-   * the whole problem. A completion names its own key, so tolerating an absent
-   * token means anyone who can reach the endpoint can assert that an arbitrary
-   * object was uploaded, firing `onComplete` for a key they never touched.
-   *
-   * Pass `false` only while a deployment still serves clients older than 0.7.0,
-   * and understand what it buys them: they can complete, but they still get no
-   * presigned download URL, because that signature is issued on proof and
-   * proof is exactly what an untokened completion lacks.
-   */
-  requireCompletionToken(required = true): this {
-    this.config.requireCompletionToken = required;
-    return this;
-  }
-
-  expiresIn(seconds: number): this;
-  expiresIn(config: { upload?: number; download?: number }): this;
-  expiresIn(
-    secondsOrConfig: number | { upload?: number; download?: number },
-  ): this {
-    const assertRange = (label: string, value: number) => {
-      if (!Number.isFinite(value) || value <= 0 || value > 604800) {
-        throw new UploadError(
-          "CONFIG_INVALID",
-          `${label} must be between 1 and 604800 seconds (7 days), got ${value}`,
-          { meta: { label, value } },
-        );
-      }
-    };
-
-    if (typeof secondsOrConfig === "number") {
-      assertRange("expiresIn", secondsOrConfig);
-      return new S3Route(this.schema, {
-        ...this.config,
-        expiresIn: secondsOrConfig,
-      }) as this;
-    }
-
-    const { upload, download } = secondsOrConfig;
-    const newConfig = { ...this.config };
-
-    if (upload !== undefined) {
-      assertRange("expiresIn.upload", upload);
-      newConfig.expiresIn = upload;
-    }
-
-    if (download !== undefined) {
-      assertRange("expiresIn.download", download);
-      newConfig.downloadExpiresIn = download;
-    }
-
-    return new S3Route(this.schema, newConfig) as this;
-  }
-
-  /**
-   * Adds a hook that executes when file upload starts.
-   * Useful for logging, initializing progress tracking, or sending notifications.
-   *
-   * @param hook - Function to execute on upload start
-   * @returns This route instance for chaining
-   *
-   * @example Upload Logging
-   * ```typescript
-   * const route = s3.file().onUploadStart(async ({ file, metadata }) => {
-   *   console.log(`Upload started: ${file.name} by user ${metadata.userId}`);
-   *   await logUploadEvent('start', file.name, metadata.userId);
-   * });
-   * ```
-   *
-   * @example Progress Initialization
-   * ```typescript
-   * const route = s3.file().onUploadStart(async ({ file, metadata }) => {
-   *   await createUploadProgress({
-   *     fileName: file.name,
-   *     totalSize: file.size,
-   *     userId: metadata.userId,
-   *     status: 'started',
-   *   });
-   * });
-   * ```
-   */
-  onUploadStart(hook: S3LifecycleHook<TMetadata>): this {
-    console.warn(
-      "⚠️ pushduck: .onUploadStart() is deprecated. Use .onStart() instead.",
-    );
-    return this.onStart(hook);
-  }
-
-  /**
-   * Adds a hook that executes during file upload progress.
-   * Useful for real-time progress tracking and user feedback.
-   *
-   * @param hook - Function to execute on upload progress
-   * @returns This route instance for chaining
-   * @deprecated Use `.onProgress()` instead.
-   */
-  onUploadProgress(
-    hook: (
-      ctx: S3LifecycleContext<TMetadata> & { progress: number },
-    ) => Promise<void> | void,
-  ): this {
-    console.warn(
-      "⚠️ pushduck: .onUploadProgress() is deprecated. Use .onProgress() instead.",
-    );
-    return this.onProgress(hook);
-  }
-
-  /**
-   * Adds a hook that executes when file upload completes successfully.
-   * Ideal for database updates, post-processing, and success notifications.
-   *
-   * @param hook - Function to execute on upload completion
-   * @returns This route instance for chaining
-   * @deprecated Use `.onComplete()` instead.
-   */
-  onUploadComplete(hook: S3LifecycleHook<TMetadata>): this {
-    console.warn(
-      "⚠️ pushduck: .onUploadComplete() is deprecated. Use .onComplete() instead.",
-    );
-    return this.onComplete(hook);
-  }
-
-  /**
-   * Adds a hook that executes when file upload fails.
-   * Essential for error logging, cleanup, and user notifications.
-   *
-   * @param hook - Function to execute on upload error
-   * @returns This route instance for chaining
-   * @deprecated Use `.onError()` instead.
-   */
-  onUploadError(
-    hook: (
-      ctx: S3LifecycleContext<TMetadata> & { error: Error },
-    ) => Promise<void> | void,
-  ): this {
-    console.warn(
-      "⚠️ pushduck: .onUploadError() is deprecated. Use .onError() instead.",
-    );
-    return this.onError(hook);
-  }
-
-  /**
-   * Adds a hook that executes when file upload starts.
-   * Useful for logging, initializing progress tracking, or sending notifications.
-   *
-   * @param hook - Function to execute on upload start
-   * @returns This route instance for chaining
-   *
-   * @example
-   * ```typescript
-   * upload.file().onStart(async ({ file, metadata }) => {
-   *   await logUploadEvent('start', file.name, metadata.userId);
-   * });
-   * ```
-   */
-  onStart(hook: S3LifecycleHook<TMetadata>): this {
-    this.config.onStart = hook;
-    return this;
-  }
-
-  /**
-   * Adds a hook that executes during file upload progress.
-   *
-   * @param hook - Function to execute on upload progress
-   * @returns This route instance for chaining
-   *
-   * @example
-   * ```typescript
-   * upload.file().onProgress(async ({ file, metadata, progress }) => {
-   *   await updateUploadProgress(metadata.uploadId, { progress });
-   * });
-   * ```
-   */
-  onProgress(
-    hook: (
-      ctx: S3LifecycleContext<TMetadata> & { progress: number },
-    ) => Promise<void> | void,
-  ): this {
-    this.config.onProgress = hook;
-    return this;
-  }
-
-  /**
-   * Adds a hook that executes when file upload completes successfully.
-   * Ideal for database updates, post-processing, and success notifications.
-   *
-   * @param hook - Function to execute on upload completion
-   * @returns This route instance for chaining
-   *
-   * @example
-   * ```typescript
-   * upload.file().onComplete(async ({ file, url, key, metadata }) => {
-   *   await db.files.create({ name: file.name, url, uploadedBy: metadata.userId });
-   * });
-   * ```
-   */
-  onComplete(hook: S3LifecycleHook<TMetadata>): this {
-    this.config.onComplete = hook;
-    return this;
-  }
-
-  /**
-   * Adds a hook that executes when file upload fails.
-   *
-   * @param hook - Function to execute on upload error
-   * @returns This route instance for chaining
-   *
-   * @example
-   * ```typescript
-   * upload.file().onError(async ({ file, error, metadata }) => {
-   *   await logUploadError({ fileName: file.name, error: error.message });
-   * });
-   * ```
-   */
-  onError(
-    hook: (
-      ctx: S3LifecycleContext<TMetadata> & { error: Error },
-    ) => Promise<void> | void,
-  ): this {
-    this.config.onError = hook;
-    return this;
-  }
-
-  /**
-   * Internal method to get the complete route configuration.
-   * Used by the router system to access schema and configuration.
-   *
-   * @returns Complete route configuration including schema
-   * @internal
-   */
-  _getConfig(): S3RouteConfig<TMetadata> & { schema: TSchema } {
-    return { ...this.config, schema: this.schema };
-  }
-}
-
-/**
- * Internal configuration interface for S3Route.
- * Contains all the configurable aspects of a route.
- *
- * @template TMetadata - Type of metadata from middleware
- * @interface S3RouteConfig
- * @internal
- */
-interface S3RouteConfig<TMetadata = any> {
-  /** Array of middleware functions */
-  middleware?: S3Middleware<any, any>[];
-  /** Path configuration for file organization */
-  paths?: S3RoutePathConfig<TMetadata>;
-  /**
-   * Presigned **upload** URL expiry in seconds (default: 3600 = 1 hour).
-   * Set via `.expiresIn(seconds)` or `.expiresIn({ upload })`.
-   */
-  expiresIn?: number;
-  /**
-   * Presigned **download** URL expiry in seconds for the URL returned on
-   * completion (default: 3600 = 1 hour). Set via `.expiresIn({ download })`.
-   * Independent of the upload window.
-   */
-  downloadExpiresIn?: number;
-  /**
-   * Reject a completion that carries no token. @default true
-   *
-   * Defaulted on because a default that means "allow" is how this class of bug
-   * reaches production — it is the shape behind DRF's `AllowAny`, Active
-   * Storage's unauthenticated direct-upload endpoint, and django-s3direct's
-   * optional `auth` key. Set it to `false` deliberately, never by omission.
-   */
-  requireCompletionToken?: boolean;
-  /** Hook for upload start events */
-  onStart?: S3LifecycleHook<TMetadata>;
-  /** Hook for upload progress events */
-  onProgress?: (
-    ctx: S3LifecycleContext<TMetadata> & { progress: number },
-  ) => Promise<void> | void;
-  /** Hook for upload completion events */
-  onComplete?: S3LifecycleHook<TMetadata>;
-  /** Hook for upload error events */
-  onError?: (
-    ctx: S3LifecycleContext<TMetadata> & { error: Error },
-  ) => Promise<void> | void;
-  /** @deprecated Use onStart */
-  onUploadStart?: S3LifecycleHook<TMetadata>;
-  /** @deprecated Use onProgress */
-  onUploadProgress?: (
-    ctx: S3LifecycleContext<TMetadata> & { progress: number },
-  ) => Promise<void> | void;
-  /** @deprecated Use onComplete */
-  onUploadComplete?: S3LifecycleHook<TMetadata>;
-  /** @deprecated Use onError */
-  onUploadError?: (
-    ctx: S3LifecycleContext<TMetadata> & { error: Error },
-  ) => Promise<void> | void;
-}
+export type * from "./route";
 
 // ========================================
 // Object Keys
@@ -880,6 +127,18 @@ function asRecord(value: unknown): Record<string, unknown> {
   return isPlainRecord(value) ? value : {};
 }
 
+/** A file being admitted: what the client sent, and what middleware made of it. */
+interface Admission {
+  /** Kept as received: later requests of this upload rerun middleware on it. */
+  readonly input: Record<string, unknown>;
+  metadata: any;
+}
+
+function newAdmission(clientMetadata: unknown): Admission {
+  const input = asRecord(clientMetadata);
+  return { input, metadata: input };
+}
+
 /**
  * What a request after presign acts on: the receipt, or — for tokens issued
  * before receipts existed — the same shape reconstructed the old way.
@@ -922,7 +181,7 @@ function multipartSessionSecret(config: UploadConfig): string {
   return secretAccessKey;
 }
 
-export type S3RouterDefinition = Record<string, S3Route<any, any>>;
+export type S3RouterDefinition = Record<string, UploadRoute<any>>;
 
 export class S3Router<TRoutes extends S3RouterDefinition> {
   private config: UploadConfig;
@@ -1027,6 +286,53 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
   }
 
   /**
+   * Decides whether one file may be uploaded, and where it goes: middleware,
+   * then the route's limits, then the start hooks, then the key. A single PUT
+   * and a multipart upload are admitted here alike.
+   *
+   * `admission.metadata` follows the chain as it runs, so a caller that
+   * catches an error can still tell `onError` what was known by then.
+   */
+  async #admit<K extends keyof TRoutes>(
+    routeName: K,
+    req: Request,
+    file: S3FileMetadata,
+    admission: Admission,
+  ): Promise<string> {
+    const { middleware, paths } = this.routes[routeName]._definition;
+    const effective = this.#effectiveRoute(routeName);
+
+    for (const step of middleware) {
+      admission.metadata = await step({
+        req,
+        file,
+        metadata: admission.metadata,
+        phase: "presign",
+      });
+    }
+    admission.metadata = effective.metadata(admission.metadata);
+
+    const problem = await effective.check(file);
+    if (problem) {
+      throw new UploadError(problem.code, problem.message, {
+        meta: { file: file.name, size: file.size, type: file.type },
+      });
+    }
+
+    await effective.onStart({ file, metadata: admission.metadata });
+
+    return objectKey(
+      {
+        file: { name: file.name, type: file.type },
+        metadata: admission.metadata,
+        globalConfig: this.config.paths ?? {},
+        routeName: String(routeName),
+      },
+      paths,
+    );
+  }
+
+  /**
    * Generate presigned URLs for file uploads with client-side metadata support.
    *
    * This method orchestrates the complete presigned URL generation workflow:
@@ -1114,78 +420,19 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       );
     }
 
-    const routeConfig = route._getConfig();
+    const routeConfig = route._definition;
     const effective = this.#effectiveRoute(routeName);
     effective.assertFileCount(files.length);
     const uploadConfig = this.config;
     const results: PresignedUrlResponse[] = [];
 
     for (const file of files) {
-      /**
-       * Initialize fileMetadata outside try block so it's available in catch block
-       * for the onUploadError hook. This ensures error hooks receive the enriched
-       * metadata even when validation or presigned URL generation fails.
-       */
-      // The client's input, kept exactly as received: every later request of
-      // this upload runs middleware over this same value (see receipt.ts).
-      const input: Record<string, unknown> = isPlainRecord(metadata)
-        ? metadata
-        : {};
-      let fileMetadata: any = input;
+      // Outside the try, so `onError` gets whatever middleware had produced.
+      const admission = newAdmission(metadata);
 
       try {
-        /**
-         * 1. Run middleware chain to enrich metadata
-         *
-         * Client metadata serves as the initial value and flows through
-         * the middleware chain. Each middleware can:
-         * - Validate client data
-         * - Add server-side context (auth, timestamps, etc.)
-         * - Transform or sanitize values
-         * - Override client-provided identity claims
-         *
-         * The result becomes the authoritative metadata for this upload.
-         */
-        const middlewareChain = routeConfig.middleware || [];
-
-        for (const middleware of middlewareChain) {
-          fileMetadata = await middleware({
-            req,
-            file,
-            metadata: fileMetadata,
-            phase: "presign",
-          });
-        }
-
-        fileMetadata = effective.metadata(fileMetadata);
-
-        // 2. Validate file against the route's constraints (metadata only)
-        const problem = await effective.check(file);
-        if (problem) {
-          // The caller's file does not satisfy the route's constraints, so this
-          // is a 400 they can act on — not an anonymous 500.
-          throw new UploadError(problem.code, problem.message, {
-            meta: {
-              file: file.name,
-              size: file.size,
-              type: file.type,
-            },
-          });
-        }
-
-        // 3. Call the start hooks
-        await effective.onStart({ file, metadata: fileMetadata });
-
-        // 4. Generate hierarchical file key
-        const key = objectKey(
-          {
-            file: { name: file.name, type: file.type },
-            metadata: fileMetadata,
-            globalConfig: uploadConfig.paths ?? {},
-            routeName: String(routeName),
-          },
-          routeConfig.paths,
-        );
+        const key = await this.#admit(routeName, req, file, admission);
+        const { input, metadata: fileMetadata } = admission;
 
         const presignedResult = await generatePresignedUploadUrl(uploadConfig, {
           key,
@@ -1230,7 +477,11 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       } catch (error) {
         const err = normalizeServerError(error);
 
-        await effective.onError({ file, metadata: fileMetadata, error: err });
+        await effective.onError({
+          file,
+          metadata: admission.metadata,
+          error: err,
+        });
 
         // A request-scoped failure — rejected auth, exhausted quota, bad
         // credentials — is not a property of this file. Abort the batch so the
@@ -1281,45 +532,10 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       );
     }
 
-    const routeConfig = route._getConfig();
     const uploadConfig = this.config;
-
-    const input: Record<string, unknown> = isPlainRecord(metadata)
-      ? metadata
-      : {};
-    let fileMetadata: any = input;
-    for (const middleware of routeConfig.middleware || []) {
-      fileMetadata = await middleware({
-        req,
-        file,
-        metadata: fileMetadata,
-        phase: "presign",
-      });
-    }
-
-    const effective = this.#effectiveRoute(routeName);
-    fileMetadata = effective.metadata(fileMetadata);
-
-    // Same validation as the single-PUT path: size and type constraints apply
-    // regardless of how the bytes will be transferred.
-    const problem = await effective.check(file);
-    if (problem) {
-      throw new UploadError(problem.code, problem.message, {
-        meta: { file: file.name, size: file.size, type: file.type },
-      });
-    }
-
-    await effective.onStart({ file, metadata: fileMetadata });
-
-    const key = objectKey(
-      {
-        file: { name: file.name, type: file.type },
-        metadata: fileMetadata,
-        globalConfig: uploadConfig.paths ?? {},
-        routeName: String(routeName),
-      },
-      routeConfig.paths,
-    );
+    const admission = newAdmission(metadata);
+    const key = await this.#admit(routeName, req, file, admission);
+    const { input, metadata: fileMetadata } = admission;
 
     const partSize = choosePartSize(file.size, {
       partSize: uploadConfig.multipart?.partSize,
@@ -1526,12 +742,12 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       );
     }
 
-    const routeConfig = route._getConfig();
+    const routeConfig = route._definition;
     const secret = multipartSessionSecret(this.config);
     const receipt = await openReceipt(secret, token);
 
     if (receipt) {
-      for (const middleware of routeConfig.middleware || []) {
+      for (const middleware of routeConfig.middleware) {
         await middleware({
           req,
           file: receipt.file,
@@ -1560,7 +776,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       );
     }
 
-    for (const middleware of routeConfig.middleware || []) {
+    for (const middleware of routeConfig.middleware) {
       await middleware({
         req,
         file: { name: "", size: 0, type: "" },
@@ -1581,7 +797,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
 
   /** Upload expiry for a route, falling back to the global default. */
   #routeExpiry<K extends keyof TRoutes>(routeName: K): number | undefined {
-    const config = this.getRoute(routeName)?._getConfig();
+    const config = this.getRoute(routeName)?._definition;
     const expiresIn = config?.expiresIn as
       number | { upload?: number; download?: number } | undefined;
 
@@ -1616,8 +832,8 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       );
     }
 
-    const routeConfig = route._getConfig();
-    const middlewareChain = routeConfig.middleware || [];
+    const routeConfig = route._definition;
+    const middlewareChain = routeConfig.middleware;
     const secret = multipartSessionSecret(this.config);
     const mismatch = () =>
       new UploadError(
@@ -1761,7 +977,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
     upload: OpenUpload,
     { verified }: { verified: boolean },
   ): Promise<CompletionResponse> {
-    const routeConfig = this.getRoute(routeName)!._getConfig();
+    const routeConfig = this.getRoute(routeName)!._definition;
 
     // A 403 here throws STORAGE_ACCESS_DENIED: an upload that cannot be
     // verified is not accepted.
@@ -1910,14 +1126,8 @@ export function createS3RouterWithConfig<TRoutes extends S3RouterDefinition>(
 export type InferRouterRoutes<T> =
   T extends S3Router<infer TRoutes> ? TRoutes : never;
 
-export type InferRouteInput<T> =
-  T extends S3Route<infer TSchema, any> ? InferS3Input<TSchema> : never;
-
-export type InferRouteOutput<T> =
-  T extends S3Route<infer TSchema, any> ? InferS3Output<TSchema> : never;
-
 export type InferRouteMetadata<T> =
-  T extends S3Route<any, infer TMetadata> ? TMetadata : never;
+  T extends UploadRoute<infer TMetadata> ? TMetadata : never;
 
 export type GetRoute<TRouter, TRouteName> =
   TRouter extends S3Router<infer TRoutes>

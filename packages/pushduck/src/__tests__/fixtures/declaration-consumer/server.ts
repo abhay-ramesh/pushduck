@@ -39,10 +39,7 @@ export const { GET, POST } = router.handlers;
 
 export const builder = createUploadConfig();
 export const imageSchema = upload.image().refine(async () => true, "never");
-export const fileSchema = upload
-  .file()
-  .transform(async ({ file }) => file.name);
-export const formSchema = upload.object({ cover: upload.image() });
+export const fileRoute = upload.file().paths({ prefix: "documents" });
 export const defaults = config.defaults;
 export const hooks = config.hooks;
 export const provider = config.provider;

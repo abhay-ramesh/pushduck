@@ -21,6 +21,11 @@ const config = {
         destination: "https://discord.gg/CXu3432XGM",
         permanent: false, // Use 302 so you can easily change the Discord invite later
       },
+      ...["s3-router", "configuration/server-router"].map((page) => ({
+        source: `/docs/api/${page}`,
+        destination: "/docs/api/routes",
+        permanent: true,
+      })),
       {
         // The `type` of every problem the server returns: a promise made on
         // the wire, so it stays put while the docs behind it can move.

@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from "bun:test";
-import { S3FileSchema, S3ImageSchema } from "../core/schema";
+import { fileRoute, imageRoute, type UploadRoute } from "../core/router/route";
 
 const LOGO_ACCEPT = ["image/png", "image/svg+xml"] as const;
 const DOCUMENTS = [".pdf", ".docx"] as const;
@@ -18,13 +18,13 @@ function file(name: string, type: string): File {
   return new File(["x"], name, { type });
 }
 
-async function accepts(schema: S3FileSchema, input: File): Promise<boolean> {
+async function accepts(schema: UploadRoute, input: File): Promise<boolean> {
   return (await schema.validate(input)).success;
 }
 
 describe("accept", () => {
   it("reads an `as const` MIME list on an image schema", async () => {
-    const schema = new S3ImageSchema().accept(LOGO_ACCEPT);
+    const schema = imageRoute().accept(LOGO_ACCEPT);
 
     expect(await accepts(schema, file("logo.png", "image/png"))).toBe(true);
     expect(await accepts(schema, file("logo.svg", "image/svg+xml"))).toBe(true);
@@ -32,15 +32,15 @@ describe("accept", () => {
   });
 
   it("reads an `as const` extension list on a file schema", async () => {
-    const schema = new S3FileSchema().accept(DOCUMENTS);
+    const schema = fileRoute().accept(DOCUMENTS);
 
     expect(await accepts(schema, file("a.pdf", "application/pdf"))).toBe(true);
     expect(await accepts(schema, file("a.txt", "text/plain"))).toBe(false);
   });
 
   it("reads the constraint the same way as the method", async () => {
-    const viaMethod = new S3FileSchema().accept(DOCUMENTS);
-    const viaConstraint = new S3FileSchema({ accept: DOCUMENTS });
+    const viaMethod = fileRoute().accept(DOCUMENTS);
+    const viaConstraint = fileRoute({ accept: DOCUMENTS });
 
     for (const input of [
       file("a.pdf", "application/pdf"),
@@ -53,18 +53,18 @@ describe("accept", () => {
   });
 
   it("takes a single string", async () => {
-    const schema = new S3FileSchema().accept("application/pdf");
+    const schema = fileRoute().accept("application/pdf");
 
     expect(await accepts(schema, file("a.pdf", "application/pdf"))).toBe(true);
     expect(await accepts(schema, file("a.png", "image/png"))).toBe(false);
   });
 
   it("matches either side of a single mixed accept list", async () => {
-    const viaMethod = new S3FileSchema().accept(["image/png", ".svg"]);
-    const viaConstraint = new S3FileSchema({
+    const viaMethod = fileRoute().accept(["image/png", ".svg"]);
+    const viaConstraint = fileRoute({
       accept: ["image/png", ".svg"],
     });
-    const viaImageMethod = new S3ImageSchema().accept(["image/png", ".svg"]);
+    const viaImageMethod = imageRoute().accept(["image/png", ".svg"]);
 
     for (const schema of [viaMethod, viaConstraint, viaImageMethod]) {
       expect(await accepts(schema, file("logo.png", "image/png"))).toBe(true);
@@ -77,7 +77,7 @@ describe("accept", () => {
   });
 
   it("matches a wildcard type or an extension in a mixed list", async () => {
-    const schema = new S3FileSchema().accept(["image/*", ".pdf"]);
+    const schema = fileRoute().accept(["image/*", ".pdf"]);
 
     expect(await accepts(schema, file("photo.webp", "image/webp"))).toBe(true);
     expect(await accepts(schema, file("doc.pdf", "application/pdf"))).toBe(
@@ -99,7 +99,7 @@ describe("accept", () => {
       { allowedTypes: ["Application/PDF"] },
       { accept: ["APPLICATION/*"] },
     ]) {
-      const schema = new S3FileSchema(constraints);
+      const schema = fileRoute(constraints);
       expect(await accepts(schema, pdf)).toBe(true);
       expect(await accepts(schema, file("a.png", "image/png"))).toBe(false);
       expect(await accepts(schema.maxSize("1MB"), pdf)).toBe(true);
@@ -109,9 +109,7 @@ describe("accept", () => {
   it("leaves the MIME types alone when given only extensions", async () => {
     // Each side of the list replaces only the constraint it names, so adding
     // an extension rule does not silently drop an earlier type rule.
-    const schema = new S3FileSchema()
-      .accept(["application/pdf"])
-      .accept([".pdf"]);
+    const schema = fileRoute().accept(["application/pdf"]).accept([".pdf"]);
 
     expect(await accepts(schema, file("a.pdf", "application/pdf"))).toBe(true);
     expect(await accepts(schema, file("a.pdf", "text/plain"))).toBe(false);

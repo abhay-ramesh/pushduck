@@ -317,7 +317,7 @@ describe("hooks get the same context with or without middleware", () => {
     // predecessors, though every one of them is passed at runtime.
     s3.image().onComplete(
       ({ storagePath, publicUrl, presignedUrl, uploadId }) => {
-        expectTypeOf(storagePath).toEqualTypeOf<string | undefined>();
+        expectTypeOf(storagePath).toEqualTypeOf<string>();
         expectTypeOf(publicUrl).toEqualTypeOf<string | undefined>();
         expectTypeOf(presignedUrl).toEqualTypeOf<string | undefined>();
         expectTypeOf(uploadId).toEqualTypeOf<string | undefined>();
@@ -337,5 +337,20 @@ describe("hooks get the same context with or without middleware", () => {
     route.onComplete(({ metadata }) => {
       expectTypeOf(metadata).toEqualTypeOf<{ userId: string }>();
     });
+  });
+
+  it("gives a typed route to a router even when its middleware always throws", () => {
+    const closed = s3.image().middleware(() => {
+      throw new Error("uploads are closed");
+    });
+    s3.createRouter({ closed });
+  });
+
+  it("gives refine() what the server knows of a file, which is not its bytes", () => {
+    s3.file().refine(({ file }) => {
+      // @ts-expect-error the bytes go to storage; reading them here saw nothing
+      void file.arrayBuffer;
+      return file.size > 0;
+    }, "empty");
   });
 });

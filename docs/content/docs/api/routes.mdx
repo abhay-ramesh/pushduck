@@ -1,0 +1,245 @@
+---
+title: Routes
+description: Declare what may be uploaded, by whom, where it is stored, and what happens next.
+---
+
+A route answers four questions about an upload: what is accepted, who may send it, where it is stored, and what happens afterwards.
+
+```ts title="app/api/upload/route.ts"
+import { upload } from "@/lib/upload";
+import { UploadError } from "pushduck/server";
+
+const router = upload.createRouter({
+  avatar: upload
+    .image()
+    .maxSize("2MB")
+    .middleware(async ({ req }) => {
+      const user = await getUser(req);
+      if (!user) throw new UploadError("UNAUTHORIZED", "Sign in to upload");
+      return { userId: user.id };
+    })
+    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}` })
+    .onComplete(async ({ storagePath, metadata }) => {
+      await db.users.update({
+        where: { id: metadata.userId },
+        data: { avatar: storagePath },
+      });
+    }),
+});
+
+export const { GET, POST } = router.handlers;
+export type AppRouter = typeof router;
+```
+
+Export the router's type and the client autocompletes route names from it. `upload` comes from [`createUploadConfig()`](/docs/api/configuration/upload-config).
+
+## How the chain works
+
+Every method returns a new route and leaves the original alone. Call them in any order, and share a base between routes:
+
+```ts
+const signedIn = upload
+  .file()
+  .middleware(async ({ req }) => ({ userId: await getUserId(req) }));
+
+const router = upload.createRouter({
+  photo: signedIn.accept("image/*").maxSize("5MB"),
+  resume: signedIn.accept(".pdf").maxSize("10MB"),
+});
+```
+
+One rule matters for types: call `.paths()` and the hooks after `.middleware()`, so they see what it returns.
+
+## What is accepted
+
+`upload.file()` takes any file. `upload.image()` takes images, and `.accept()` narrows it.
+
+| Method                    | Effect                                                |
+| ------------------------- | ----------------------------------------------------- |
+| `.maxSize("5MB")`         | Refuses larger files. A string, or a number of bytes  |
+| `.minSize("1KB")`         | Refuses smaller files                                 |
+| `.accept([...])`          | Allows only these MIME types, wildcards or extensions |
+| `.maxFiles(5)`            | Refuses an upload of more files than this, as a whole |
+| `.refine(check, message)` | Refuses files your own check returns `false` for      |
+
+No size limit applies unless you set one here or in [`.defaults()`](/docs/api/configuration/upload-config).
+
+### File types
+
+`.accept()` reads like HTML's `<input accept>`: a file matching any entry passes. It takes a readonly list, so one constant can drive both sides:
+
+```ts title="lib/accept.ts"
+export const DOCUMENTS = ["application/pdf", ".docx", "image/*"] as const;
+
+export const documents = upload.file().accept(DOCUMENTS);
+export const inputAccept = DOCUMENTS.join(",");
+```
+
+When kinds of file need different limits, give each its own route.
+
+### Your own checks
+
+```ts
+upload
+  .file()
+  .refine(
+    ({ file }) => file.name.length <= 100,
+    "File names can be at most 100 characters",
+  );
+```
+
+<Callout type="info">
+  The server sees a file's **name, size and type** as the browser declared them,
+  never its bytes: those go straight to storage. To inspect contents, read the
+  stored object in [`.onComplete()`](#check-the-contents).
+</Callout>
+
+Limits are checked before the URL is signed, and again against the stored object. An object that breaks them is deleted.
+
+`.maxFiles()` limits one upload, not one user, and files sent in parts (over 100 MB by default) are signed one at a time, so they are not counted together. For a quota, count in middleware when `phase === "presign"`.
+
+## Who may upload
+
+`.middleware()` runs before anything is signed. Throw to refuse. What it returns becomes the upload's `metadata`, typed, in everything after it.
+
+```ts
+import { UploadError } from "pushduck/server";
+
+upload.image().middleware(async ({ req, file, metadata, phase }) => {
+  const user = await getUser(req);
+  if (!user) throw new UploadError("UNAUTHORIZED", "Sign in to upload");
+
+  return { userId: user.id, albumId: metadata.albumId };
+});
+```
+
+| Argument   | What it is                                                                       |
+| ---------- | -------------------------------------------------------------------------------- |
+| `req`      | The Web-standard `Request`                                                       |
+| `file`     | `{ name, size, type }`                                                           |
+| `metadata` | What the client passed to `uploadFiles(files, metadata)`, or the previous result |
+| `phase`    | `"presign"`, `"upload"` (parts of a large file) or `"complete"`                  |
+
+<Callout type="warn">
+  **A route without middleware is open to anyone.** Client metadata is untrusted
+  too: take identity from the session, never from `metadata.userId`.
+</Callout>
+
+Middleware runs once per file, and again for the later requests of the same upload. Checks belong in every phase; work that must happen once, such as counting against a quota, belongs in `"presign"`.
+
+## Where it is stored
+
+A key is `{global prefix}/{prefix}/{name}`:
+
+```ts
+upload
+  .file()
+  .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
+  .paths({
+    prefix: ({ metadata }) => `users/${metadata.userId}`,
+    name: "unique",
+  });
+// "Q3 report.pdf" → users/42/Q3_report-k3x9m2a7qp.pdf
+```
+
+`name` is `"unique"` by default: a random id goes before the extension, so no upload replaces another. `"original"` keeps the plain filename, and then a second `photo.jpg` in one folder replaces the first. A key that would escape its folder is refused. See [Path configuration](/docs/api/configuration/path-configuration).
+
+## What happens next
+
+| Hook          | Runs                                                        |
+| ------------- | ----------------------------------------------------------- |
+| `.onStart`    | When a file is accepted, before its URL is signed           |
+| `.onComplete` | When the object is stored and has passed the route's limits |
+| `.onError`    | When a file is refused, or completing it fails              |
+
+`onComplete` is where the upload becomes a record in your app:
+
+```ts
+upload.image().onComplete(async ({ uploadId, file, storagePath, metadata }) => {
+  await db.files.upsert({
+    where: { id: uploadId },
+    create: { id: uploadId, name: file.name, size: file.size, storagePath },
+    update: {},
+  });
+});
+```
+
+| Field          | Use                                                                    |
+| -------------- | ---------------------------------------------------------------------- |
+| `uploadId`     | The row's idempotency key. A client may retry a completion             |
+| `storagePath`  | Save this. It never expires                                            |
+| `publicUrl`    | The object's address, if the bucket is public                          |
+| `presignedUrl` | A download link for showing the file now. It expires, so don't save it |
+| `file`         | `size` and `type` as storage reports them, and the original `name`     |
+| `metadata`     | What middleware returned                                               |
+
+There is no server-side progress: bytes never pass through your server. Use the client's `progress`.
+
+### Check the contents
+
+`.accept()` trusts the type the browser declares. To be sure, read the object and delete it if it is not what it claims:
+
+```ts
+import { storage, upload } from "@/lib/upload";
+
+upload.image().onComplete(async ({ storagePath }) => {
+  if (!storagePath) return;
+
+  const bytes = await storage.download.bytes(storagePath);
+  if (!(await isValidImage(bytes))) {
+    await storage.delete.file(storagePath);
+    throw new Error("Not an image");
+  }
+});
+```
+
+## How long URLs last
+
+Upload and download URLs each last an hour. A number changes the upload URL; an object changes either:
+
+```ts
+upload.file().expiresIn(300);
+upload.file().expiresIn({ upload: 300, download: 86400 });
+```
+
+The range is 1 second to 7 days. Too short a window fails slow connections that start late.
+
+## Types
+
+```ts
+import type { GetRoute, InferRouteMetadata, RouteNames } from "pushduck/server";
+import type { AppRouter } from "@/app/api/upload/route";
+
+type Name = RouteNames<AppRouter>; // "avatar"
+type Metadata = InferRouteMetadata<GetRoute<AppRouter, "avatar">>; // { userId: string }
+```
+
+## Two providers
+
+A config has one provider. For two, build two configs, and mount each router at its own path:
+
+```ts title="lib/upload.ts"
+import { createUploadConfig } from "pushduck/server";
+
+export const media = createUploadConfig()
+  .provider("cloudflareR2", () => ({
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+    accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
+    bucket: process.env.R2_BUCKET,
+  }))
+  .build();
+
+export const archive = createUploadConfig()
+  .provider("aws", () => ({
+    region: process.env.AWS_REGION,
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    bucket: process.env.AWS_ARCHIVE_BUCKET,
+  }))
+  .build();
+```
+
+## Recipes
+
+Ready-made code for [database records](/docs/recipes/database-record), [rate limiting](/docs/recipes/rate-limiting), [thumbnails](/docs/recipes/image-thumbnails) and [virus scanning](/docs/recipes/virus-scanning).

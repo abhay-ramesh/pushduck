@@ -77,10 +77,7 @@ describe("Phase 2: Router System with Config-Aware Instances", () => {
       const r2Router = s3Instance2.createRouter({
         avatars: s3Instance2.image({ maxSize: "1MB" }),
         files: s3Instance2.file({ maxSize: "10MB" }),
-        data: s3Instance2.object({
-          userId: s3Instance2.file({ maxSize: "1KB" }),
-          metadata: s3Instance2.file({ maxSize: "1KB" }),
-        }),
+        data: s3Instance2.file({ maxSize: "1KB" }),
       });
 
       // Verify route names are different
@@ -384,9 +381,7 @@ describe("Phase 2: Router System with Config-Aware Instances", () => {
 
       const router2 = s3Instance2.createRouter({
         uploads: s3Instance2.file(),
-        data: s3Instance2.object({
-          metadata: s3Instance2.file(),
-        }),
+        data: s3Instance2.file(),
       });
 
       // Type assertions to verify TypeScript compilation

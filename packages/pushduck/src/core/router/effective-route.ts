@@ -9,26 +9,18 @@
  */
 
 import type { UploadConfig } from "../config/upload-config";
-import { UploadError, type UploadErrorCode } from "../errors";
-import { S3FileSchema, type S3FileConstraints, type S3Schema } from "../schema";
-import type { S3FileMetadata, S3LifecycleContext, S3Route } from "./router-v2";
+import { UploadError } from "../errors";
+import { withConstraints, type FileRules, type Rejection } from "./file-rules";
+import {
+  rejectionOf,
+  type S3FileMetadata,
+  type S3LifecycleContext,
+  type UploadRoute,
+} from "./route";
 
 type Hook<TExtra = unknown> = (
   ctx: S3LifecycleContext<any> & TExtra,
 ) => Promise<void> | void;
-
-/** Why a file was refused: a code to branch on, a message to show. */
-export interface Rejection {
-  code: UploadErrorCode;
-  message: string;
-}
-
-/** The schema's own codes, in the vocabulary the protocol speaks. */
-const REJECTION_CODES: Record<string, UploadErrorCode> = {
-  FILE_TOO_LARGE: "FILE_TOO_LARGE",
-  INVALID_FILE_TYPE: "FILE_TYPE_NOT_ALLOWED",
-  INVALID_FILE_EXTENSION: "FILE_TYPE_NOT_ALLOWED",
-};
 
 export interface EffectiveRoute {
   /** Refuses a batch larger than the route's `.maxFiles()`. */
@@ -38,22 +30,18 @@ export interface EffectiveRoute {
   /** The config's default metadata, under whatever middleware produced. */
   metadata(produced: unknown): unknown;
   onStart: Hook;
-  onComplete: Hook;
+  onComplete: Hook<{ storagePath: string }>;
   onError: Hook<{ error: Error }>;
 }
 
 export function effectiveRoute(
-  route: S3Route<any, any>,
+  route: UploadRoute,
   config: UploadConfig,
 ): EffectiveRoute {
-  const own = route._getConfig();
+  const own = route._definition;
   const { hooks, defaults } = config;
-  const fallback = defaultConstraints(own.schema, defaults);
-
-  const maxFiles =
-    own.schema instanceof S3FileSchema
-      ? own.schema._getConstraints().maxFiles
-      : undefined;
+  const rules = withDefaults(own.rules, defaults);
+  const { maxFiles } = rules;
 
   return {
     assertFileCount(count) {
@@ -67,46 +55,28 @@ export function effectiveRoute(
       );
     },
 
-    async check(file) {
-      // Metadata only: constraints never read the bytes.
-      const probe = new File([], file.name, { type: file.type });
-      Object.defineProperty(probe, "size", { value: file.size });
-
-      for (const schema of fallback ? [fallback, own.schema] : [own.schema]) {
-        const result = await schema.validate(probe);
-        if (!result.success)
-          return {
-            code:
-              REJECTION_CODES[result.error?.code ?? ""] ?? "VALIDATION_FAILED",
-            message: result.error?.message || "Validation failed",
-          };
-      }
-      return null;
-    },
+    check: (file) => rejectionOf({ ...own, rules }, file),
 
     metadata: (produced) =>
       defaults?.metadata && isRecordOrNothing(produced)
         ? { ...defaults.metadata, ...produced }
         : produced,
 
-    onStart: both(hooks?.onUploadStart, own.onStart ?? own.onUploadStart),
-    onComplete: both(
-      hooks?.onUploadComplete,
-      own.onComplete ?? own.onUploadComplete,
-    ),
-    onError: both(hooks?.onUploadError, own.onError ?? own.onUploadError),
+    onStart: both(hooks?.onUploadStart, own.onStart),
+    onComplete: both(hooks?.onUploadComplete, own.onComplete),
+    onError: both(hooks?.onUploadError, own.onError),
   };
 }
 
 /** Refuses routes that `security.requireAuth` says must not exist. */
 export function assertAuthenticated(
-  routes: Record<string, S3Route<any, any>>,
+  routes: Record<string, UploadRoute>,
   config: UploadConfig,
 ): void {
   if (!config.security?.requireAuth) return;
 
   const open = Object.entries(routes)
-    .filter(([, route]) => !route._getConfig().middleware?.length)
+    .filter(([, route]) => route._definition.middleware.length === 0)
     .map(([name]) => name);
   if (open.length === 0) return;
 
@@ -158,26 +128,17 @@ function matchesOrigin(origin: string, pattern: string): boolean {
   );
 }
 
-/** The config's limits this route leaves unset, or null when it sets them all. */
-function defaultConstraints(
-  schema: S3Schema,
+/** A route's rules, with the config's limits where it sets none of its own. */
+function withDefaults(
+  own: FileRules,
   defaults: UploadConfig["defaults"],
-): S3FileSchema | null {
-  const own: S3FileConstraints =
-    schema instanceof S3FileSchema ? schema._getConstraints() : {};
-  const missing: S3FileConstraints = {};
+): FileRules {
+  const unrestricted = !own.types?.length && !own.extensions?.length;
 
-  if (defaults?.maxFileSize !== undefined && own.maxSize === undefined) {
-    missing.maxSize = defaults.maxFileSize;
-  }
-  if (
-    defaults?.allowedFileTypes?.length &&
-    !own.allowedTypes?.length &&
-    !own.allowedExtensions?.length
-  ) {
-    missing.accept = defaults.allowedFileTypes;
-  }
-  return Object.keys(missing).length > 0 ? new S3FileSchema(missing) : null;
+  return withConstraints(own, {
+    maxSize: own.maxBytes === undefined ? defaults?.maxFileSize : undefined,
+    accept: unrestricted ? defaults?.allowedFileTypes : undefined,
+  });
 }
 
 function both<T>(

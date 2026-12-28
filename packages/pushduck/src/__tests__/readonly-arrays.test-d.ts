@@ -15,7 +15,7 @@
 
 import { describe, expectTypeOf, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
-import { S3FileSchema, S3ImageSchema } from "../core/schema";
+import type { UploadRoute } from "../core/router/route";
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 const DOCUMENT_EXTENSIONS = [".pdf", ".docx"] as const;
@@ -35,10 +35,10 @@ describe("readonly arrays in schema builders", () => {
   it("accept() takes an `as const` list on file and image schemas", () => {
     expectTypeOf(
       upload.file().accept(DOCUMENT_EXTENSIONS),
-    ).toEqualTypeOf<S3FileSchema>();
+    ).toEqualTypeOf<UploadRoute>();
     expectTypeOf(
       upload.image().accept(IMAGE_TYPES),
-    ).toEqualTypeOf<S3ImageSchema>();
+    ).toEqualTypeOf<UploadRoute>();
   });
 
   it("the accept constraint takes an `as const` list", () => {
