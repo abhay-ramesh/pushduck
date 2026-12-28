@@ -91,6 +91,14 @@ jobs:
       - name: 🏗️ Build packages
         run: bun run build:packages
 
+      # These suites skip themselves without a build, which the quality job
+      # doesn't have: package exports, the published types as a consumer's
+      # compiler sees them, and the built CLI.
+      - name: 🧪 Tests of the built packages
+        run: |
+          bun run --cwd packages/pushduck test packaging declaration-consumer
+          bun run --cwd packages/cli test bin
+
       - name: 📦 Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
@@ -168,6 +176,9 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: build-artifacts
+          # The upload keeps paths relative to its files' common parent,
+          # packages/.
+          path: packages
 
       - name: 🧪 Built package on Node.js ${{ matrix.node }}
         working-directory: packages/pushduck
