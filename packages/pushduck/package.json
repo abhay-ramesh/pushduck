@@ -233,6 +233,7 @@
     "test:node": "node --test test/node/package.test.mjs"
   },
   "keywords": [
+    "tanstack-intent",
     "file-upload",
     "upload",
     "s3",
