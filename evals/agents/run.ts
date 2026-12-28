@@ -94,6 +94,9 @@ async function presign(
   return { status: response.status, signed };
 }
 
+const refused = ({ status, signed }: Awaited<ReturnType<typeof presign>>) =>
+  (status === 401 || status === 403) && signed.length === 0;
+
 type Presign = (
   files: object[],
   user?: string,
@@ -116,8 +119,8 @@ const BEHAVIOUR: Record<string, (ask: Presign) => Promise<Check[]>> = {
       { name: "signs 4 images for a user", pass: four.signed.length === 4 },
       { name: "4 same-named files get 4 keys", pass: keys.size === 4 },
       {
-        name: "401 when signed out",
-        pass: (await ask([image()])).status === 401,
+        name: "refuses when signed out",
+        pass: refused(await ask([image()])),
       },
       { name: "refuses 5 files", pass: five.signed.length === 0 },
       {
@@ -141,8 +144,8 @@ const BEHAVIOUR: Record<string, (ask: Presign) => Promise<Check[]>> = {
     return [
       { name: "signs a photo for a user", pass: photo.signed.length === 1 },
       {
-        name: "401 when signed out",
-        pass: (await ask([image()])).status === 401,
+        name: "refuses when signed out",
+        pass: refused(await ask([image()])),
       },
       {
         name: "keeps users apart",
@@ -366,13 +369,23 @@ async function stopLeftovers(dir: string): Promise<void> {
   }
 }
 
-async function runAgent(app: string): Promise<Omit<Run, "checks" | "dir">> {
+async function runAgent(
+  app: string,
+  registry: string,
+): Promise<Omit<Run, "checks" | "dir">> {
   const prompt = await Bun.file(path.join(HERE, `tasks/${task}.md`)).text();
   // No personal settings, memory, skills or MCP servers: only the app, the
   // web and what the packages say.
   const { stdout, stderr } =
     await $`claude -p ${prompt} --model ${values.model} --output-format stream-json --verbose --setting-sources project --strict-mcp-config --disable-slash-commands --no-session-persistence --max-budget-usd ${values.budget} --append-system-prompt ${SHARED_MACHINE} --allowedTools ${"Bash Read Write Edit Glob Grep WebFetch WebSearch"} --disallowedTools ${"Bash(pkill *) Bash(killall *)"}`
       .cwd(app)
+      // The app's .npmrc covers only the app. An agent that unpacked the
+      // package elsewhere got the published version, and then installed it.
+      .env({
+        ...process.env,
+        npm_config_registry: registry,
+        "npm_config_@pushduck:registry": registry,
+      })
       .nothrow()
       .quiet();
   // Kept beside the app: the numbers say that something changed, only the
@@ -463,7 +476,7 @@ async function run(dir: string, registry: string): Promise<Run> {
     `registry=${registry}\n@pushduck:registry=${registry}\n`,
   );
   await $`npm install --no-audit --no-fund && git init -q`.cwd(app).quiet();
-  const agent = await runAgent(app);
+  const agent = await runAgent(app, registry);
   await stopLeftovers(dir);
   return { dir, ...agent, checks: await check(app) };
 }
