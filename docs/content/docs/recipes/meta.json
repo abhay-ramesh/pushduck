@@ -4,6 +4,7 @@
   "icon": "BookOpen",
   "pages": [
     "index",
+    "paste-to-upload",
     "image-thumbnails",
     "video-transcoding",
     "virus-scanning",
