@@ -59,6 +59,30 @@ describe("accept", () => {
     expect(await accepts(schema, file("a.png", "image/png"))).toBe(false);
   });
 
+  it("matches either side of a single mixed accept list", async () => {
+    const viaMethod = new S3FileSchema().accept(["image/png", ".svg"]);
+    const viaConstraint = new S3FileSchema({
+      accept: ["image/png", ".svg"],
+    });
+    const viaImageMethod = new S3ImageSchema().accept(["image/png", ".svg"]);
+
+    for (const schema of [viaMethod, viaConstraint, viaImageMethod]) {
+      expect(await accepts(schema, file("logo.png", "image/png"))).toBe(true);
+      expect(await accepts(schema, file("logo.svg", "image/svg+xml"))).toBe(true);
+      expect(await accepts(schema, file("logo.svg", ""))).toBe(true);
+      expect(await accepts(schema, file("logo.gif", "image/gif"))).toBe(false);
+    }
+  });
+
+  it("matches a wildcard type or an extension in a mixed list", async () => {
+    const schema = new S3FileSchema().accept(["image/*", ".pdf"]);
+
+    expect(await accepts(schema, file("photo.webp", "image/webp"))).toBe(true);
+    expect(await accepts(schema, file("doc.pdf", "application/pdf"))).toBe(true);
+    expect(await accepts(schema, file("doc.pdf", "application/octet-stream"))).toBe(true);
+    expect(await accepts(schema, file("notes.txt", "text/plain"))).toBe(false);
+  });
+
   it("leaves the MIME types alone when given only extensions", async () => {
     // Each side of the list replaces only the constraint it names, so adding
     // an extension rule does not silently drop an earlier type rule.

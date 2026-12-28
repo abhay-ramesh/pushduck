@@ -190,6 +190,21 @@ function parseAccept(
 }
 
 /**
+ * Whether one `accept` list mixes MIME types and extensions.
+ *
+ * Mirrors HTML `<input accept>`, where a single list is a set of alternatives:
+ * matching either side is enough. Lists supplied through separate `.accept()`
+ * calls stay cumulative, so each side keeps applying as its own rule.
+ */
+function hasMixedAccept(accept: string | readonly string[] | undefined): boolean {
+  if (!accept || typeof accept === "string") return false;
+  return (
+    accept.some((entry) => !entry.startsWith(".")) &&
+    accept.some((entry) => entry.startsWith("."))
+  );
+}
+
+/**
  * Array validation constraints for file arrays.
  * Used when validating multiple files uploaded together.
  *
@@ -741,9 +756,17 @@ export class S3FileSchema extends S3Schema<File, File> {
       }
     }
 
+    const allowedTypes = this.constraints.allowedTypes;
+    const allowedExtensions = this.constraints.allowedExtensions;
+    const matchesEither =
+      Boolean(allowedTypes?.length) &&
+      Boolean(allowedExtensions?.length) &&
+      hasMixedAccept(this.constraints.accept);
+
     // Type validation
-    if (this.constraints.allowedTypes?.length) {
-      const isAllowed = this.constraints.allowedTypes.some((type) => {
+    const typeAllowed =
+      !allowedTypes?.length ||
+      allowedTypes.some((type) => {
         // */* or * matches everything
         if (type === "*/*" || type === "*") return true;
         // image/*, video/*, etc. — match the category
@@ -754,37 +777,50 @@ export class S3FileSchema extends S3Schema<File, File> {
         return input.type === type;
       });
 
-      if (!isAllowed) {
+    // Extension validation
+    const extension = input.name.split(".").pop()?.toLowerCase();
+    const extensionAllowed =
+      !allowedExtensions?.length ||
+      Boolean(extension && allowedExtensions.includes(extension));
+
+    if (!matchesEither) {
+      if (!typeAllowed) {
         return {
           success: false,
           error: {
             code: "INVALID_FILE_TYPE",
-            message: `File type ${input.type} is not allowed. Allowed types: ${this.constraints.allowedTypes.join(", ")}`,
+            message: `File type ${input.type} is not allowed. Allowed types: ${allowedTypes.join(", ")}`,
             path: [],
           },
         };
       }
-    }
 
-    // Extension validation
-    if (this.constraints.allowedExtensions?.length) {
-      const extension = input.name.split(".").pop()?.toLowerCase();
-      if (
-        !extension ||
-        !this.constraints.allowedExtensions.includes(extension)
-      ) {
+      if (!extensionAllowed) {
         return {
           success: false,
           error: {
             code: "INVALID_FILE_EXTENSION",
-            message: `File extension .${extension} is not allowed. Allowed extensions: ${this.constraints.allowedExtensions.join(", ")}`,
+            message: `File extension .${extension} is not allowed. Allowed extensions: ${allowedExtensions.join(", ")}`,
             path: [],
           },
         };
       }
+
+      return { success: true, data: input };
     }
 
-    return { success: true, data: input };
+    if (typeAllowed || extensionAllowed) {
+      return { success: true, data: input };
+    }
+
+    return {
+      success: false,
+      error: {
+        code: "INVALID_FILE_TYPE",
+        message: `File type ${input.type} and extension .${extension} are not allowed. Allowed types: ${allowedTypes.join(", ")}, allowed extensions: ${allowedExtensions.map((e) => `.${e}`).join(", ")}`,
+        path: [],
+      },
+    };
   }
 
   /**
@@ -869,7 +905,11 @@ export class S3FileSchema extends S3Schema<File, File> {
    * ```
    */
   accept(types: string | readonly string[]): S3FileSchema {
-    return new S3FileSchema({ ...this.constraints, ...parseAccept(types) });
+    return new S3FileSchema({
+      ...this.constraints,
+      ...parseAccept(types),
+      accept: types,
+    });
   }
 
   /** @deprecated Use `.accept()` instead. */
@@ -1316,7 +1356,11 @@ export class S3ImageSchema extends S3FileSchema {
   }
 
   override accept(types: string | readonly string[]): S3ImageSchema {
-    return new S3ImageSchema({ ...this.constraints, ...parseAccept(types) });
+    return new S3ImageSchema({
+      ...this.constraints,
+      ...parseAccept(types),
+      accept: types,
+    });
   }
 
   /** @deprecated Use `.accept()` instead. */
