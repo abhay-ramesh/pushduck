@@ -128,7 +128,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     **When to choose AWS SDK:**
     - ✅ You need advanced S3 features (lifecycle policies, bucket management)
     - ✅ You're already heavily invested in AWS ecosystem
-    - ✅ You need multipart uploads for very large files (100GB+)
+    - ✅ You upload from your server, not from a browser
     - ✅ You need direct, low-level control over every S3 operation
 
   </Tab>
@@ -456,15 +456,14 @@ Choosing the right file upload solution depends on your project's requirements. 
     **Uppy** is a modular JavaScript file uploader with a focus on UI components and extensibility.
 
     **When to choose Pushduck:**
-    - ✅ You're using React (Pushduck has first-class React support)
+    - ✅ You use React, Vue, Svelte, Solid or React Native, and want a typed client
     - ✅ You need type-safe APIs with TypeScript inference
     - ✅ You want tighter Next.js integration
     - ✅ You prefer schema-based validation over manual configuration
 
     **When to choose Uppy:**
     - ✅ You need a rich, pre-built UI (Dashboard, Drag & Drop, Webcam, Screen Capture)
-    - ✅ You're using vanilla JS or other frameworks (Vue, Svelte)
-    - ✅ You need resumable uploads (tus protocol)
+    - ✅ You need the tus protocol, or sources such as webcam and Google Drive
     - ✅ You want highly customizable UI components
 
   </Tab>
@@ -525,7 +524,7 @@ Choosing the right file upload solution depends on your project's requirements. 
 ✅ You prefer **self-hosted** over managed services  
 ✅ You want to **minimize costs** (pay only S3 storage fees)  
 ✅ You need **type-safe APIs** with TypeScript inference  
-✅ You're building with **React** and **Next.js**  
+✅ You use **React, Vue, Svelte, Solid or React Native**, with any server framework  
 ✅ You want to avoid **vendor lock-in**  
 ✅ You need support for **multiple S3-compatible providers**
 
@@ -545,7 +544,7 @@ Choosing the right file upload solution depends on your project's requirements. 
 
 ✅ You need **advanced S3 features** (lifecycle, versioning, bucket management)  
 ✅ You're **AWS-only** (not using other providers)  
-✅ You need **multipart uploads** for very large files (100GB+)  
+✅ You upload **from your server**, not from a browser  
 ✅ You don't need **edge runtime** compatibility  
 ✅ Bundle size is **not a concern**  
 ✅ You have **15-20 hours** to build upload infrastructure from scratch  
@@ -568,8 +567,7 @@ Choosing the right file upload solution depends on your project's requirements. 
 
 ✅ You need **rich, pre-built UI** components  
 ✅ You want **highly customizable** upload widgets  
-✅ You need **resumable uploads** (tus protocol)  
-✅ You're **not using React** (vanilla JS, Vue, Svelte)  
+✅ You need the **tus protocol**, or sources such as webcam and Google Drive  
 ✅ You want **modular architecture** (pick and choose plugins)
 
 ---
@@ -802,7 +800,7 @@ If you want rapid prototyping with zero S3 setup, consider **UploadThing**.
 
 For advanced S3 features and AWS-only projects, **AWS SDK** is the right choice.
 
-For rich UI components and resumable uploads, **Uppy** is a great option.
+For a rich, ready-made upload UI, **Uppy** is a great option.
 
 ---
 

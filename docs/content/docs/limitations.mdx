@@ -27,28 +27,13 @@ Pushduck's typesafe router (`InferClientRouter<typeof router>`) works by importi
   2. Use the REST contract directly (Pushduck still works end-to-end — you just lose route-name autocomplete and inferred metadata types).
 - **Git-submodule setups** without a TS path alias between them.
 
-## Non-TypeScript backends are not supported for typesafe routes
+## Only TypeScript, Go and Python have a server
 
-If your backend is in **Python, Go, Rust, Ruby, PHP, Java, Elixir, or anything else**, Pushduck's server-side API (`createUploadConfig`, `upload.createRouter`, adapters) is not usable. You cannot define routes with a non-TS server.
+The server side is a library for TypeScript, [Go](/docs/integrations/golang) and [Python](/docs/integrations/python). They speak the same [protocol](/docs/protocol), so the same browser client works with each.
 
-**What you can still do:**
+For another language, implement the protocol: a few JSON endpoints and S3 signing. The [conformance suite](/docs/protocol) tells you whether your server gets it right.
 
-- Implement the presigned URL endpoints yourself in your backend language. Pushduck's client is pure fetch/XHR against a documented REST contract, so you can point the client at any server that returns the expected JSON shape.
-- Use the `createUploadClient` on the frontend with `endpoint: "/api/upload"` pointing to your non-TS backend, and handle the `presign` / `complete` actions manually on the server side.
-
-You lose:
-
-- Typesafe route names
-- Automatic metadata inference
-- The file schema validation built into `upload.image()` / `upload.file()` chains
-
-You keep:
-
-- XHR-based progress tracking
-- Multi-file uploads
-- The presigned URL flow
-
-Think of Pushduck as a **TypeScript-first library** in this sense — cross-language support is a REST contract, not a code contract.
+With any server that isn't TypeScript, the client can't import the router's type, so route names and metadata are plain strings and objects.
 
 ## Frontend bindings cover the major frameworks, not all of them
 
@@ -86,60 +71,24 @@ If you need to:
 - Accept a multipart upload in a Node server handler and stream it to S3, or
 - Upload a file _from_ your Node server _to_ S3 (e.g. image processing pipelines)
 
-you want the native `@aws-sdk/client-s3` `Upload` helper or `aws4fetch` directly. Pushduck's storage API (`s3.put`, `s3.delete`, `s3.list`) supports server-side one-shot operations, but it is not optimized for streaming large files through your Node process.
+you want the native `@aws-sdk/client-s3` `Upload` helper or `aws4fetch` directly. Pushduck's `storage` API lists, reads, deletes and signs URLs for stored files; it does not stream uploads through your Node process.
 
-## No pause, resume, or automatic retry on network interruption
+## No pause button, and resume across reloads is opt-in
 
-Pushduck uses a **single PUT request per file** to a presigned URL. This is the simplest flow S3 offers and it works everywhere, but it has hard limits:
+Files of 100 MiB and more are uploaded in parts, several at a time, and a part that fails is retried. See [Large files](/docs/guides/large-files). What you should know:
 
-- **No pause button.** Once an upload starts, there is no API to suspend it and continue later. The only way to stop is to abort the XHR entirely, which discards all bytes already sent.
-- **No resume after a dropped connection.** If the network drops mid-upload — Wi-Fi disconnects, the user walks into an elevator, a mobile connection flips to airplane mode — the XHR errors out and the already-uploaded bytes are lost on the server side. The next attempt starts over from byte 0.
-- **No automatic retry.** Pushduck does not retry failed uploads. If an upload errors, `onError` fires and the file is marked failed. Retry logic is yours to build on top (call `uploadFiles` again with the same file).
-- **No progress persistence across page reloads.** Refresh the tab mid-upload and the upload state is gone — there is no IndexedDB queue, no background sync worker, no service worker fallback.
-
-**Why this is deliberate:** S3 multipart uploads _do_ support resumable transfer, but they require orchestrating ~5MB chunks, tracking part numbers, committing/aborting the multipart session, and handling partial-state cleanup when a browser tab dies. That's a different library shape from what Pushduck is — it would roughly double the surface area and complicate the auth/middleware story.
-
-**What you can still do:**
-
-- For small-to-medium files (under ~100 MB on a decent connection), the single-PUT flow is fine in practice. A dropped upload is a rare event and "try again" is an acceptable UX.
-- Wrap `uploadFiles` in your own retry logic: catch the error in `onError`, wait with backoff, call `uploadFiles` again.
-- Show a "your upload was interrupted — tap to retry" UI, since reliable retry requires user intent anyway.
-
-**When to look elsewhere:**
-
-- If you need true resumable uploads for very large files (larger than 500 MB) on flaky connections — e.g. mobile users uploading video — use `tus-js-client` (resumable protocol with server-side state) or S3 multipart uploads directly via the AWS SDK.
-- If you need background uploads that survive tab closure — service workers with Background Sync API, or a native app wrapper.
-
-## No multipart uploads — effective file size ceiling
-
-Pushduck uploads each file as a **single HTTP PUT to a presigned URL**. S3's multipart upload API (which splits a file into chunks uploaded independently and then committed as one object) is **not implemented**.
-
-This puts a practical ceiling on how large a file Pushduck can upload reliably:
-
-- **S3 hard limit for a single PUT:** 5 GB. Anything larger is rejected by S3 itself with `EntityTooLarge`.
-- **Practical limit on mobile / flaky networks:** much lower, often 100–500 MB. Larger single PUTs become increasingly unlikely to complete in one uninterrupted attempt.
-- **Memory pressure on the client:** on React Native, `fetch(uri).blob()` reads the entire file into memory before uploading. Very large files can OOM the app. Web `File` is streamed by the browser, so desktop is less affected, but still bounded by tab memory.
-
-**What multipart uploads would unlock (and what you lose without them):**
-
-- Uploading files larger than 5 GB (up to 5 TB, S3's hard ceiling)
-- Parallel chunk uploads for faster throughput on fast links
-- Resume-from-last-committed-chunk after a network failure
-- Lower peak memory because each chunk is uploaded and released independently
-
-**What to do right now if you need to upload very large files:**
-
-- For files up to a few hundred MB: Pushduck works, but set an explicit `maxSize` on your route (`upload.file().maxSize("500MB")`) and communicate the limit to users in the UI.
-- For files larger than that: you'll need to implement S3 multipart yourself using `@aws-sdk/client-s3`'s `Upload` helper on the server, or use a resumable protocol like tus. Pushduck is not the right tool for terabyte-class uploads.
-
-Multipart support is on the roadmap but not yet shipped. If this is a blocker for your use case, open an issue — it helps prioritize.
+- **There is no pause.** You can cancel a file or the batch. Cancelling discards what was sent.
+- **Resuming after a reload needs a store.** Pass `multipart: { store: createWebStore() }`, and picking the same file again continues from the parts that landed.
+- **Smaller files are a single `PUT` with no automatic retry.** If one fails, `onError` runs and the file is marked failed. `error.retryable` says whether trying again can help; call `uploadFiles` with the file to do so.
+- **tus is not supported.** Uploads use the S3 multipart API.
+- **React Native reads a whole file into memory by default.** For large videos, pass a [chunk reader](/docs/guides/large-files#large-files-from-react-native).
 
 ## Service-worker / tab-close uploads are not supported
 
-Uploads run in the same JS context that called `uploadFiles`. Closing the tab, navigating away, losing a mobile app to the background (iOS/Android suspend JS execution on app switch or screen lock), or force-quitting the app will cancel the in-flight XHR. Pushduck does not:
+Uploads run in the same JS context that called `uploadFiles`. Closing the tab, navigating away, losing a mobile app to the background (iOS/Android suspend JS execution on app switch or screen lock), or force-quitting the app stops the upload. Pushduck does not:
 
 - Register a service worker to continue uploads in the background
-- Persist upload queues in IndexedDB across page reloads
+- Start uploads again by itself after a reload
 - Use the Background Fetch or Background Sync APIs
 
 If you need uploads that survive tab closure, Pushduck is not the right tool — look at a service-worker-based upload queue or a native app.
@@ -188,4 +137,4 @@ You bring the bucket, you bring the server, you bring the auth. Pushduck handles
 
 ---
 
-If any of these limitations are blockers for you, please [open an issue](https://github.com/abhay-ramesh/pushduck/issues) — some of them (Vue/Svelte hooks, a non-TS client contract spec, a GCS adapter) are on the roadmap and community input helps prioritize.
+If any of these limitations are blockers for you, please [open an issue](https://github.com/abhay-ramesh/pushduck/issues) — that is how priorities are set.
