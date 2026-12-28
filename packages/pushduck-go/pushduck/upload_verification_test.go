@@ -124,8 +124,8 @@ func TestAnObjectLargerThanTheRouteAllowsIsDeletedAndRefused(t *testing.T) {
 	// Declared within the 2KB limit, so presign agreed; then 5KB arrived.
 	result, key := v.upload(t, 5000, "image/jpeg")
 
-	if result.Success || result.Code != "VALIDATION_FAILED" {
-		t.Errorf("result = %+v, want a VALIDATION_FAILED failure", result)
+	if result.Success || result.Code != "FILE_TOO_LARGE" {
+		t.Errorf("result = %+v, want a FILE_TOO_LARGE failure", result)
 	}
 	if len(v.completed) != 0 || v.storage.has(key) {
 		t.Errorf("completed %d, object kept %v", len(v.completed), v.storage.has(key))
@@ -137,8 +137,8 @@ func TestAnObjectOfATypeTheRouteRefusesIsDeletedAndRefused(t *testing.T) {
 
 	result, key := v.upload(t, 1000, "text/html")
 
-	if result.Success || result.Code != "VALIDATION_FAILED" {
-		t.Errorf("result = %+v, want a VALIDATION_FAILED failure", result)
+	if result.Success || result.Code != "FILE_TYPE_NOT_ALLOWED" {
+		t.Errorf("result = %+v, want a FILE_TYPE_NOT_ALLOWED failure", result)
 	}
 	if len(v.completed) != 0 || v.storage.has(key) {
 		t.Errorf("completed %d, object kept %v", len(v.completed), v.storage.has(key))
@@ -204,7 +204,7 @@ func TestMultipartAssemblyIsVerifiedToo(t *testing.T) {
 		"parts":   []CompletedPart{{PartNumber: 1, ETag: `"x"`}},
 	})
 
-	if response.Code != http.StatusBadRequest || problemCode(t, response) != "VALIDATION_FAILED" {
+	if response.Code != http.StatusRequestEntityTooLarge || problemCode(t, response) != "FILE_TOO_LARGE" {
 		t.Fatalf("multipart-complete = %d: %s", response.Code, response.Body.String())
 	}
 	if len(v.completed) != 0 || v.storage.has(started.Key) {

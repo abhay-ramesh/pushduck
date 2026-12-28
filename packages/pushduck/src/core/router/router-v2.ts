@@ -1116,6 +1116,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
 
     const routeConfig = route._getConfig();
     const effective = this.#effectiveRoute(routeName);
+    effective.assertFileCount(files.length);
     const uploadConfig = this.config;
     const results: PresignedUrlResponse[] = [];
 
@@ -1163,7 +1164,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
         if (problem) {
           // The caller's file does not satisfy the route's constraints, so this
           // is a 400 they can act on — not an anonymous 500.
-          throw new UploadError("VALIDATION_FAILED", problem, {
+          throw new UploadError(problem.code, problem.message, {
             meta: {
               file: file.name,
               size: file.size,
@@ -1333,7 +1334,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
     // regardless of how the bytes will be transferred.
     const problem = await effective.check(file);
     if (problem) {
-      throw new UploadError("VALIDATION_FAILED", problem, {
+      throw new UploadError(problem.code, problem.message, {
         meta: { file: file.name, size: file.size, type: file.type },
       });
     }
@@ -1814,8 +1815,8 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
     if (problem) {
       await deleteFile(this.config, upload.key);
       throw new UploadError(
-        "VALIDATION_FAILED",
-        `The stored file was rejected and removed: ${problem}`,
+        problem.code,
+        `The stored file was rejected and removed: ${problem.message}`,
         { meta: { key: upload.key, size: file.size, type: file.type } },
       );
     }

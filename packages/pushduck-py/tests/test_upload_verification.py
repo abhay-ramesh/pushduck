@@ -91,7 +91,7 @@ def test_an_object_larger_than_the_route_allows_is_deleted_and_refused(verificat
     # Declared within the 2KB limit, so presign agreed; then 5KB arrived.
     result, key = verification.upload(stored_size=5000)
 
-    assert result["success"] is False and result["code"] == "VALIDATION_FAILED"
+    assert result["success"] is False and result["code"] == "FILE_TOO_LARGE"
     assert verification.completed == []
     assert key not in verification.storage.objects
 
@@ -99,7 +99,7 @@ def test_an_object_larger_than_the_route_allows_is_deleted_and_refused(verificat
 def test_an_object_of_a_type_the_route_refuses_is_deleted_and_refused(verification):
     result, key = verification.upload(stored_size=1000, content_type="text/html")
 
-    assert result["success"] is False and result["code"] == "VALIDATION_FAILED"
+    assert result["success"] is False and result["code"] == "FILE_TYPE_NOT_ALLOWED"
     assert verification.completed == []
     assert key not in verification.storage.objects
 
@@ -132,6 +132,6 @@ def test_multipart_assembly_is_verified_too(verification):
         "session": started["session"], "parts": [{"partNumber": 1, "etag": '"x"'}],
     })
 
-    assert status == 400 and body["code"] == "VALIDATION_FAILED"
+    assert status == 413 and body["code"] == "FILE_TOO_LARGE"
     assert verification.completed == []
     assert started["key"] not in verification.storage.objects

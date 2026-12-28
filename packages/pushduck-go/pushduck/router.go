@@ -173,6 +173,12 @@ func (router *Router) presign(
 		return NewError("BAD_REQUEST", "`files` must be an array of file descriptors")
 	}
 
+	// About the batch, so it fails the request: no one file is at fault.
+	if route.MaxFiles > 0 && len(request.Files) > route.MaxFiles {
+		return NewError("TOO_MANY_FILES", fmt.Sprintf(
+			"%d files in one upload; this route allows %d", len(request.Files), route.MaxFiles))
+	}
+
 	results := make([]presignResult, 0, len(request.Files))
 
 	for _, file := range request.Files {
@@ -184,9 +190,9 @@ func (router *Router) presign(
 			return err
 		}
 
-		if message := route.validate(file); message != "" {
+		if rejected := route.validate(file); rejected != nil {
 			results = append(results, presignResult{
-				Success: false, File: file, Error: message,
+				Success: false, File: file, Error: rejected.Message, Code: rejected.Code,
 			})
 			continue
 		}

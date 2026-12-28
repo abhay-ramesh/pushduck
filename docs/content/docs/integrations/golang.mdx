@@ -38,6 +38,7 @@ config := pushduck.Config{
 router := pushduck.NewRouter(config, pushduck.Routes{
     "imageUpload": pushduck.Image(
         pushduck.MaxSize("5MB"),
+        pushduck.MaxFiles(5),
         pushduck.WithMetadata(requireUser),
         pushduck.OnComplete(saveToDatabase),
     ),

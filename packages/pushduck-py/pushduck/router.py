@@ -389,9 +389,9 @@ class Router:
         response body.
         """
         if route.schema is not None:
-            message = route.schema.validate(file)
-            if message:
-                raise UploadError("VALIDATION_FAILED", message)
+            rejected = route.schema.validate(file)
+            if rejected is not None:
+                raise rejected
 
         for check in route.validate:
             await _invoke(check, ctx, file)
@@ -445,6 +445,14 @@ class Router:
         files = payload.get("files")
         if not isinstance(files, list):
             raise UploadError("BAD_REQUEST", "`files` must be an array of file descriptors")
+
+        # About the batch, so it fails the request: no one file is at fault.
+        limit = route.schema.max_files if route.schema is not None else None
+        if limit is not None and len(files) > limit:
+            raise UploadError(
+                "TOO_MANY_FILES",
+                f"{len(files)} files in one upload; this route allows {limit}",
+            )
 
         ctx = await self._open(route, request, route_name, payload.get("metadata") or {})
         results: List[Dict[str, Any]] = []
@@ -661,11 +669,12 @@ class Router:
         stored = FileMeta(
             name=upload.file.name, size=stored_object.size, type=stored_object.content_type
         )
-        message = route.schema.validate(stored) if route.schema is not None else None
-        if message:
+        rejected = route.schema.validate(stored) if route.schema is not None else None
+        if rejected is not None:
             delete_object(self.config, upload.key)
             raise UploadError(
-                "VALIDATION_FAILED", f"The stored file was rejected and removed: {message}"
+                rejected.code,
+                f"The stored file was rejected and removed: {rejected.message}",
             )
         upload = _replace(upload, file=stored)
 

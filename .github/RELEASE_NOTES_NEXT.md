@@ -30,3 +30,9 @@
   the HTML `accept` attribute. Separate `.accept()` calls still all apply.
 - **Allowed types and extensions ignore case and the leading dot.** The
   documented `allowedExtensions: [".pdf"]` rejected every PDF.
+- **`.maxFiles()` is enforced.** The server signed any number of files. A batch
+  over the limit is now refused as a whole with a 400 `TOO_MANY_FILES`. Go has
+  `MaxFiles(n)` and Python `max_files=n`.
+- **Refused files say why.** Too large is `FILE_TOO_LARGE` and the wrong type is
+  `FILE_TYPE_NOT_ALLOWED`. Both were `VALIDATION_FAILED`, so update any client
+  code that compares `errorCode` with it.

@@ -127,7 +127,9 @@ type Upload struct {
 type Route struct {
 	MaxSize    int64
 	AllowTypes []string
-	Metadata   []MetadataHook
+	// MaxFiles limits one presign request. Zero means no limit.
+	MaxFiles int
+	Metadata []MetadataHook
 	// StoragePath scopes object keys. Nil keeps the default — the sanitised
 	// filename alone — under which two users uploading `photo.jpg` write the
 	// same object.
@@ -157,6 +159,12 @@ func MaxSize(size string) RouteOption {
 		}
 		route.MaxSize = bytes
 	}
+}
+
+// MaxFiles limits how many files one upload may contain. A larger batch fails
+// as a whole with TOO_MANY_FILES.
+func MaxFiles(count int) RouteOption {
+	return func(route *Route) { route.MaxFiles = count }
 }
 
 // AllowTypes restricts the accepted MIME types. A trailing `/*` matches a
@@ -221,35 +229,36 @@ func File(options ...RouteOption) Route {
 
 // validate applies the route's constraints to a claimed file.
 //
-// Returns a message rather than an error because a constraint violation is a
+// Returns a rejection rather than failing the request because a constraint violation is a
 // *per-file* outcome reported inside a 200, not a request failure — the rule
 // most easily implemented backwards, and the one the conformance suite exists
 // to pin down.
-func (route Route) validate(file FileMeta) string {
+func (route Route) validate(file FileMeta) *Error {
 	if route.MaxSize > 0 && file.Size > route.MaxSize {
-		return fmt.Sprintf(
+		return NewError("FILE_TOO_LARGE", fmt.Sprintf(
 			"File size %s exceeds maximum %s",
 			formatSize(file.Size), formatSize(route.MaxSize),
-		)
+		))
 	}
 
 	if len(route.AllowTypes) == 0 {
-		return ""
+		return nil
 	}
 
 	for _, allowed := range route.AllowTypes {
 		if strings.HasSuffix(allowed, "/*") {
 			if strings.HasPrefix(file.Type, strings.TrimSuffix(allowed, "*")) {
-				return ""
+				return nil
 			}
 			continue
 		}
 		if file.Type == allowed {
-			return ""
+			return nil
 		}
 	}
 
-	return fmt.Sprintf("File type %s is not allowed", file.Type)
+	return NewError("FILE_TYPE_NOT_ALLOWED",
+		fmt.Sprintf("File type %s is not allowed", file.Type))
 }
 
 var sizeUnits = []struct {

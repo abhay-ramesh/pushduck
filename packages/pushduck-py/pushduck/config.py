@@ -130,19 +130,23 @@ class Schema:
 
     max_size: Optional[int] = None
     allow_types: Sequence[str] = ()
+    #: How many files one upload may contain. A larger batch fails as a whole
+    #: with ``TOO_MANY_FILES``. ``None`` means no limit.
+    max_files: Optional[int] = None
 
-    def validate(self, file: FileMeta) -> Optional[str]:
-        """Return a message when the file violates this schema.
+    def validate(self, file: FileMeta) -> Optional[UploadError]:
+        """Return the error when the file violates this schema.
 
-        A message rather than an exception, because a constraint violation is a
+        Returned rather than raised, because a constraint violation is a
         *per-file* outcome reported inside a 200 — not a request failure. It is
         the rule most easily implemented backwards, and the conformance suite
         exists to pin it down.
         """
         if self.max_size is not None and file.size > self.max_size:
-            return (
+            return UploadError(
+                "FILE_TOO_LARGE",
                 f"File size {format_size(file.size)} "
-                f"exceeds maximum {format_size(self.max_size)}"
+                f"exceeds maximum {format_size(self.max_size)}",
             )
 
         if not self.allow_types:
@@ -155,22 +159,24 @@ class Schema:
             elif file.type == allowed:
                 return None
 
-        return f"File type {file.type} is not allowed"
+        return UploadError("FILE_TYPE_NOT_ALLOWED", f"File type {file.type} is not allowed")
 
 
-def image(max_size: "str | int | None" = None) -> Schema:
+def image(max_size: "str | int | None" = None, max_files: Optional[int] = None) -> Schema:
     """A schema restricted to images."""
-    return file(max_size=max_size, allow_types=("image/*",))
+    return file(max_size=max_size, allow_types=("image/*",), max_files=max_files)
 
 
 def file(  # noqa: A001 - reads naturally at the call site
     max_size: "str | int | None" = None,
     allow_types: Sequence[str] = (),
+    max_files: Optional[int] = None,
 ) -> Schema:
     """A schema with no type restriction unless ``allow_types`` is given."""
     return Schema(
         max_size=parse_size(max_size) if max_size is not None else None,
         allow_types=tuple(allow_types),
+        max_files=max_files,
     )
 
 

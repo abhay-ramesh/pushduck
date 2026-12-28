@@ -84,7 +84,7 @@ describe(".defaults()", () => {
     expect(body.results[0].success).toBe(true);
     expect(body.results[1]).toMatchObject({
       success: false,
-      code: "VALIDATION_FAILED",
+      code: "FILE_TOO_LARGE",
     });
   });
 
@@ -95,7 +95,7 @@ describe(".defaults()", () => {
     const { status } = await call(router, "multipart-init", {
       file: file({ size: 200 * MB }),
     });
-    expect(status).toBe(400);
+    expect(status).toBe(413);
   });
 
   it("removes a stored object that turned out larger", async () => {

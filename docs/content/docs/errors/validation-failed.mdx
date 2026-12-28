@@ -9,7 +9,7 @@ The file does not satisfy the route's rules, or an object key is not usable.
 
 ## Causes
 
-- The file breaks `.maxSize()`, `.accept()` or another rule on the route. The message says which.
+- The file breaks a rule that has no code of its own, such as a minimum size. Too large is [`FILE_TOO_LARGE`](/docs/errors/file-too-large), and the wrong type is [`FILE_TYPE_NOT_ALLOWED`](/docs/errors/file-type-not-allowed).
 - After the upload, the stored file did not match what was declared. pushduck deletes it and reports this error.
 - A key passed to the storage API is empty, absolute, or contains `..`.
 

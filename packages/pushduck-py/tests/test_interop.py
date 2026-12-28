@@ -154,11 +154,15 @@ class ValidationAgreement(unittest.TestCase):
         route = image(max_size="5MB")
         from pushduck import FileMeta
 
-        message = route.validate(FileMeta("huge.jpg", 50 * 1024 * 1024, "image/jpeg"))
-        self.assertEqual(message, "File size 50.0MB exceeds maximum 5.0MB")
+        rejected = route.validate(FileMeta("huge.jpg", 50 * 1024 * 1024, "image/jpeg"))
+        assert rejected is not None
+        self.assertEqual(rejected.message, "File size 50.0MB exceeds maximum 5.0MB")
+        self.assertEqual(rejected.code, "FILE_TOO_LARGE")
 
         self.assertIsNone(route.validate(FileMeta("a.png", 10, "image/png")))
-        self.assertIsNotNone(route.validate(FileMeta("a.pdf", 10, "application/pdf")))
+        rejected = route.validate(FileMeta("a.pdf", 10, "application/pdf"))
+        assert rejected is not None
+        self.assertEqual(rejected.code, "FILE_TYPE_NOT_ALLOWED")
 
 
 class CompletionTokens(unittest.TestCase):

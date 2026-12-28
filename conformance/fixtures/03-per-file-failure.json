@@ -4,17 +4,31 @@
     "spec": "Per-file versus whole-request failure",
     "why": "This is the rule most likely to be implemented backwards. A file that violates a route constraint is reported inside results with success:false and an HTTP 200, because the other files in the same batch may be perfectly valid.",
     "request": {
-      "query": { "route": "imageUpload" },
+      "query": {
+        "route": "imageUpload"
+      },
       "body": {
         "files": [
-          { "name": "huge.jpg", "size": 52428800, "type": "image/jpeg" }
+          {
+            "name": "huge.jpg",
+            "size": 52428800,
+            "type": "image/jpeg"
+          }
         ]
       }
     },
     "expect": {
       "status": 200,
       "body": {
-        "results": [{ "success": false, "error": { "$type": "string" } }]
+        "results": [
+          {
+            "success": false,
+            "code": "FILE_TOO_LARGE",
+            "error": {
+              "$type": "string"
+            }
+          }
+        ]
       }
     }
   },
@@ -22,17 +36,31 @@
     "name": "a disallowed file type fails per-file",
     "spec": "Per-file versus whole-request failure",
     "request": {
-      "query": { "route": "imageUpload" },
+      "query": {
+        "route": "imageUpload"
+      },
       "body": {
         "files": [
-          { "name": "notes.pdf", "size": 100, "type": "application/pdf" }
+          {
+            "name": "notes.pdf",
+            "size": 100,
+            "type": "application/pdf"
+          }
         ]
       }
     },
     "expect": {
       "status": 200,
       "body": {
-        "results": [{ "success": false, "error": { "$type": "string" } }]
+        "results": [
+          {
+            "success": false,
+            "code": "FILE_TYPE_NOT_ALLOWED",
+            "error": {
+              "$type": "string"
+            }
+          }
+        ]
       }
     }
   },
@@ -41,11 +69,21 @@
     "spec": "Per-file versus whole-request failure",
     "why": "The entire reason per-file reporting exists: a batch is partially usable, and rejecting all of it discards work the user already did.",
     "request": {
-      "query": { "route": "imageUpload" },
+      "query": {
+        "route": "imageUpload"
+      },
       "body": {
         "files": [
-          { "name": "ok.jpg", "size": 1000, "type": "image/jpeg" },
-          { "name": "huge.jpg", "size": 52428800, "type": "image/jpeg" }
+          {
+            "name": "ok.jpg",
+            "size": 1000,
+            "type": "image/jpeg"
+          },
+          {
+            "name": "huge.jpg",
+            "size": 52428800,
+            "type": "image/jpeg"
+          }
         ]
       }
     },
@@ -55,10 +93,90 @@
         "results": [
           {
             "success": true,
-            "presignedUrl": { "$contains": "X-Amz-Signature" }
+            "presignedUrl": {
+              "$contains": "X-Amz-Signature"
+            }
           },
-          { "success": false }
+          {
+            "success": false
+          }
         ]
+      }
+    }
+  },
+  {
+    "name": "a batch over the route's file limit fails as a whole",
+    "spec": "Per-file versus whole-request failure",
+    "why": "The limit is about the batch, so no single file is at fault. Signing the first ten and refusing the eleventh would leave the user to guess which file was dropped.",
+    "request": {
+      "query": {
+        "route": "imageUpload"
+      },
+      "body": {
+        "files": [
+          {
+            "name": "0.jpg",
+            "size": 100,
+            "type": "image/jpeg"
+          },
+          {
+            "name": "1.jpg",
+            "size": 100,
+            "type": "image/jpeg"
+          },
+          {
+            "name": "2.jpg",
+            "size": 100,
+            "type": "image/jpeg"
+          },
+          {
+            "name": "3.jpg",
+            "size": 100,
+            "type": "image/jpeg"
+          },
+          {
+            "name": "4.jpg",
+            "size": 100,
+            "type": "image/jpeg"
+          },
+          {
+            "name": "5.jpg",
+            "size": 100,
+            "type": "image/jpeg"
+          },
+          {
+            "name": "6.jpg",
+            "size": 100,
+            "type": "image/jpeg"
+          },
+          {
+            "name": "7.jpg",
+            "size": 100,
+            "type": "image/jpeg"
+          },
+          {
+            "name": "8.jpg",
+            "size": 100,
+            "type": "image/jpeg"
+          },
+          {
+            "name": "9.jpg",
+            "size": 100,
+            "type": "image/jpeg"
+          },
+          {
+            "name": "10.jpg",
+            "size": 100,
+            "type": "image/jpeg"
+          }
+        ]
+      }
+    },
+    "expect": {
+      "status": 400,
+      "body": {
+        "code": "TOO_MANY_FILES",
+        "retryable": false
       }
     }
   }

@@ -39,7 +39,7 @@ surface, no fixture could assert anything about validation.
 
 | Route           | Constraint                                                         |
 | --------------- | ------------------------------------------------------------------ |
-| `imageUpload`   | images only, max 5 MB                                              |
+| `imageUpload`   | images only, max 5 MB, max 10 files                                |
 | `fileUpload`    | any type, max 50 MB                                                |
 | `privateUpload` | any type, max 5 MB, requires auth                                  |
 | `strictUpload`  | any type, max 5 MB, requires auth, handler returns **no** metadata |
