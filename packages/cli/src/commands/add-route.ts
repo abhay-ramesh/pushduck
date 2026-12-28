@@ -139,12 +139,24 @@ async function askKind(): Promise<FileKind> {
   return kind;
 }
 
+/** For a router without the `requireUser()` that `init` writes. */
+const PLACEHOLDER_SIGN_IN = `.middleware(async () => {
+      // Replace this with your own sign-in check, and throw to refuse.
+      if (process.env.NODE_ENV === "production") {
+        throw new Error("Uploads need a sign-in check");
+      }
+      return { userId: "demo-user" };
+    })`;
+const SHARED_SIGN_IN =
+  ".middleware(async () => ({ userId: (await requireUser()).id }))";
+
 /** The route as source, on one property, indented for a router literal. */
 export function generateRouteConfig(
   routeName: string,
   kind: FileKind,
   limits: Limits = {},
   builder = "upload",
+  signIn = PLACEHOLDER_SIGN_IN,
 ): string {
   const accept = limits.accept ?? DEFAULTS[kind].accept;
   const calls = [
@@ -154,11 +166,7 @@ export function generateRouteConfig(
     ...(accept
       ? [`.accept([${accept.map((type) => JSON.stringify(type)).join(", ")}])`]
       : []),
-    `.middleware(async () => {
-      // Check who is uploading here, and throw to refuse:
-      //   throw new UploadError("UNAUTHORIZED", "Sign in to upload")
-      return { userId: "demo-user" };
-    })`,
+    signIn,
     `.paths({ prefix: ({ metadata }) => \`users/\${metadata.userId}\`, name: "unique" })`,
   ];
   return `  ${routeName}: ${builder}\n${calls.map((call) => `    ${call}`).join("\n")},`;
@@ -187,7 +195,15 @@ export function insertRoute(
       `The router already has a route named ${routeName}.`,
     );
   }
-  const route = generateRouteConfig(routeName, kind, limits, router[1]);
+  const route = generateRouteConfig(
+    routeName,
+    kind,
+    limits,
+    router[1],
+    /\bfunction requireUser\(/.test(source)
+      ? SHARED_SIGN_IN
+      : PLACEHOLDER_SIGN_IN,
+  );
   return `${source.slice(0, start)}\n${route}\n${source.slice(start).replace(/^\n/, "")}`;
 }
 

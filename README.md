@@ -52,14 +52,10 @@ Upload files directly to S3-compatible storage. No AWS SDK. Works with Next.js, 
 
 ## Quick Start
 
-### Installation
+In a Next.js app, one command writes everything below, checks your bucket and offers to let your site upload to it:
 
 ```bash
-npm install pushduck
-# or
-pnpm add pushduck
-# or
-yarn add pushduck
+npx @pushduck/cli@latest init
 ```
 
 ### Set up with an AI agent
@@ -73,8 +69,6 @@ Add file uploads to this project with pushduck. Read https://pushduck.org/skill.
 Or install the skill so your agent uses it whenever uploads come up: `npx skills add abhay-ramesh/pushduck`. The skill lives in [`skills/pushduck/SKILL.md`](skills/pushduck/SKILL.md); the docs are also served as markdown at [pushduck.org/llms.txt](https://pushduck.org/llms.txt).
 
 ### Set up by hand
-
-In a Next.js app, `npx @pushduck/cli init` writes all of this for you.
 
 **1. The storage**
 

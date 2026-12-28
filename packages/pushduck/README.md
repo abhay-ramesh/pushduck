@@ -19,11 +19,17 @@ Your server decides who may upload what, and signs. The file never passes throug
 
 ## Quick start
 
+In a Next.js app, one command writes everything below, checks your bucket and offers to let your site upload to it:
+
+```bash
+npx @pushduck/cli@latest init
+```
+
+With a coding agent, in any framework: "Follow https://pushduck.org/skill.md". By hand:
+
 ```bash
 npm install pushduck
 ```
-
-In a Next.js app, `npx @pushduck/cli init` writes all of this for you.
 
 **1. The storage**
 

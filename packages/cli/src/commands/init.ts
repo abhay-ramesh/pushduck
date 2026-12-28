@@ -9,6 +9,7 @@
 
 import chalk from "chalk";
 import inquirer from "inquirer";
+import { applyCors, type CorsApplied } from "./cors";
 import { canPrompt, CliError, emit, EXIT_USAGE, say } from "../utils/output";
 import { installDependencies } from "../utils/package-manager";
 import {
@@ -47,6 +48,7 @@ export interface InitOptions {
   skipExamples?: boolean;
   createBucket?: boolean;
   skipBucket?: boolean;
+  allowOrigin?: string[];
   skipInstall?: boolean;
   skipAgents?: boolean;
   dryRun?: boolean;
@@ -130,10 +132,17 @@ export async function initCommand(options: InitOptions = {}): Promise<number> {
       ? undefined
       : await testConnection(credentials, provider);
 
+  const cors = connection?.ok
+    ? await allowBrowser(options, provider, credentials)
+    : undefined;
+
   // Report
   const next = nextSteps({
     project,
     provider,
+    route: files[0].path,
+    origins: options.allowOrigin ?? [DEV_ORIGIN],
+    cors,
     missing,
     examples,
     bucket,
@@ -147,6 +156,7 @@ export async function initCommand(options: InitOptions = {}): Promise<number> {
     ...summary,
     ...(bucket ? { bucket } : {}),
     ...(connection ? { connection } : {}),
+    ...(cors ? { cors } : {}),
     next,
   });
   return 0;
@@ -261,6 +271,44 @@ async function chooseBucketCreation(
   return create;
 }
 
+const DEV_ORIGIN = "http://localhost:3000";
+
+type CorsOutcome = CorsApplied | { applied: false; reason: string };
+
+/**
+ * Lets browsers upload to the bucket, the step without which a correct setup
+ * fails on its first file. It changes the bucket, so it takes the flag, or
+ * someone who has seen the new rules and agreed.
+ *
+ * Keys for an app often may not change bucket settings. The files are written
+ * by now, so that becomes a step to do by hand, not a failure.
+ */
+async function allowBrowser(
+  options: InitOptions,
+  provider: ProviderType,
+  credentials: ProviderCredentials,
+): Promise<CorsOutcome | undefined> {
+  if (!options.allowOrigin && !canPrompt(options)) return undefined;
+  const origin = options.allowOrigin ?? [DEV_ORIGIN];
+
+  say(
+    `\nBrowsers need the bucket's permission to upload from ${origin.join(", ")}.`,
+  );
+  try {
+    return await applyCors({
+      origin,
+      provider,
+      credentials,
+      yes: options.allowOrigin !== undefined,
+    });
+  } catch (error) {
+    if (!(error instanceof CliError)) throw error;
+    say(chalk.yellow(error.message));
+    if (error.fix) say(chalk.gray(error.fix));
+    return { applied: false, reason: error.message };
+  }
+}
+
 /** Files already there with other content than we would write. */
 const editedFiles = (files: readonly PlannedFile[]): string[] =>
   files.filter(({ action }) => action === "overwrite").map(({ path }) => path);
@@ -321,12 +369,17 @@ function unsupported(project: ProjectInfo): CliError {
 function nextSteps(setup: {
   project: ProjectInfo;
   provider: ProviderType;
+  /** The file with the routes. */
+  route: string;
+  origins: readonly string[];
   missing: readonly string[];
   examples: Examples;
+  cors?: CorsOutcome;
   bucket?: ConnectionResult;
   connection?: ConnectionResult;
 }): string[] {
-  const { project, provider, missing, examples, bucket, connection } = setup;
+  const { project, provider, missing, examples, bucket, connection, cors } =
+    setup;
   const failure = [bucket, connection].find((result) => result?.ok === false);
   const steps: string[] = [];
 
@@ -341,15 +394,17 @@ function nextSteps(setup: {
   if (missing.length > 0 || failure) {
     steps.push("Check it: npx @pushduck/cli@latest test");
   }
-  steps.push(
-    "Let the browser upload to the bucket: npx @pushduck/cli@latest cors apply --origin http://localhost:3000",
-    "Replace the demo user in the route's middleware with your own sign-in check.",
-  );
+  if (!cors?.applied) {
+    steps.push(
+      `Let the browser upload to the bucket: npx @pushduck/cli@latest cors apply --origin ${setup.origins.join(" ")}`,
+    );
+  }
   const dev = `${project.packageManager}${project.packageManager === "npm" ? " run" : ""} dev`;
   steps.push(
     examples === "full"
       ? `Run ${dev} and open /upload.`
       : `Call upload.imageUpload() from lib/upload-client in a component, and run ${dev}.`,
+    `Before you deploy, put your sign-in check in requireUser() in ${setup.route}: until then, uploads are refused in production. Then allow your site: npx @pushduck/cli@latest cors apply --origin https://your-site.com`,
   );
   return steps;
 }

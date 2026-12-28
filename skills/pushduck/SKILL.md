@@ -16,7 +16,7 @@ Read the docs instead of relying on what you remember; the API has changed. Once
 - **Storage**: from the env vars already there (table in step 2). If there are none, ask which provider to use. Never invent credentials.
 - **Auth**: how the app finds the current user. Uploads should belong to one.
 
-In Next.js the CLI can write steps 2 and 3 for you to edit: `npx @pushduck/cli@latest init --provider cloudflare-r2 --yes` (`--dry-run` shows the changes first, `--help` lists providers). Otherwise `npm install pushduck`, with the project's package manager. No AWS SDK is needed.
+In Next.js the CLI can write steps 2 and 3 for you to edit: `npx @pushduck/cli@latest init --provider cloudflare-r2 --yes` (`--dry-run` shows the changes first, `--help` lists providers). It leaves a placeholder `requireUser()` that refuses everyone in production: put the app's own auth there. Otherwise `npm install pushduck`, with the project's package manager. No AWS SDK is needed.
 
 ## 2. Server route
 

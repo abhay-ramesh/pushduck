@@ -9,7 +9,7 @@ Sets up [pushduck](https://pushduck.org) file uploads in a Next.js app, and chec
 npx @pushduck/cli@latest init
 ```
 
-It writes the upload route, the storage config, a typed client and an example page, and installs `pushduck`.
+It writes the upload route, the storage config, a typed client and an example page, installs `pushduck`, and offers to let your site upload to the bucket. Until you connect your own sign-in check, the route refuses uploads in production.
 
 | Command            | What it does                                                   |
 | ------------------ | -------------------------------------------------------------- |

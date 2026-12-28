@@ -94,6 +94,106 @@ describe("init", () => {
     }
   });
 
+  describe("with a bucket that answers", () => {
+    /** A bucket that keeps its CORS rules, or refuses to show them. */
+    function bucket(options: { cors: "allowed" | "refused" }) {
+      let rules = "";
+      const server = Bun.serve({
+        port: 0,
+        async fetch(request) {
+          if (!new URL(request.url).searchParams.has("cors")) {
+            return new Response();
+          }
+          if (options.cors === "refused") {
+            return new Response("<Error><Code>AccessDenied</Code></Error>", {
+              status: 403,
+            });
+          }
+          if (request.method === "PUT") {
+            rules = await request.text();
+            return new Response();
+          }
+          return rules
+            ? new Response(rules)
+            : new Response(
+                "<Error><Code>NoSuchCORSConfiguration</Code></Error>",
+                { status: 404 },
+              );
+        },
+      });
+      return { server, rules: () => rules };
+    }
+
+    /** Not `spawnSync`: the bucket answers from this process. */
+    async function init(port: number, ...args: string[]) {
+      const child = Bun.spawn(
+        [
+          process.execPath,
+          "--no-env-file",
+          ENTRY,
+          ...INIT,
+          "--json",
+          // As flags, so the CORS step can't find them in the environment.
+          ...["--bucket", "b", "--account-id", "a"],
+          ...["--endpoint", `http://127.0.0.1:${port}`],
+          ...args,
+        ],
+        {
+          cwd,
+          stdout: "pipe",
+          stderr: "ignore",
+          env: {
+            PATH: process.env.PATH,
+            HOME,
+            ...R2_KEYS,
+          },
+        },
+      );
+      const out = await new Response(child.stdout).text();
+      return { status: await child.exited, json: JSON.parse(out) };
+    }
+    const ORIGIN = "http://localhost:3000";
+
+    it("--allow-origin lets the browser upload, so no step is left for it", async () => {
+      const { server, rules } = bucket({ cors: "allowed" });
+      const { status, json } = await init(
+        server.port!,
+        "--allow-origin",
+        ORIGIN,
+      );
+      await server.stop(true);
+
+      expect(status).toBe(0);
+      expect(json.cors).toEqual({ applied: true, added: [ORIGIN] });
+      expect(rules()).toContain(`<AllowedOrigin>${ORIGIN}</AllowedOrigin>`);
+      expect(json.next[0]).toStartWith("Run ");
+    });
+
+    it("leaves the bucket alone without it, and says what to run", async () => {
+      const { server, rules } = bucket({ cors: "allowed" });
+      const { json } = await init(server.port!);
+      await server.stop(true);
+
+      expect(rules()).toBe("");
+      expect(json.cors).toBeUndefined();
+      expect(json.next[0]).toContain(`cors apply --origin ${ORIGIN}`);
+    });
+
+    it("still sets up when the key may not change the bucket", async () => {
+      const { server } = bucket({ cors: "refused" });
+      const { status, json } = await init(
+        server.port!,
+        "--allow-origin",
+        ORIGIN,
+      );
+      await server.stop(true);
+
+      expect(status).toBe(0);
+      expect(json.cors).toMatchObject({ applied: false });
+      expect(json.next[0]).toContain(`cors apply --origin ${ORIGIN}`);
+    });
+  });
+
   it("names the flag when it cannot know the provider", () => {
     const result = pushduck(["init", "--json"]);
     expect(result.status).toBe(2);
@@ -269,6 +369,11 @@ describe("add-route", () => {
       `createRouter({\n  avatarUpload: upload\n    .image()\n    .maxSize("2MB")\n    .maxFiles(1)\n`,
     );
     expect(read(ROUTE)).toContain("  imageUpload: upload\n");
+    // One sign-in check for every route, so there is one to replace.
+    expect(read(ROUTE)).not.toContain(
+      'NODE_ENV === "production") {\n        throw',
+    );
+    expect(read(ROUTE).match(/await requireUser\(\)/g)).toHaveLength(3);
   });
 
   it("refuses a name that is taken, and leaves the file alone", () => {

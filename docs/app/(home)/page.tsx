@@ -2,6 +2,7 @@ import { CopyCommand } from "@/components/home/copy-command";
 import { UploadManifest } from "@/components/home/upload-manifest";
 import { cn } from "@/lib/cn";
 import { Logo } from "@/lib/logos";
+import { SETUP_PROMPT } from "@/lib/setup-prompt";
 import { source } from "@/lib/source";
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
@@ -67,6 +68,8 @@ export function AvatarInput() {
     </>
   );
 }`;
+
+const INIT_COMMAND = "npx @pushduck/cli@latest init";
 
 const HANDLED = [
   [
@@ -237,6 +240,51 @@ export default function HomePage() {
       </section>
 
       <Section
+        title="Three ways to set it up"
+        text="Each leaves you with a few small files that are yours to edit. Start with the first that fits."
+      >
+        <div className="grid gap-4 lg:grid-cols-3">
+          <SetupCard
+            title="Next.js"
+            action={
+              <CopyCommand command={INIT_COMMAND} className={SETUP_ACTION} />
+            }
+          >
+            One command writes the route, the client and an example page. It
+            checks your bucket, and offers to let your site upload to it.{" "}
+            <TextLink href="/docs/api/cli">What it writes</TextLink>
+          </SetupCard>
+          <SetupCard
+            title="Any framework, with your agent"
+            action={
+              <CopyCommand
+                command={SETUP_PROMPT}
+                label="Copy the setup prompt"
+                className={SETUP_ACTION}
+              />
+            }
+          >
+            Paste it into Claude Code, Cursor, Codex or Copilot. It fits the
+            framework, storage and sign-in you already have.{" "}
+            <TextLink href="/docs/ai-integration">How agents read it</TextLink>
+          </SetupCard>
+          <SetupCard
+            title="By hand"
+            action={
+              <CopyCommand
+                command="npm install pushduck"
+                className={SETUP_ACTION}
+              />
+            }
+          >
+            A route, a client and a component to paste.{" "}
+            <TextLink href="/docs/quick-start">Next.js</TextLink> or{" "}
+            <TextLink href="/docs/integrations">another framework</TextLink>
+          </SetupCard>
+        </div>
+      </Section>
+
+      <Section
         title="Two files, once your bucket is ready"
         text="The route decides what is allowed. The hook takes its name from the router's type, so a typo is a compile error."
       >
@@ -374,8 +422,8 @@ export default function HomePage() {
             Send your first file
           </h2>
           <p className="mt-4 mb-8 max-w-[42ch] text-lg text-fd-muted-foreground">
-            The quick start goes from an empty route to a file in your bucket.
-            Your coding agent can follow it too.
+            One command in a Next.js app, or the quick start for the same steps
+            by hand.
           </p>
           <GetStarted />
         </div>
@@ -417,7 +465,28 @@ function GetStarted({ className }: { className?: string }) {
       >
         Get started
       </Link>
-      <CopyCommand command="npm install pushduck" />
+      <CopyCommand command={INIT_COMMAND} />
+    </div>
+  );
+}
+
+/** Small enough that the longest command stays on one line. */
+const SETUP_ACTION = "w-full gap-2 text-[13px]";
+
+function SetupCard({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn(CARD, "flex flex-col gap-5 p-6")}>
+      <h3 className="text-xl font-bold">{title}</h3>
+      <p className="grow text-pretty text-fd-muted-foreground">{children}</p>
+      {action}
     </div>
   );
 }
