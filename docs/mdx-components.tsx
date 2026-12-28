@@ -65,8 +65,9 @@ function Card({
 }
 
 function UploadDemo() {
+  // A widget, which the Markdown page leaves out on purpose.
   return (
-    <div className="not-prose my-6">
+    <div className="not-prose my-6" data-markdown-ignore>
       <UploadManifest />
     </div>
   );

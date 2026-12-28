@@ -1,4 +1,4 @@
-import { isMarkdownPreferred, rewritePath } from "fumadocs-core/negotiation";
+import { isMarkdownPreferred } from "fumadocs-core/negotiation";
 import {
   type NextFetchEvent,
   type NextRequest,
@@ -6,32 +6,41 @@ import {
 } from "next/server";
 import { classifyAgent } from "./lib/ai-agents";
 
-const docsToMarkdown = rewritePath("/docs/*path", "/llms.mdx/*path");
-
 /** Paths whose only audience is software: an LLM, an agent, or a script. */
-const MACHINE_PATHS = new Set(["/llms.txt", "/llms-full.txt", "/skill.md"]);
+const MACHINE_PATHS = new Set([
+  "/llms.txt",
+  "/llms-full.txt",
+  "/skill.md",
+  "/.well-known/agent-skills/index.json",
+]);
 
 export function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname } = request.nextUrl;
-  const markdown = isMarkdownPreferred(request);
+  const machine = MACHINE_PATHS.has(pathname);
+
+  // A docs page is served as Markdown to whoever asks for it, with `.md` (or
+  // `.mdx`, the older address) or with an `Accept` header. Agents send both.
+  const page = machine ? pathname : pathname.replace(/\.mdx?$/, "");
+  const markdown =
+    !machine && (page !== pathname || isMarkdownPreferred(request));
 
   recordAgentFetch(request, event, {
-    format: MACHINE_PATHS.has(pathname)
-      ? pathname.slice(1)
-      : markdown || pathname.endsWith(".mdx")
-        ? "markdown"
-        : "html",
+    format: machine ? pathname.slice(1) : markdown ? "markdown" : "html",
   });
 
-  if (markdown && pathname.startsWith("/docs")) {
-    const result = docsToMarkdown.rewrite(pathname);
+  if (machine) return NextResponse.next();
 
-    if (result) {
-      return NextResponse.rewrite(new URL(result, request.nextUrl));
-    }
-  }
-
-  return NextResponse.next();
+  const response = markdown
+    ? NextResponse.rewrite(
+        new URL(
+          page.replace(/^\/docs(\/index$)?/, "/llms.mdx"),
+          request.nextUrl,
+        ),
+      )
+    : NextResponse.next();
+  // One address, two formats: a cache must keep them apart.
+  response.headers.append("Vary", "Accept");
+  return response;
 }
 
 /**
@@ -93,5 +102,13 @@ function recordAgentFetch(
 }
 
 export const config = {
-  matcher: ["/docs/:path*", "/llms.txt", "/llms-full.txt", "/skill.md"],
+  matcher: [
+    "/docs/:path*",
+    "/docs.md",
+    "/docs.mdx",
+    "/llms.txt",
+    "/llms-full.txt",
+    "/skill.md",
+    "/.well-known/agent-skills/index.json",
+  ],
 };

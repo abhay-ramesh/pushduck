@@ -1,8 +1,9 @@
-import { getLLMText } from "@/lib/get-llm-text";
+import { AGENT_NOTE, getLLMText } from "@/lib/get-llm-text";
 import { source } from "@/lib/source";
-import { notFound } from "next/navigation";
 
 export const revalidate = false;
+
+const headers = { "Content-Type": "text/markdown; charset=utf-8" };
 
 export async function GET(
   _req: Request,
@@ -10,12 +11,16 @@ export async function GET(
 ) {
   const { slug } = await params;
   const page = source.getPage(slug);
-  if (!page) notFound();
+  if (!page) {
+    // An empty 404 leaves an agent guessing at more addresses.
+    return new Response(`# Page not found\n\n${AGENT_NOTE}\n`, {
+      status: 404,
+      headers,
+    });
+  }
 
-  return new Response(await getLLMText(page), {
-    headers: {
-      "Content-Type": "text/markdown",
-    },
+  return new Response(`${AGENT_NOTE}\n\n${await getLLMText(page)}`, {
+    headers,
   });
 }
 

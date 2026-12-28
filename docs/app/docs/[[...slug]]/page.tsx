@@ -1,4 +1,5 @@
 import { LLMCopyButton, ViewOptions } from "@/components/page-actions";
+import { markdownPath } from "@/lib/get-llm-text";
 import { baseUrl } from "@/lib/metadata";
 import { source } from "@/lib/source";
 import { getMDXComponents } from "@/mdx-components";
@@ -39,9 +40,9 @@ export default async function Page(props: {
           </DocsDescription>
         </div>
         <div className="flex shrink-0 gap-2 sm:pt-1.5">
-          <LLMCopyButton markdownUrl={`${page.url}.mdx`} />
+          <LLMCopyButton markdownUrl={markdownPath(page.url)} />
           <ViewOptions
-            markdownUrl={`${page.url}.mdx`}
+            markdownUrl={markdownPath(page.url)}
             githubUrl={`https://github.com/abhay-ramesh/pushduck/blob/main/docs/content/docs/${page.path}`}
           />
         </div>
@@ -76,6 +77,10 @@ export async function generateMetadata(props: {
   return {
     title: page.data.title,
     description: page.data.description,
+    alternates: {
+      canonical: page.url,
+      types: { "text/markdown": markdownPath(page.url) },
+    },
     openGraph: {
       title: page.data.title,
       description: page.data.description,
