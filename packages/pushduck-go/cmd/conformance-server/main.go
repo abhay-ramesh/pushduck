@@ -73,7 +73,7 @@ func main() {
 	}
 
 	router := pushduck.NewRouter(config, pushduck.Routes{
-		"imageUpload": pushduck.Image(pushduck.MaxSize("5MB")),
+		"imageUpload": pushduck.Image(pushduck.MaxSize("5MB"), pushduck.MaxFiles(10)),
 		"fileUpload":  pushduck.File(pushduck.MaxSize("50MB")),
 		"privateUpload": pushduck.File(
 			pushduck.MaxSize("5MB"),

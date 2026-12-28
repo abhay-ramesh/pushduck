@@ -40,7 +40,7 @@ config = UploadConfig(
 router = Router(config)
 
 router.add("imageUpload", Route(
-    schema=image(max_size="5MB"),
+    schema=image(max_size="5MB", max_files=5),
     authorize=[require_session],                       # raise to reject
     user=load_user,                                    # becomes ctx.user
     storage_path=lambda ctx, f: f"{ctx.user.tenant}/{f.name}",  # a fragment, not the whole path

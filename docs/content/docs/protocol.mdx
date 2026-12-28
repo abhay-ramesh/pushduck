@@ -144,9 +144,10 @@ This distinction is **normative** and easy to get wrong:
   rejected file **MUST NOT** fail the others. It carries a human-readable
   `error` and **SHOULD** carry a `code` from the [code table](#codes); a client
   branches on `code` and treats a missing or unrecognised one as
-  `VALIDATION_FAILED`.
+  `VALIDATION_FAILED`. A size limit is `FILE_TOO_LARGE`; a type or extension
+  is `FILE_TYPE_NOT_ALLOWED`.
 - A failure describing **the request** (unauthenticated, forbidden, over
-  quota, unknown route, malformed body) **MUST** abort the batch and be
+  quota, unknown route, malformed body, more files than the route allows) **MUST** abort the batch and be
   returned as an error response with the appropriate status.
 
 Burying a `401` inside a `200` makes it invisible to every status check, proxy,
@@ -218,8 +219,8 @@ siblings.
 
 A server **MAY** refuse one file here: a per-file failure inside the `200`,
 like at presign. The reference servers check the stored object and refuse with
-`NOT_FOUND` when nothing was uploaded to the key, or `VALIDATION_FAILED` when
-the object breaks the route's rules (they delete it first).
+`NOT_FOUND` when nothing was uploaded to the key, or the same code
+as at presign when the object breaks the route's rules (they delete it first).
 
 A client **MUST** report a file as uploaded only once its completion succeeds.
 Completion is where the server records the upload, so a refused file, an error

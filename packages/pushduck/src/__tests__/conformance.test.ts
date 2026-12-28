@@ -58,7 +58,7 @@ function buildConformanceServer() {
     .build();
 
   return s3.createRouter({
-    imageUpload: s3.image().maxFileSize("5MB"),
+    imageUpload: s3.image().maxFileSize("5MB").maxFiles(10),
     fileUpload: s3.file().maxFileSize("50MB"),
     privateUpload: s3
       .file()

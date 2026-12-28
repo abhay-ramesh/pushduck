@@ -67,7 +67,7 @@ def require_conformance_token(request: Request) -> None:
 # Exactly the route surface `conformance/README.md` requires, so a failure means
 # the implementation disagrees with the protocol rather than that the servers
 # were configured differently.
-router.add("imageUpload", Route(schema=image(max_size="5MB")))
+router.add("imageUpload", Route(schema=image(max_size="5MB", max_files=10)))
 router.add("fileUpload", Route(schema=file(max_size="50MB")))
 
 router.add(

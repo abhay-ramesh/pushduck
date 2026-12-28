@@ -179,14 +179,14 @@ func TestValidationMessagesMatchTypeScript(t *testing.T) {
 	route := Image(MaxSize("5MB"))
 
 	got := route.validate(FileMeta{Name: "huge.jpg", Size: 50 * 1024 * 1024, Type: "image/jpeg"})
-	if want := "File size 50.0MB exceeds maximum 5.0MB"; got != want {
-		t.Errorf("size message = %q, want %q", got, want)
+	if want := "File size 50.0MB exceeds maximum 5.0MB"; got == nil || got.Message != want || got.Code != "FILE_TOO_LARGE" {
+		t.Errorf("size rejection = %v, want FILE_TOO_LARGE %q", got, want)
 	}
 
-	if got := route.validate(FileMeta{Name: "a.pdf", Size: 10, Type: "application/pdf"}); got == "" {
-		t.Error("a disallowed type was accepted")
+	if got := route.validate(FileMeta{Name: "a.pdf", Size: 10, Type: "application/pdf"}); got == nil || got.Code != "FILE_TYPE_NOT_ALLOWED" {
+		t.Errorf("a disallowed type gave %v", got)
 	}
-	if got := route.validate(FileMeta{Name: "a.png", Size: 10, Type: "image/png"}); got != "" {
+	if got := route.validate(FileMeta{Name: "a.png", Size: 10, Type: "image/png"}); got != nil {
 		t.Errorf("image/* rejected image/png: %s", got)
 	}
 }

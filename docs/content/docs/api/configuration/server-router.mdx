@@ -152,7 +152,7 @@ Call these first, before `.middleware()`, `.paths()` or a lifecycle hook:
     },
     ".maxFiles()": {
       description:
-        "Number of files the route is meant for. The server does not enforce it; see below",
+        "Most files one upload may contain. A larger batch is refused with TOO_MANY_FILES; see below",
       type: "number",
     },
   }}
@@ -161,10 +161,11 @@ Call these first, before `.middleware()`, `.paths()` or a lifecycle hook:
 Size and type are checked when the upload is signed and again against the stored
 object, which is deleted if it breaks the rules.
 
-<Callout type="warn">
-  `.maxFiles()` is not enforced: a request for more files than this is still
-  signed. Limit the selection in your UI, and count uploads per user in
-  `.middleware()` when the limit matters.
+<Callout type="info">
+  `.maxFiles()` limits one upload, not one user. Someone can upload again, and
+  files sent in parts (over 100 MB by default) are signed one at a time, so they
+  are not counted together. For a quota per user, count in `.middleware()` when
+  `phase === "presign"`.
 </Callout>
 
 pushduck does not process files. To resize or convert images, see

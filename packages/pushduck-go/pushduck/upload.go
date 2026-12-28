@@ -140,12 +140,12 @@ func (router *Router) finalize(r *http.Request, route Route, done upload) (compl
 
 	stored := FileMeta{Name: done.File.Name, Size: object.Size, Type: object.ContentType}
 
-	if message := route.validate(stored); message != "" {
+	if rejected := route.validate(stored); rejected != nil {
 		if err := router.config.deleteObject(done.Key); err != nil {
 			return completionResult{}, err
 		}
-		return completionResult{}, NewError("VALIDATION_FAILED",
-			"The stored file was rejected and removed: "+message)
+		return completionResult{}, NewError(rejected.Code,
+			"The stored file was rejected and removed: "+rejected.Message)
 	}
 
 	if route.OnComplete != nil {

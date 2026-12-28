@@ -78,7 +78,7 @@ pushduck.OnComplete(func(r *http.Request, upload pushduck.Upload) error {
 
 Completion first `HEAD`s the object. No object is a per-file `NOT_FOUND`. An
 object that breaks the route's `MaxSize` or `AllowTypes` is deleted and
-reported as `VALIDATION_FAILED`, so the limits hold for what was stored.
+reported with the same codes, so the limits hold for what was stored.
 Single-PUT URLs also sign the declared size, so storage refuses a body of any
 other length.
 

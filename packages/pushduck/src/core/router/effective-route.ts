@@ -9,7 +9,7 @@
  */
 
 import type { UploadConfig } from "../config/upload-config";
-import { UploadError } from "../errors";
+import { UploadError, type UploadErrorCode } from "../errors";
 import { S3FileSchema, type S3FileConstraints, type S3Schema } from "../schema";
 import type { S3FileMetadata, S3LifecycleContext, S3Route } from "./router-v2";
 
@@ -17,9 +17,24 @@ type Hook<TExtra = unknown> = (
   ctx: S3LifecycleContext<any> & TExtra,
 ) => Promise<void> | void;
 
+/** Why a file was refused: a code to branch on, a message to show. */
+export interface Rejection {
+  code: UploadErrorCode;
+  message: string;
+}
+
+/** The schema's own codes, in the vocabulary the protocol speaks. */
+const REJECTION_CODES: Record<string, UploadErrorCode> = {
+  FILE_TOO_LARGE: "FILE_TOO_LARGE",
+  INVALID_FILE_TYPE: "FILE_TYPE_NOT_ALLOWED",
+  INVALID_FILE_EXTENSION: "FILE_TYPE_NOT_ALLOWED",
+};
+
 export interface EffectiveRoute {
+  /** Refuses a batch larger than the route's `.maxFiles()`. */
+  assertFileCount(count: number): void;
   /** Why this file is not acceptable here, or null when it is. */
-  check(file: S3FileMetadata): Promise<string | null>;
+  check(file: S3FileMetadata): Promise<Rejection | null>;
   /** The config's default metadata, under whatever middleware produced. */
   metadata(produced: unknown): unknown;
   onStart: Hook;
@@ -35,7 +50,23 @@ export function effectiveRoute(
   const { hooks, defaults } = config;
   const fallback = defaultConstraints(own.schema, defaults);
 
+  const maxFiles =
+    own.schema instanceof S3FileSchema
+      ? own.schema._getConstraints().maxFiles
+      : undefined;
+
   return {
+    assertFileCount(count) {
+      if (maxFiles === undefined || count <= maxFiles) return;
+      // About the batch, so it fails the request: no one file is at fault, and
+      // signing the first few would leave the caller to guess which.
+      throw new UploadError(
+        "TOO_MANY_FILES",
+        `${count} files in one upload; this route allows ${maxFiles}`,
+        { meta: { limit: maxFiles, actual: count } },
+      );
+    },
+
     async check(file) {
       // Metadata only: constraints never read the bytes.
       const probe = new File([], file.name, { type: file.type });
@@ -44,7 +75,11 @@ export function effectiveRoute(
       for (const schema of fallback ? [fallback, own.schema] : [own.schema]) {
         const result = await schema.validate(probe);
         if (!result.success)
-          return result.error?.message || "Validation failed";
+          return {
+            code:
+              REJECTION_CODES[result.error?.code ?? ""] ?? "VALIDATION_FAILED",
+            message: result.error?.message || "Validation failed",
+          };
       }
       return null;
     },

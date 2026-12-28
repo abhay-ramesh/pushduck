@@ -148,7 +148,7 @@ describe("completion verifies the stored object", () => {
 
     expect(body.results[0]).toMatchObject({
       success: false,
-      code: "VALIDATION_FAILED",
+      code: "FILE_TOO_LARGE",
     });
     expect(onComplete).not.toHaveBeenCalled();
     expect(storage.objects.has(key)).toBe(false);

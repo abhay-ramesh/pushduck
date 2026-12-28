@@ -141,8 +141,8 @@ func (router *Router) multipartInit(
 		return err
 	}
 
-	if message := route.validate(request.File); message != "" {
-		return NewError("VALIDATION_FAILED", message)
+	if rejected := route.validate(request.File); rejected != nil {
+		return rejected
 	}
 
 	key, err := route.objectKey(r, request.File)
