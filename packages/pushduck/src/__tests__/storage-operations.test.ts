@@ -112,11 +112,6 @@ describe("Phase 3: Storage Client with Config Parameters", () => {
         })
         .build();
 
-      // Mock file for testing
-      const mockFile = new File(["test content"], "test.txt", {
-        type: "text/plain",
-      });
-
       // Both storages should have their methods available
       expect(typeof storage1.upload.file).toBe("function");
       expect(typeof storage2.upload.file).toBe("function");

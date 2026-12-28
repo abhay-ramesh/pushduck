@@ -25,6 +25,7 @@ export function contentDisposition(
   type: ContentDispositionType,
   filename?: string
 ): string {
+  // eslint-disable-next-line no-control-regex -- control characters are what it strips
   const name = (filename ?? "").replace(/["\\\u0000-\u001f\u007f]/g, "");
   if (!name) return type;
 

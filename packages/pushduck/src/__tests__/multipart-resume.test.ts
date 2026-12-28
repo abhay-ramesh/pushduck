@@ -126,7 +126,7 @@ function buildEngine(server: ReturnType<typeof createServer>, options: {
       concurrency: 1, // deterministic ordering, so "parts 1-2 landed" is exact
       store: options.store,
       maxAttempts: 1,
-    } as never,
+    },
   });
 }
 
@@ -195,7 +195,7 @@ describe("resume", () => {
         partSize: 5 * MIB,
         concurrency: 1,
         store,
-      } as never,
+      },
     });
 
     await engine.upload([makeFile(FILE_SIZE)]);

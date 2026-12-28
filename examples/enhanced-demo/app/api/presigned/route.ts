@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     const { operation, key, keys, expiresIn = 3600 } = body; // Default 1 hour expiration
 
     switch (operation) {
-      case "get-download-url":
+      case "get-download-url": {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "File key is required" },
@@ -31,8 +31,9 @@ export async function POST(request: NextRequest) {
           expiresIn,
           note: "Use this URL to view or download the file",
         });
+      }
 
-      case "get-download-urls":
+      case "get-download-urls": {
         if (!keys || !Array.isArray(keys)) {
           return NextResponse.json(
             { success: false, error: "File keys array is required" },
@@ -82,6 +83,7 @@ export async function POST(request: NextRequest) {
           expiresIn,
           note: "Presigned URLs for multiple files",
         });
+      }
 
       default:
         return NextResponse.json(

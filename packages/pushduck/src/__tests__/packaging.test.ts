@@ -29,7 +29,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "bun:test";
 
 const PACKAGE_ROOT = resolve(__dirname, "../..");

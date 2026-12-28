@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     // Step 3: Upload to S3 using storage.upload.file
     const uploadKey = `server-uploads/${userId}/${Date.now()}-${finalFilename}`;
 
-    const uploadResult = await storage.upload.file(uploadFile, uploadKey, {
+    await storage.upload.file(uploadFile, uploadKey, {
       metadata: {
         "original-url": url,
         "upload-source": "server-side",

@@ -1245,7 +1245,8 @@ export async function uploadFileToS3(
     throw new Error(
       `Failed to upload file: ${
         error instanceof Error ? error.message : "Unknown error"
-      }`
+      }`,
+      { cause: error }
     );
   }
 }
@@ -1272,9 +1273,7 @@ export async function validateS3Connection(
       ? `${config.endpoint}/${config.bucket}`
       : `https://${config.bucket}.s3.${config.region}.amazonaws.com/`;
 
-    const response = await awsClient.fetch(bucketUrl, {
-      method: "HEAD",
-    });
+    await awsClient.fetch(bucketUrl, { method: "HEAD" });
 
     // Any response (even 404) means we can reach the bucket
     return { success: true };
@@ -1419,7 +1418,8 @@ export async function listFilesPaginated(
     throw new Error(
       `Failed to list files: ${
         error instanceof Error ? error.message : "Unknown error"
-      }`
+      }`,
+      { cause: error }
     );
   }
 }
@@ -1526,7 +1526,8 @@ export async function listDirectories(
     throw new Error(
       `Failed to list directories: ${
         error instanceof Error ? error.message : "Unknown error"
-      }`
+      }`,
+      { cause: error }
     );
   }
 }
@@ -1853,7 +1854,7 @@ function parseListObjectsResponse(
   xmlText: string,
   config: ClientTarget,
   uploadConfig: UploadConfig,
-  includeMetadata: boolean
+  _includeMetadata: boolean
 ): FileInfo[] {
   const files: FileInfo[] = [];
 
@@ -2118,7 +2119,8 @@ export async function deleteFilesByPrefix(
     throw new Error(
       `Failed to delete files by prefix: ${
         error instanceof Error ? error.message : "Unknown error"
-      }`
+      }`,
+      { cause: error }
     );
   }
 }

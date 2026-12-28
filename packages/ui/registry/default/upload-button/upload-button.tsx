@@ -61,7 +61,7 @@ export function UploadButton({
     const files = Array.from(e.target.files || []);
     if (files.length > 0) {
       onFilesSelected?.(files);
-      uploadFiles(files);
+      void uploadFiles(files);
     }
     // Reset input value to allow selecting the same file again
     e.target.value = "";

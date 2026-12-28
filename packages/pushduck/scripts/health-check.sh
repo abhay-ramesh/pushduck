@@ -59,28 +59,14 @@ else
     exit 1
 fi
 
-# 3. Linting (check for errors only, warnings are acceptable)
+# 3. Linting (the root config covers every package)
 echo ""
-echo "🔍 Running ESLint..."
-echo "-------------------"
-
-# Run ESLint and capture both stdout and stderr, ignore exit code
-lint_output=$(bun run lint 2>&1 || true)
-
-# Check if there are actual errors (lines containing " error ")
-error_count=$(echo "$lint_output" | grep -E "^\s*[0-9]+:[0-9]+\s+error\s+" | wc -l | tr -d ' ')
-
-if [ "$error_count" -gt 0 ]; then
-    print_error "ESLint found $error_count error(s)!"
-    echo "$lint_output"
-    exit 1
+echo "🔍 Linting..."
+if (cd ../.. && bun run lint); then
+    print_status "Lint passed"
 else
-    print_status "ESLint passed (warnings are acceptable for releases)"
-    # Count warnings for informational purposes
-    warning_count=$(echo "$lint_output" | grep -E "^\s*[0-9]+:[0-9]+\s+warning\s+" | wc -l | tr -d ' ')
-    if [ "$warning_count" -gt 0 ]; then
-        print_warning "$warning_count warning(s) found (acceptable)"
-    fi
+    print_error "Lint failed"
+    exit 1
 fi
 
 # 4. Tests

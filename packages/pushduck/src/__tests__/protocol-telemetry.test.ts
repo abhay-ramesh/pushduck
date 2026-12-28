@@ -34,6 +34,7 @@ function buildRouter(options: { failWith?: UploadError } = {}) {
   const base = s3.image().maxFileSize("5MB");
   const route = options.failWith
     ? base.middleware(async () => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- apps throw anything
         throw options.failWith;
       })
     : base;

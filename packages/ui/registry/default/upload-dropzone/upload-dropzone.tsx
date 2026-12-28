@@ -54,7 +54,7 @@ export function UploadDropzone({
   const [errors, setErrors] = React.useState<string[]>([]);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const { uploadFiles, files, isUploading } = useUploadRoute(route, {
+  const { uploadFiles, isUploading } = useUploadRoute(route, {
     onSuccess: (results: any[]) => {
       setErrors([]);
       onUploadComplete?.(results);
@@ -81,7 +81,7 @@ export function UploadDropzone({
       }
 
       // Validate each file
-      fileList.forEach((file, index) => {
+      fileList.forEach((file) => {
         // Size validation
         if (file.size > maxSize) {
           errors.push(
@@ -134,7 +134,7 @@ export function UploadDropzone({
 
       setErrors([]);
       onFilesAdded?.(files);
-      uploadFiles(files);
+      void uploadFiles(files);
     },
     [disabled, isUploading, validateFiles, onFilesAdded, uploadFiles]
   );

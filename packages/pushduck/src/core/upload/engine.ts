@@ -59,7 +59,6 @@ import { computeAggregateProgress, computeFileTelemetry } from "./progress";
 import {
   UploadAbortedError,
   xhrTransport,
-  type UploadTransport,
 } from "./transport";
 
 // ========================================
@@ -193,19 +192,19 @@ export interface UploadEngine {
    * @param metadata - Optional client context forwarded to server middleware.
    *   **Untrusted**: server middleware must validate before use.
    */
-  upload(inputs: UploadInput[], metadata?: unknown): Promise<void>;
+  upload: (inputs: UploadInput[], metadata?: unknown) => Promise<void>;
 
   /** Aborts one in-flight file, marking it errored. */
-  cancel(fileId: string): void;
+  cancel: (fileId: string) => void;
 
   /** Aborts every in-flight file in the batch. */
-  cancelAll(): void;
+  cancelAll: () => void;
 
   /** Aborts everything and returns the engine to its initial state. */
-  reset(): void;
+  reset: () => void;
 
   /** Current state. Referentially stable between changes. */
-  getSnapshot(): UploadEngineState;
+  getSnapshot: () => UploadEngineState;
 
   /**
    * The batch-level failure from the last run, if any.
@@ -213,13 +212,13 @@ export interface UploadEngine {
    * Lets the promise API reject with the original typed error — code, status,
    * retryability and meta intact — rather than rebuilding one from a string.
    */
-  getBatchError(): UploadError | undefined;
+  getBatchError: () => UploadError | undefined;
 
   /**
    * Registers a change listener.
    * @returns An unsubscribe function.
    */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 // ========================================
@@ -317,9 +316,9 @@ function monotonicTelemetry(
 }
 
 const INITIAL_STATE: UploadEngineState = Object.freeze({
-  files: Object.freeze([]) as readonly S3UploadedFile[],
+  files: Object.freeze([]),
   isUploading: false,
-  errors: Object.freeze([]) as readonly string[],
+  errors: Object.freeze([]),
   progress: 0,
   uploadSpeed: 0,
   eta: 0,
@@ -342,9 +341,7 @@ export function createUploadEngine<
     route,
     endpoint = DEFAULT_ENDPOINT,
     fetcher = ((input, init) =>
-      fetch(input as RequestInfo, init)) as NonNullable<
-      UploadRouteConfig["fetcher"]
-    >,
+      fetch(input, init)),
     transport = xhrTransport,
     now = Date.now,
     blobFetcher,

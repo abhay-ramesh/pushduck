@@ -91,7 +91,6 @@ import type {
   S3Router,
   S3UploadedFile,
   UploadInput,
-  UploadRouteConfig,
 } from "./types";
 
 /**
@@ -121,7 +120,7 @@ export interface VueUploadRoute {
    * @param metadata - Optional client context forwarded to server middleware.
    *   **Untrusted** — validate it in middleware before use.
    */
-  uploadFiles(files: UploadInput[], metadata?: unknown): Promise<void>;
+  uploadFiles: (files: UploadInput[], metadata?: unknown) => Promise<void>;
   /**
    * Uploads files and resolves with the results, rejecting on batch failure.
    *
@@ -138,18 +137,18 @@ export interface VueUploadRoute {
   ): Promise<UploadFilesResult>;
 
   /** Aborts one in-flight file. */
-  cancel(fileId: string): void;
+  cancel: (fileId: string) => void;
   /** Aborts every in-flight file. */
-  cancelAll(): void;
+  cancelAll: () => void;
   /** Aborts everything and clears state. */
-  reset(): void;
+  reset: () => void;
   /**
    * Releases the engine subscription.
    *
    * Called automatically on scope disposal when used inside a component. Only
    * needed manually when the composable is created outside any effect scope.
    */
-  stop(): void;
+  stop: () => void;
 }
 
 /**
@@ -236,7 +235,7 @@ export function createUploadClient<TRouter extends S3Router<any>>(
   RouterRouteNames<TRouter> & string,
   (options?: UploadClientConfig) => VueUploadRoute
 > {
-  return createClientProxy(config, useUploadRoute as never) as never;
+  return createClientProxy(config, useUploadRoute as never);
 }
 
 /**

@@ -373,7 +373,7 @@ export interface S3TransformContext<T = any> {
 export abstract class S3Schema<TInput = any, TOutput = TInput> {
   protected _constraints: Record<string, any> = {};
   protected _transforms: Array<
-    (ctx: S3TransformContext<TInput>) => Promise<any> | any
+    (ctx: S3TransformContext<TInput>) => any
   > = [];
   protected _validators: Array<
     (
@@ -883,7 +883,7 @@ export class S3FileSchema extends S3Schema<File, File> {
   /** @deprecated Use `.accept(['.ext'])` instead. */
   extensions(allowedExtensions: readonly string[]): S3FileSchema {
     console.warn(
-      "⚠️ pushduck: .extensions() is deprecated. Use .accept() with dot-prefixed extensions instead, e.g. .accept([\'.pdf\', \'.doc\'])."
+      "⚠️ pushduck: .extensions() is deprecated. Use .accept() with dot-prefixed extensions instead, e.g. .accept(['.pdf', '.doc'])."
     );
     return this.accept(
       allowedExtensions.map((e) => (e.startsWith(".") ? e : `.${e}`))
@@ -1534,17 +1534,6 @@ export class S3ObjectSchema<
     return new S3ObjectSchema(this.shape) as this;
   }
 }
-
-// ========================================
-// Factory Functions (Public API)
-// ========================================
-
-const s3 = {
-  file: (constraints?: S3FileConstraints) => new S3FileSchema(constraints),
-  image: (constraints?: S3FileConstraints) => new S3ImageSchema(constraints),
-  object: <T extends Record<string, S3Schema>>(shape: T) =>
-    new S3ObjectSchema(shape),
-} as const;
 
 // ========================================
 // Type Inference Utilities

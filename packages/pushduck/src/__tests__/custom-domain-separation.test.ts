@@ -47,7 +47,7 @@ describe("Custom Domain Separation", () => {
   });
 
   it("should NOT use custom domain for internal S3 operations", async () => {
-    const { config } = createUploadConfig()
+    createUploadConfig()
       .provider("aws", {
         accessKeyId: "test-key",
         secretAccessKey: "test-secret",

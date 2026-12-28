@@ -35,7 +35,7 @@ async function parseTsConfig(cwd: string): Promise<{
     }
 
     return { pathMappings, baseUrl };
-  } catch (error) {
+  } catch {
     // If tsconfig.json is malformed, fall back to no path mappings
     return { pathMappings: [] };
   }

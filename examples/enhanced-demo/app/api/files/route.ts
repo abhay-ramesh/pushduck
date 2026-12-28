@@ -17,13 +17,12 @@ export async function GET(request: NextRequest) {
   const extension = searchParams.get("extension");
   const minSize = searchParams.get("minSize");
   const maxSize = searchParams.get("maxSize");
-  const page = searchParams.get("page");
   const pageSize = parseInt(searchParams.get("pageSize") || "10");
 
   try {
     switch (operation) {
       // Basic list operations
-      case "list":
+      case "list": {
         // If no prefix specified, list all files (don't assume users/ structure)
         const listPrefix =
           prefix || (searchParams.get("noPrefix") ? "" : `users/${userId}/`);
@@ -45,8 +44,9 @@ export async function GET(request: NextRequest) {
             ? `Files with prefix: ${listPrefix}`
             : "All files in bucket",
         });
+      }
 
-      case "list-paginated":
+      case "list-paginated": {
         const paginatedResult = await storage.list.paginated({
           prefix: prefix || `users/${userId}/`,
           pageSize,
@@ -60,8 +60,9 @@ export async function GET(request: NextRequest) {
           success: true,
           ...paginatedResult,
         });
+      }
 
-      case "list-with-prefix":
+      case "list-with-prefix": {
         const prefixFiles = await storage.list.files({
           prefix: prefix || `users/${userId}/`,
           maxFiles: 50,
@@ -73,9 +74,10 @@ export async function GET(request: NextRequest) {
           files: prefixFiles,
           count: prefixFiles.length,
         });
+      }
 
       // Filtered list operations
-      case "list-by-extension":
+      case "list-by-extension": {
         if (!extension) {
           return NextResponse.json(
             { success: false, error: "Extension parameter required" },
@@ -94,8 +96,9 @@ export async function GET(request: NextRequest) {
           count: extensionFiles.length,
           filter: { extension },
         });
+      }
 
-      case "list-by-size":
+      case "list-by-size": {
         const sizeFiles = await storage.list.bySize(
           minSize ? parseInt(minSize) : undefined,
           maxSize ? parseInt(maxSize) : undefined,
@@ -108,8 +111,9 @@ export async function GET(request: NextRequest) {
           count: sizeFiles.length,
           filter: { minSize, maxSize },
         });
+      }
 
-      case "list-by-date":
+      case "list-by-date": {
         const fromDate = searchParams.get("fromDate");
         const toDate = searchParams.get("toDate");
 
@@ -125,8 +129,9 @@ export async function GET(request: NextRequest) {
           count: dateFiles.length,
           filter: { fromDate, toDate },
         });
+      }
 
-      case "list-directories":
+      case "list-directories": {
         const directories = await storage.list.directories(
           prefix || `users/${userId}/`
         );
@@ -136,11 +141,12 @@ export async function GET(request: NextRequest) {
           directories,
           count: directories.length,
         });
+      }
 
       // Paginated generator example (for very large datasets)
       case "list-generator": {
         const generatorFiles = [];
-        const generator = await storage.list.paginatedGenerator({
+        const generator = storage.list.paginatedGenerator({
           prefix: prefix || `users/${userId}/`,
           pageSize: 10,
         });
@@ -167,7 +173,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ success: true, directories });
       }
 
-      case "get-info":
+      case "get-info": {
         const key = searchParams.get("key");
         if (!key) {
           return NextResponse.json(
@@ -178,8 +184,9 @@ export async function GET(request: NextRequest) {
 
         const info = await storage.metadata.getInfo(key);
         return NextResponse.json({ success: true, info });
+      }
 
-      case "get-batch-info":
+      case "get-batch-info": {
         const keysParam = searchParams.get("keys");
         if (!keysParam) {
           return NextResponse.json(
@@ -191,8 +198,9 @@ export async function GET(request: NextRequest) {
         const keys = keysParam.split(",");
         const results = await storage.metadata.getBatch(keys);
         return NextResponse.json({ success: true, results });
+      }
 
-      case "check-exists":
+      case "check-exists": {
         const keyExists = searchParams.get("key");
         if (!keyExists) {
           return NextResponse.json(
@@ -203,8 +211,9 @@ export async function GET(request: NextRequest) {
 
         const exists = await storage.validation.exists(keyExists);
         return NextResponse.json({ success: true, exists });
+      }
 
-      case "validate":
+      case "validate": {
         const keyValidate = searchParams.get("key");
         const maxSizeValidate = searchParams.get("maxSize")
           ? parseInt(searchParams.get("maxSize")!)
@@ -223,6 +232,7 @@ export async function GET(request: NextRequest) {
           allowedTypes,
         });
         return NextResponse.json({ success: true, validation });
+      }
 
       default:
         return NextResponse.json(
@@ -250,7 +260,7 @@ export async function POST(request: NextRequest) {
 
     switch (operation) {
       // Single file metadata
-      case "get-file-info":
+      case "get-file-info": {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "Key parameter required" },
@@ -263,8 +273,9 @@ export async function POST(request: NextRequest) {
           success: true,
           fileInfo,
         });
+      }
 
-      case "file-exists":
+      case "file-exists": {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "Key parameter required" },
@@ -280,8 +291,9 @@ export async function POST(request: NextRequest) {
           exists,
           fileInfo: existsWithInfo,
         });
+      }
 
-      case "get-file-size":
+      case "get-file-size": {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "Key parameter required" },
@@ -295,8 +307,9 @@ export async function POST(request: NextRequest) {
           size,
           formattedSize: formatFileSize(size),
         });
+      }
 
-      case "get-file-content-type":
+      case "get-file-content-type": {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "Key parameter required" },
@@ -309,8 +322,9 @@ export async function POST(request: NextRequest) {
           success: true,
           contentType,
         });
+      }
 
-      case "get-file-metadata":
+      case "get-file-metadata": {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "Key parameter required" },
@@ -323,6 +337,7 @@ export async function POST(request: NextRequest) {
           success: true,
           metadata: fileMetadata,
         });
+      }
 
       case "set-file-metadata":
         if (!key || !metadata) {
@@ -339,7 +354,7 @@ export async function POST(request: NextRequest) {
         });
 
       // Batch operations
-      case "get-files-info":
+      case "get-files-info": {
         if (!keys || !Array.isArray(keys)) {
           return NextResponse.json(
             { success: false, error: "Keys array parameter required" },
@@ -357,9 +372,10 @@ export async function POST(request: NextRequest) {
             failed: filesInfo.filter((f: any) => f.info === null).length,
           },
         });
+      }
 
       // Validation operations
-      case "validate-file":
+      case "validate-file": {
         if (!key || !validationRules) {
           return NextResponse.json(
             {
@@ -378,8 +394,9 @@ export async function POST(request: NextRequest) {
           success: true,
           validation: validationResult,
         });
+      }
 
-      case "validate-files":
+      case "validate-files": {
         if (!keys || !Array.isArray(keys) || !validationRules) {
           return NextResponse.json(
             {
@@ -403,9 +420,10 @@ export async function POST(request: NextRequest) {
             invalid: validationResults.filter((v: any) => !v.valid).length,
           },
         });
+      }
 
       // User-specific operations
-      case "get-user-stats":
+      case "get-user-stats": {
         const userId = body.userId || "demo-user";
         const userPrefix = `users/${userId}/`;
 
@@ -470,6 +488,7 @@ export async function POST(request: NextRequest) {
             formattedAverageSize: formatFileSize(stats.averageFileSize),
           },
         });
+      }
 
       default:
         return NextResponse.json(

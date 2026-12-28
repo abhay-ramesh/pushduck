@@ -6,7 +6,6 @@ import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const packagesDir = path.resolve(__dirname, "..");
-const registryDir = path.join(packagesDir, "registry");
 const outputDir = path.join(packagesDir, "public", "r");
 
 interface RegistryItem {
@@ -41,7 +40,7 @@ async function ensureDir(dir: string) {
 async function readFile(filePath: string): Promise<string> {
   try {
     return await fs.readFile(filePath, "utf-8");
-  } catch (error) {
+  } catch {
     console.warn(`Warning: Could not read file ${filePath}`);
     return "";
   }
@@ -116,7 +115,7 @@ async function buildRegistry() {
 
 // Run if called directly
 if (import.meta.url === `file://${process.argv[1]}`) {
-  buildRegistry();
+  await buildRegistry();
 }
 
 export { buildRegistry };

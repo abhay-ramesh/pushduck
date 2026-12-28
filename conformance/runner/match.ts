@@ -138,7 +138,7 @@ export function match(
   const out: Mismatch[] = [];
 
   if (isMatcher(expected)) {
-    applyMatcher(expected as Record<string, unknown>, actual, path || "$", out);
+    applyMatcher(expected, actual, path || "$", out);
     return out;
   }
 

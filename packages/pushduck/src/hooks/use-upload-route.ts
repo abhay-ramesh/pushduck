@@ -73,7 +73,6 @@ import type {
   S3Router,
   S3UploadedFile,
   UploadInput,
-  UploadRouteConfig,
 } from "../types";
 
 // ========================================
@@ -207,7 +206,7 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
         fetcher: (input, init) =>
           configRef.current.fetcher
             ? configRef.current.fetcher(input, init)
-            : fetch(input as RequestInfo, init),
+            : fetch(input, init),
         onStart: (files) => configRef.current.onStart?.(files),
         // The deprecated onSuccess is only a fallback, and which of the two is
         // set can change between renders, so that is decided here too.
@@ -245,7 +244,7 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
       // still report through state — this never rejects.
       return engine
         .getSnapshot()
-        .files.filter((f) => f.status === "success") as S3UploadedFile[];
+        .files.filter((f) => f.status === "success");
     },
     [engine]
   );

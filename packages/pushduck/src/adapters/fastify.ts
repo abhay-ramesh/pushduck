@@ -10,7 +10,7 @@ export interface FastifyRequestLike {
   method: string;
   url: string;
   protocol?: string;
-  headers: Record<string, string | string[] | undefined>;
+  headers: Record<string, string | string[] | undefined> & { host?: string };
   body?: unknown;
 }
 

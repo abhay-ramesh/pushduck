@@ -60,7 +60,7 @@ describe("route names autocomplete from the server router", () => {
       endpoint: "/api/upload",
     });
 
-    uploadFiles<AppRouter>({
+    void uploadFiles<AppRouter>({
       files: [],
       route: "documentUpload",
       endpoint: "/api/upload",
@@ -83,14 +83,14 @@ describe("route names autocomplete from the server router", () => {
       endpoint: "/api/upload",
     });
 
-    uploadFiles<AppRouter>({
+    void uploadFiles<AppRouter>({
       files: [],
       // @ts-expect-error 'nope' is not a route on AppRouter
       route: "nope",
       endpoint: "/api/upload",
     });
 
-    uploadFile<AppRouter>({
+    void uploadFile<AppRouter>({
       file: new File([], "x"),
       // @ts-expect-error 'nope' is not a route on AppRouter
       route: "nope",
@@ -103,7 +103,7 @@ describe("route names autocomplete from the server router", () => {
     // must keep working rather than becoming a hard error.
     useUploadRoute("anything");
     createUploadEngine({ route: "anything", endpoint: "/api/upload" });
-    uploadFiles({ files: [], route: "anything", endpoint: "/api/upload" });
+    void uploadFiles({ files: [], route: "anything", endpoint: "/api/upload" });
   });
 });
 

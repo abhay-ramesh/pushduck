@@ -13,14 +13,13 @@ import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 
 describe("Client-Side Metadata Support", () => {
-  let mockConfig: any;
   let mockRouter: any;
 
   beforeEach(() => {
     vi.clearAllMocks();
 
     // Create a test configuration
-    const { s3, config } = createUploadConfig()
+    const { s3 } = createUploadConfig()
       .provider("aws", {
         bucket: "test-bucket",
         region: "us-east-1",
@@ -29,7 +28,6 @@ describe("Client-Side Metadata Support", () => {
       })
       .build();
 
-    mockConfig = config;
 
     // Create router with middleware that uses metadata
     mockRouter = s3.createRouter({
@@ -122,7 +120,7 @@ describe("Client-Side Metadata Support", () => {
     });
 
     it("should allow middleware to override client metadata", async () => {
-      const { s3, config } = createUploadConfig()
+      const { s3 } = createUploadConfig()
         .provider("aws", {
           bucket: "test-bucket",
           region: "us-east-1",

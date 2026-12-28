@@ -380,6 +380,7 @@ export interface TypedUploadedFile<TOutput = any> extends S3UploadedFile {
  * ```
  */
 export interface TypedRouteHook<
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- public signature
   TRouter = any,
   TRouteName extends string = string,
 > extends S3RouteUploadResult {

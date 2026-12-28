@@ -93,7 +93,7 @@ describe("legitimate configuration stays quiet", () => {
       secretAccessKey: "s",
       useSSL: false,
       port: 9000,
-    } as never);
+    });
 
     expect(warn).not.toHaveBeenCalled();
   });
@@ -127,7 +127,7 @@ describe("legitimate configuration stays quiet", () => {
       accountId: "abc",
       accessKeyId: "k",
       secretAccessKey: "s",
-    } as never);
+    });
 
     expect(warn).not.toHaveBeenCalled();
   });

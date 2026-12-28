@@ -265,7 +265,6 @@ describe.skipIf(!available)("MinIO multipart", () => {
     // never expires them on its own.
     const stack = buildStack();
 
-    let uploadId: string | undefined;
     let key: string | undefined;
 
     await uploadFiles({
@@ -290,7 +289,6 @@ describe.skipIf(!available)("MinIO multipart", () => {
     } as never).catch(() => undefined);
 
     expect(key).toBeTruthy();
-    void uploadId;
 
     // Any surviving session for this key would still list parts.
     const leftovers = await listUploadedParts(stack.config, {

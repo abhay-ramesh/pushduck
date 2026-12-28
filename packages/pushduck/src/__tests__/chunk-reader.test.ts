@@ -208,7 +208,7 @@ describe("the engine's reader seam", () => {
         partSize: 5 * MIB,
         concurrency: 2,
         ...overrides,
-      } as never,
+      },
     });
   }
 
@@ -237,10 +237,10 @@ describe("the engine's reader seam", () => {
               return new Uint8Array(new ArrayBuffer(end - start));
             },
           }),
-      } as never,
+      },
     });
 
-    await engine.upload([asset as never]);
+    await engine.upload([asset]);
 
     expect(engine.getSnapshot().files[0].status).toBe("success");
     expect(blobFetcher).not.toHaveBeenCalled();
@@ -265,7 +265,7 @@ describe("the engine's reader seam", () => {
         }),
     });
 
-    await engine.upload([asset as never]);
+    await engine.upload([asset]);
     expect(close).toHaveBeenCalledTimes(1);
   });
 
@@ -291,10 +291,10 @@ describe("the engine's reader seam", () => {
               new Uint8Array(new ArrayBuffer(end - start)),
             close,
           }),
-      } as never,
+      },
     });
 
-    await engine.upload([asset as never]);
+    await engine.upload([asset]);
 
     expect(engine.getSnapshot().files[0].status).toBe("error");
     expect(close).toHaveBeenCalledTimes(1);
@@ -312,7 +312,7 @@ describe("the engine's reader seam", () => {
         }),
     });
 
-    await engine.upload([asset as never]);
+    await engine.upload([asset]);
 
     const file = engine.getSnapshot().files[0];
     expect(file.status).toBe("error");
@@ -325,7 +325,7 @@ describe("the engine's reader seam", () => {
     const engine = buildEngine({ createChunkReader: () => undefined });
 
     await engine.upload([
-      new File([new Uint8Array(SIZE)], "video.mp4") as never,
+      new File([new Uint8Array(SIZE)], "video.mp4"),
     ]);
 
     expect(engine.getSnapshot().files[0].status).toBe("success");

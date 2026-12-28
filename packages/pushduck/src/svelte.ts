@@ -82,7 +82,6 @@ import type {
   RouterRouteNames,
   S3Router,
   UploadInput,
-  UploadRouteConfig,
 } from "./types";
 
 /**
@@ -114,7 +113,7 @@ export interface SvelteUpload extends Readable<UploadEngineState> {
    * @param metadata - Optional client context forwarded to server middleware.
    *   **Untrusted** — validate it in middleware before use.
    */
-  uploadFiles(files: UploadInput[], metadata?: unknown): Promise<void>;
+  uploadFiles: (files: UploadInput[], metadata?: unknown) => Promise<void>;
   /**
    * Uploads files and resolves with the results, rejecting on batch failure.
    *
@@ -131,11 +130,11 @@ export interface SvelteUpload extends Readable<UploadEngineState> {
   ): Promise<UploadFilesResult>;
 
   /** Aborts one in-flight file. */
-  cancel(fileId: string): void;
+  cancel: (fileId: string) => void;
   /** Aborts every in-flight file. */
-  cancelAll(): void;
+  cancelAll: () => void;
   /** Aborts everything and clears state. */
-  reset(): void;
+  reset: () => void;
 }
 
 /**
@@ -211,7 +210,7 @@ export function createUploadClient<TRouter extends S3Router<any>>(
   RouterRouteNames<TRouter> & string,
   (options?: UploadClientConfig) => SvelteUpload
 > {
-  return createClientProxy(config, createUploadRoute as never) as never;
+  return createClientProxy(config, createUploadRoute as never);
 }
 
 /**

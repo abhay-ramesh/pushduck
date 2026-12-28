@@ -169,7 +169,7 @@ export function useUploadRoute(
 export function createUploadClient<TRouter extends S3Router<any>>(
   config: ClientConfig
 ): RNInferClientRouter<TRouter> {
-  return _createUploadClient<TRouter>(config) as unknown as RNInferClientRouter<TRouter>;
+  return _createUploadClient<TRouter>(config);
 }
 
 // ─── Re-exports ───────────────────────────────────────────────────────────────

@@ -1,16 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 
-// Mock NextRequest for testing
-class MockNextRequest {
-  constructor(
-    public url: string = "http://localhost",
-    public body?: any
-  ) {}
-  json = vi.fn().mockResolvedValue({});
-  formData = vi.fn().mockResolvedValue({});
-}
-
 describe("Phase 2: Router System with Config-Aware Instances", () => {
   beforeEach(() => {
     // No global state to reset

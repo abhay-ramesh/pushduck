@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
 const fs = require('fs');
-const path = require('path');
 const { execSync } = require('child_process');
 
 // Colors for output
@@ -72,7 +71,7 @@ function validateReleasePreparation() {
             log.error('No staged changes found. Please run: bun run release:prepare');
             process.exit(1);
         }
-    } catch (error) {
+    } catch {
         log.error('Failed to check staged changes');
         process.exit(1);
     }
@@ -80,7 +79,7 @@ function validateReleasePreparation() {
     // Check if GitHub CLI is available and authenticated
     try {
         execCommand('gh --version', true);
-    } catch (error) {
+    } catch {
         log.error('GitHub CLI (gh) is not installed. Please install it first:');
         console.log('  brew install gh');
         process.exit(1);
@@ -88,7 +87,7 @@ function validateReleasePreparation() {
 
     try {
         execCommand('gh auth status', true);
-    } catch (error) {
+    } catch {
         log.error('Not authenticated with GitHub CLI. Please run:');
         console.log('  gh auth login');
         process.exit(1);
@@ -117,7 +116,7 @@ function getRepositoryInfo() {
                 repo: match[2]
             };
         }
-    } catch (error) {
+    } catch {
         log.warning('Could not determine repository info from git remote');
     }
 
@@ -129,7 +128,7 @@ function getRepositoryInfo() {
             owner: parsed.owner.login,
             repo: parsed.name
         };
-    } catch (error) {
+    } catch {
         log.error('Could not determine repository information');
         process.exit(1);
     }

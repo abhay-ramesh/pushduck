@@ -6,7 +6,7 @@ import {
 } from "next/server";
 import { classifyAgent } from "./lib/ai-agents";
 
-const { rewrite: rewriteLLM } = rewritePath("/docs/*path", "/llms.mdx/*path");
+const docsToMarkdown = rewritePath("/docs/*path", "/llms.mdx/*path");
 
 /** Paths whose only audience is software: an LLM, an agent, or a script. */
 const MACHINE_PATHS = new Set(["/llms.txt", "/llms-full.txt", "/skill.md"]);
@@ -24,7 +24,7 @@ export function middleware(request: NextRequest, event: NextFetchEvent) {
   });
 
   if (markdown && pathname.startsWith("/docs")) {
-    const result = rewriteLLM(pathname);
+    const result = docsToMarkdown.rewrite(pathname);
 
     if (result) {
       return NextResponse.rewrite(new URL(result, request.nextUrl));

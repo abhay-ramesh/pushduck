@@ -112,7 +112,7 @@ describe("objectApiUrl", () => {
     ["minio", { endpoint: "localhost:9000" }, "http://localhost:9000/b/k.txt"],
   ] as const)("%s", (provider, options, expected) => {
     const target = toStorageTarget(
-      createProvider(provider, { ...KEYS, ...options } as never)
+      createProvider(provider, { ...KEYS, ...options })
     );
     expect(objectApiUrl(target, "k.txt")).toBe(expected);
   });

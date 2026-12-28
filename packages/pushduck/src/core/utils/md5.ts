@@ -57,7 +57,7 @@ export function md5Base64(content: string): string {
       M[i] = dv.getUint32(offset + i * 4, true);
     }
 
-    let aa = a, bb = b, cc = c, dd = d;
+    const aa = a, bb = b, cc = c, dd = d;
 
     for (let i = 0; i < 64; i++) {
       let f: number, g: number;

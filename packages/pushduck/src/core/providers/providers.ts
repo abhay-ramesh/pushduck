@@ -193,7 +193,7 @@ export function providerDefinition(
  */
 export function createProvider<T extends ProviderType>(
   type: T,
-  config: ProviderConfigMap[T] = {} as ProviderConfigMap[T]
+  config: ProviderConfigMap[T] = {}
 ): ProviderConfig {
   if (!Object.hasOwn(PROVIDERS, type)) {
     throw new Error(`Unknown provider type: ${type}`);

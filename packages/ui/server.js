@@ -16,7 +16,7 @@ const server = http.createServer((req, res) => {
                 'Access-Control-Allow-Origin': '*'
             });
             res.end(content);
-        } catch (err) {
+        } catch {
             res.writeHead(404);
             res.end('Not found');
         }

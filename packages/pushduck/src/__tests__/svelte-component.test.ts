@@ -98,7 +98,7 @@ function render(fetcher = createFetcher()) {
     text: (selector: string) => target.querySelector(selector)?.textContent,
     all: (selector: string) => [...target.querySelectorAll(selector)],
     destroy: () => {
-      unmount(component);
+      void unmount(component);
       target.remove();
     },
   };
@@ -203,7 +203,7 @@ describe("Svelte binding in a mounted component", () => {
     flushSync();
     const markupBefore = view.target.innerHTML;
 
-    unmount(view.component);
+    void unmount(view.component);
 
     // The engine is still perfectly usable; the destroyed component must
     // simply no longer be driven by it.

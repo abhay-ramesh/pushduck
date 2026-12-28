@@ -72,7 +72,8 @@ async function runFixture(): Promise<Check[]> {
     stdout = failure.stdout ?? "";
     if (!stdout.includes("__RESULTS__")) {
       throw new Error(
-        `Bun fixture did not run: ${failure.stderr?.slice(0, 2000) ?? error}`
+        `Bun fixture did not run: ${failure.stderr?.slice(0, 2000) ?? String(error)}`,
+        { cause: error }
       );
     }
   }

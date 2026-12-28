@@ -65,7 +65,7 @@ class Logger {
     console.warn(this.formatMessage("warn", message, context));
   }
 
-  error(message: string, error?: Error | unknown, context?: LogContext): void {
+  error(message: string, error?: unknown, context?: LogContext): void {
     const errorContext = {
       ...context,
       error:
