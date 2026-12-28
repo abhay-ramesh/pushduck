@@ -65,14 +65,13 @@ export function AgentSetup({
     return () => clearTimeout(timer);
   }, [status]);
 
-  // The browser may ask before it copies, and by then another agent may be chosen.
-  const latest = useRef<Agent>(undefined);
+  // The browser may ask before it copies, and by then there may be a later click.
+  const clicks = useRef(0);
 
-  async function choose(agent: Agent) {
-    const { name, copy, next } = agent;
-    latest.current = agent;
+  async function choose({ name, copy, next }: Agent) {
+    const click = ++clicks.current;
     const show = (message: typeof status) => {
-      if (latest.current === agent) setStatus(message);
+      if (click === clicks.current) setStatus(message);
     };
     const event = { location: window.location.pathname, agent: name };
     if (!copy) {
