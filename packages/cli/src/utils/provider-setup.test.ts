@@ -21,6 +21,7 @@ const READ_VARS = [
   "AWS_ENDPOINT_URL_S3",
   "S3_BUCKET",
   "AWS_S3_BUCKET",
+  "S3_BUCKET_NAME",
   "CLOUDFLARE_R2_ACCESS_KEY_ID",
   "R2_ACCESS_KEY_ID",
   "CLOUDFLARE_R2_SECRET_ACCESS_KEY",
@@ -94,6 +95,13 @@ describe("detectExistingCredentials", () => {
 
       const credentials = await detectExistingCredentials("aws");
       expect(credentials.bucket).toBe("fallback-bucket");
+    });
+
+    it("still reads S3_BUCKET_NAME, which the docs used to teach", async () => {
+      setEnv({ S3_BUCKET_NAME: "old-docs-bucket" });
+
+      const credentials = await detectExistingCredentials("aws");
+      expect(credentials.bucket).toBe("old-docs-bucket");
     });
 
     it("prefers S3_BUCKET over AWS_S3_BUCKET", async () => {

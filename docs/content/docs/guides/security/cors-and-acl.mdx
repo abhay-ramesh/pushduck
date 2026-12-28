@@ -168,7 +168,7 @@ import { createUploadConfig } from "pushduck/server";
 
 const { upload } = createUploadConfig()
   .provider("aws", () => ({
-    bucket: process.env.S3_BUCKET_NAME,
+    bucket: process.env.S3_BUCKET,
     region: process.env.AWS_REGION,
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
@@ -207,9 +207,9 @@ the bucket's public URL so `file.publicUrl` points at it.
 
 ```typescript
 createUploadConfig().provider("cloudflareR2", () => ({
-  accountId: process.env.R2_ACCOUNT_ID,
-  accessKeyId: process.env.R2_ACCESS_KEY_ID,
-  secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+  accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+  accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+  secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
   bucket: process.env.R2_BUCKET,
   customDomain: "https://files.example.com", // The bucket's public URL
 }));
@@ -253,7 +253,7 @@ mc anonymous set download myminio/my-bucket
 import { createUploadConfig } from "pushduck/server";
 
 const provider = () => ({
-  bucket: process.env.S3_BUCKET_NAME,
+  bucket: process.env.S3_BUCKET,
   region: process.env.AWS_REGION,
   accessKeyId: process.env.AWS_ACCESS_KEY_ID,
   secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,

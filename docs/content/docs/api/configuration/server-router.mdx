@@ -57,9 +57,9 @@ A typical Next.js project with pushduck follows this structure:
 
     export const { upload, storage } = createUploadConfig()
       .provider("cloudflareR2", () => ({
-        accountId: process.env.R2_ACCOUNT_ID,
-        accessKeyId: process.env.R2_ACCESS_KEY_ID,
-        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+        accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+        accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+        secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
         bucket: process.env.R2_BUCKET,
       }))
       .build()
@@ -246,9 +246,9 @@ import { createUploadConfig } from "pushduck/server";
 
 export const media = createUploadConfig()
   .provider("cloudflareR2", () => ({
-    accountId: process.env.R2_ACCOUNT_ID,
-    accessKeyId: process.env.R2_ACCESS_KEY_ID,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+    accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
     bucket: process.env.R2_BUCKET,
   }))
   .build();

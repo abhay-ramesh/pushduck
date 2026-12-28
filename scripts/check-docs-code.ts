@@ -11,6 +11,8 @@
  * surrounds it: an export pushduck doesn't have, or a wrong call on a value
  * whose pushduck type is known from the block itself.
  *
+ * It also holds every page to one name per credential.
+ *
  *   bun scripts/check-docs-code.ts          check
  *   bun scripts/check-docs-code.ts --keep   and keep the extracted blocks
  */
@@ -27,6 +29,32 @@ const SOURCES = [
   "packages/pushduck/README.md",
   "skills/**/SKILL.md",
   "docs/content/docs/**/*.mdx",
+];
+
+/** Go and Python code is not type-checked here, but names its variables. */
+const ENV_SOURCES = [...SOURCES, "packages/pushduck-*/README.md"];
+
+/**
+ * Variables the docs once used for the same credential. The CLI writes and
+ * reads one name for each, so code copied from one page has to work with
+ * variables set from another.
+ */
+const ENV_NAMES: Array<[RegExp, string]> = [
+  [
+    /(?<!\w)R2_(?:ACCESS_KEY_ID|SECRET_ACCESS_KEY)\b/g,
+    "CLOUDFLARE_R2_ACCESS_KEY_ID and CLOUDFLARE_R2_SECRET_ACCESS_KEY",
+  ],
+  [/\b(?:CLOUDFLARE_)?R2_ACCOUNT_ID\b/g, "CLOUDFLARE_ACCOUNT_ID"],
+  [/\bCLOUDFLARE_R2_BUCKET(?:_NAME)?\b/g, "R2_BUCKET"],
+  [
+    /\b(?:(?:AWS_)?S3_BUCKET_NAME|AWS_S3_BUCKET|AWS_BUCKET_NAME)\b/g,
+    "S3_BUCKET",
+  ],
+  // AWS credentials handed to R2.
+  [
+    /cloudflareR2",\s*(?:\(\) => \()?\{[^}]*?\bAWS_\w+/g,
+    "the CLOUDFLARE_* variables for R2",
+  ],
 ];
 
 /**
@@ -113,6 +141,22 @@ function preamble(code: string): string {
     .join(" ");
 }
 
+const problems: string[] = [];
+for (const pattern of ENV_SOURCES) {
+  for await (const file of new Glob(pattern).scan(ROOT)) {
+    const text = await Bun.file(join(ROOT, file)).text();
+    for (const [wrong, right] of ENV_NAMES) {
+      for (const match of text.matchAll(wrong)) {
+        const line = text
+          .slice(0, match.index + match[0].length)
+          .split("\n").length;
+        const name = /\w+$/.exec(match[0])?.[0];
+        problems.push(`${file}:${line}  ${name}: use ${right}`);
+      }
+    }
+  }
+}
+
 const blocks = new Map<string, Block>();
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
@@ -173,7 +217,6 @@ const check = Bun.spawnSync(
 );
 const output = check.stdout.toString() + check.stderr.toString();
 
-const problems: string[] = [];
 let checked = false;
 for (const line of output.split("\n")) {
   if (/checked \d+ files|No type errors/.test(line)) checked = true;

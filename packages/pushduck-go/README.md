@@ -7,7 +7,7 @@ JavaScript client talks to it unchanged.
 import "github.com/abhay-ramesh/pushduck-go/pushduck"
 
 config := pushduck.Config{
-    Bucket:          os.Getenv("AWS_S3_BUCKET"),
+    Bucket:          os.Getenv("S3_BUCKET"),
     Region:          os.Getenv("AWS_REGION"),
     AccessKeyID:     os.Getenv("AWS_ACCESS_KEY_ID"),
     SecretAccessKey: os.Getenv("AWS_SECRET_ACCESS_KEY"),

@@ -41,9 +41,9 @@ import { createUploadConfig } from 'pushduck/server';
 export const { upload, storage, isConfigured } = createUploadConfig()
   .provider("cloudflareR2", () => ({
     // [!code highlight]
-    accountId: process.env.R2_ACCOUNT_ID,
-    accessKeyId: process.env.R2_ACCESS_KEY_ID,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+    accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
     bucket: process.env.R2_BUCKET,
   }))
   .build();
@@ -115,9 +115,9 @@ import { authOptions } from "@/lib/auth";
 
 const { upload } = createUploadConfig()
   .provider("cloudflareR2", () => ({
-    accountId: process.env.R2_ACCOUNT_ID,
-    accessKeyId: process.env.R2_ACCESS_KEY_ID,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+    accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
     bucket: process.env.R2_BUCKET,
   }))
   .paths({ prefix: "uploads" })
@@ -361,9 +361,9 @@ import { authOptions } from "./auth";
 
 export const { upload, storage, isConfigured } = createUploadConfig()
   .provider("cloudflareR2", () => ({
-    accountId: process.env.R2_ACCOUNT_ID,
-    accessKeyId: process.env.R2_ACCESS_KEY_ID,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+    accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
     bucket: process.env.R2_BUCKET,
   }))
   .paths({ prefix: "uploads" })
@@ -559,9 +559,9 @@ export default function UploadPage() {
 
 ```bash title=".env.local"
 # Cloudflare R2 Configuration
-R2_ACCOUNT_ID=your-account-id
-R2_ACCESS_KEY_ID=your_r2_access_key
-R2_SECRET_ACCESS_KEY=your_r2_secret_key
+CLOUDFLARE_ACCOUNT_ID=your-account-id
+CLOUDFLARE_R2_ACCESS_KEY_ID=your_r2_access_key
+CLOUDFLARE_R2_SECRET_ACCESS_KEY=your_r2_secret_key
 R2_BUCKET=your-bucket-name
 
 # Next.js Configuration

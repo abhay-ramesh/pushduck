@@ -39,11 +39,10 @@ Astro is a modern web framework for building fast, content-focused websites with
 
     export const { upload, storage } = createUploadConfig()
       .provider("cloudflareR2",{
-        accessKeyId: import.meta.env.AWS_ACCESS_KEY_ID!,
-        secretAccessKey: import.meta.env.AWS_SECRET_ACCESS_KEY!,
-        endpoint: import.meta.env.AWS_ENDPOINT_URL!,
-        bucket: import.meta.env.S3_BUCKET_NAME!,
-        accountId: import.meta.env.R2_ACCOUNT_ID!,
+        accessKeyId: import.meta.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
+        secretAccessKey: import.meta.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
+        bucket: import.meta.env.R2_BUCKET!,
+        accountId: import.meta.env.CLOUDFLARE_ACCOUNT_ID!,
       })
       .build();
 
@@ -133,11 +132,10 @@ import { createUploadConfig, UploadError } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2", {
-    accessKeyId: import.meta.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: import.meta.env.AWS_SECRET_ACCESS_KEY!,
-    endpoint: import.meta.env.AWS_ENDPOINT_URL!,
-    bucket: import.meta.env.S3_BUCKET_NAME!,
-    accountId: import.meta.env.R2_ACCOUNT_ID!,
+    accessKeyId: import.meta.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
+    secretAccessKey: import.meta.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
+    bucket: import.meta.env.R2_BUCKET!,
+    accountId: import.meta.env.CLOUDFLARE_ACCOUNT_ID!,
   })
   .paths({ prefix: "uploads" })
   .build();
@@ -490,11 +488,10 @@ function formatFileSize(bytes: number): string {
 
 ```bash title=".env"
 # Cloudflare R2
-AWS_ACCESS_KEY_ID=your_access_key
-AWS_SECRET_ACCESS_KEY=your_secret_key
-AWS_ENDPOINT_URL=https://your-account-id.r2.cloudflarestorage.com
-S3_BUCKET_NAME=your-bucket-name
-R2_ACCOUNT_ID=your-account-id
+CLOUDFLARE_R2_ACCESS_KEY_ID=your_access_key
+CLOUDFLARE_R2_SECRET_ACCESS_KEY=your_secret_key
+R2_BUCKET=your-bucket-name
+CLOUDFLARE_ACCOUNT_ID=your-account-id
 
 # Astro
 PUBLIC_UPLOAD_ENDPOINT=http://localhost:3000/api/upload

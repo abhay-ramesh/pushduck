@@ -36,8 +36,8 @@ Create a `.env.local` file in your project root with your storage credentials:
 # Cloudflare R2 Configuration
 CLOUDFLARE_R2_ACCESS_KEY_ID=your_access_key
 CLOUDFLARE_R2_SECRET_ACCESS_KEY=your_secret_key
-CLOUDFLARE_R2_ACCOUNT_ID=your_account_id
-CLOUDFLARE_R2_BUCKET_NAME=your-bucket-name
+CLOUDFLARE_ACCOUNT_ID=your_account_id
+R2_BUCKET=your-bucket-name
 ```
 
 ```dotenv title=".env.local" tab="AWS S3"
@@ -45,7 +45,7 @@ CLOUDFLARE_R2_BUCKET_NAME=your-bucket-name
 AWS_ACCESS_KEY_ID=your_access_key
 AWS_SECRET_ACCESS_KEY=your_secret_key
 AWS_REGION=us-east-1
-AWS_S3_BUCKET_NAME=your-bucket-name
+S3_BUCKET=your-bucket-name
 ```
 
 <Callout type="info">
@@ -71,10 +71,8 @@ export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2", {
     accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
     secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
-    region: "auto",
-    endpoint: `https://${process.env.CLOUDFLARE_R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-    bucket: process.env.CLOUDFLARE_R2_BUCKET_NAME!,
-    accountId: process.env.CLOUDFLARE_R2_ACCOUNT_ID!,
+    bucket: process.env.R2_BUCKET!,
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
   })
   .build();
 ```

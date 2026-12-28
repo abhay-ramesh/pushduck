@@ -17,9 +17,9 @@ import { createUploadConfig } from "pushduck/server";
 export const { upload, storage, isConfigured } = createUploadConfig()
   .provider("cloudflareR2", () => ({
     // [!code highlight]
-    accountId: process.env.R2_ACCOUNT_ID,
-    accessKeyId: process.env.R2_ACCESS_KEY_ID,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+    accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
     bucket: process.env.R2_BUCKET,
   }))
   .build();
@@ -74,9 +74,9 @@ Every provider below accepts the same options in either form: wrap the object in
 ```typescript title="Cloudflare R2 Configuration"
 createUploadConfig().provider("cloudflareR2", {
   // [!code highlight]
-  accountId: process.env.R2_ACCOUNT_ID, // Required for R2 // [!code highlight]
-  accessKeyId: process.env.R2_ACCESS_KEY_ID,
-  secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+  accountId: process.env.CLOUDFLARE_ACCOUNT_ID, // Required for R2 // [!code highlight]
+  accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+  secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
   bucket: process.env.R2_BUCKET,
   // endpoint is built from accountId; region is always "auto" and is not an option
   // Optional: Custom domain for public files
@@ -300,7 +300,7 @@ import { createUploadConfig } from "pushduck/server";
 export const { storage, upload } = createUploadConfig()
   .provider("aws", () => ({
     region: process.env.AWS_REGION,
-    bucket: process.env.AWS_S3_BUCKET,
+    bucket: process.env.S3_BUCKET,
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
   }))
@@ -338,16 +338,16 @@ pushduck does not read environment variables itself. These are the names the exa
 # .env.local
 
 # Cloudflare R2
-R2_ACCOUNT_ID=your-account-id
-R2_ACCESS_KEY_ID=your_access_key
-R2_SECRET_ACCESS_KEY=your_secret_key
+CLOUDFLARE_ACCOUNT_ID=your-account-id
+CLOUDFLARE_R2_ACCESS_KEY_ID=your_access_key
+CLOUDFLARE_R2_SECRET_ACCESS_KEY=your_secret_key
 R2_BUCKET=your-bucket
 
 # AWS S3 (alternative)
 AWS_ACCESS_KEY_ID=your_access_key
 AWS_SECRET_ACCESS_KEY=your_secret_key
 AWS_REGION=us-east-1
-AWS_S3_BUCKET=your-s3-bucket
+S3_BUCKET=your-s3-bucket
 
 # DigitalOcean Spaces (alternative)
 DO_SPACES_REGION=nyc3
