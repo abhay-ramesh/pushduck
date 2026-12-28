@@ -1,6 +1,6 @@
 """Single-object storage operations against a real S3-compatible server.
 
-Requires MinIO (``pnpm minio``). Skips honestly when there is not one.
+Requires MinIO (``bun run minio``). Skips honestly when there is not one.
 """
 
 from __future__ import annotations

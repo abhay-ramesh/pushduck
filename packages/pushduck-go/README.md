@@ -140,7 +140,7 @@ TypeScript source:
 
 ```bash
 go run ./cmd/conformance-server          # terminal 1
-pnpm conformance --url http://localhost:4320/api/upload
+bun run conformance --url http://localhost:4320/api/upload
 ```
 
 All 20 cases pass. Two further things are checked by `interop_test.go`, because

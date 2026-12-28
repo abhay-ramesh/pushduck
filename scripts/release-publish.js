@@ -43,7 +43,7 @@ function validateReleasePreparation() {
     // Check if current release info exists
     const releaseInfoPath = '.release/.current-release.json';
     if (!fs.existsSync(releaseInfoPath)) {
-        log.error('No release preparation found. Please run: pnpm release:prepare');
+        log.error('No release preparation found. Please run: bun run release:prepare');
         process.exit(1);
     }
 
@@ -69,7 +69,7 @@ function validateReleasePreparation() {
     try {
         const stagedFiles = execCommand('git diff --cached --name-only', true);
         if (!stagedFiles) {
-            log.error('No staged changes found. Please run: pnpm release:prepare');
+            log.error('No staged changes found. Please run: bun run release:prepare');
             process.exit(1);
         }
     } catch (error) {
@@ -216,7 +216,7 @@ async function main() {
         log.error('Release publishing failed');
         log.error(error.message);
         console.log();
-        log.info('💡 To abort and clean up, run: pnpm release:abort');
+        log.info('💡 To abort and clean up, run: bun run release:abort');
         process.exit(1);
     }
 }

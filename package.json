@@ -2,19 +2,19 @@
   "name": "pushduck",
   "private": true,
   "scripts": {
-    "build": "pnpm build:packages && pnpm build:docs",
-    "build:packages": "pnpm --filter=\"./packages/*\" build",
-    "build:docs": "cd docs && pnpm build",
-    "dev": "turbo dev",
-    "lint": "turbo lint",
-    "test": "pnpm --filter=\"./packages/*\" test",
-    "test:coverage": "pnpm --filter=\"./packages/*\" test:coverage",
-    "size-check": "cd packages/pushduck && node scripts/size-check.js",
-    "clean": "turbo clean",
-    "type-check": "pnpm --filter=\"./packages/*\" type-check",
+    "build": "bun run build:packages && bun run build:docs",
+    "build:packages": "bun run --filter \"./packages/*\" build",
+    "build:docs": "bun run --cwd docs build",
+    "dev": "bun run --filter \"*\" dev",
+    "lint": "bun run --filter \"*\" lint",
+    "test": "bun run --filter \"./packages/*\" test",
+    "test:coverage": "bun run --filter \"./packages/*\" test:coverage",
+    "type-check": "bun run --filter \"./packages/*\" type-check",
+    "size-check": "bun run --cwd packages/pushduck size-check",
+    "clean": "bun run --filter \"*\" clean",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "docs": "turbo dev --no-cache --continue --filter=docs",
-    "release": "npm run release:prepare && npm run release:publish",
+    "docs": "bun run --cwd docs dev",
+    "release": "bun run release:prepare && bun run release:publish",
     "release:prepare": "node scripts/release-prepare.js",
     "release:publish": "node scripts/release-publish.js",
     "release:abort": "node scripts/release-abort.js",
@@ -22,17 +22,20 @@
     "release:methods": "node scripts/release-methods.js",
     "release:manual": "node scripts/release-methods.js",
     "release:ui": "node scripts/release-methods.js",
-    "conformance": "tsx conformance/runner/cli.ts",
-    "conformance:serve": "tsx conformance/reference-server.ts",
+    "conformance": "bun conformance/runner/cli.ts",
+    "conformance:serve": "bun conformance/reference-server.ts",
     "release-notes": "node scripts/release-notes.mjs",
     "test:release-notes": "node --test scripts/release-notes.test.mjs"
   },
   "devDependencies": {
     "eslint": "^9.39.5",
-    "prettier": "^3.9.6",
-    "tsx": "^4.23.13",
-    "turbo": "^2.11.9"
+    "prettier": "^3.9.6"
   },
-  "packageManager": "pnpm@10.18.3",
-  "version": "0.1.9"
+  "packageManager": "bun@1.5.0",
+  "version": "0.1.9",
+  "workspaces": [
+    "packages/*",
+    "docs",
+    "examples/*"
+  ]
 }

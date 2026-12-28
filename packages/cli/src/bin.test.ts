@@ -30,7 +30,7 @@ const built = existsSync(BIN);
 
 if (!built) {
   console.warn(
-    `[bin] ${pkg.bin.pushduck} not present — built-CLI checks SKIPPED. Run \`pnpm build\` first.`
+    `[bin] ${pkg.bin.pushduck} not present — built-CLI checks SKIPPED. Run \`bun run build\` first.`
   );
 }
 

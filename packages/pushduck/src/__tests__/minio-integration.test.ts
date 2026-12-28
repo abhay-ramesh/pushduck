@@ -59,7 +59,7 @@ const available = await minioAvailable();
 if (!available) {
   console.warn(
     `[minio-integration] MinIO unreachable at ${MINIO_ENDPOINT} — suite SKIPPED. ` +
-      `Start it with: pnpm minio`
+      `Start it with: bun run minio`
   );
 }
 

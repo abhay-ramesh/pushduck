@@ -254,13 +254,13 @@ git clone https://github.com/abhay-ramesh/pushduck.git
 cd pushduck/packages/ui
 
 # Install dependencies
-pnpm install
+bun install
 
 # Build the registry
-pnpm build
+bun run build
 
 # Watch for changes
-pnpm dev
+bun run dev
 ```
 
 ## License

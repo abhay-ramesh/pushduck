@@ -129,16 +129,16 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: 🧪 Run tests
-        run: pnpm test
+        run: bun run test
 
       - name: 🔍 Type check
-        run: pnpm type-check
+        run: bun run type-check
 
       - name: 🎨 Lint
-        run: pnpm lint
+        run: bun run lint
 
       - name: 🏗️ Quick build validation
-        run: pnpm build:packages
+        run: bun run build:packages
 
       - name: ✅ Validation complete
         run: |

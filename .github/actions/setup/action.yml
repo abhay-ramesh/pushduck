@@ -1,29 +1,30 @@
 name: "Setup Project"
-description: "Setup Node.js, pnpm, and install dependencies"
+description: "Setup Bun and Node.js, and install dependencies"
 
 inputs:
   node-version:
     description: "Node.js version to use"
     required: false
-    # The default toolchain runs lint/build; rolldown 1.2+ needs
-    # Promise.withResolvers (Node 22), and Node 20 is EOL since April 2026.
-    # Runtime compatibility with 20 is still tested by the explicit matrix.
+    # Bun installs and runs scripts; Node still runs the tools that need it
+    # (tsdown, next). rolldown 1.2+ needs Promise.withResolvers (Node 22).
+    # Runtime compatibility with 20 is tested by the explicit matrix.
     default: "22"
 
 runs:
   using: "composite"
   steps:
-    - name: 📦 Setup pnpm
-      uses: pnpm/action-setup@v4
+    # The version comes from `packageManager` in package.json, so CI and a
+    # contributor's machine can't drift apart.
+    - name: 🥟 Setup Bun
+      uses: oven-sh/setup-bun@v2
       with:
-        version: 10.18.3
+        bun-version-file: package.json
 
-    - name: 📦 Setup Node.js & pnpm
+    - name: 📦 Setup Node.js
       uses: actions/setup-node@v4
       with:
         node-version: ${{ inputs.node-version }}
-        cache: "pnpm"
 
     - name: 📥 Install dependencies
       shell: bash
-      run: pnpm install --frozen-lockfile
+      run: bun install --frozen-lockfile

@@ -99,13 +99,13 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: 🧪 Run tests
-        run: pnpm test
+        run: bun run test
 
       - name: 🔍 Type check
-        run: pnpm type-check
+        run: bun run type-check
 
       - name: 🎨 Lint check
-        run: pnpm lint
+        run: bun run lint
 
       - name: 🛡️ Health check
         run: |
@@ -133,12 +133,12 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: 🏗️ Build all packages
-        run: pnpm build:packages
+        run: bun run build:packages
 
       - name: 📊 Bundle size check
         run: |
           cd packages/pushduck
-          pnpm size-check
+          bun run size-check
 
       - name: 📊 Generate bundle analysis
         run: |
@@ -203,7 +203,7 @@ jobs:
           # Must match the toolchain default in .github/actions/setup. This step
           # exists to point npm at the registry, but re-running setup-node also
           # re-selects the Node version — silently downgrading the job. The
-          # publish then fires `prepublishOnly: pnpm build`, and tsdown needs
+          # publish then fires `prepublishOnly: bun run build`, and tsdown needs
           # `Promise.withResolvers`, which does not exist before Node 22. The
           # result was a release that authenticated, built everything correctly
           # in an earlier job, and then failed rebuilding it during publish.

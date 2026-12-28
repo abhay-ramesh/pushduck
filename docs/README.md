@@ -16,7 +16,7 @@ This is a Fumadocs application providing comprehensive documentation for the Pus
 Run the documentation site locally:
 
 ```bash
-pnpm dev
+bun run dev
 # or
 npm run dev
 # or

@@ -30,7 +30,7 @@ conformance/
 ## Running it against a server
 
 ```bash
-pnpm conformance --url http://localhost:3000/api/upload
+bun run conformance --url http://localhost:3000/api/upload
 ```
 
 The suite exercises the routes below, so an implementation under test must
@@ -114,7 +114,7 @@ check what completion does with a stored object. Such a case says
 ```bash
 CONFORMANCE_STORAGE=http://minioadmin:minioadmin@127.0.0.1:9010/test-uploads \
   go run ./cmd/conformance-server        # or the TypeScript / Python server
-pnpm conformance --url http://localhost:4320/api/upload \
+bun run conformance --url http://localhost:4320/api/upload \
   --storage http://minioadmin:minioadmin@127.0.0.1:9010/test-uploads
 ```
 

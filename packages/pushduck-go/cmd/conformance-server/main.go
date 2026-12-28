@@ -2,12 +2,12 @@
 // conformance suite.
 //
 //	go run ./cmd/conformance-server
-//	pnpm conformance --url http://localhost:4320/api/upload
+//	bun run conformance --url http://localhost:4320/api/upload
 //
 // With a real bucket, for the cases about the stored object:
 //
 //	CONFORMANCE_STORAGE=http://minioadmin:minioadmin@127.0.0.1:9010/conformance go run ./cmd/conformance-server
-//	pnpm conformance --url http://localhost:4320/api/upload --storage http://minioadmin:minioadmin@127.0.0.1:9010/conformance
+//	bun run conformance --url http://localhost:4320/api/upload --storage http://minioadmin:minioadmin@127.0.0.1:9010/conformance
 //
 // It exposes exactly the route surface `conformance/README.md` requires, so a
 // failure means the implementation disagrees with the protocol rather than

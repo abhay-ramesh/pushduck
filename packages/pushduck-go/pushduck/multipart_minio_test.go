@@ -16,7 +16,7 @@ package pushduck
 // encodes its own offset, which makes a misordered or misaligned part show up
 // as a specific mismatched index rather than a vague "contents differ".
 //
-// Requires MinIO: `pnpm minio`. Skips — genuinely — when unreachable.
+// Requires MinIO: `bun run minio`. Skips — genuinely — when unreachable.
 
 import (
 	"bytes"
@@ -222,7 +222,7 @@ func newMinioRouter() *Router {
 
 func TestMultipartRoundTrip(t *testing.T) {
 	if !minioAvailable() {
-		t.Skipf("MinIO unreachable at %s — start it with `pnpm minio`", minioEndpoint())
+		t.Skipf("MinIO unreachable at %s — start it with `bun run minio`", minioEndpoint())
 	}
 
 	// 12 MiB at 5 MiB parts → three parts, including a short final one.

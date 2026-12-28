@@ -207,7 +207,7 @@ After configuring CORS:
 1. **Restart your development server**:
 
    ```bash
-   pnpm dev
+   bun run dev
    ```
 
 2. **Test file upload** in the browser at <http://localhost:3002>

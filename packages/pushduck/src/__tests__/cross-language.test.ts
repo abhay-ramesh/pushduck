@@ -15,7 +15,7 @@
  * Requires the Go server and MinIO:
  *
  *     cd packages/pushduck-go && go run ./cmd/minio-server
- *     pnpm minio
+ *     bun run minio
  *
  * Skips — genuinely — when either is unreachable, so a contributor without Go
  * installed is not blocked.
@@ -47,7 +47,7 @@ if (!available) {
   console.warn(
     `[cross-language] Go server or MinIO unreachable — suite SKIPPED.\n` +
       `  cd packages/pushduck-go && go run ./cmd/minio-server\n` +
-      `  pnpm minio`
+      `  bun run minio`
   );
 }
 
