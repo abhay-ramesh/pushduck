@@ -68,11 +68,6 @@ export type {
   UploadInitResult,
 } from "./core/config/upload-config";
 export type { ProviderConfig, ProviderType } from "./core/providers";
-export type {
-  S3FileConstraints,
-  S3FileSchema,
-  S3ImageSchema,
-  S3ObjectSchema,
-} from "./core/schema";
-export type { S3Route } from "./core/router/router-v2";
+export type { FileConstraints } from "./core/router/file-rules";
+export type { UploadRoute } from "./core/router/route";
 export type { StorageInstance } from "./core/storage/storage-api";

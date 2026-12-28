@@ -108,7 +108,7 @@ await fetch(signed.url, {
 
 There is no maximum-size option. `contentLength` signs the exact size, so check
 the size your client declares before you sign it. An upload
-[route](/docs/api/s3-router) does this for you.
+[route](/docs/api/routes) does this for you.
 
 To store custom metadata with the file, pass `metadata`. It is signed, and comes
 back in `requiredHeaders` as `x-amz-meta-*`, so whoever uploads can read it. A
@@ -244,7 +244,7 @@ export async function POST(request: NextRequest) {
 }
 ```
 
-For uploads, use an upload [route](/docs/api/s3-router) rather than signing keys
+For uploads, use an upload [route](/docs/api/routes) rather than signing keys
 the client chooses: it checks the size and type and picks the key.
 
 ## Security Considerations

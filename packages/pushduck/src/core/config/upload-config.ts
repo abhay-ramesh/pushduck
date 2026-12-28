@@ -65,13 +65,9 @@ import type {
   S3LifecycleHook,
   S3Router,
 } from "../router/router-v2";
-import { createS3RouterWithConfig, S3Route } from "../router/router-v2";
-import {
-  S3FileConstraints,
-  S3FileSchema,
-  S3ImageSchema,
-  S3ObjectSchema,
-} from "../schema";
+import type { FileConstraints } from "../router/file-rules";
+import { fileRoute, imageRoute, type UploadRoute } from "../router/route";
+import { createS3RouterWithConfig } from "../router/router-v2";
 import { createStorage, type StorageInstance } from "../storage/storage-api";
 import { logger } from "../utils/logger";
 import { metrics } from "../utils/metrics";
@@ -81,178 +77,51 @@ import { metrics } from "../utils/metrics";
 // ========================================
 
 /**
- * Smart router factory that handles schema-to-route conversion automatically.
- * This internal function converts schema objects to route objects and creates
- * a config-aware router instance.
+ * The `upload` object returned by `createUploadConfig().build()`.
  *
- * @internal
- * @template TRoutes - The route definitions object type
- * @param routes - Object containing route definitions (schemas or routes)
- * @param config - Upload configuration to bind to the router
- * @returns A fully configured S3Router instance
- */
-function smartCreateRouter<TRoutes extends Record<string, any>>(
-  routes: TRoutes,
-  config: UploadConfig,
-): S3Router<RoutesOf<TRoutes>> {
-  // Convert any schema objects to route objects
-  const convertedRoutes: Record<string, S3Route<any, any>> = {};
-
-  for (const [key, value] of Object.entries(routes)) {
-    if (
-      value instanceof S3FileSchema ||
-      value instanceof S3ImageSchema ||
-      value instanceof S3ObjectSchema
-    ) {
-      // Convert schema to route
-      convertedRoutes[key] = new S3Route(value);
-    } else {
-      // Already a route
-      convertedRoutes[key] = value;
-    }
-  }
-
-  // ✅ Use config-aware router factory
-  return createS3RouterWithConfig(convertedRoutes, config) as any as S3Router<
-    RoutesOf<TRoutes>
-  >;
-}
-
-/**
- * The routes a router is built from: each entry as written when it is already
- * a route, and wrapped in a plain `S3Route` when it is a bare schema.
- */
-type RoutesOf<TRoutes extends Record<string, any>> = {
-  [K in keyof TRoutes]: TRoutes[K] extends S3Route<any, any>
-    ? TRoutes[K]
-    : S3Route<any, any>;
-};
-
-/**
- * The `upload` object returned by `createUploadConfig().build()`: schema
- * builders and a router factory bound to that config.
- *
- * Declared as a named interface rather than inferred from its factory so that
- * a consumer compiling with `declaration: true` can name it. An inferred
- * object type is printed structurally into the consumer's `.d.ts`, dragging
- * every type it mentions along with it.
+ * Declared as a named interface rather than inferred, so a consumer compiling
+ * with `declaration: true` can name it.
  */
 export interface UploadBuilder {
-  /** A schema for any file, optionally constrained. */
-  file(constraints?: S3FileConstraints): S3FileSchema;
-  /** A schema for image files, optionally constrained. */
-  image(constraints?: S3FileConstraints): S3ImageSchema;
-  /** A schema for several named files uploaded together. */
-  object<T extends Record<string, any>>(shape: T): S3ObjectSchema<T>;
-  /** A router bound to this config, from schemas or routes. */
-  createRouter<TRoutes extends Record<string, any>>(
+  /**
+   * A route for any file.
+   *
+   * @example
+   * ```typescript
+   * upload.file().accept([".pdf"]).maxSize("10MB");
+   * ```
+   */
+  file(constraints?: FileConstraints): UploadRoute;
+  /**
+   * A route for images. `.accept()` narrows it to some of them.
+   *
+   * @example
+   * ```typescript
+   * upload.image().maxSize("5MB").maxFiles(4);
+   * ```
+   */
+  image(constraints?: FileConstraints): UploadRoute;
+  /**
+   * The router to mount in your framework.
+   *
+   * @example
+   * ```typescript
+   * const router = upload.createRouter({ avatar: upload.image() });
+   *
+   * export const { GET, POST } = router.handlers;
+   * export type AppRouter = typeof router;
+   * ```
+   */
+  createRouter<TRoutes extends Record<string, UploadRoute<any>>>(
     routes: TRoutes,
-  ): S3Router<RoutesOf<TRoutes>>;
+  ): S3Router<TRoutes>;
 }
 
-/**
- * Creates a config-aware S3 builder instance with schema builders and router factory.
- * This provides the `s3` object returned from `createUploadConfig().build()`.
- *
- * @internal
- * @param config - The upload configuration to bind to this instance
- * @returns An object with schema builders and router factory
- *
- * @example
- * ```typescript
- * const { s3 } = createUploadConfig().provider("aws", {...}).build();
- *
- * // Use schema builders
- * const imageSchema = s3.image({ maxSize: '5MB' });
- * const fileSchema = s3.file({ allowedTypes: ['application/pdf'] });
- *
- * // Create router with schemas
- * const router = s3.createRouter({
- *   avatarUpload: s3.image().maxFileSize('2MB'),
- *   documentUpload: s3.file({ maxSize: '10MB' }),
- * });
- * ```
- */
-function createS3Instance(config: UploadConfig): UploadBuilder {
+function createUploadBuilder(config: UploadConfig): UploadBuilder {
   return {
-    /**
-     * Creates a file schema for general file uploads with optional constraints.
-     *
-     * @param constraints - Optional file validation constraints
-     * @returns A new S3FileSchema instance
-     *
-     * @example
-     * ```typescript
-     * const pdfSchema = s3.file({
-     *   maxSize: '10MB',
-     *   allowedTypes: ['application/pdf'],
-     * });
-     * ```
-     */
-    file: (constraints?: S3FileConstraints) => new S3FileSchema(constraints),
-
-    /**
-     * Creates an image schema with image-specific validation and constraints.
-     *
-     * @param constraints - Optional image validation constraints
-     * @returns A new S3ImageSchema instance
-     *
-     * @example
-     * ```typescript
-     * const avatarSchema = s3.image({
-     *   maxSize: '5MB',
-     *   allowedTypes: ['image/jpeg', 'image/png'],
-     * });
-     * ```
-     */
-    image: (constraints?: S3FileConstraints) => new S3ImageSchema(constraints),
-
-    /**
-     * Creates an object schema for structured data validation.
-     *
-     * @template T - The shape of the object schema
-     * @param shape - Object defining the expected structure
-     * @returns A new S3ObjectSchema instance
-     *
-     * @example
-     * ```typescript
-     * const metadataSchema = s3.object({
-     *   title: 'string',
-     *   tags: 'array',
-     *   userId: 'string',
-     * });
-     * ```
-     */
-    object: <T extends Record<string, any>>(shape: T) =>
-      new S3ObjectSchema(shape),
-
-    /**
-     * Creates a config-aware router with the provided route definitions.
-     * Routes can be schema objects or S3Route instances.
-     *
-     * @template TRoutes - The routes object type
-     * @param routes - Object mapping route names to schemas or routes
-     * @returns A configured S3Router instance
-     *
-     * @example
-     * ```typescript
-     * const router = s3.createRouter({
-     *   // Using schema builders
-     *   imageUpload: s3.image().maxFileSize('5MB'),
-     *   documentUpload: s3.file({ maxSize: '10MB' }),
-     *
-     *   // Using route with middleware
-     *   avatarUpload: s3.image()
-     *     .maxFileSize('2MB')
-     *     .middleware(async ({ metadata }) => ({
-     *       ...metadata,
-     *       userId: metadata.userId || 'anonymous',
-     *     })),
-     * });
-     * ```
-     */
-    createRouter: <TRoutes extends Record<string, any>>(routes: TRoutes) =>
-      smartCreateRouter(routes, config),
+    file: fileRoute,
+    image: imageRoute,
+    createRouter: (routes) => createS3RouterWithConfig(routes, config),
   };
 }
 
@@ -867,7 +736,7 @@ export class UploadConfigBuilder {
     const storage = createStorage(finalConfig);
 
     // Create upload builder instance with config
-    const upload = createS3Instance(finalConfig);
+    const upload = createUploadBuilder(finalConfig);
 
     return {
       config: finalConfig,

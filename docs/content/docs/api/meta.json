@@ -3,7 +3,7 @@
   "pages": [
     "cli",
     "configuration",
-    "s3-router",
+    "routes",
     "storage",
     "client",
     "troubleshooting"

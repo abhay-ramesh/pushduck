@@ -12,14 +12,6 @@ describe("maxFiles Method", () => {
       })
       .build().s3;
 
-  it("should return a file schema, not an array schema", () => {
-    const s3 = buildS3();
-    const schema = s3.image().maxFileSize("2MB").maxFiles(6);
-
-    // maxFiles is a constraint — the type doesn't change
-    expect(schema._type).toBe("file");
-  });
-
   it("should allow chaining in any order (issue #190)", () => {
     const s3 = buildS3();
 
@@ -30,7 +22,13 @@ describe("maxFiles Method", () => {
       .maxFileSize("30MB")
       .types(["image/avif", "image/jpeg", "image/png", "image/webp"]);
 
-    expect(schema._type).toBe("file");
+    expect(schema._definition.rules).toEqual({
+      maxFiles: 5,
+      maxBytes: 30 * 1024 ** 2,
+      types: ["image/avif", "image/jpeg", "image/png", "image/webp"],
+      extensions: [],
+      eitherMatches: false,
+    });
   });
 
   it("should validate individual files against type constraints after maxFiles", async () => {
@@ -43,7 +41,7 @@ describe("maxFiles Method", () => {
     });
     const result = await schema.validate(wrongType);
     expect(result.success).toBe(false);
-    expect(result.error?.code).toBe("INVALID_FILE_TYPE");
+    expect(result.error?.code).toBe("FILE_TYPE_NOT_ALLOWED");
 
     // Should accept correct type
     const correctType = new File(["test"], "photo.jpg", { type: "image/jpeg" });
@@ -51,11 +49,11 @@ describe("maxFiles Method", () => {
     expect(result2.success).toBe(true);
   });
 
-  it("should preserve image schema type through maxFiles chain", () => {
+  it("should keep an image route limited to images", () => {
     const s3 = buildS3();
     const schema = s3.image().maxFileSize("1MB").maxFiles(2);
 
-    expect(schema._type).toBe("file");
+    expect(schema._definition.rules.types).toEqual(["image/*"]);
   });
 
   it("should work in router configuration", () => {

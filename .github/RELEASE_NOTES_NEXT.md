@@ -15,6 +15,14 @@
   - `security.rateLimiting` still can't be enforced, because pushduck keeps no
     state between requests. It now warns and is deprecated: limit in
     `.middleware()`.
+- **A route keeps every check you give it.** `.refine()` was dropped by any
+  limit called after it, and by a second `.refine()`, so
+  `upload.file().refine(check).maxSize("5MB")` never ran `check`. If you use
+  `.refine()`, expect files it refuses to be refused now.
+- **`upload.image({ accept: ["image/png"] })` accepts only PNGs.** It accepted
+  every image. The `.accept()` method was not affected.
+- **`.requireCompletionToken(false)` affects only the route it is called on.**
+  It also changed the route it was derived from.
 
 ### 🔁 Behaviour changes to check when upgrading
 
@@ -28,7 +36,13 @@
   unchanged. Use `{ ...file }` for a plain copy.
 - **One `.accept()` list means "any of these".** `.accept(["image/png", ".svg"])`
   used to require both, so it rejected every PNG. It now matches either, like
-  the HTML `accept` attribute. Separate `.accept()` calls still all apply.
+  the HTML `accept` attribute.
+- **A later `.accept()` replaces the whole earlier list.** It used to replace the
+  types and keep the extensions, or the other way round, so
+  `.accept(["image/*", ".pdf"]).accept("image/png")` refused every PNG. Check
+  routes that relied on two calls adding up: `.accept("application/pdf")
+.accept(".pdf")`, and `upload.image().accept(".png")`, now look only at the
+  extension. Name the type instead.
 - **Allowed types and extensions ignore case and the leading dot.** The
   documented `allowedExtensions: [".pdf"]` rejected every PDF.
 - **Every upload gets its own key.** `photo.jpg` is now stored as
@@ -60,15 +74,40 @@
   for a 403. Deleting reported `S3_CONNECTION_FAILED` for everything.
 - **`storage.upload.presignedUrl({ metadata })` stores the metadata.** It was
   dropped.
-
 - **An upload client can be printed, awaited and serialized.** Reading a symbol
   from `upload` threw, `JSON.stringify(upload)` started a hook, and
   `await upload` never settled in Vue, Svelte and Solid. All four frameworks
   now share one implementation.
+- **A route is one immutable value.** `upload.file()` and `upload.image()`
+  return an `UploadRoute`, and every method returns a new one. Limits can follow
+  `.middleware()`, and routes can share a base. Calling a method without using
+  its result does nothing now: `route.onComplete(hook)` on its own line must
+  become `const next = route.onComplete(hook)`.
+- **An unreadable size throws when the route is defined.** `.maxSize("5 megs")`
+  used to fail every upload instead. In `defaults.maxFileSize` it is a
+  `CONFIG_INVALID` error on the first request.
+- **`.maxSize(0)` allows only empty files.** It used to mean no limit. Leave
+  `.maxSize()` out for that.
+- **`.refine()` receives `{ name, size, type }`, not a `File`.** Its bytes were
+  always empty, because files go straight to storage. Inspect contents in
+  `.onComplete()`.
+- **A route's `.onProgress()` warns.** It was never called. Use the client's.
 - **CLI: failures exit non-zero.** `test` exited 0 when it could not connect,
   and `cors check` passed when it could not reach the bucket. A wrong or missing
   flag now exits 2. `init` no longer replaces a file you have edited unless you
   pass `--force`.
+
+### 🗑️ Removed
+
+- `upload.object()`: a route made with it refused every upload. Declare one
+  route per kind of file.
+- `.transform()` and `.optional()`: their results were never used.
+- `S3Route`, `S3Schema`, `S3FileSchema`, `S3ImageSchema`, `S3ArraySchema` and
+  `S3ObjectSchema`: replaced by `UploadRoute`, made with `upload.file()` or
+  `upload.image()`. The matching `InferS3*`, `InferFile*`, `InferRouteInput` and
+  `InferRouteOutput` types always resolved to `File`.
+- `route.validate(file)` reports the same codes as the server
+  (`FILE_TYPE_NOT_ALLOWED`), not its own (`INVALID_FILE_TYPE`).
 
 ### 🤖 For coding agents
 
