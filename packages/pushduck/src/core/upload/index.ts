@@ -38,6 +38,7 @@ export type {
   UploadFilesResult,
 } from "./upload-files";
 export type {
+  MultipartOptions,
   UploadClientConfig,
   UploadEngine,
   UploadEngineOptions,

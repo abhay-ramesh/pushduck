@@ -183,6 +183,43 @@ describe("configuration reaches the engine", () => {
     expect(String(fetcher.mock.calls[0][0])).toContain("/api/secure-upload");
   });
 
+  it("takes the endpoint and fetcher from defaultOptions", async () => {
+    const fromDefault = createFetcher();
+    const seen = renderRoute(
+      {
+        endpoint: "/api/upload",
+        fetcher: createFetcher(),
+        defaultOptions: { endpoint: "/api/from-default", fetcher: fromDefault },
+      },
+      "imageUpload",
+      { transport: okTransport }
+    );
+
+    await act(async () => {
+      await seen.current.uploadFiles([makeFile()]);
+    });
+
+    expect(String(fromDefault.mock.calls[0][0])).toContain("/api/from-default");
+  });
+
+  it("calls onComplete with the finished files", async () => {
+    const onComplete = vi.fn();
+    const onSuccess = vi.fn();
+    const seen = renderRoute(
+      { endpoint: "/api/upload", fetcher: createFetcher() },
+      "imageUpload",
+      { transport: okTransport, onComplete, onSuccess }
+    );
+
+    await act(async () => {
+      await seen.current.uploadFiles([makeFile()]);
+    });
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete.mock.calls[0][0]).toHaveLength(1);
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
   it("falls back to defaultOptions callbacks", async () => {
     const onSuccess = vi.fn();
     const seen = renderRoute(

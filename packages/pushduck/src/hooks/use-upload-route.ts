@@ -209,7 +209,12 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
             ? configRef.current.fetcher(input, init)
             : fetch(input as RequestInfo, init),
         onStart: (files) => configRef.current.onStart?.(files),
-        onSuccess: (results) => configRef.current.onSuccess?.(results),
+        // The deprecated onSuccess is only a fallback, and which of the two is
+        // set can change between renders, so that is decided here too.
+        onComplete: (results) =>
+          (configRef.current.onComplete ?? configRef.current.onSuccess)?.(
+            results
+          ),
         onError: (error) => configRef.current.onError?.(error),
         onProgress: (progress) => configRef.current.onProgress?.(progress),
       }),
@@ -305,17 +310,17 @@ export { formatETA, formatUploadSpeed };
  */
 export function useUpload<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter>,
-  config?: UploadRouteConfig
+  config?: UploadClientConfig
 ): S3RouteUploadResult;
 
 export function useUpload(
   routeName: string,
-  config?: UploadRouteConfig
+  config?: UploadClientConfig
 ): S3RouteUploadResult;
 
 export function useUpload<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter> | string,
-  config?: UploadRouteConfig
+  config?: UploadClientConfig
 ): S3RouteUploadResult {
   return useUploadRoute(routeName as string, config);
 }

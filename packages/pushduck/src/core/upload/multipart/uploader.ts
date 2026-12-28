@@ -84,10 +84,20 @@ export interface MultipartUploadOptions {
   now?: () => number;
 }
 
-/** What the caller gets back once the object exists. */
-export interface MultipartUploadResult {
+/**
+ * What a completion says about the stored object. Single-PUT and multipart
+ * uploads are finished by the same server code and answer the same way.
+ */
+export interface StoredFileResult {
   key: string;
   url: string;
+  storagePath?: string;
+  publicUrl?: string;
+  presignedUrl?: string;
+}
+
+/** What the caller gets back once the object exists. */
+export interface MultipartUploadResult extends StoredFileResult {
   metadata: unknown;
 }
 
@@ -316,7 +326,7 @@ export async function uploadFileMultipart(
     });
 
     // 4. Stitch. Parts must be ascending; providers reject an unordered list.
-    const result = await serverCall<{ key: string; url: string }>(
+    const result = await serverCall<StoredFileResult>(
       fetcher,
       `${base}&action=multipart-complete`,
       {
@@ -331,7 +341,7 @@ export async function uploadFileMultipart(
     // no longer exists.
     if (store && fingerprint) await store.delete(fingerprint);
 
-    return { key: result.key, url: result.url, metadata: init.metadata };
+    return { ...result, metadata: init.metadata };
   } catch (error) {
     // How a failure is classified decides whether the transferred bytes
     // survive, so this distinction *is* the value of resume:

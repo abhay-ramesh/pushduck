@@ -147,7 +147,7 @@ export interface UploadRouteConfig {
   endpoint?: string;
   fetcher?: (input: RequestInfo, init?: RequestInit) => Promise<Response>;
   onStart?: (files: S3FileMetadata[]) => void | Promise<void>;
-  /** Called when all uploads complete successfully. Preferred over onSuccess. */
+  /** Called once per batch, with the files that uploaded. Preferred over onSuccess. */
   onComplete?: (results: S3UploadedFile[]) => void | Promise<void>;
   /** @deprecated Use onComplete instead. */
   onSuccess?: (results: S3UploadedFile[]) => void | Promise<void>;
@@ -176,6 +176,15 @@ export interface UploadAdvancedConfig {
   now?: () => number;
   /** Fetch used to read React Native local file URIs. */
   blobFetcher?: typeof fetch;
+  /**
+   * Multipart behaviour.
+   *
+   * Optional and invisible: with no configuration, files above the threshold
+   * transparently split into parts and everything else keeps the single-`PUT`
+   * path. Either way the caller sees the same `S3UploadedFile` — same
+   * `progress`, `uploadSpeed`, `eta`, and the same status transitions.
+   */
+  multipart?: import("../core/upload/engine").MultipartOptions;
 }
 
 // Legacy aliases for backward compatibility
