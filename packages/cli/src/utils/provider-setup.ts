@@ -16,8 +16,10 @@ import {
 } from "pushduck/providers";
 import { config as loadEnvFile } from "dotenv";
 import inquirer from "inquirer";
+import { readFile } from "node:fs/promises";
 import ora from "ora";
 import { putBucketCors } from "./cors";
+import { canPrompt, CliError, EXIT_USAGE, say } from "./output";
 
 export type ProviderType =
   "aws" | "cloudflare-r2" | "digitalocean" | "minio" | "neon" | "gcs";
@@ -231,42 +233,38 @@ export function s3ClientFor(target: StorageTarget): S3Client {
   });
 }
 
+/**
+ * The provider to set up: `--provider`, the one whose credentials are already
+ * configured, or an answer.
+ */
 export async function selectProvider(
-  skipSelection?: ProviderType,
+  options: { provider?: ProviderType; yes?: boolean } = {},
 ): Promise<ProviderType> {
-  if (skipSelection && Object.keys(PROVIDER_INFO).includes(skipSelection)) {
-    return skipSelection;
+  if (options.provider) return options.provider;
+
+  const configured = (await findConfiguredProvider())?.provider;
+  if (!canPrompt(options)) {
+    if (configured) return configured;
+    throw new CliError("PROVIDER_REQUIRED", "Which storage provider?", {
+      exitCode: EXIT_USAGE,
+      fix: `Pass --provider with one of: ${PROVIDER_TYPES.join(", ")}`,
+      details: { choices: PROVIDER_TYPES },
+    });
   }
-
-  console.log(chalk.cyan("\nChoose your storage provider:\n"));
-
-  const choices = Object.entries(PROVIDER_INFO).map(([key, info]) => ({
-    name: `${info.name.padEnd(20)} ${chalk.gray(info.description)}`,
-    value: key as ProviderType,
-    short: info.name,
-  }));
 
   const { provider } = await inquirer.prompt<{ provider: ProviderType }>([
     {
       type: "list",
       name: "provider",
-      message: "Select a provider:",
-      choices,
-      default: "aws",
+      message: "Storage provider:",
+      choices: Object.entries(PROVIDER_INFO).map(([key, info]) => ({
+        name: `${info.name.padEnd(20)} ${chalk.gray(info.description)}`,
+        value: key as ProviderType,
+        short: info.name,
+      })),
+      default: configured ?? "aws",
     },
   ]);
-
-  const selectedInfo = PROVIDER_INFO[provider];
-  console.log(chalk.green(`\n→ ${selectedInfo.name} selected\n`));
-
-  console.log(chalk.blue("Why " + selectedInfo.name + "?"));
-  console.log(chalk.gray("   • " + selectedInfo.description));
-  console.log(
-    chalk.gray(
-      "   • Need help choosing? https://pushduck.org/docs/providers\n",
-    ),
-  );
-
   return provider;
 }
 
@@ -334,8 +332,42 @@ export async function detectExistingCredentials(
   return credentials;
 }
 
+/** Where each provider's page says how to get a bucket and a key. */
+export const PROVIDER_DOCS: Record<ProviderType, string> = {
+  aws: "https://pushduck.org/docs/providers/aws-s3",
+  "cloudflare-r2": "https://pushduck.org/docs/providers/cloudflare-r2",
+  digitalocean: "https://pushduck.org/docs/providers/digitalocean-spaces",
+  minio: "https://pushduck.org/docs/providers/minio",
+  neon: "https://pushduck.org/docs/providers/neon-object-storage",
+  gcs: "https://pushduck.org/docs/providers/google-cloud",
+};
+
 /** Every provider the CLI offers, in the order credentials are looked for. */
 export const PROVIDER_TYPES = Object.keys(PROVIDER_INFO) as ProviderType[];
+
+/** Fills the environment from the project's env files. Variables already set win. */
+export function loadProjectEnv(): void {
+  for (const path of [".env.local", ".env"]) {
+    loadEnvFile({ path, quiet: true });
+  }
+}
+
+/** The variables this provider's setup reads that have no value. */
+export function missingEnv(
+  credentials: Partial<ProviderCredentials>,
+  provider: ProviderType,
+): string[] {
+  const all = {
+    accessKeyId: "",
+    secretAccessKey: "",
+    region: "",
+    bucket: "",
+    ...credentials,
+  };
+  return Object.entries(generateEnvVariables(all, provider))
+    .filter(([, value]) => !value)
+    .map(([key]) => key);
+}
 
 /**
  * The provider whose credentials are configured, and those credentials.
@@ -350,9 +382,7 @@ export async function findConfiguredProvider(
 ): Promise<
   { provider: ProviderType; credentials: ProviderCredentials } | undefined
 > {
-  for (const path of [".env.local", ".env"]) {
-    loadEnvFile({ path, quiet: true });
-  }
+  loadProjectEnv();
 
   for (const candidate of provider ? [provider] : PROVIDER_TYPES) {
     const credentials = await detectExistingCredentials(candidate);
@@ -377,11 +407,69 @@ export async function findConfiguredProvider(
   return undefined;
 }
 
-export async function promptForMissingCredentials(
+/**
+ * {@link findConfiguredProvider}, or an error naming the variables to set.
+ *
+ * Without `provider`, the variables are those of the provider the app's upload
+ * config names.
+ */
+export async function requireConfiguredProvider(provider?: ProviderType) {
+  const found = await findConfiguredProvider(provider);
+  if (found) return found;
+
+  const likely = provider ?? (await likelyProvider());
+  if (!likely) {
+    throw new CliError(
+      "CREDENTIALS_MISSING",
+      "No storage credentials in the environment, .env.local or .env.",
+      { fix: "Set up storage first: npx @pushduck/cli@latest init" },
+    );
+  }
+  const missing = missingEnv(await detectExistingCredentials(likely), likely);
+  throw new CliError(
+    "CREDENTIALS_MISSING",
+    `No value for ${missing.join(", ")} in the environment, .env.local or .env.`,
+    {
+      fix: `Set them in .env.local. Where to find them: ${PROVIDER_DOCS[likely]}`,
+      details: { provider: likely, missingEnv: missing },
+    },
+  );
+}
+
+async function likelyProvider(): Promise<ProviderType | undefined> {
+  for (const file of ["lib/upload-config", "src/lib/upload-config"]) {
+    for (const ext of ["ts", "js"]) {
+      const source = await readFile(`${file}.${ext}`, "utf8").catch(() => "");
+      const key = /\.provider\(\s*["'](\w+)["']/.exec(source)?.[1];
+      const match = PROVIDER_TYPES.find((type) => REGISTRY_KEY[type] === key);
+      if (match) return match;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * What is known, plus answers for what is not. With no one to ask, unknown
+ * values stay empty: they become empty lines in `.env.local` to fill in, and
+ * {@link missingEnv} names them.
+ */
+export async function completeCredentials(
   provider: ProviderType,
   existing: Partial<ProviderCredentials>,
+  options: { yes?: boolean } = {},
 ): Promise<ProviderCredentials> {
   const providerInfo = PROVIDER_INFO[provider];
+  const onlyRegion =
+    providerInfo.regions.length === 1 ? providerInfo.regions[0].value : "";
+  if (!canPrompt(options)) {
+    return {
+      ...existing,
+      accessKeyId: existing.accessKeyId ?? "",
+      secretAccessKey: existing.secretAccessKey ?? "",
+      region: existing.region || onlyRegion,
+      bucket: existing.bucket ?? "",
+    };
+  }
   const questions = [];
 
   // Region selection
@@ -489,7 +577,7 @@ function isBucketLocationConstraint(
 export async function createS3Bucket(
   credentials: ProviderCredentials,
   provider: ProviderType,
-): Promise<boolean> {
+): Promise<ConnectionResult> {
   const spinner = ora("Creating S3 bucket...").start();
 
   try {
@@ -502,7 +590,7 @@ export async function createS3Bucket(
         new HeadBucketCommand({ Bucket: credentials.bucket }),
       );
       spinner.succeed("Bucket already exists");
-      return true;
+      return { ok: true };
     } catch {
       // Bucket doesn't exist, create it
     }
@@ -526,47 +614,80 @@ export async function createS3Bucket(
     if (cors.api === "s3") {
       try {
         await s3Client.send(putBucketCors(credentials.bucket, [rule]));
-        console.log(chalk.green("✓ CORS configured for browser uploads"));
+        say(chalk.green("✓ CORS configured for browser uploads"));
       } catch (error) {
-        console.log(chalk.yellow("⚠ Could not set the bucket's CORS rules"));
-        console.log(
+        say(chalk.yellow("⚠ Could not set the bucket's CORS rules"));
+        say(
           chalk.gray(
             `  ${error instanceof Error ? error.message : String(error)}`,
           ),
         );
-        if (cors.permissionHint)
-          console.log(chalk.gray(`  ${cors.permissionHint}`));
+        if (cors.permissionHint) say(chalk.gray(`  ${cors.permissionHint}`));
       }
     } else {
-      console.log(chalk.yellow("⚠ Set the bucket's CORS rules yourself:"));
-      console.log(cors.instructions([rule], credentials.bucket));
+      say(chalk.yellow("⚠ Set the bucket's CORS rules yourself:"));
+      say(cors.instructions([rule], credentials.bucket));
     }
 
-    return true;
+    return { ok: true };
   } catch (error) {
-    spinner.fail("Failed to create bucket");
-    console.error(chalk.red("Error:"), error);
-    return false;
+    const reason = explainStorageError(error, credentials);
+    spinner.fail(`Could not create the bucket: ${reason}`);
+    return { ok: false, reason };
   }
+}
+
+/** Whether the storage could be used, and if not, why in one sentence. */
+export type ConnectionResult = { ok: true } | { ok: false; reason: string };
+
+/**
+ * A `HeadBucket` failure has no body, so the SDK reports it as "UnknownError"
+ * or a bare "403". The status says what is wrong.
+ */
+function explainStorageError(
+  error: unknown,
+  { bucket }: Pick<ProviderCredentials, "bucket">,
+): string {
+  const { name, code, message, $metadata } = error as {
+    name?: string;
+    code?: string;
+    message?: string;
+    $metadata?: { httpStatusCode?: number };
+  };
+  switch ($metadata?.httpStatusCode) {
+    case 301:
+      return `the bucket "${bucket}" is in another region (HTTP 301). Check the region.`;
+    case 400:
+      return `the request was refused (HTTP 400). Check the access key, the region and the endpoint.`;
+    case 401:
+    case 403:
+      return `access denied (HTTP ${$metadata.httpStatusCode}). The key is wrong, or it may not use the bucket "${bucket}".`;
+    case 404:
+      return `the bucket "${bucket}" does not exist (HTTP 404).`;
+  }
+  if (code === "ENOTFOUND" || code === "ECONNREFUSED") {
+    return `could not reach the storage endpoint (${message ?? code}).`;
+  }
+  return message || code || name || String(error);
 }
 
 export async function testConnection(
   credentials: ProviderCredentials,
   provider: ProviderType,
-): Promise<boolean> {
-  const spinner = ora("Testing S3 connection...").start();
+): Promise<ConnectionResult> {
+  const spinner = ora("Connecting to the bucket...").start();
 
   try {
     const s3Client = s3ClientFor(resolveTarget(credentials, provider));
 
     await s3Client.send(new HeadBucketCommand({ Bucket: credentials.bucket }));
 
-    spinner.succeed("S3 connection successful");
-    return true;
+    spinner.succeed(`Connected to the bucket "${credentials.bucket}"`);
+    return { ok: true };
   } catch (error) {
-    spinner.fail("S3 connection failed");
-    console.error(chalk.red("Error:"), error);
-    return false;
+    const reason = explainStorageError(error, credentials);
+    spinner.fail(`Could not use the bucket: ${reason}`);
+    return { ok: false, reason };
   }
 }
 

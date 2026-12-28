@@ -457,6 +457,8 @@ export function readExposed(
 export type CheckStatus = "pass" | "fail" | "unknown";
 
 export interface CheckLine {
+  /** Whether the browser may send the request, or read a response header. */
+  about: "request" | "header";
   label: string;
   status: CheckStatus;
   detail: string;
@@ -509,12 +511,14 @@ export function reportOrigin(
             ? ` — ${verdict.reason}`
             : "";
       lines.push({
+        about: "request",
         label,
         status: allowed ? "pass" : "fail",
         detail: detail + note,
       });
     } else if (verdict) {
       lines.push({
+        about: "request",
         label,
         status: verdict.ruleIndex >= 0 ? "pass" : "fail",
         detail:
@@ -524,6 +528,7 @@ export function reportOrigin(
       });
     } else {
       lines.push({
+        about: "request",
         label,
         status: "unknown",
         detail: "could not send a preflight or read the rules",
@@ -545,11 +550,13 @@ export function reportOrigin(
         lines.push(
           fromResponse.length === 0
             ? {
+                about: "header",
                 label: exposeLabel,
                 status: "pass",
                 detail: "exposed by the bucket's response",
               }
             : {
+                about: "header",
                 label: exposeLabel,
                 status: "fail",
                 detail: `not exposed — multipart uploads fail; add ${header} to ExposeHeaders`,
@@ -559,11 +566,13 @@ export function reportOrigin(
         lines.push(
           hiddenByRule
             ? {
+                about: "header",
                 label: exposeLabel,
                 status: "fail",
                 detail: `rule ${verdict!.ruleIndex + 1} serves this origin but does not expose ${header} — multipart uploads fail`,
               }
             : {
+                about: "header",
                 label: exposeLabel,
                 status: "pass",
                 detail: `exposed by rule ${verdict!.ruleIndex + 1}`,
@@ -571,6 +580,7 @@ export function reportOrigin(
         );
       } else {
         lines.push({
+          about: "header",
           label: exposeLabel,
           status: "unknown",
           detail: "could not tell — make sure the bucket's CORS exposes it",

@@ -19,7 +19,7 @@ const found = vi.hoisted(() => ({
 vi.mock("../utils/provider-setup", async (importActual) => ({
   ...(await importActual<typeof import("../utils/provider-setup")>()),
   // The bucket under test, instead of the developer's environment.
-  findConfiguredProvider: async () => found.value,
+  requireConfiguredProvider: async () => found.value,
 }));
 
 const { corsApplyCommand, corsCheckCommand } = await import("./cors");
@@ -260,13 +260,12 @@ describe("pushduck cors check", () => {
     await listen(fake, "cloudflare-r2");
     const out = capture();
 
-    expect(
-      await corsCheckCommand(
+    await expect(
+      corsCheckCommand(
         { origin: ["https://app.example.com/upload"] },
         { log: out.log, confirm: async () => false },
       ),
-    ).toBe(1);
-    expect(out.text()).toMatch(/not an origin/);
+    ).rejects.toThrow(/not an origin/);
     expect(fake.seen).toEqual([]);
   });
 
@@ -285,6 +284,24 @@ describe("pushduck cors check", () => {
     expect(out.text()).toContain(
       "MinIO does not expose bucket CORS through the S3 API",
     );
+  });
+});
+
+describe("pushduck cors check, when the bucket cannot be reached", () => {
+  it("says so instead of passing", async () => {
+    const fake = fakeBucket({});
+    await listen(fake, "minio");
+    await new Promise((resolve) => fake.server.close(resolve));
+    const out = capture();
+
+    const code = await corsCheckCommand(
+      { origin: ["http://localhost:3000"] },
+      { log: out.log, confirm: async () => false },
+    );
+
+    expect(code).toBe(1);
+    expect(out.text()).toContain("Could not check");
+    expect(out.text()).not.toContain("will pass CORS");
   });
 });
 
@@ -384,13 +401,16 @@ describe("pushduck cors apply", () => {
     await listen(fake, "cloudflare-r2");
     const out = capture();
 
-    const code = await corsApplyCommand(
+    const applying = corsApplyCommand(
       { origin: ["https://app.example.com"] },
       { log: out.log, confirm: async () => undefined },
     );
 
-    expect(code).toBe(1);
-    expect(out.text()).toContain("Re-run with --yes");
+    await expect(applying).rejects.toMatchObject({
+      code: "CONFIRMATION_REQUIRED",
+      fix: expect.stringContaining("--yes"),
+    });
+    expect(out.text()).toContain("+ ");
     expect(fake.seen.filter((r) => r.method === "PUT")).toEqual([]);
   });
 
@@ -399,7 +419,7 @@ describe("pushduck cors apply", () => {
     await listen(fake, "cloudflare-r2");
     const out = capture();
 
-    const code = await corsApplyCommand(
+    const applying = corsApplyCommand(
       { origin: ["https://app.example.com"] },
       {
         log: out.log,
@@ -410,8 +430,7 @@ describe("pushduck cors apply", () => {
       },
     );
 
-    expect(code).toBe(1);
-    expect(out.text()).toContain("changed while waiting");
+    await expect(applying).rejects.toThrow("changed while waiting");
     expect(fake.seen.filter((r) => r.method === "PUT")).toEqual([]);
   });
 
@@ -420,14 +439,15 @@ describe("pushduck cors apply", () => {
     await listen(fake, "cloudflare-r2");
     const out = capture();
 
-    const code = await corsApplyCommand(
+    const applying = corsApplyCommand(
       { origin: ["https://app.example.com"], yes: true },
       { log: out.log, confirm: async () => false },
     );
 
-    expect(code).toBe(1);
-    expect(out.text()).toContain("AccessDenied");
-    expect(out.text()).toContain('"Admin Read & Write"');
+    await expect(applying).rejects.toMatchObject({
+      message: expect.stringContaining("AccessDenied"),
+      fix: expect.stringContaining('"Admin Read & Write"'),
+    });
   });
 
   it("MinIO: prints the server-wide setting instead of calling PutBucketCors", async () => {

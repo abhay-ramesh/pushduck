@@ -1,7 +1,12 @@
 import chalk from "chalk";
-import { detect } from "detect-package-manager";
 import { execa } from "execa";
 import inquirer from "inquirer";
+import { existsSync } from "node:fs";
+import { canPrompt, CliError, EXIT_USAGE } from "../utils/output";
+import {
+  detectPackageManager,
+  type PackageManager,
+} from "../utils/package-manager";
 
 const REGISTRY_URL = "https://pushduck.org/r";
 
@@ -17,7 +22,7 @@ interface RegistryIndex {
 }
 
 /** How each package manager runs a package without installing it. */
-const RUNNERS: Record<string, string[]> = {
+const RUNNERS: Record<PackageManager, string[]> = {
   npm: ["npx", "--yes"],
   pnpm: ["pnpm", "dlx"],
   yarn: ["yarn", "dlx"],
@@ -25,7 +30,7 @@ const RUNNERS: Record<string, string[]> = {
 };
 
 /**
- * `pushduck add [component]`.
+ * `pushduck add [components...]`.
  *
  * The registry is a standard shadcn one, so the shadcn CLI installs from it:
  * it resolves the project's aliases, installs the npm dependencies, adds the
@@ -33,15 +38,34 @@ const RUNNERS: Record<string, string[]> = {
  * project has none.
  */
 export async function addComponentCommand(
-  component: string | undefined,
+  components: readonly string[],
   options: AddOptions = {},
 ): Promise<void> {
   const registry = (options.registry ?? REGISTRY_URL).replace(/\/+$/, "");
-  const name = component ?? (await pickComponent(registry));
+  const names =
+    components.length > 0 ? components : [await pickComponent(registry)];
 
-  const packageManager = await detect().catch(() => "npm");
-  const [runner, ...runnerArgs] = RUNNERS[packageManager] ?? RUNNERS.npm;
-  const args = ["shadcn@latest", "add", `${registry}/${name}.json`];
+  // shadcn asks before creating this, --yes or not, then exits 0 without
+  // having added anything. Creating it also restyles the app, so it is not
+  // done here unasked.
+  if (!canPrompt() && !existsSync("components.json")) {
+    throw new CliError(
+      "SHADCN_NOT_SET_UP",
+      "Nothing was added: components are installed through shadcn, and this project has no components.json.",
+      {
+        exitCode: EXIT_USAGE,
+        fix: "Set shadcn up first: npx shadcn@latest init --defaults\nWithout shadcn, get plain components from: npx @pushduck/cli@latest init --examples components",
+      },
+    );
+  }
+
+  const [runner, ...runnerArgs] = RUNNERS[await detectPackageManager()];
+  const args = [
+    "shadcn@latest",
+    "add",
+    ...(canPrompt() ? [] : ["--yes"]),
+    ...names.map((name) => `${registry}/${name}.json`),
+  ];
   if (options.path) args.push("--path", options.path);
 
   // shadcn prints its own progress and errors, and may ask questions.
@@ -50,7 +74,7 @@ export async function addComponentCommand(
     reject: false,
   });
   if (exitCode !== 0) {
-    console.error(chalk.red(`Could not add ${name}.`));
+    console.error(chalk.red(`Could not add ${names.join(", ")}.`));
     process.exitCode = 1;
   }
 }
@@ -64,6 +88,15 @@ async function pickComponent(registry: string): Promise<string> {
     );
   }
   const { items } = (await response.json()) as RegistryIndex;
+
+  if (!canPrompt()) {
+    const names = items.map((item) => item.name);
+    throw new CliError("COMPONENT_REQUIRED", "Which component?", {
+      exitCode: EXIT_USAGE,
+      fix: `Name one of: ${names.join(", ")}`,
+      details: { choices: names },
+    });
+  }
 
   const { name } = await inquirer.prompt<{ name: string }>([
     {

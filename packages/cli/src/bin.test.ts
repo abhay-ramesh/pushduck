@@ -97,26 +97,32 @@ describe.skipIf(!built)("built CLI", () => {
     expect(output).toContain("Usage: pushduck init");
   });
 
-  it("prints a coloured error for an unknown command", () => {
+  it("refuses an unknown command", () => {
     const { status, output } = run("not-a-command");
+    expect(status).toBe(2);
+    expect(output).toContain("unknown command 'not-a-command'");
+  });
+
+  it("init, outside a project, fails in colour", () => {
+    const { status, output } = run("init");
     expect(status).toBe(1);
-    expect(output).toContain("Unknown command: not-a-command");
+    expect(output).toContain("No package.json found");
     expect(output).toContain("\u001b[");
   });
 
-  it("test runs outside a project", () => {
-    const { output } = run("test");
-    expect(output).toContain("Testing your S3 upload configuration");
-    expect(output).toContain("No package.json found");
+  it("test, with nothing configured, fails", () => {
+    const { status, output } = run("test");
+    expect(status).toBe(1);
+    expect(output).toContain("No storage credentials");
   });
 
-  it("test runs inside a Next.js project", () => {
+  it("init sets up a Next.js project", () => {
     writeFileSync(
       join(cwd, "package.json"),
       JSON.stringify({ name: "app", dependencies: { next: "15.0.0" } }),
     );
-    const { status, output } = run("test");
+    const { status } = run("init", "--provider", "aws", "--skip-install");
     expect(status).toBe(0);
-    expect(output).toContain("No upload configuration found");
+    expect(existsSync(join(cwd, "app/api/upload/route.js"))).toBe(true);
   });
 });

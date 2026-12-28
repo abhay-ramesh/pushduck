@@ -1,4 +1,4 @@
-import chalk from "chalk";
+import { execa } from "execa";
 import fs from "fs-extra";
 import path from "path";
 import type { ProjectInfo } from "./project-detector";
@@ -72,44 +72,101 @@ function resolveImportPath(
   }"`;
 }
 
+/** What `init` can add besides the route, config and client. */
+export type Examples = "full" | "components" | "none";
+
 interface GenerateFilesOptions {
   projectInfo: ProjectInfo;
   provider: ProviderType;
   credentials: ProviderCredentials;
   apiPath: string;
-  generateExamples: boolean;
-  verbose?: boolean;
+  examples: Examples;
 }
 
-export async function generateFiles(
+/** A file's content and where it goes, relative to the project root. */
+interface GeneratedFile {
+  path: string;
+  content: string;
+}
+
+export interface PlannedFile extends GeneratedFile {
+  /**
+   * What writing it does. `update` only ever adds lines to a file that is not
+   * ours; `overwrite` replaces one that has been edited since.
+   */
+  action: "create" | "overwrite" | "update" | "unchanged";
+}
+
+/**
+ * Every file `init` would write, and what that does to the project, without
+ * writing anything. `--dry-run` shows this and {@link writePlan} carries it
+ * out, so the two cannot disagree.
+ */
+export async function planFiles(
   options: GenerateFilesOptions,
+): Promise<PlannedFile[]> {
+  const { projectInfo, provider, credentials, apiPath, examples } = options;
+
+  const generated = [
+    createApiRoute(projectInfo, apiPath),
+    createUploadConfig(projectInfo, provider, credentials),
+    createUploadClient(projectInfo, apiPath),
+    ...(examples === "none" ? [] : createComponents(projectInfo)),
+    ...(examples === "full" ? [createExamplePage(projectInfo)] : []),
+  ];
+
+  const planned = await Promise.all(
+    generated.map(async (file): Promise<PlannedFile> => {
+      const existing = await read(projectInfo.rootDir, file.path);
+      return {
+        ...file,
+        action:
+          existing === undefined
+            ? "create"
+            : existing === file.content
+              ? "unchanged"
+              : "overwrite",
+      };
+    }),
+  );
+
+  const additions = await Promise.all([
+    planEnvFile(projectInfo, provider, credentials),
+    planGitignore(projectInfo),
+  ]);
+  return [...planned, ...additions.filter((file) => file !== undefined)];
+}
+
+export async function writePlan(
+  rootDir: string,
+  plan: readonly PlannedFile[],
 ): Promise<void> {
-  const {
-    projectInfo,
-    provider,
-    credentials,
-    apiPath,
-    generateExamples,
-    verbose,
-  } = options;
-
-  await createApiRoute(projectInfo, apiPath, verbose);
-  await createUploadConfig(projectInfo, provider, credentials, verbose);
-  await createUploadClient(projectInfo, apiPath, verbose);
-  await updateEnvFile(projectInfo, provider, credentials, verbose);
-
-  if (generateExamples) {
-    await createComponents(projectInfo, verbose);
-    await createExamplePage(projectInfo, apiPath, verbose);
+  for (const file of plan) {
+    if (file.action === "unchanged") continue;
+    await fs.outputFile(path.join(rootDir, file.path), file.content);
   }
 }
 
-async function createApiRoute(
+async function read(
+  rootDir: string,
+  file: string,
+): Promise<string | undefined> {
+  const full = path.join(rootDir, file);
+  return (await fs.pathExists(full)) ? fs.readFile(full, "utf8") : undefined;
+}
+
+/** `existing` with `lines` added at the end, on lines of their own. */
+function append(existing: string | undefined, lines: string[]): string {
+  const before = existing ?? "";
+  const gap = before === "" ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+  return `${before}${gap}${lines.join("\n")}\n`;
+}
+
+function createApiRoute(
   projectInfo: ProjectInfo,
   apiPath: string,
-  verbose?: boolean,
-): Promise<void> {
-  const { rootDir, router, typescript, useSrcDir } = projectInfo;
+): GeneratedFile {
+  const { router, typescript, useSrcDir } = projectInfo;
   const ext = typescript ? "ts" : "js";
 
   let filePath: string;
@@ -117,7 +174,7 @@ async function createApiRoute(
 
   if (router === "app") {
     const appDir = useSrcDir ? "src/app" : "app";
-    filePath = path.join(rootDir, `${appDir}${apiPath}/route.${ext}`);
+    filePath = `${appDir}${apiPath}/route.${ext}`;
     const uploadConfigImport = resolveImportPath(
       projectInfo,
       "lib/upload-config",
@@ -130,7 +187,7 @@ export const { GET, POST } = uploadRouter.handlers;
 `;
   } else {
     const pagesDir = useSrcDir ? "src/pages" : "pages";
-    filePath = path.join(rootDir, `${pagesDir}${apiPath}.${ext}`);
+    filePath = `${pagesDir}${apiPath}.${ext}`;
     const uploadConfigImport = resolveImportPath(
       projectInfo,
       "lib/upload-config",
@@ -144,11 +201,7 @@ export default toNextJsPagesHandler(uploadRouter.handlers);
 `;
   }
 
-  await fs.outputFile(filePath, content);
-
-  if (verbose) {
-    console.log(chalk.gray(`  Created: ${path.relative(rootDir, filePath)}`));
-  }
+  return { path: filePath, content };
 }
 
 /** The routes both routers mount. */
@@ -186,16 +239,15 @@ export type AppUploadRouter = typeof uploadRouter;
 }`;
 }
 
-async function createUploadConfig(
+function createUploadConfig(
   projectInfo: ProjectInfo,
   provider: ProviderType,
   credentials: ProviderCredentials,
-  verbose?: boolean,
-): Promise<void> {
-  const { rootDir, typescript, useSrcDir } = projectInfo;
+): GeneratedFile {
+  const { typescript, useSrcDir } = projectInfo;
   const ext = typescript ? "ts" : "js";
   const libDir = useSrcDir ? "src/lib" : "lib";
-  const filePath = path.join(rootDir, `${libDir}/upload-config.${ext}`);
+  const filePath = `${libDir}/upload-config.${ext}`;
 
   const providerKey = getProviderConfigKey(provider);
   const envVars = getProviderEnvVars(provider, credentials);
@@ -215,23 +267,18 @@ export const { upload, storage } = createUploadConfig()
   .build();
 `;
 
-  await fs.outputFile(filePath, content);
-
-  if (verbose) {
-    console.log(chalk.gray(`  Created: ${path.relative(rootDir, filePath)}`));
-  }
+  return { path: filePath, content };
 }
 
 // NEW: Generate enhanced type-safe client
-async function createUploadClient(
+function createUploadClient(
   projectInfo: ProjectInfo,
   apiPath: string,
-  verbose?: boolean,
-): Promise<void> {
-  const { rootDir, typescript, router, useSrcDir } = projectInfo;
+): GeneratedFile {
+  const { typescript, router, useSrcDir } = projectInfo;
   const ext = typescript ? "ts" : "js";
   const libDir = useSrcDir ? "src/lib" : "lib";
-  const filePath = path.join(rootDir, `${libDir}/upload-client.${ext}`);
+  const filePath = `${libDir}/upload-client.${ext}`;
 
   let routePath: string;
   if (router === "app") {
@@ -269,26 +316,16 @@ export const upload = createUploadClient({
 });
 `;
 
-  await fs.outputFile(filePath, content);
-
-  if (verbose) {
-    console.log(chalk.gray(`  Created: ${path.relative(rootDir, filePath)}`));
-  }
+  return { path: filePath, content };
 }
 
-async function createComponents(
-  projectInfo: ProjectInfo,
-  verbose?: boolean,
-): Promise<void> {
-  const { rootDir, typescript, useSrcDir } = projectInfo;
+function createComponents(projectInfo: ProjectInfo): GeneratedFile[] {
+  const { typescript, useSrcDir } = projectInfo;
   const ext = typescript ? "tsx" : "jsx";
   const componentsDir = useSrcDir ? "src/components/ui" : "components/ui";
 
   // Enhanced Upload Zone with better UX
-  const uploadZonePath = path.join(
-    rootDir,
-    `${componentsDir}/upload-zone.${ext}`,
-  );
+  const uploadZonePath = `${componentsDir}/upload-zone.${ext}`;
   const uploadZoneContent = `"use client";
 
 import { useCallback } from "react";
@@ -353,10 +390,8 @@ ${
 }
 `;
 
-  await fs.outputFile(uploadZonePath, uploadZoneContent);
-
   // Enhanced File List with progress and status
-  const fileListPath = path.join(rootDir, `${componentsDir}/file-list.${ext}`);
+  const fileListPath = `${componentsDir}/file-list.${ext}`;
   const fileListContent = `"use client";
 
 import { formatETA, formatUploadSpeed } from "pushduck";
@@ -446,33 +481,23 @@ interface FileListProps {
 }
 `;
 
-  await fs.outputFile(fileListPath, fileListContent);
-
-  if (verbose) {
-    console.log(
-      chalk.gray(`  Created: ${path.relative(rootDir, uploadZonePath)}`),
-    );
-    console.log(
-      chalk.gray(`  Created: ${path.relative(rootDir, fileListPath)}`),
-    );
-  }
+  return [
+    { path: uploadZonePath, content: uploadZoneContent },
+    { path: fileListPath, content: fileListContent },
+  ];
 }
 
-async function createExamplePage(
-  projectInfo: ProjectInfo,
-  apiPath: string,
-  verbose?: boolean,
-): Promise<void> {
-  const { rootDir, router, typescript, useSrcDir } = projectInfo;
+function createExamplePage(projectInfo: ProjectInfo): GeneratedFile {
+  const { router, typescript, useSrcDir } = projectInfo;
   const ext = typescript ? "tsx" : "jsx";
 
   let filePath: string;
   if (router === "app") {
     const appDir = useSrcDir ? "src/app" : "app";
-    filePath = path.join(rootDir, `${appDir}/upload/page.${ext}`);
+    filePath = `${appDir}/upload/page.${ext}`;
   } else {
     const pagesDir = useSrcDir ? "src/pages" : "pages";
-    filePath = path.join(rootDir, `${pagesDir}/upload.${ext}`);
+    filePath = `${pagesDir}/upload.${ext}`;
   }
 
   // Resolve import paths based on tsconfig
@@ -687,44 +712,60 @@ export default function UploadPage() {
 }
 `;
 
-  await fs.outputFile(filePath, content);
-
-  if (verbose) {
-    console.log(chalk.gray(`  Created: ${path.relative(rootDir, filePath)}`));
-  }
+  return { path: filePath, content };
 }
 
-async function updateEnvFile(
-  projectInfo: ProjectInfo,
+/**
+ * Adds the provider's variables to `.env.local`: with their values where they
+ * are known, empty where they are not. Variables already in an env file are
+ * left alone.
+ */
+async function planEnvFile(
+  { rootDir }: ProjectInfo,
   provider: ProviderType,
   credentials: ProviderCredentials,
-  verbose?: boolean,
-): Promise<void> {
-  const { rootDir } = projectInfo;
-  const envPath = path.join(rootDir, ".env.local");
+): Promise<PlannedFile> {
+  const file = ".env.local";
+  const existing = await read(rootDir, file);
+  const known = `${existing ?? ""}\n${(await read(rootDir, ".env")) ?? ""}`;
 
-  const envVars = generateEnvVariables(credentials, provider);
+  const missing = Object.entries(
+    generateEnvVariables(credentials, provider),
+  ).filter(
+    ([key]) => !new RegExp(`^\\s*(export\\s+)?${key}\\s*=`, "m").test(known),
+  );
 
-  let content = "";
-  if (await fs.pathExists(envPath)) {
-    content = await fs.readFile(envPath, "utf-8");
+  if (missing.length === 0) {
+    return { path: file, content: existing ?? "", action: "unchanged" };
   }
+  return {
+    path: file,
+    content: append(existing, [
+      "# Upload storage (pushduck)",
+      ...missing.map(([key, value]) => `${key}=${value}`),
+    ]),
+    action: existing === undefined ? "create" : "update",
+  };
+}
 
-  if (!content.includes("# Upload Configuration")) {
-    content += "\n# Upload Configuration\n";
-  }
+/** Keeps `.env.local` out of git, when the repository would accept it. */
+async function planGitignore({
+  rootDir,
+}: ProjectInfo): Promise<PlannedFile | undefined> {
+  const { exitCode } = await execa(
+    "git",
+    ["check-ignore", "--quiet", ".env.local"],
+    { cwd: rootDir, reject: false },
+  );
+  // 0: ignored. 1: not ignored. Anything else: no repository, or no git.
+  if (exitCode !== 1) return undefined;
 
-  Object.entries(envVars).forEach(([key, value]) => {
-    if (!content.includes(`${key}=`)) {
-      content += `${key}=${value}\n`;
-    }
-  });
-
-  await fs.outputFile(envPath, content);
-
-  if (verbose) {
-    console.log(chalk.gray(`  Updated: .env.local`));
-  }
+  const existing = await read(rootDir, ".gitignore");
+  return {
+    path: ".gitignore",
+    content: append(existing, [".env.local"]),
+    action: existing === undefined ? "create" : "update",
+  };
 }
 
 function getProviderConfigKey(provider: ProviderType): string {

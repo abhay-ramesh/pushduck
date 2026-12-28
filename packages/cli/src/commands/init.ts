@@ -1,435 +1,345 @@
+/**
+ * @fileoverview `pushduck init` — adds uploads to a Next.js app.
+ *
+ * It decides everything first (flags, then the environment, then questions if
+ * someone is there to answer), turns that into a plan of file changes, and
+ * only then acts. `--dry-run` stops at the plan. With no terminal it never
+ * waits for an answer: it uses the default, or names the flag it needs.
+ */
+
 import chalk from "chalk";
 import inquirer from "inquirer";
-import ora from "ora";
+import { canPrompt, CliError, emit, EXIT_USAGE, say } from "../utils/output";
 import { installDependencies } from "../utils/package-manager";
-import { detectProject, formatProjectInfo } from "../utils/project-detector";
 import {
+  detectProject,
+  formatProjectInfo,
+  type ProjectInfo,
+} from "../utils/project-detector";
+import {
+  completeCredentials,
   createS3Bucket,
   detectExistingCredentials,
-  promptForMissingCredentials,
+  loadProjectEnv,
+  missingEnv,
+  PROVIDER_DOCS,
   selectProvider,
   testConnection,
+  type ConnectionResult,
+  type ProviderCredentials,
   type ProviderType,
 } from "../utils/provider-setup";
-import { generateFiles } from "../utils/simple-file-generator";
+import {
+  planFiles,
+  writePlan,
+  type Examples,
+  type PlannedFile,
+} from "../utils/simple-file-generator";
 
-interface InitOptions {
+export interface InitOptions {
   provider?: ProviderType;
-  skipExamples?: boolean;
-  skipBucket?: boolean;
+  bucket?: string;
+  region?: string;
+  endpoint?: string;
+  accountId?: string;
   apiPath?: string;
+  examples?: Examples;
+  skipExamples?: boolean;
+  createBucket?: boolean;
+  skipBucket?: boolean;
+  skipInstall?: boolean;
   dryRun?: boolean;
-  verbose?: boolean;
+  force?: boolean;
+  yes?: boolean;
 }
 
-function getCORSLinks(provider: ProviderType): {
-  corsSetup: string;
-  providerDocs: string;
-} {
-  const baseUrl = "https://pushduck.org";
+export async function initCommand(options: InitOptions = {}): Promise<number> {
+  const project = await detectProject();
+  if (project.framework !== "nextjs") throw unsupported(project);
+  formatProjectInfo(project).forEach((line) => say(line));
 
-  switch (provider) {
-    case "aws":
-      return {
-        corsSetup: `${baseUrl}/docs/guides/security/cors-and-acl`,
-        providerDocs: `${baseUrl}/docs/providers/aws-s3`,
-      };
-    case "cloudflare-r2":
-      return {
-        corsSetup: `${baseUrl}/docs/guides/security/cors-and-acl`,
-        providerDocs: `${baseUrl}/docs/providers/cloudflare-r2`,
-      };
-    case "digitalocean":
-      return {
-        corsSetup: `${baseUrl}/docs/guides/security/cors-and-acl`,
-        providerDocs: `${baseUrl}/docs/providers/digitalocean-spaces`,
-      };
-    case "minio":
-      return {
-        corsSetup: `${baseUrl}/docs/guides/security/cors-and-acl`,
-        providerDocs: `${baseUrl}/docs/providers/minio`,
-      };
-    case "neon":
-      return {
-        corsSetup: `${baseUrl}/docs/providers/neon-object-storage#configure-cors`,
-        providerDocs: `${baseUrl}/docs/providers/neon-object-storage`,
-      };
-    case "gcs":
-      return {
-        corsSetup: `${baseUrl}/docs/guides/security/cors-and-acl`,
-        providerDocs: `${baseUrl}/docs/providers/google-cloud`,
-      };
-    default:
-      return {
-        corsSetup: `${baseUrl}/docs/guides/security/cors-and-acl`,
-        providerDocs: `${baseUrl}/docs/providers`,
-      };
-  }
-}
-
-export async function initCommand(options: InitOptions = {}) {
-  console.log(
-    chalk.cyan(`
-┌─────────────────────────────────────────────────────────────┐
-│                                                             │
-│   🚀 Welcome to Pushduck                                    │
-│                                                             │
-│   Let's get your file uploads working in 2 minutes!         │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-`),
+  // Decide
+  loadProjectEnv();
+  const provider = await selectProvider(options);
+  const credentials = await completeCredentials(
+    provider,
+    withFlags(await detectExistingCredentials(provider), options),
+    options,
   );
+  const apiPath = await chooseApiPath(options, project);
+  const examples = await chooseExamples(options);
+  const missing = missingEnv(credentials, provider);
+  const createBucket = await chooseBucketCreation(options, missing);
 
-  try {
-    // Step 1: Detect project
-    console.log(chalk.cyan("Detecting your project..."));
-    const projectInfo = await detectProject();
-    const infoLines = formatProjectInfo(projectInfo);
-    infoLines.forEach((line) => console.log(`  ${line}`));
+  const files = await planFiles({
+    projectInfo: project,
+    provider,
+    credentials,
+    apiPath,
+    examples,
+  });
+  const packages = [
+    "pushduck",
+    ...(examples === "none" ? [] : ["react-dropzone"]),
+  ].filter((name) => !project.installed.includes(name));
 
-    // Check if using Next.js - CLI currently only supports Next.js
-    if (projectInfo.framework !== "nextjs") {
-      const frameworkName =
-        projectInfo.framework === "react"
-          ? "React"
-          : projectInfo.framework === "vue"
-            ? "Vue"
-            : projectInfo.framework === "svelte"
-              ? "Svelte"
-              : "Unknown framework";
+  const summary = {
+    provider,
+    apiPath,
+    files: files.map(({ path, action }) => ({ path, action })),
+    install: options.skipInstall ? [] : packages,
+    missingEnv: missing,
+  };
 
-      console.log(
-        chalk.yellow(`\nWarning: ${frameworkName} Not Supported by CLI`),
-      );
-      console.log(
-        chalk.gray("This CLI currently only works with Next.js projects."),
-      );
-      console.log(
-        chalk.gray(
-          `For ${frameworkName.toLowerCase()} projects, please use manual setup.\n`,
-        ),
-      );
+  // Show
+  say(options.dryRun ? "\nWould change:" : "\nFiles:");
+  files.forEach((file) => say(`  ${file.action.padEnd(9)}  ${file.path}`));
+  if (summary.install.length > 0) {
+    say(`  ${"install".padEnd(9)}  ${summary.install.join(", ")}`);
+  }
+  if (options.dryRun) {
+    if (createBucket) say(`  ${"bucket".padEnd(9)}  ${credentials.bucket}`);
+    say("\nNothing was changed.");
+    emit({ ok: true, dryRun: true, ...summary, createBucket });
+    return 0;
+  }
 
-      console.log(chalk.cyan("Manual Setup Documentation:"));
-      console.log("  https://pushduck.org/docs/manual-setup");
-
-      console.log(chalk.cyan("\nIntegration Guides:"));
-
-      // Show specific framework integration if detected
-      if (projectInfo.framework === "react") {
-        console.log("  React: https://pushduck.org/docs/integrations");
-      } else if (projectInfo.framework === "vue") {
-        console.log("  Vue: https://pushduck.org/docs/integrations");
-      } else if (projectInfo.framework === "svelte") {
-        console.log("  Svelte: https://pushduck.org/docs/integrations");
-      } else {
-        console.log("  General: https://pushduck.org/docs/integrations");
-      }
-
-      console.log(chalk.gray("\nThe manual setup will guide you through:"));
-      console.log(chalk.gray("  • Installing pushduck"));
-      console.log(chalk.gray("  • Configuring your storage provider"));
-      console.log(chalk.gray("  • Setting up API routes"));
-      console.log(chalk.gray("  • Adding client-side components"));
-
-      return;
-    }
-
-    if (projectInfo.hasExistingUpload) {
-      const { overwrite } = await inquirer.prompt([
-        {
-          type: "confirm",
-          name: "overwrite",
-          message:
-            "Existing upload configuration detected. Do you want to overwrite it?",
-          default: false,
-        },
-      ]);
-
-      if (!overwrite) {
-        console.log(
-          chalk.yellow(
-            "Setup cancelled. Use --force to overwrite existing configuration.",
-          ),
-        );
-        return;
-      }
-    }
-
-    // Step 2: Provider selection
-    const provider = await selectProvider(options.provider);
-
-    // Step 3: Environment detection & setup
-    console.log(chalk.cyan(`Setting up ${provider.toUpperCase()}...`));
-    console.log(chalk.cyan("\nChecking for existing credentials..."));
-
-    const existingCredentials = await detectExistingCredentials(provider);
-
-    // Show what we found
-    Object.entries(existingCredentials).forEach(([key, value]) => {
-      if (value) {
-        console.log(chalk.green(`  ✓ Found ${key.toUpperCase()}`));
-      } else {
-        console.log(chalk.yellow(`  Warning: ${key.toUpperCase()} not found`));
-      }
-    });
-
-    // Prompt for missing credentials
-    const credentials = await promptForMissingCredentials(
-      provider,
-      existingCredentials,
+  // Act
+  await confirmOverwrites(files, options);
+  await writePlan(project.rootDir, files);
+  if (summary.install.length > 0) {
+    await installDependencies(
+      project.packageManager,
+      summary.install,
+      project.rootDir,
     );
+  }
+  const bucket = createBucket
+    ? await createS3Bucket(credentials, provider)
+    : undefined;
+  const connection =
+    missing.length > 0 || bucket?.ok === false
+      ? undefined
+      : await testConnection(credentials, provider);
 
-    // Step 4: Bucket creation (optional)
-    if (
-      !options.skipBucket &&
-      credentials.accessKeyId &&
-      credentials.secretAccessKey
-    ) {
-      const { createBucket } = await inquirer.prompt([
-        {
-          type: "confirm",
-          name: "createBucket",
-          message: "🔒 Would you like to create the S3 bucket automatically?",
-          default: true,
-        },
-      ]);
+  // Report
+  const next = nextSteps({
+    project,
+    provider,
+    missing,
+    examples,
+    bucket,
+    connection,
+  });
+  say(chalk.green("\nUploads are set up."));
+  say("\nNext:");
+  next.forEach((step, index) => say(`  ${index + 1}. ${step}`));
+  emit({
+    ok: true,
+    ...summary,
+    ...(bucket ? { bucket } : {}),
+    ...(connection ? { connection } : {}),
+    next,
+  });
+  return 0;
+}
 
-      if (createBucket) {
-        if (options.dryRun) {
-          console.log(
-            chalk.blue(
-              "  [DRY RUN] Would create S3 bucket:",
-              credentials.bucket,
-            ),
-          );
-        } else {
-          const bucketCreated = await createS3Bucket(credentials, provider);
-          if (!bucketCreated) {
-            console.log(
-              chalk.yellow(
-                "⚠ Bucket creation failed, but you can continue with manual setup",
-              ),
-            );
-          }
-        }
-      }
-    }
+// ========================================
+// Decisions
+// ========================================
 
-    // Step 5: Route generation options
-    console.log(chalk.cyan("\nGenerating API routes..."));
+function withFlags(
+  found: Partial<ProviderCredentials>,
+  flags: InitOptions,
+): Partial<ProviderCredentials> {
+  return {
+    ...found,
+    bucket: flags.bucket ?? found.bucket,
+    region: flags.region ?? found.region,
+    endpoint: flags.endpoint ?? found.endpoint,
+    accountId: flags.accountId ?? found.accountId,
+  };
+}
 
-    const { apiPath } = await inquirer.prompt([
+const DEFAULT_API_PATH = "/api/upload";
+
+/** `undefined` when the path can hold the route, else what is wrong with it. */
+function apiPathProblem(
+  apiPath: string,
+  { router }: Pick<ProjectInfo, "router">,
+): string | undefined {
+  if (!/^(\/[\w-]+)+$/.test(apiPath)) {
+    return `"${apiPath}" is not a route path. Use one like ${DEFAULT_API_PATH}.`;
+  }
+  // Only pages/api is server code; elsewhere the file would be a page.
+  if (router === "pages" && !apiPath.startsWith("/api/")) {
+    return `"${apiPath}" must start with /api/ in the Pages Router.`;
+  }
+  return undefined;
+}
+
+async function chooseApiPath(
+  options: InitOptions,
+  project: ProjectInfo,
+): Promise<string> {
+  let apiPath = options.apiPath;
+  if (apiPath === undefined) {
+    if (!canPrompt(options)) return DEFAULT_API_PATH;
+    ({ apiPath } = await inquirer.prompt<{ apiPath: string }>([
       {
-        type: "list",
+        type: "input",
         name: "apiPath",
-        message: "Where should we create the upload API?",
-        choices: [
-          {
-            name: "app/api/upload/route.ts (recommended)",
-            value: "/api/upload",
-            short: "upload",
-          },
-          {
-            name: "app/api/s3-upload/route.ts (classic)",
-            value: "/api/s3-upload",
-            short: "s3-upload",
-          },
-          { name: "Custom path", value: "custom", short: "custom" },
-        ],
-        default: "/api/upload",
+        message: "Path of the upload API:",
+        default: DEFAULT_API_PATH,
+        validate: (input: string) => apiPathProblem(input, project) ?? true,
+      },
+    ]));
+  }
+  const problem = apiPathProblem(apiPath, project);
+  if (problem) {
+    throw new CliError("INVALID_API_PATH", problem, { exitCode: EXIT_USAGE });
+  }
+  return apiPath;
+}
+
+async function chooseExamples(options: InitOptions): Promise<Examples> {
+  if (options.skipExamples) return "none";
+  if (options.examples) return options.examples;
+  if (!canPrompt(options)) return "full";
+
+  const { examples } = await inquirer.prompt<{ examples: Examples }>([
+    {
+      type: "list",
+      name: "examples",
+      message: "Add an example?",
+      choices: [
+        { name: "An upload page and its components", value: "full" },
+        { name: "Only the components", value: "components" },
+        { name: "No", value: "none" },
+      ],
+      default: "full",
+    },
+  ]);
+  return examples;
+}
+
+/** Creating a bucket changes someone's account, so it is never a default. */
+async function chooseBucketCreation(
+  options: InitOptions,
+  missing: readonly string[],
+): Promise<boolean> {
+  if (options.skipBucket) return false;
+  if (options.createBucket) {
+    if (missing.length === 0) return true;
+    throw new CliError(
+      "CREDENTIALS_MISSING",
+      `--create-bucket needs values for ${missing.join(", ")}.`,
+      {
+        fix: "Set them in the environment or .env.local, or leave out --create-bucket.",
+        details: { missingEnv: missing },
+      },
+    );
+  }
+  if (missing.length > 0 || !canPrompt(options)) return false;
+
+  const { create } = await inquirer.prompt<{ create: boolean }>([
+    {
+      type: "confirm",
+      name: "create",
+      message: "Create the bucket if it does not exist?",
+      default: false,
+    },
+  ]);
+  return create;
+}
+
+async function confirmOverwrites(
+  files: readonly PlannedFile[],
+  options: InitOptions,
+): Promise<void> {
+  const edited = files
+    .filter((file) => file.action === "overwrite")
+    .map((file) => file.path);
+  if (edited.length === 0 || options.force) return;
+
+  if (canPrompt(options)) {
+    const { overwrite } = await inquirer.prompt<{ overwrite: boolean }>([
+      {
+        type: "confirm",
+        name: "overwrite",
+        message: `Overwrite ${edited.join(", ")}?`,
+        default: false,
       },
     ]);
-
-    let finalApiPath = apiPath;
-    if (apiPath === "custom") {
-      const { customPath } = await inquirer.prompt([
-        {
-          type: "input",
-          name: "customPath",
-          message: "Enter custom API path:",
-          default: "/api/upload",
-          validate: (input: string) => {
-            if (!input.startsWith("/api/")) {
-              return "API path must start with /api/";
-            }
-            return true;
-          },
-        },
-      ]);
-      finalApiPath = customPath;
-    }
-
-    // Step 6: Example generation options
-    let generateExamples = true;
-    if (!options.skipExamples) {
-      const { exampleType } = await inquirer.prompt([
-        {
-          type: "list",
-          name: "exampleType",
-          message: "🎨 Generate example upload page?",
-          choices: [
-            {
-              name: "Yes, create app/upload/page.tsx with full example",
-              value: "full",
-            },
-            {
-              name: "Yes, just add components to components/ui/",
-              value: "components",
-            },
-            { name: "No, I'll build my own", value: "none" },
-          ],
-          default: "full",
-        },
-      ]);
-
-      generateExamples = exampleType !== "none";
-      options.skipExamples = exampleType === "none";
-    }
-
-    // Step 7: Generate files
-    if (options.dryRun) {
-      console.log(chalk.blue("\n[DRY RUN] Files that would be created:"));
-      console.log(chalk.blue("  ├── app/api/upload/route.ts"));
-      console.log(chalk.blue("  ├── lib/upload-config.ts"));
-      if (generateExamples) {
-        console.log(chalk.blue("  ├── components/ui/upload-zone.tsx"));
-        console.log(chalk.blue("  ├── components/ui/file-list.tsx"));
-        console.log(chalk.blue("  ├── app/upload/page.tsx"));
-      }
-      console.log(chalk.blue("  └── .env.local (updated)"));
-      return;
-    }
-
-    const spinner = ora("Generating files...").start();
-
-    await generateFiles({
-      projectInfo,
-      provider,
-      credentials,
-      apiPath: finalApiPath,
-      generateExamples,
-      verbose: options.verbose,
-    });
-
-    spinner.succeed("Files generated successfully");
-
-    // Step 8: Install dependencies
-    if (!projectInfo.hasExistingUpload) {
-      await installDependencies(
-        projectInfo.packageManager,
-        projectInfo.rootDir,
-      );
-    } else if (generateExamples) {
-      // Install dependencies if we're generating examples but pushduck already exists
-      await installDependencies(
-        projectInfo.packageManager,
-        projectInfo.rootDir,
-      );
-    }
-
-    // Step 9: Configuration summary
-    console.log(chalk.green("\nSetup complete! Here's what was created:\n"));
-
-    console.log(chalk.cyan("📁 Files created:"));
-    console.log(
-      `  ├── ${finalApiPath.replace(
-        "/api/",
-        "app/api/",
-      )}/route.ts        # Upload API endpoint`,
-    );
-    console.log(`  ├── lib/upload-config.ts           # Upload configuration`);
-
-    if (generateExamples) {
-      console.log(
-        `  ├── components/ui/upload-zone.tsx  # Drag & drop component`,
-      );
-      console.log(
-        `  ├── components/ui/file-list.tsx   # Upload progress display`,
-      );
-      console.log(`  ├── app/upload/page.tsx           # Example upload page`);
-    }
-
-    console.log(`  └── .env.local                     # Environment variables`);
-
-    console.log(chalk.cyan("\nConfiguration:"));
-    console.log(`  Provider:   ${provider.toUpperCase()}`);
-    console.log(`  Bucket:     ${credentials.bucket}`);
-    console.log(`  Region:     ${credentials.region}`);
-    console.log(`  API Route:  ${finalApiPath}`);
-
-    console.log(chalk.cyan("\nNext steps:"));
-    console.log("  1. Run: npm run dev");
-    if (generateExamples) {
-      console.log("  2. Visit: http://localhost:3000/upload");
-      console.log("  3. Try uploading a file!");
-    } else {
-      console.log("  2. Import components from pushduck");
-      console.log("  3. Build your upload interface!");
-    }
-
-    console.log(chalk.cyan("\n📚 Documentation: https://pushduck.org/docs"));
-
-    // Step 10: Test configuration
-    if (credentials.accessKeyId && credentials.secretAccessKey) {
-      console.log(chalk.cyan("\n🔍 Testing your configuration..."));
-
-      const connectionWorks = await testConnection(credentials, provider);
-
-      if (connectionWorks) {
-        console.log(
-          chalk.green(
-            "\n🎉 Everything looks good! Your upload system is ready.",
-          ),
-        );
-      } else {
-        console.log(
-          chalk.yellow(
-            "\n⚠ Connection test failed. Please check your credentials and try again.",
-          ),
-        );
-        console.log(
-          chalk.gray(
-            "You can test your configuration anytime with: npx @pushduck/cli test",
-          ),
-        );
-      }
-    }
-
-    // Step 11: CORS — browser uploads go straight to the bucket, so the
-    // bucket must allow the app's origin. Point at the commands that check
-    // and fix it rather than asking whether it was done.
-    console.log(chalk.cyan("\n🔒 Bucket CORS"));
-    console.log(
-      chalk.gray(
-        "Browsers upload straight to the bucket, so it must allow your app's origin.",
-      ),
-    );
-    console.log(
-      chalk.gray("  Check:  ") +
-        "npx @pushduck/cli cors check --origin http://localhost:3000",
-    );
-    console.log(
-      chalk.gray("  Fix:    ") +
-        "npx @pushduck/cli cors apply --origin http://localhost:3000",
-    );
-    console.log(
-      chalk.gray(
-        "  Add your production origin with another --origin. Guide: ",
-      ) + getCORSLinks(provider).corsSetup,
-    );
-  } catch (error) {
-    console.error(chalk.red("\n❌ Setup failed:"), error);
-
-    if (options.verbose) {
-      console.error(error);
-    }
-
-    console.log(
-      chalk.gray(
-        "\nFor help, visit: https://pushduck.org/docs/api/troubleshooting",
-      ),
-    );
-    process.exit(1);
+    if (overwrite) return;
   }
+  throw new CliError(
+    "FILES_EXIST",
+    `Nothing was changed: ${edited.join(", ")} already exist${edited.length === 1 ? "s" : ""} with different content.`,
+    {
+      fix: "Pass --force to overwrite. To add a route to an existing setup, use: pushduck add-route <name>",
+      details: { files: edited },
+    },
+  );
+}
+
+// ========================================
+// What to say
+// ========================================
+
+function unsupported(project: ProjectInfo): CliError {
+  const name = {
+    nextjs: "Next.js",
+    react: "React without Next.js",
+    vue: "Vue",
+    svelte: "Svelte",
+    unknown: "a framework this command does not recognise",
+  }[project.framework];
+  return new CliError(
+    "UNSUPPORTED_FRAMEWORK",
+    `\`pushduck init\` sets up Next.js apps, and this one uses ${name}. The library itself works here.`,
+    {
+      fix: [
+        "Set it up by hand: https://pushduck.org/docs/manual-setup",
+        "Other frameworks:  https://pushduck.org/docs/integrations",
+        "For a coding agent: https://pushduck.org/skill.md",
+      ].join("\n"),
+    },
+  );
+}
+
+function nextSteps(setup: {
+  project: ProjectInfo;
+  provider: ProviderType;
+  missing: readonly string[];
+  examples: Examples;
+  bucket?: ConnectionResult;
+  connection?: ConnectionResult;
+}): string[] {
+  const { project, provider, missing, examples, bucket, connection } = setup;
+  const failure = [bucket, connection].find((result) => result?.ok === false);
+  const steps: string[] = [];
+
+  if (missing.length > 0) {
+    steps.push(
+      `Fill in ${missing.join(", ")} in .env.local. Where to find them: ${PROVIDER_DOCS[provider]}`,
+    );
+  }
+  if (failure && !failure.ok) {
+    steps.push(`Fix the storage: ${failure.reason}`);
+  }
+  if (missing.length > 0 || failure) {
+    steps.push("Check it: npx @pushduck/cli@latest test");
+  }
+  steps.push(
+    "Let the browser upload to the bucket: npx @pushduck/cli@latest cors apply --origin http://localhost:3000",
+    "Replace the demo user in the route's middleware with your own sign-in check.",
+  );
+  const dev = `${project.packageManager}${project.packageManager === "npm" ? " run" : ""} dev`;
+  steps.push(
+    examples === "full"
+      ? `Run ${dev} and open /upload.`
+      : `Call upload.imageUpload() from lib/upload-client in a component, and run ${dev}.`,
+  );
+  return steps;
 }

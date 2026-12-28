@@ -150,10 +150,10 @@ The browser talks to the bucket directly, so the bucket must allow the app's ori
 
 ```bash
 npx @pushduck/cli cors check --origin http://localhost:3000 https://app.example.com
-npx @pushduck/cli cors apply --origin http://localhost:3000 https://app.example.com
+npx @pushduck/cli cors apply --origin http://localhost:3000 https://app.example.com --yes
 ```
 
-`apply` adds the origins and keeps existing rules. Ask before running it against a production bucket. If the CLI can't reach the bucket, the rule needs `PUT` and `GET` from those origins and must expose `ETag` (multipart uploads fail without it); the provider page has the exact steps.
+`apply` adds the origins and keeps existing rules. Without `--yes` it asks first, and in a shell with no terminal it stops. Ask before running it against a production bucket. If the CLI can't reach the bucket, the rule needs `PUT` and `GET` from those origins and must expose `ETag` (multipart uploads fail without it); the provider page has the exact steps.
 
 ## 7. Bucket permissions
 
