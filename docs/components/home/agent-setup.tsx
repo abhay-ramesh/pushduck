@@ -2,7 +2,7 @@
 
 import { Copy } from "lucide-react";
 import posthog from "posthog-js";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SETUP_PROMPT } from "@/lib/setup-prompt";
 
 interface Agent {
@@ -65,18 +65,26 @@ export function AgentSetup({
     return () => clearTimeout(timer);
   }, [status]);
 
-  async function choose({ name, copy, next }: Agent) {
+  // The browser may ask before it copies, and by then another agent may be chosen.
+  const latest = useRef<Agent>(undefined);
+
+  async function choose(agent: Agent) {
+    const { name, copy, next } = agent;
+    latest.current = agent;
+    const show = (message: typeof status) => {
+      if (latest.current === agent) setStatus(message);
+    };
     const event = { location: window.location.pathname, agent: name };
     if (!copy) {
       posthog.capture("setup_prompt_opened", event);
-      setStatus({ text: `Opening ${name} with the prompt filled in. ${next}` });
+      show({ text: `Opening ${name} with the prompt filled in. ${next}` });
       return;
     }
     try {
       await navigator.clipboard.writeText(copy);
     } catch {
       // Stays, because selecting it by hand takes a while.
-      setStatus({
+      show({
         stays: true,
         text: (
           <>
@@ -88,7 +96,7 @@ export function AgentSetup({
       return;
     }
     posthog.capture("setup_prompt_copied", event);
-    setStatus({ text: `Copied. ${next}` });
+    show({ text: `Copied. ${next}` });
   }
 
   return (
