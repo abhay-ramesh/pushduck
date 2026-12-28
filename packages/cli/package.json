@@ -12,8 +12,8 @@
     "directory": "packages/cli"
   },
   "scripts": {
-    "build": "tsdown",
-    "dev": "tsdown --watch",
+    "build": "bun build src/index.ts --target=node --packages=external --outfile=dist/index.mjs",
+    "dev": "bun build src/index.ts --target=node --packages=external --outfile=dist/index.mjs --watch",
     "test": "bun test",
     "test:watch": "bun test --watch",
     "test:coverage": "bun test --coverage",
@@ -41,7 +41,6 @@
     "dotenv": "^17.4.2",
     "execa": "^9.6.1",
     "fs-extra": "^11.4.0",
-    "handlebars": "^4.7.9",
     "inquirer": "^12.11.1",
     "ora": "^9.4.1"
   },
@@ -54,7 +53,6 @@
     "@typescript-eslint/eslint-plugin": "^8.71.2",
     "@typescript-eslint/parser": "^8.71.2",
     "eslint": "^9.39.5",
-    "tsdown": "^0.23.1",
     "typescript": "^5.9.3"
   },
   "files": [
