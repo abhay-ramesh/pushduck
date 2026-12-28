@@ -85,9 +85,7 @@ program
   .description("Add a UI component from the pushduck registry")
   .option("--registry <url>", "Custom registry URL")
   .option("--path <path>", "Installation path")
-  .action(async (component, options) => {
-    await addComponentCommand(component);
-  });
+  .action(addComponentCommand);
 
 // Handle unknown commands
 program.on("command:*", () => {
