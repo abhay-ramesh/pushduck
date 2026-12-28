@@ -335,7 +335,7 @@ async function confirmOverwrites(
     "FILES_EXIST",
     `Nothing was changed: ${edited.join(", ")} already exist${edited.length === 1 ? "s" : ""} with different content.`,
     {
-      fix: "Pass --force to overwrite. To add a route to an existing setup, use: pushduck add-route <name>",
+      fix: "Pass --force to overwrite. To add a route to an existing setup, use: npx @pushduck/cli@latest add-route <name>",
       details: { files: edited },
     },
   );

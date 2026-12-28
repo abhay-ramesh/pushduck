@@ -167,7 +167,7 @@ export function PhotoUpload() {
 Browsers upload to the bucket directly, so it has to allow your app's origin. This reads the environment variables above and adds the rule:
 
 ```bash
-npx @pushduck/cli cors apply --origin http://localhost:3000 https://app.example.com
+npx @pushduck/cli@latest cors apply --origin http://localhost:3000 https://app.example.com
 ```
 
 ## What the server enforces

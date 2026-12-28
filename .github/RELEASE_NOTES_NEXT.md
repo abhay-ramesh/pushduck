@@ -96,6 +96,11 @@
   sign-in check in its `requireUser()`. It used to accept everyone, with a
   comment asking you to change that. In development it still accepts everyone.
   Routes you already have are not touched.
+- **`pushduck test` checks the whole upload.** It said the setup worked once the
+  credentials reached the bucket, so a read-only key or a bucket without a CORS
+  rule passed. It now writes a small file, reads it back and deletes it, and
+  checks CORS for `--origin` (default `http://localhost:3000`). In CI, pass your
+  site's origin. A key that may only touch objects now passes too.
 - **CLI: failures exit non-zero.** `test` exited 0 when it could not connect,
   and `cors check` passed when it could not reach the bucket. A wrong or missing
   flag now exits 2. `init` no longer replaces a file you have edited unless you

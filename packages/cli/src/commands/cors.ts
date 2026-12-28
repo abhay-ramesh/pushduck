@@ -36,7 +36,15 @@ import {
   type CheckLine,
   type HttpAnswer,
 } from "../utils/cors";
-import { canPrompt, CliError, emit, EXIT_USAGE, say } from "../utils/output";
+import {
+  canPrompt,
+  CLI,
+  CliError,
+  emit,
+  EXIT_FAILED,
+  EXIT_USAGE,
+  say,
+} from "../utils/output";
 import {
   definitionOf,
   requireConfiguredProvider,
@@ -83,8 +91,7 @@ const PROBE_KEY = "pushduck-cors-check";
 // ========================================
 
 /**
- * Reports, per origin, whether the browser can upload and download, and
- * whether it can read `ETag`.
+ * `pushduck cors check`.
  *
  * @returns The exit code: 1 when any origin would fail, or nothing could be
  *   checked
@@ -93,6 +100,30 @@ export async function corsCheckCommand(
   options: CorsOptions,
   io: CorsIO = defaultIO,
 ): Promise<number> {
+  const result = await checkCors(options, io);
+  emit({ ...result });
+  return result.ok ? 0 : EXIT_FAILED;
+}
+
+export interface CorsChecked {
+  /** Every origin passes. False too when that could not be found out. */
+  ok: boolean;
+  bucket: string;
+  provider: string;
+  origins: Array<{ origin: string; checks: CheckLine[] }>;
+  networkError?: string;
+  /** The command that lets the origins in. */
+  fix?: string;
+}
+
+/**
+ * Reports, per origin, whether the browser can upload and download, and
+ * whether it can read `ETag`.
+ */
+export async function checkCors(
+  options: CorsOptions,
+  io: CorsIO = defaultIO,
+): Promise<CorsChecked> {
   const origins = parseOrigins(options.origin, false);
   const bucket = await resolveBucket(options);
 
@@ -128,7 +159,7 @@ export async function corsCheckCommand(
       return undefined;
     });
 
-  const reports: Array<{ origin: string; checks: CheckLine[] }> = [];
+  const reports: CorsChecked["origins"] = [];
   for (const origin of origins) {
     const preflights = await Promise.all(
       requirements.map((requirement) =>
@@ -158,20 +189,20 @@ export async function corsCheckCommand(
   const failed = checks.some((line) => line.status === "fail");
   const unknown = checks.filter((line) => line.status === "unknown");
   const unverified = unknown.some((line) => line.about === "request");
-  const fix = `pushduck cors apply ${origins.map((o) => `--origin ${o}`).join(" ")}`;
-  emit({
+  const fix = `${CLI} cors apply --origin ${origins.join(" ")}`;
+  const result: CorsChecked = {
     ok: !failed && !unverified,
     bucket: target.bucket,
     provider: name,
     origins: reports,
     ...(networkError ? { networkError } : {}),
     ...(failed ? { fix } : {}),
-  });
+  };
 
   if (failed) {
     io.log(chalk.red("Browser uploads from some origins will fail."));
     io.log(`Fix: ${chalk.bold(fix)}`);
-    return 1;
+    return result;
   }
   if (unverified) {
     io.log(
@@ -179,8 +210,8 @@ export async function corsCheckCommand(
         "Could not check: the bucket did not answer and its rules could not be read.",
       ),
     );
-    io.log("Check the credentials and the endpoint: pushduck test");
-    return 1;
+    io.log(`Check the credentials and the endpoint: ${CLI} test`);
+    return result;
   }
 
   io.log(chalk.green("Browser uploads from every origin will pass CORS."));
@@ -191,7 +222,7 @@ export async function corsCheckCommand(
       ),
     );
   }
-  return 0;
+  return result;
 }
 
 /**
@@ -353,7 +384,7 @@ export async function applyCors(
   if (concrete.length > 0) {
     io.log(
       chalk.gray(
-        `Verify (changes can take a few seconds to apply): pushduck cors check ${concrete.map((o) => `--origin ${o}`).join(" ")}`,
+        `Verify (changes can take a few seconds to apply): ${CLI} cors check --origin ${concrete.join(" ")}`,
       ),
     );
   }

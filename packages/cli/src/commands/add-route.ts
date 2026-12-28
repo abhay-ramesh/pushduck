@@ -102,7 +102,7 @@ async function askName(): Promise<string> {
     throw usage(
       "NAME_REQUIRED",
       "The route needs a name.",
-      "Usage: pushduck add-route avatarUpload --type image",
+      "Usage: npx @pushduck/cli@latest add-route avatarUpload --type image",
     );
   }
   const { name } = await inquirer.prompt<{ name: string }>([

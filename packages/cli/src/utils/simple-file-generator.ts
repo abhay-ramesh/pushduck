@@ -805,7 +805,7 @@ It matches the installed version, which may differ from what you remember.
 - Routes, limits and who may upload: \`${route}\`
 - Storage: \`${src}lib/upload-config.${ext}\`. Client: \`${src}lib/upload-client.${ext}\`
 - Add a route: \`npx @pushduck/cli@latest add-route <name> --type image\`
-- Check storage: \`npx @pushduck/cli@latest test\`, then \`cors check --origin <url>\`
+- Check that uploads work: \`npx @pushduck/cli@latest test --origin <url>\`
 <!-- END:pushduck -->`;
 
   const agents = await read(rootDir, "AGENTS.md");

@@ -648,7 +648,7 @@ export type ConnectionResult = { ok: true } | { ok: false; reason: string };
  * A `HeadBucket` failure has no body, so the SDK reports it as "UnknownError"
  * or a bare "403". The status says what is wrong.
  */
-function explainStorageError(
+export function explainStorageError(
   error: unknown,
   { bucket }: Pick<ProviderCredentials, "bucket">,
 ): string {

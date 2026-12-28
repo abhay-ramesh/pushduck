@@ -88,18 +88,28 @@ program
 Values that are not known are left empty in .env.local and listed.
 
 Example:
-  pushduck init --provider cloudflare-r2 --bucket uploads --yes`,
+  npx @pushduck/cli@latest init --provider cloudflare-r2 --bucket uploads --yes`,
   )
   .action(run((options) => initCommand(options)));
 
 program
   .command("test")
-  .description("Check that the credentials reach the bucket")
+  .description("Check that browser uploads to the bucket will work")
+  .option(
+    "--origin <origins...>",
+    "Where the app is served from (default: http://localhost:3000)",
+  )
   .addOption(
     provider("Provider to test; detected from the environment by default"),
   )
   .addOption(json())
   .addOption(verbose())
+  .addHelpText(
+    "after",
+    `
+Writes a small file to the bucket, reads it back and deletes it, then checks
+the bucket's CORS rules.`,
+  )
   .action(run((options) => testCommand(options)));
 
 const cors = program
@@ -149,7 +159,7 @@ program
     "after",
     `
 Example:
-  pushduck add-route avatarUpload --type image --max-size 2MB --max-files 1`,
+  npx @pushduck/cli@latest add-route avatarUpload --type image --max-size 2MB --max-files 1`,
   )
   .action(run((name, options) => addRouteCommand(name, options)));
 

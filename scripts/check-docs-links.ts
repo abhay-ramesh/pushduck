@@ -6,6 +6,9 @@
  * the whole of 0.8 every error linked to a page that did not exist, and
  * nothing noticed, because no test follows a URL.
  *
+ * It also holds every command that runs the CLI to `@latest`: without it, npx
+ * runs whatever version it has in its cache, however old.
+ *
  * Works from the files, not the network, so it needs no deploy.
  *
  *   bun scripts/check-docs-links.ts
@@ -71,6 +74,10 @@ for (const pattern of SOURCES) {
         ? text.matchAll(/(?:\]\(|href=")(\/(?:docs|errors)[^\s")]*)/g)
         : []),
     ];
+    for (const match of text.matchAll(/npx @pushduck\/cli(?!@latest)/g)) {
+      const line = text.slice(0, match.index).split("\n").length;
+      problems.push(`${file}:${line}  npx @pushduck/cli needs @latest`);
+    }
     for (const match of found) {
       const path = match[1].replace(/[.:;]+$/, "");
       // Written to be completed: `${base}/docs/x`, `/docs/integrations/<name>`,
@@ -99,5 +106,5 @@ if (links < 100) {
 }
 
 for (const problem of problems) console.error(problem);
-console.log(`${links} links checked, ${problems.length} broken`);
+console.log(`${links} links checked, ${problems.length} problems`);
 process.exit(problems.length > 0 ? 1 : 0);

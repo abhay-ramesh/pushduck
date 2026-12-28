@@ -15,6 +15,6 @@ Middleware refused the request because nobody is signed in, or storage rejected 
 ## Fix
 
 1. Check that the request carries the session. A client on another origin, or React Native, has to send it: pass a `fetcher` to `createUploadClient` that adds the header or credentials.
-2. If `meta.url` is a storage URL, run `npx @pushduck/cli test` to check the credentials.
+2. If `meta.url` is a storage URL, run `npx @pushduck/cli@latest test` to check the credentials.
 
 More: [/docs/guides/security/authentication](/docs/guides/security/authentication)
