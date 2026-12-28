@@ -81,25 +81,25 @@ const frameworks = [
   {
     name: "Next.js",
     category: "Full-Stack",
-    logo: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg",
+    logo: "https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/nextjs/nextjs-original.svg",
     url: "https://nextjs.org",
   },
   {
     name: "Remix",
     category: "Full-Stack",
-    logo: "https://remix.run/_brand/remix-letter-dark.png",
+    logo: "https://github.com/remix-run.png",
     url: "https://remix.run",
   },
   {
     name: "SvelteKit",
     category: "Full-Stack",
-    logo: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/svelte/svelte-original.svg",
+    logo: "https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/svelte/svelte-original.svg",
     url: "https://svelte.dev/",
   },
   {
     name: "Nuxt.js",
     category: "Full-Stack",
-    logo: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nuxtjs/nuxtjs-original.svg",
+    logo: "https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/nuxtjs/nuxtjs-original.svg",
     url: "https://nuxt.com",
   },
   {
@@ -111,7 +111,7 @@ const frameworks = [
   {
     name: "SolidJS Start",
     category: "Full-Stack",
-    logo: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/solidjs/solidjs-original.svg",
+    logo: "https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/solidjs/solidjs-original.svg",
     url: "https://start.solidjs.com",
   },
   {
@@ -147,7 +147,7 @@ const frameworks = [
   {
     name: "Bun",
     category: "Runtime/Edge",
-    logo: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/bun/bun-original.svg",
+    logo: "https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/bun/bun-original.svg",
     url: "https://bun.sh",
   },
   {
@@ -159,7 +159,7 @@ const frameworks = [
   {
     name: "Express",
     category: "Traditional",
-    logo: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/express/express-original.svg",
+    logo: "https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/express/express-original.svg",
     url: "https://expressjs.com",
   },
   {
@@ -179,7 +179,7 @@ const frameworks = [
 const providers = [
   {
     name: "AWS S3",
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg",
+    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg",
     description: "Industry standard with global reach",
     url: "https://aws.amazon.com/s3/",
   },
@@ -191,13 +191,13 @@ const providers = [
   },
   {
     name: "DigitalOcean Spaces",
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/digitalocean/digitalocean-original.svg",
+    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/digitalocean/digitalocean-original.svg",
     description: "Simple, predictable pricing",
     url: "https://www.digitalocean.com/products/spaces",
   },
   {
     name: "Google Cloud Storage",
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/googlecloud/googlecloud-original.svg",
+    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/googlecloud/googlecloud-original.svg",
     description: "AI-ready with advanced features",
     url: "https://cloud.google.com/storage",
   },
@@ -233,7 +233,7 @@ const providers = [
   },
   {
     name: "Any S3-Compatible",
-    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg",
+    icon: "https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg",
     description: "Works with any S3-compatible API",
     url: "/docs/providers",
   },

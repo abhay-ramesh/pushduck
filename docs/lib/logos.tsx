@@ -2,7 +2,7 @@
 export const frameworkIcons: Record<string, React.ReactNode> = {
   nextjs: (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nextjs/nextjs-original.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/nextjs/nextjs-original.svg"
       alt="Next.js"
       width={16}
       height={16}
@@ -11,7 +11,7 @@ export const frameworkIcons: Record<string, React.ReactNode> = {
   ),
   remix: (
     <img
-      src="https://remix.run/_brand/remix-letter-dark.png"
+      src="https://github.com/remix-run.png"
       alt="Remix"
       width={16}
       height={16}
@@ -20,7 +20,7 @@ export const frameworkIcons: Record<string, React.ReactNode> = {
   ),
   svelte: (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/svelte/svelte-original.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/svelte/svelte-original.svg"
       alt="SvelteKit"
       width={16}
       height={16}
@@ -29,7 +29,7 @@ export const frameworkIcons: Record<string, React.ReactNode> = {
   ),
   nuxtjs: (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nuxtjs/nuxtjs-original.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/nuxtjs/nuxtjs-original.svg"
       alt="Nuxt.js"
       width={16}
       height={16}
@@ -47,7 +47,7 @@ export const frameworkIcons: Record<string, React.ReactNode> = {
   ),
   "solidjs-start": (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/solidjs/solidjs-original.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/solidjs/solidjs-original.svg"
       alt="SolidJS Start"
       width={16}
       height={16}
@@ -101,7 +101,7 @@ export const frameworkIcons: Record<string, React.ReactNode> = {
   ),
   bun: (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/bun/bun-original.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/bun/bun-original.svg"
       alt="Bun"
       width={16}
       height={16}
@@ -119,7 +119,7 @@ export const frameworkIcons: Record<string, React.ReactNode> = {
   ),
   express: (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/express/express-original.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/express/express-original.svg"
       alt="Express"
       width={16}
       height={16}
@@ -159,7 +159,7 @@ export const frameworkIcons: Record<string, React.ReactNode> = {
 export const providerIcons: Record<string, React.ReactNode> = {
   "aws-s3": (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg"
       alt="AWS S3"
       width={16}
       height={16}
@@ -168,7 +168,7 @@ export const providerIcons: Record<string, React.ReactNode> = {
   ),
   aws: (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg"
       alt="AWS S3"
       width={16}
       height={16}
@@ -195,7 +195,7 @@ export const providerIcons: Record<string, React.ReactNode> = {
   ),
   "digitalocean-spaces": (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/digitalocean/digitalocean-original.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/digitalocean/digitalocean-original.svg"
       alt="DigitalOcean Spaces"
       width={16}
       height={16}
@@ -204,7 +204,7 @@ export const providerIcons: Record<string, React.ReactNode> = {
   ),
   digitalocean: (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/digitalocean/digitalocean-original.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/digitalocean/digitalocean-original.svg"
       alt="DigitalOcean Spaces"
       width={16}
       height={16}
@@ -213,7 +213,7 @@ export const providerIcons: Record<string, React.ReactNode> = {
   ),
   "google-cloud": (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/googlecloud/googlecloud-original.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/googlecloud/googlecloud-original.svg"
       alt="Google Cloud Storage"
       width={16}
       height={16}
@@ -222,7 +222,7 @@ export const providerIcons: Record<string, React.ReactNode> = {
   ),
   gcs: (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/googlecloud/googlecloud-original.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/googlecloud/googlecloud-original.svg"
       alt="Google Cloud Storage"
       width={16}
       height={16}
@@ -299,7 +299,7 @@ export const providerIcons: Record<string, React.ReactNode> = {
   ),
   "s3-compatible": (
     <img
-      src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg"
+      src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.17.0/icons/amazonwebservices/amazonwebservices-plain-wordmark.svg"
       alt="S3-Compatible"
       width={16}
       height={16}
