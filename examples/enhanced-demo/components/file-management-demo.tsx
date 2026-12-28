@@ -97,7 +97,7 @@ export function FileManagementDemo({ userId = "demo-user" }: FileGalleryProps) {
   }, [userId]);
 
   useEffect(() => {
-    fetchFiles();
+    void fetchFiles();
   }, [fetchFiles]);
 
   // Filter and sort files

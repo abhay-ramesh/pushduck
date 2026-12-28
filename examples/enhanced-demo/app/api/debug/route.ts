@@ -16,15 +16,16 @@ export async function GET(request: NextRequest) {
 
   try {
     switch (operation) {
-      case "connection":
+      case "connection": {
         // Test the S3 connection
         const connectionResult = await storage.validation.exists("test.txt");
         return NextResponse.json({
           success: true,
           connection: connectionResult,
         });
+      }
 
-      case "list-all":
+      case "list-all": {
         // List ALL files in the bucket (no prefix filter)
         const allFiles = await storage.list.files({
           maxFiles: 50, // Limit to avoid overwhelming response
@@ -39,8 +40,9 @@ export async function GET(request: NextRequest) {
           count: allFiles.length,
           note: "All files in bucket (up to 50)",
         });
+      }
 
-      case "list-directories":
+      case "list-directories": {
         // List all top-level directories
         const directories = await storage.list.directories("");
 
@@ -50,8 +52,9 @@ export async function GET(request: NextRequest) {
           count: directories.length,
           note: "Top-level directories in bucket",
         });
+      }
 
-      case "analyze-structure":
+      case "analyze-structure": {
         // Get both files and directories to understand structure
         const [files, dirs] = await Promise.all([
           storage.list.files({
@@ -84,6 +87,7 @@ export async function GET(request: NextRequest) {
             })),
           },
         });
+      }
 
       default:
         return NextResponse.json(

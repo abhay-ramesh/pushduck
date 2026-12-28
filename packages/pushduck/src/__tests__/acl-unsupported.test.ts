@@ -104,7 +104,7 @@ describe("acl on a provider without per-object ACLs", () => {
   it("no provider without ACLs declares a default acl, which would trip the warning", () => {
     const offenders = Object.values(REGISTRY)
       .filter((definition) => !definition.supportsAcl)
-      .filter((definition) => (definition.defaults as { acl?: string } | undefined)?.acl)
+      .filter((definition) => (definition.defaults)?.acl)
       .map((definition) => definition.id);
     expect(offenders).toEqual([]);
   });

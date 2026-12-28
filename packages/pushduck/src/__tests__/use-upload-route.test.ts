@@ -107,7 +107,7 @@ function stubXhr() {
     }
   }
 
-  vi.stubGlobal("XMLHttpRequest", FakeXhr as unknown as typeof XMLHttpRequest);
+  vi.stubGlobal("XMLHttpRequest", FakeXhr);
   return instances;
 }
 

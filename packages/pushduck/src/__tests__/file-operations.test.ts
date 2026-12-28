@@ -11,7 +11,6 @@ import { describe, expect, it, vi } from "bun:test";
 import {
   type FileInfo,
   type ListFilesOptions,
-  type ValidationRules,
 } from "../core/storage/client";
 
 // Mock the upload config
@@ -158,12 +157,6 @@ describe("Metadata Operations", () => {
 
   describe("File validation", () => {
     it("should validate file against rules", async () => {
-      const rules: ValidationRules = {
-        maxSize: 5 * 1024 * 1024, // 5MB
-        allowedTypes: ["image/jpeg", "image/png"],
-        requiredExtensions: [".jpg", ".png"],
-      };
-
       // Test valid file
       const validResult = {
         valid: true,
@@ -191,10 +184,6 @@ describe("Metadata Operations", () => {
     });
 
     it("should validate content types", async () => {
-      const rules: ValidationRules = {
-        allowedTypes: ["image/jpeg", "image/png"],
-      };
-
       const invalidTypeFile = {
         ...mockFileInfo,
         contentType: "application/pdf",
@@ -215,10 +204,6 @@ describe("Metadata Operations", () => {
     });
 
     it("should validate file extensions", async () => {
-      const rules: ValidationRules = {
-        requiredExtensions: [".jpg", ".png"],
-      };
-
       const invalidExtFile = { ...mockFileInfo, key: "test-file.pdf" };
       const result = {
         valid: false,

@@ -164,7 +164,7 @@ Use our pull request template and include:
 
 ### Code Style
 
-We use **Prettier** and **ESLint** for consistent formatting:
+We use Bun's formatter and linter:
 
 ```bash
 # Auto-format code
@@ -174,7 +174,7 @@ bun run format
 bun run lint
 
 # Fix auto-fixable issues
-bun run lint --fix
+bun run lint:fix
 ```
 
 ### Naming Conventions

@@ -73,7 +73,7 @@ export function CallbackTestDemo() {
     const files = Array.from(event.target.files || []);
     if (files.length > 0) {
       addLog(`Starting progress test with ${files.length} files`);
-      uploadForProgress(files);
+      void uploadForProgress(files);
     }
   };
 
@@ -86,7 +86,7 @@ export function CallbackTestDemo() {
           .map((f) => `${f.name}: ${(f.size / 1024 / 1024).toFixed(2)}MB`)
           .join(", ")}`
       );
-      uploadForSizeLimit(files);
+      void uploadForSizeLimit(files);
     }
   };
 

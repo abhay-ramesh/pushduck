@@ -56,19 +56,6 @@ export function UploadDemo({
     setFiles((prev) => [...prev, ...fileItems]);
   }, []);
 
-  const handleUploadProgress = React.useCallback(
-    (fileId: string, progress: number) => {
-      setFiles((prev) =>
-        prev.map((file) =>
-          file.id === fileId
-            ? { ...file, status: "uploading" as const, progress }
-            : file
-        )
-      );
-    },
-    []
-  );
-
   const handleUploadComplete = React.useCallback(
     (results: any[]) => {
       // Matched on `name`, which is the field an uploaded file actually has.

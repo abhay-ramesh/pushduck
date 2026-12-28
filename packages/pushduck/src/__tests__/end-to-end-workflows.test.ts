@@ -375,7 +375,6 @@ describe("Integration Tests: End-to-End Multi-Configuration", () => {
 
     it("should handle concurrent configuration creation", () => {
       // Simulate concurrent config creation (like in serverless)
-      const configs = [];
       const promises = [];
 
       for (let i = 0; i < 5; i++) {

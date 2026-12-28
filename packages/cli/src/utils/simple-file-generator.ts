@@ -11,7 +11,7 @@ function resolveImportPath(
   targetPath: string, // e.g., "lib/upload-config"
   fromPath: string // e.g., "src/app/api/upload" or "app/api/upload"
 ): string {
-  const { pathMappings, baseUrl, useSrcDir } = projectInfo;
+  const { pathMappings, useSrcDir } = projectInfo;
 
   // First, try to find a matching path mapping
   for (const mapping of pathMappings) {
@@ -20,13 +20,9 @@ function resolveImportPath(
     // Check if we can use this alias for the target path
     if (alias.endsWith("/*")) {
       const aliasBase = alias.slice(0, -2); // Remove "/*"
-      const targetBase = target.replace(/^\.\//, "").replace(/\/\*$/, ""); // Clean up target
 
       // For common patterns like "@/*" -> "./src/*" or "@/*" -> "./*"
       if (aliasBase === "@") {
-        // Check if the target path matches the expected structure
-        const expectedBase = useSrcDir ? "src" : "";
-
         if (target === "./*" || target === "./src/*" || target === "src/*") {
           // Use alias if target structure matches our actual structure
           const shouldUseAlias =
@@ -285,7 +281,6 @@ async function createUploadClient(
 
   let routePath: string;
   if (router === "app") {
-    const appDir = useSrcDir ? "src/app" : "app";
     routePath = resolveImportPath(
       projectInfo,
       `app${apiPath}/route`,

@@ -1,0 +1,34 @@
+[lint]
+# Also runs the rules that need types, such as no-floating-promises.
+typeAware = true
+# The compiled shadcn registry is generated from packages/ui/registry.
+ignorePatterns = ["packages/ui/public/"]
+
+# Everything that is on is enforced: CI fails on warnings, so a warning always
+# means something new. These are off because they report by the hundred here.
+[lint.rules]
+# `any` is deliberate at the generic router boundaries and in test doubles,
+# and the no-unsafe-* rules then flag every use of those values.
+"@typescript-eslint/no-explicit-any" = "off"
+"@typescript-eslint/no-unsafe-argument" = "off"
+"@typescript-eslint/no-unsafe-assignment" = "off"
+"@typescript-eslint/no-unsafe-call" = "off"
+"@typescript-eslint/no-unsafe-member-access" = "off"
+"@typescript-eslint/no-unsafe-return" = "off"
+# Handlers and hooks are async because their contract is, awaiting or not.
+"@typescript-eslint/require-await" = "off"
+# Pages Router only; both sites use the App Router.
+"@next/next/no-html-link-for-pages" = "off"
+# String(input) on a fetch input, or JSON.stringify(x) ?? String(x), is fine.
+"@typescript-eslint/no-base-to-string" = "off"
+
+[[lint.overrides]]
+files = ["**/__tests__/**", "**/*.test.ts", "**/*.test.tsx", "**/*.test-d.ts"]
+
+[lint.overrides.rules]
+# vi.mock() is hoisted, and returns a promise nobody awaits.
+"@typescript-eslint/no-floating-promises" = ["error", { allowForKnownSafeCalls = [{ from = "package", package = "bun-types", name = "mock" }] }]
+# Vue composables are named like React hooks and follow none of their rules.
+"react-hooks/rules-of-hooks" = "off"
+# Asserting that a detached method is a function is the point of some tests.
+"@typescript-eslint/unbound-method" = "off"

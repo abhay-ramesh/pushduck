@@ -80,7 +80,6 @@ import {
   newUploadId,
   openReceipt,
   sealReceipt,
-  type UploadReceipt,
 } from "./receipt";
 import {
   verifyCompletion,

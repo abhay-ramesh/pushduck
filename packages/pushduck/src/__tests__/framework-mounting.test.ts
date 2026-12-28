@@ -345,7 +345,7 @@ describe("Next.js adapters", () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: PRESIGN_BODY,
-        }) as never
+        })
       )
     );
 

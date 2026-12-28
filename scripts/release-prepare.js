@@ -105,7 +105,7 @@ function createReleaseNotes(version) {
             template = template.replace(/{REPO_OWNER}/g, match[1]);
             template = template.replace(/{REPO_NAME}/g, match[2]);
         }
-    } catch (error) {
+    } catch {
         // Keep placeholders if we can't determine repo info
         log.warning('Could not determine repository info for template links');
     }
@@ -133,7 +133,7 @@ function openInEditor(filePath) {
                 execCommand(`${editor} "${filePath}"`, true);
             }
             return true;
-        } catch (error) {
+        } catch {
             continue;
         }
     }
@@ -149,7 +149,7 @@ async function validateEnvironment() {
     // Check if we're in a git repository
     try {
         execCommand('git rev-parse --git-dir', true);
-    } catch (error) {
+    } catch {
         log.error('Not in a git repository');
         process.exit(1);
     }
@@ -163,7 +163,7 @@ async function validateEnvironment() {
             console.log(status);
             process.exit(1);
         }
-    } catch (error) {
+    } catch {
         log.error('Failed to check git status');
         process.exit(1);
     }
@@ -178,7 +178,7 @@ async function validateEnvironment() {
                 process.exit(1);
             }
         }
-    } catch (error) {
+    } catch {
         log.warning('Could not determine current branch');
     }
 
@@ -190,7 +190,7 @@ async function validateEnvironment() {
             log.error('Local branch is behind remote. Please pull latest changes.');
             process.exit(1);
         }
-    } catch (error) {
+    } catch {
         log.warning('Could not check if up to date with remote');
     }
 
@@ -234,7 +234,7 @@ async function main() {
                 newVersion = incrementVersion(currentVersion, 'major');
                 releaseType = 'major';
                 break;
-            case '4':
+            case '4': {
                 console.log();
                 console.log('Prerelease options:');
                 console.log(`1) alpha (${currentVersion} → ${incrementVersion(currentVersion, 'minor')}-alpha.1)`);
@@ -265,6 +265,7 @@ async function main() {
                 }
                 releaseType = 'prerelease';
                 break;
+            }
             case '5':
                 newVersion = await question('Enter custom version: ');
                 releaseType = 'custom';
@@ -290,7 +291,7 @@ async function main() {
             execCommand(`git rev-parse v${newVersion}`, true);
             log.error(`Tag v${newVersion} already exists`);
             process.exit(1);
-        } catch (error) {
+        } catch {
             // Tag doesn't exist, which is good
         }
 
@@ -337,7 +338,7 @@ async function main() {
         // Open editor
         console.log();
         log.info('🎨 Opening release notes in your editor...');
-        const editorOpened = openInEditor(notesPath);
+        openInEditor(notesPath);
 
         console.log();
         log.title('Next Steps:');

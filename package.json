@@ -6,7 +6,7 @@
     "build:packages": "bun run --filter \"./packages/*\" build",
     "build:docs": "bun run --cwd docs build",
     "dev": "bun run --filter \"*\" dev",
-    "lint": "bun run --filter \"*\" lint",
+    "lint": "bun lint --no-script --max-warnings 0",
     "test": "bun run --filter \"./packages/*\" test",
     "test:coverage": "bun run --filter \"./packages/*\" test:coverage",
     "type-check": "bun run --filter \"*\" type-check && bun check -p conformance",
@@ -25,11 +25,11 @@
     "conformance": "bun conformance/runner/cli.ts",
     "conformance:serve": "bun conformance/reference-server.ts",
     "release-notes": "node scripts/release-notes.mjs",
-    "test:release-notes": "node --test scripts/release-notes.test.mjs"
+    "test:release-notes": "node --test scripts/release-notes.test.mjs",
+    "lint:fix": "bun lint --no-script --fix"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",
-    "eslint": "^9.39.5",
     "prettier": "^3.9.6"
   },
   "packageManager": "bun@1.5.0",

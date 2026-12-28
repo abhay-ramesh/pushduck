@@ -17,7 +17,6 @@
     "test": "bun test",
     "test:watch": "bun test --watch",
     "test:coverage": "bun test --coverage",
-    "lint": "eslint src",
     "type-check": "bun check --no-script"
   },
   "keywords": [
@@ -45,14 +44,10 @@
     "ora": "^9.4.1"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3.3.7",
     "@types/bun": "^1.5.0",
     "@types/fs-extra": "^11.0.4",
     "@types/inquirer": "^9.0.10",
     "@types/node": "^24.13.3",
-    "@typescript-eslint/eslint-plugin": "^8.71.2",
-    "@typescript-eslint/parser": "^8.71.2",
-    "eslint": "^9.39.5",
     "typescript": "^5.9.3"
   },
   "files": [

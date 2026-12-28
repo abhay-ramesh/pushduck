@@ -101,7 +101,7 @@ describe("request translation", () => {
     const handler = toNextJsPagesHandler(buildRouter().handlers);
     const { res, state } = createResponse();
 
-    await handler(createRequest({ url: "/api/upload" }), res as never);
+    await handler(createRequest({ url: "/api/upload" }), res);
 
     expect(state.statusCode).toBe(200);
     expect((state.body as { routes: Array<{ name: string }> }).routes[0].name).toBe(
@@ -122,7 +122,7 @@ describe("request translation", () => {
         headers: { host: "example.com", "content-type": "application/json" },
         body: PRESIGN_BODY,
       }),
-      res as never
+      res
     );
 
     expect(state.statusCode).toBe(200);
@@ -142,7 +142,7 @@ describe("request translation", () => {
         headers: { host: "example.com", "content-type": "application/json" },
         body: JSON.stringify(PRESIGN_BODY),
       }),
-      res as never
+      res
     );
 
     expect(state.statusCode).toBe(200);
@@ -159,7 +159,7 @@ describe("request translation", () => {
         url: "/api/upload",
         headers: { host: "example.com", "x-forwarded-proto": "https" },
       }),
-      res as never
+      res
     );
 
     expect(state.statusCode).toBe(200);
@@ -176,7 +176,7 @@ describe("request translation", () => {
       createRequest({
         headers: { host: "example.com", "x-forwarded-proto": "https,http" },
       }),
-      res as never
+      res
     );
 
     expect(state.statusCode).toBe(200);
@@ -193,7 +193,7 @@ describe("request translation", () => {
         url: "/api/upload",
         headers: { host: "example.com", "x-custom": ["a", "b"] },
       }),
-      res as never
+      res
     );
 
     expect(state.statusCode).toBe(200);
@@ -203,7 +203,7 @@ describe("request translation", () => {
     const handler = toNextJsPagesHandler(buildRouter().handlers);
     const { res, state } = createResponse();
 
-    await handler(createRequest({ method: "DELETE" }), res as never);
+    await handler(createRequest({ method: "DELETE" }), res);
 
     expect(state.statusCode).toBe(405);
   });
@@ -238,7 +238,7 @@ describe("response translation", () => {
         headers: { host: "example.com", "content-type": "application/json" },
         body: PRESIGN_BODY,
       }),
-      res as never
+      res
     );
 
     expect(state.statusCode).toBe(401);
@@ -254,7 +254,7 @@ describe("response translation", () => {
     const handler = toNextJsPagesHandler(buildRouter().handlers);
     const { res, state } = createResponse();
 
-    await handler(createRequest({ url: "/api/upload" }), res as never);
+    await handler(createRequest({ url: "/api/upload" }), res);
 
     expect(state.headers["x-pushduck-protocol"]).toBeDefined();
   });
@@ -267,7 +267,7 @@ describe("response translation", () => {
     const handler = toNextJsPagesHandler(buildRouter().handlers);
     const { res, state } = createResponse();
 
-    await handler(createRequest({ url: "/api/upload" }), res as never);
+    await handler(createRequest({ url: "/api/upload" }), res);
 
     expect(state.headers["content-length"]).toBeUndefined();
   });
@@ -291,7 +291,7 @@ describe("error handling", () => {
         headers: { host: "example.com", "content-type": "application/json" },
         body: PRESIGN_BODY,
       }),
-      res as never
+      res
     );
 
     const serialised = JSON.stringify(state.body);
@@ -314,7 +314,7 @@ describe("error handling", () => {
         headers: { host: "example.com", "content-type": "application/json" },
         body: PRESIGN_BODY,
       }),
-      res as never
+      res
     );
 
     expect(state.statusCode).toBeGreaterThanOrEqual(500);

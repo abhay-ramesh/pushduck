@@ -281,7 +281,6 @@ export async function detectExistingCredentials(
   provider: ProviderType
 ): Promise<Partial<ProviderCredentials>> {
   const credentials: Partial<ProviderCredentials> = {};
-  const envVars = PROVIDER_INFO[provider].envVars;
 
   // Check environment variables based on provider
   switch (provider) {
@@ -513,7 +512,7 @@ export async function createS3Bucket(
       );
       spinner.succeed("Bucket already exists");
       return true;
-    } catch (error) {
+    } catch {
       // Bucket doesn't exist, create it
     }
 

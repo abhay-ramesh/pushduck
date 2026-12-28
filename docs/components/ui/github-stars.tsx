@@ -19,7 +19,7 @@ export function GitHubStars() {
       }
     }
 
-    fetchStars();
+    void fetchStars();
   }, []);
 
   return (

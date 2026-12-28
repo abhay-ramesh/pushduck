@@ -114,6 +114,7 @@ function fakeBucket(state: { rules?: string; denyPut?: boolean }) {
 function capture() {
   const lines: string[] = [];
   // Strip colours so assertions read the text.
+  // eslint-disable-next-line no-control-regex -- ANSI escapes start with one
   const log = (line = "") => lines.push(line.replace(/\x1b\[[0-9;]*m/g, ""));
   return { lines, text: () => lines.join("\n"), log };
 }

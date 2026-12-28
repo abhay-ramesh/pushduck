@@ -55,7 +55,7 @@ describe("deleteFiles", () => {
   });
 
   it("returns empty result immediately when given no keys", async () => {
-    const result = await deleteFiles(makeMockConfig() as any, []);
+    const result = await deleteFiles(makeMockConfig(), []);
     expect(result).toEqual({ deleted: [], errors: [] });
     expect(mockFetch).not.toHaveBeenCalled();
   });
@@ -66,7 +66,7 @@ describe("deleteFiles", () => {
       text: async () => makeSuccessXml(["uploads/file.jpg"]),
     });
 
-    await deleteFiles(makeMockConfig() as any, ["uploads/file.jpg"]);
+    await deleteFiles(makeMockConfig(), ["uploads/file.jpg"]);
 
     expect(mockFetch).toHaveBeenCalledOnce();
     const [url, options] = mockFetch.mock.calls[0];
@@ -80,7 +80,7 @@ describe("deleteFiles", () => {
       text: async () => makeSuccessXml(["file.jpg"]),
     });
 
-    await deleteFiles(makeMockConfig() as any, ["file.jpg"]);
+    await deleteFiles(makeMockConfig(), ["file.jpg"]);
 
     const [, options] = mockFetch.mock.calls[0];
     expect(options.headers["Content-Type"]).toBe("application/xml");
@@ -94,7 +94,7 @@ describe("deleteFiles", () => {
       text: async () => makeSuccessXml(keys),
     });
 
-    await deleteFiles(makeMockConfig() as any, keys);
+    await deleteFiles(makeMockConfig(), keys);
 
     const [, options] = mockFetch.mock.calls[0];
     const expectedMD5 = nodeMd5Base64(options.body as string);
@@ -109,7 +109,7 @@ describe("deleteFiles", () => {
       text: async () => makeSuccessXml(keys),
     });
 
-    const result = await deleteFiles(makeMockConfig() as any, keys);
+    const result = await deleteFiles(makeMockConfig(), keys);
 
     expect(result.deleted).toEqual(keys);
     expect(result.errors).toEqual([]);
@@ -125,7 +125,7 @@ describe("deleteFiles", () => {
         </DeleteResult>`,
     });
 
-    const result = await deleteFiles(makeMockConfig() as any, [
+    const result = await deleteFiles(makeMockConfig(), [
       "uploads/a.jpg",
       "uploads/b.png",
     ]);
@@ -166,7 +166,7 @@ describe("deleteFiles", () => {
         text: async () => makeSuccessXml(keys.slice(1000)),
       });
 
-    const result = await deleteFiles(makeMockConfig() as any, keys);
+    const result = await deleteFiles(makeMockConfig(), keys);
 
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(result.deleted).toHaveLength(1500);
@@ -189,7 +189,7 @@ describe("deleteFiles", () => {
       },
     };
 
-    await deleteFiles(config as any, ["file.jpg"]);
+    await deleteFiles(config, ["file.jpg"]);
 
     const [url] = mockFetch.mock.calls[0];
     expect(url).toBe("https://my-minio.example.com/test-bucket/?delete");
@@ -210,7 +210,7 @@ describe("deleteFilesByPrefix", () => {
         `<?xml version="1.0"?><ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>`,
     });
 
-    const result = await deleteFilesByPrefix(makeMockConfig() as any, "temp/");
+    const result = await deleteFilesByPrefix(makeMockConfig(), "temp/");
 
     expect(result.filesFound).toBe(0);
     expect(result.deleted).toEqual([]);
@@ -228,7 +228,7 @@ describe("deleteFilesByPrefix", () => {
         </ListBucketResult>`,
     });
 
-    const result = await deleteFilesByPrefix(makeMockConfig() as any, "temp/", {
+    const result = await deleteFilesByPrefix(makeMockConfig(), "temp/", {
       dryRun: true,
     });
 

@@ -65,7 +65,7 @@ export interface RequestIdentity {
   /** Route name, absent for introspection and for malformed requests. */
   route?: string;
   /** Operation, as far as it could be determined. */
-  action: UploadAction | string;
+  action: UploadAction | (string & {});
 }
 
 /**

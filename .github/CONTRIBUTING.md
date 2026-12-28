@@ -255,7 +255,7 @@ node --version  # Should match .nvmrc
 curl -fsSL https://bun.com/install | bash
 
 # IDE extensions (VS Code)
-- ESLint
+- Bun
 - Prettier
 - TypeScript
 - GitLens

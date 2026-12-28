@@ -155,7 +155,7 @@ describe("multipart progress never retreats", () => {
         concurrency: 1,
         maxAttempts: 3,
         sleep: async () => undefined,
-      } as never,
+      },
     });
 
     const seen = trackProgress(engine);
@@ -193,7 +193,7 @@ describe("multipart progress never retreats", () => {
         concurrency: 1,
         maxAttempts: 3,
         sleep: async () => undefined,
-      } as never,
+      },
     });
 
     const seen = trackProgress(engine);
@@ -227,7 +227,7 @@ describe("multipart progress never retreats", () => {
         partSize: 5 * MIB,
         concurrency: 4,
         sleep: async () => undefined,
-      } as never,
+      },
     });
 
     const seen = trackProgress(engine);
@@ -264,7 +264,7 @@ describe("multipart progress never retreats", () => {
         concurrency: 2,
         maxAttempts: 3,
         sleep: async () => undefined,
-      } as never,
+      },
     });
 
     const seen = trackProgress(engine);
@@ -311,7 +311,7 @@ describe("truthfulness is preserved where it belongs", () => {
         concurrency: 1,
         maxAttempts: 3,
         sleep: async () => undefined,
-      } as never,
+      },
     });
 
     engine.subscribe(() => {
@@ -362,7 +362,7 @@ describe("truthfulness is preserved where it belongs", () => {
       endpoint: "/api/upload",
       fetcher: createServer(),
       transport,
-      multipart: { enabled: false } as never,
+      multipart: { enabled: false },
     });
 
     const seen = trackProgress(engine);
@@ -389,7 +389,7 @@ describe("truthfulness is preserved where it belongs", () => {
       endpoint: "/api/upload",
       fetcher: createServer(),
       transport,
-      multipart: { enabled: false } as never,
+      multipart: { enabled: false },
     });
 
     await engine.upload([makeFile(1000, "first.bin")]);
@@ -450,7 +450,7 @@ describe("truthfulness is preserved where it belongs", () => {
         );
       }),
       transport,
-      multipart: { enabled: false } as never,
+      multipart: { enabled: false },
     });
 
     const seen = trackProgress(engine);
@@ -515,7 +515,7 @@ describe("monotonicity under adversarial event sequences", () => {
           concurrency: 3,
           maxAttempts: 5,
           sleep: async () => undefined,
-        } as never,
+        },
       });
 
       const values: number[] = [];

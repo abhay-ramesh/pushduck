@@ -42,7 +42,7 @@ function getCurrentVersion() {
     try {
         const packageJson = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
         return packageJson.version;
-    } catch (error) {
+    } catch {
         return 'unknown';
     }
 }
@@ -55,7 +55,7 @@ function checkReleaseInProgress() {
 
     try {
         return JSON.parse(fs.readFileSync(releaseInfoPath, 'utf8'));
-    } catch (error) {
+    } catch {
         return null;
     }
 }

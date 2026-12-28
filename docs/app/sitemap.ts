@@ -28,9 +28,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         return {
           url: url(page.url),
           lastModified: new Date(),
-          changeFrequency: "weekly",
+          changeFrequency: "weekly" as const,
           priority: 0.5,
-        } as MetadataRoute.Sitemap[number];
+        };
       })
     )),
   ];

@@ -33,7 +33,7 @@ function getRepositoryInfo() {
                 url: `https://github.com/${match[1]}/${match[2]}`
             };
         }
-    } catch (error) {
+    } catch {
         return {
             owner: 'your-username',
             repo: 'your-repo',

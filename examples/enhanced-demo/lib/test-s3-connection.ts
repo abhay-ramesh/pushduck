@@ -69,4 +69,4 @@ async function testS3Connection() {
 }
 
 // Run the test
-testS3Connection();
+void testS3Connection();

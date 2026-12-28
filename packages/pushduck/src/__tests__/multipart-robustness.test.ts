@@ -128,7 +128,7 @@ function buildEngine(
       concurrency: 2,
       maxAttempts: 1,
       ...multipart,
-    } as never,
+    },
   });
 }
 
@@ -308,8 +308,6 @@ describe("a stale or hostile resume record", () => {
 describe("cancellation", () => {
   it("stops promptly and aborts the session", async () => {
     const server = createServer();
-    let engine: ReturnType<typeof buildEngine>;
-
     const transport = vi.fn(async ({ url, body, onProgress }: any) => {
       const partNumber = Number(url.split("/part/")[1]);
       if (partNumber === 2) engine.cancelAll();
@@ -317,7 +315,7 @@ describe("cancellation", () => {
       return { etag: `"e${partNumber}"` };
     });
 
-    engine = buildEngine(server, transport, { concurrency: 1 });
+    const engine = buildEngine(server, transport, { concurrency: 1 });
     await engine.upload([makeFile(22 * MIB)]);
 
     const file = engine.getSnapshot().files[0];
@@ -331,15 +329,13 @@ describe("cancellation", () => {
     // end, and on mobile that is metered data.
     const server = createServer();
     let attempts = 0;
-    let engine: ReturnType<typeof buildEngine>;
-
     const transport = vi.fn(async () => {
       attempts++;
       engine.cancelAll();
       throw new Error("interrupted");
     });
 
-    engine = buildEngine(server, transport, { concurrency: 1, maxAttempts: 5 });
+    const engine = buildEngine(server, transport, { concurrency: 1, maxAttempts: 5 });
     await engine.upload([makeFile(12 * MIB)]);
 
     expect(attempts).toBe(1);
@@ -401,7 +397,7 @@ describe("degenerate configuration", () => {
       mimeType: "application/octet-stream",
     };
 
-    await engine.upload([huge as never]);
+    await engine.upload([huge]);
 
     expect(server.actions).toContain("multipart-init");
   });

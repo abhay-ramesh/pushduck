@@ -251,6 +251,7 @@ export function ServerUploadDemo() {
                 <div className="mt-3">
                   <strong>Preview:</strong>
                   <div className="mt-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- a presigned URL, not optimisable */}
                     <img
                       src={result.result!.url}
                       alt={result.result!.filename}

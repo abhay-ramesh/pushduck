@@ -44,7 +44,7 @@ export function createClientProxy<TClient>(
 ): TClient {
   const { endpoint, defaultOptions, ...shared } = config;
 
-  return new Proxy({} as object, {
+  return new Proxy({}, {
     get(_target, prop) {
       if (typeof prop !== "string") {
         throw new Error(

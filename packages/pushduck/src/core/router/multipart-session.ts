@@ -87,7 +87,7 @@ export async function verifySession(
 
     return decoded;
   } catch {
-    return reject() as never;
+    return reject();
   }
 }
 

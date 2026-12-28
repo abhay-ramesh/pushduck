@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
 
   try {
     switch (operation) {
-      case "list":
+      case "list": {
         // Object-style API: storage.list.files()
         const files = await storage.list.files({
           prefix: "users/demo/",
@@ -28,8 +28,9 @@ export async function GET(request: NextRequest) {
           files,
           count: files.length,
         });
+      }
 
-      case "list-by-extension":
+      case "list-by-extension": {
         // Correct syntax: byExtension takes two separate parameters
         const jpgFiles = await storage.list.byExtension("jpg", "users/demo/");
 
@@ -40,8 +41,9 @@ export async function GET(request: NextRequest) {
           count: jpgFiles.length,
           note: "Correct syntax: two separate parameters, not an object",
         });
+      }
 
-      case "metadata":
+      case "metadata": {
         // Object-style API: storage.metadata.getInfo()
         const fileKey = searchParams.get("key") || "users/demo/test.jpg";
         const info = await storage.metadata.getInfo(fileKey);
@@ -51,8 +53,9 @@ export async function GET(request: NextRequest) {
           operation: "storage.metadata.getInfo()",
           fileInfo: info,
         });
+      }
 
-      case "directories":
+      case "directories": {
         // Object-style API: storage.list.directories()
         const directories = await storage.list.directories("users/");
 
@@ -62,8 +65,9 @@ export async function GET(request: NextRequest) {
           directories,
           count: directories.length,
         });
+      }
 
-      case "presigned":
+      case "presigned": {
         // Object-style API: storage.download.presignedUrl()
         const downloadKey = searchParams.get("key") || "users/demo/test.jpg";
         const presignedUrl = await storage.download.presignedUrl(
@@ -77,8 +81,9 @@ export async function GET(request: NextRequest) {
           presignedUrl,
           expiresIn: "1 hour",
         });
+      }
 
-      case "validation":
+      case "validation": {
         // Object-style API: storage.validation.exists()
         const checkKey = searchParams.get("key") || "users/demo/test.jpg";
         const exists = await storage.validation.exists(checkKey);
@@ -89,6 +94,7 @@ export async function GET(request: NextRequest) {
           key: checkKey,
           exists,
         });
+      }
 
       default:
         return NextResponse.json({

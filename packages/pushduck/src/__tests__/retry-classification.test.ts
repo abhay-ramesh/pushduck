@@ -181,7 +181,7 @@ function buildEngine(transport: unknown, maxAttempts = 4) {
       concurrency: 1,
       maxAttempts,
       sleep: async () => undefined,
-    } as never,
+    },
   });
 }
 

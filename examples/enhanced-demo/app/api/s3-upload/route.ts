@@ -72,7 +72,7 @@ const s3Router = s3.createRouter({
       prefix: ({ metadata }) => `users/${metadata.userId}/documents`,
       name: "unique",
     })
-    .onUploadComplete(async ({ file, url, metadata }) => {
+    .onUploadComplete(async ({ file, url }) => {
       console.log(`Document uploaded: ${file.name} -> ${url}`);
     }),
 
@@ -81,7 +81,7 @@ const s3Router = s3.createRouter({
     .image()
     .maxFileSize("5MB")
     .accept(["image/jpeg", "image/png", "image/webp"])
-    .middleware(async ({ file, metadata }) => {
+    .middleware(async ({ metadata }) => {
       return {
         ...metadata,
         userId: "demo-user",
@@ -96,7 +96,7 @@ const s3Router = s3.createRouter({
       },
       name: "unique",
     })
-    .onUploadComplete(async ({ file, url, metadata }) => {
+    .onUploadComplete(async ({ file, url }) => {
       console.log(`Gallery image uploaded: ${file.name} -> ${url}`);
     }),
 
@@ -104,7 +104,7 @@ const s3Router = s3.createRouter({
   generalUpload: s3
     .file()
     .maxFileSize("20MB")
-    .middleware(async ({ file, metadata }) => {
+    .middleware(async ({ metadata }) => {
       return {
         ...metadata,
         userId: "demo-user",
@@ -112,7 +112,7 @@ const s3Router = s3.createRouter({
       };
     })
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}/general`, name: "unique" })
-    .onUploadComplete(async ({ file, url, metadata }) => {
+    .onUploadComplete(async ({ file, url }) => {
       console.log(`General file uploaded: ${file.name} -> ${url}`);
     }),
 });

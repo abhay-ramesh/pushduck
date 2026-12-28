@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
 const fs = require('fs');
-const path = require('path');
 const { execSync } = require('child_process');
 const readline = require('readline');
 
@@ -57,7 +56,7 @@ function checkReleaseInProgress() {
 
     try {
         return JSON.parse(fs.readFileSync(releaseInfoPath, 'utf8'));
-    } catch (error) {
+    } catch {
         log.warning('Could not read release info file');
         return null;
     }
@@ -67,7 +66,7 @@ function getStagedFiles() {
     try {
         const stagedFiles = execCommand('git diff --cached --name-only', true);
         return stagedFiles ? stagedFiles.split('\n') : [];
-    } catch (error) {
+    } catch {
         return [];
     }
 }
@@ -119,7 +118,7 @@ async function main() {
             try {
                 execCommand('git reset HEAD .');
                 log.success('Changes unstaged');
-            } catch (error) {
+            } catch {
                 log.warning('Could not unstage changes - they may need manual cleanup');
             }
         }
@@ -137,7 +136,7 @@ async function main() {
                 try {
                     execCommand(`git checkout HEAD -- "${packagePath}"`, true);
                     log.success(`Restored ${packagePath}`);
-                } catch (error) {
+                } catch {
                     log.warning(`Could not restore ${packagePath} - may need manual restoration`);
                 }
             }
@@ -149,7 +148,7 @@ async function main() {
             try {
                 fs.unlinkSync(releaseInfo.notesPath);
                 log.success(`Removed ${releaseInfo.notesPath}`);
-            } catch (error) {
+            } catch {
                 log.warning(`Could not remove ${releaseInfo.notesPath}`);
             }
         }
@@ -159,7 +158,7 @@ async function main() {
         try {
             fs.unlinkSync('.release/.current-release.json');
             log.success('Release metadata removed');
-        } catch (error) {
+        } catch {
             log.warning('Could not remove release metadata');
         }
 
@@ -174,7 +173,7 @@ async function main() {
                 try {
                     fs.unlinkSync(tempFile);
                     log.success(`Removed ${tempFile}`);
-                } catch (error) {
+                } catch {
                     log.warning(`Could not remove ${tempFile}`);
                 }
             }
@@ -190,7 +189,7 @@ async function main() {
                 log.warning('Working directory may still have uncommitted changes:');
                 console.log(status);
             }
-        } catch (error) {
+        } catch {
             log.warning('Could not verify git status');
         }
 
