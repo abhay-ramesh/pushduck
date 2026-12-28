@@ -50,7 +50,7 @@ export async function testCommand(options: TestOptions = {}): Promise<number> {
   const broken = storage.find(({ ok }) => !ok);
   if (broken) {
     const message = `The server cannot ${broken.name}: ${broken.detail}`;
-    say(chalk.red(`\n${message}`));
+    say(chalk.red("\nAn upload would fail."));
     emit({
       ok: false,
       ...about,
