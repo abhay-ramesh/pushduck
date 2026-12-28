@@ -1,11 +1,11 @@
 {
   "name": "Pushduck",
   "short_name": "Pushduck",
-  "description": "Simple, type-safe S3 uploads for Next.js with guided setup",
+  "description": "Typed file uploads from the browser straight to your own bucket",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#000000",
+  "theme_color": "#ffd062",
   "icons": [
     {
       "src": "/pushduck-mascot.png",

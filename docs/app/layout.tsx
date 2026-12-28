@@ -1,35 +1,20 @@
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Gabarito, Instrument_Sans, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { siteDescription, siteTitle } from "@/lib/metadata";
 import "./global.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-});
-
-// Not exported: Next.js only permits a known set of Layout export fields, and a
-// stray `export const spaceGrotesk` fails the production build. Used only here.
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-space-grotesk",
-});
+const title = Gabarito({ subsets: ["latin"], variable: "--font-title" });
+const body = Instrument_Sans({ subsets: ["latin"], variable: "--font-body" });
+const code = JetBrains_Mono({ subsets: ["latin"], variable: "--font-code" });
 
 export const metadata: Metadata = {
   title: {
-    default: "Pushduck - Simple S3 Uploads for Next.js",
+    default: siteTitle,
     template: "%s | Pushduck",
   },
-  description: "Simple, type-safe S3 uploads for Next.js with guided setup",
-  keywords: [
-    "nextjs",
-    "s3",
-    "upload",
-    "typescript",
-    "react",
-    "aws",
-    "file-upload",
-  ],
+  description: siteDescription,
   authors: [{ name: "Abhay Ramesh" }],
   creator: "Abhay Ramesh",
   metadataBase: new URL("https://pushduck.org"),
@@ -37,23 +22,23 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "https://pushduck.org",
-    title: "Pushduck - Simple S3 Uploads for Next.js",
-    description: "Simple, type-safe S3 uploads for Next.js with guided setup",
+    title: siteTitle,
+    description: siteDescription,
     siteName: "Pushduck",
     images: [
       {
-        url: "/pushduck-mascot.png",
+        url: "/og-image",
         width: 1200,
         height: 630,
-        alt: "Pushduck - S3 Upload Library",
+        alt: siteTitle,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Pushduck - Simple S3 Uploads for Next.js",
-    description: "Simple, type-safe S3 uploads for Next.js with guided setup",
-    images: ["/pushduck-mascot.png"],
+    title: siteTitle,
+    description: siteDescription,
+    images: ["/og-image"],
     creator: "@abhayramesh",
   },
   icons: {
@@ -73,7 +58,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${inter.className} ${spaceGrotesk.variable}`}
+      className={`${title.variable} ${body.variable} ${code.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -81,7 +66,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <link rel="icon" href="/pushduck-mascot.png" type="image/png" />
         <link rel="apple-touch-icon" href="/pushduck-mascot.png" />
       </head>
-      <body className="flex flex-col min-h-screen">
+      <body className="flex min-h-screen flex-col font-sans">
         <RootProvider>{children}</RootProvider>
       </body>
     </html>
