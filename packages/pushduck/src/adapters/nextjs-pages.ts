@@ -9,7 +9,7 @@
 export interface NextApiRequestLike {
   method?: string;
   url?: string;
-  headers: Record<string, string | string[] | undefined>;
+  headers: Record<string, string | string[] | undefined> & { host?: string };
   body?: unknown;
 }
 
@@ -72,7 +72,7 @@ export function toNextJsPagesHandler(handlers: {
  */
 function convertNextApiRequestToWebRequest(req: NextApiRequestLike): Request {
   // Build the full URL
-  const protocol = req.headers["x-forwarded-proto"] || "http";
+  const protocol = firstValue(req.headers["x-forwarded-proto"]) || "http";
   const host = req.headers.host || "localhost:3000";
   const url = `${protocol}://${host}${req.url}`;
 
@@ -138,4 +138,13 @@ async function convertWebResponseToNextApiResponse(
     const text = await response.text();
     res.send(text);
   }
+}
+
+/**
+ * The client-facing value of a header each proxy in a chain appends to:
+ * `x-forwarded-proto: https,http` means the client used https.
+ */
+function firstValue(header: string | string[] | undefined): string | undefined {
+  const value = Array.isArray(header) ? header[0] : header;
+  return value?.split(",")[0].trim();
 }
