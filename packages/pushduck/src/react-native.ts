@@ -94,6 +94,7 @@ import type {
   TypedRouteHook,
   TypedUploadedFile,
   UploadInput,
+  RouteUploadOptions,
   UploadRouteConfig,
 } from "./types";
 
@@ -124,7 +125,7 @@ type RNInferClientRouter<T> =
   T extends S3Router<infer TRoutes>
     ? {
         readonly [K in keyof TRoutes]: (
-          options?: UploadRouteConfig
+          options?: RouteUploadOptions
         ) => RNTypedRouteHook<T, K extends string ? K : string>;
       }
     : never;
@@ -140,15 +141,15 @@ type RNInferClientRouter<T> =
  */
 export function useUploadRoute<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter>,
-  config?: UploadRouteConfig
+  config?: RouteUploadOptions
 ): RNRouteUploadResult;
 export function useUploadRoute(
   routeName: string,
-  config?: UploadRouteConfig
+  config?: RouteUploadOptions
 ): RNRouteUploadResult;
 export function useUploadRoute(
   routeName: string,
-  config?: UploadRouteConfig
+  config?: RouteUploadOptions
 ): RNRouteUploadResult {
   if (typeof __DEV__ !== 'undefined' && __DEV__ && (!config?.endpoint || config.endpoint.startsWith("/"))) {
     console.warn(

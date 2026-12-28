@@ -297,6 +297,13 @@ describe("createUploadClient matches useUploadRoute's capabilities", () => {
   });
 });
 
+describe("a typed client accepts every engine option", () => {
+  it("including multipart, which it always forwarded but never typed", () => {
+    const client = createUploadClient<AppRouter>({ endpoint: "/api/upload" });
+    client.imageUpload({ multipart: { threshold: 1024, concurrency: 2 } });
+  });
+});
+
 // ========================================
 // Lifecycle hooks
 // ========================================

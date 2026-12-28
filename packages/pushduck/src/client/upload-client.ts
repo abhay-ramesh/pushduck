@@ -76,8 +76,12 @@ function useTypedRoute<TRouter extends S3Router<any>>(
     ...routeOptions,
     // Resolved last: a route may override the client's endpoint, but an
     // absent route value must not blank it.
-    endpoint: routeOptions?.endpoint || config.endpoint,
-    fetcher: routeOptions?.fetcher || config.fetcher,
+    endpoint:
+      routeOptions?.endpoint ||
+      config.defaultOptions?.endpoint ||
+      config.endpoint,
+    fetcher:
+      routeOptions?.fetcher || config.defaultOptions?.fetcher || config.fetcher,
   });
 
   return { ...hookResult, routeName };

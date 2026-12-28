@@ -54,7 +54,7 @@ import { getInputMeta, isFile, toBlob } from "./input";
 import { shouldUseMultipart } from "./multipart/plan";
 import type { ChunkReader } from "./multipart/chunk-reader";
 import { fingerprintFile, type UploadStore } from "./multipart/store";
-import { uploadFileMultipart } from "./multipart/uploader";
+import { uploadFileMultipart, type StoredFileResult } from "./multipart/uploader";
 import { computeAggregateProgress, computeFileTelemetry } from "./progress";
 import {
   UploadAbortedError,
@@ -87,6 +87,66 @@ export interface UploadEngineState {
   readonly eta: number;
 }
 
+/** How files are split into parts. See {@link UploadAdvancedConfig.multipart}. */
+export interface MultipartOptions {
+  /** Set false to keep every file on a single PUT. @default true */
+  enabled?: boolean;
+  /** Size at or above which a file is split. @default 100 MiB */
+  threshold?: number;
+  /** Preferred uniform part size. @default 5 MiB */
+  partSize?: number;
+  /** Parts in flight at once. @default 4 */
+  concurrency?: number;
+  /** Attempts per part, including the first. @default 3 */
+  maxAttempts?: number;
+  /**
+   * Delay between part retries. Defaults to exponential backoff.
+   *
+   * Injectable for the same reason `now` and `transport` are: a test that
+   * exercises retries otherwise waits out real backoff, which makes the
+   * suite slow enough that nobody runs the interesting cases.
+   */
+  sleep?: (ms: number) => Promise<void>;
+  /**
+   * Supplies a range-addressable reader for a file, instead of loading it.
+   *
+   * The default reads the whole file into a `Blob` and slices it, which is
+   * free on the web — a slice is a view, not a copy. On React Native it is
+   * not: the only portable path is `fetch(uri).blob()`, which materialises
+   * the entire file before the first part is sent, and a 500 MB video gets
+   * the app killed by the OS.
+   *
+   * Return a reader to read one part at a time instead, or `undefined` to
+   * fall back to the default for that input. See `createRangeChunkReader`.
+   *
+   * @example
+   * ```typescript
+   * multipart: {
+   *   createChunkReader: (input, meta) =>
+   *     "uri" in input
+   *       ? createRangeChunkReader({
+   *           size: meta.size,
+   *           readRange: (start, end) => readFileRange(input.uri, start, end),
+   *         })
+   *       : undefined,
+   * }
+   * ```
+   */
+  createChunkReader?: (
+    input: UploadInput,
+    meta: { name: string; size: number; type: string }
+  ) => ChunkReader | undefined | Promise<ChunkReader | undefined>;
+  /**
+   * Where interrupted uploads are remembered, so they can resume.
+   *
+   * Omit and an interrupted upload restarts. `createWebStore()` persists
+   * across reloads in a browser; React Native passes an `AsyncStorage`-backed
+   * implementation. Injectable because `localStorage` does not exist in React
+   * Native, Workers, or any server runtime.
+   */
+  store?: UploadStore;
+}
+
 /**
  * Construction options for {@link createUploadEngine}.
  *
@@ -97,72 +157,6 @@ export interface UploadEngineOptions<
   TRouter extends S3Router<any> = S3Router<any>,
 > extends UploadRouteConfig,
     UploadAdvancedConfig {
-  /**
-   * Multipart behaviour.
-   *
-   * Optional and invisible: with no configuration, files above the threshold
-   * transparently split into parts and everything else keeps the single-`PUT`
-   * path. Either way the caller sees the same `S3UploadedFile` — same
-   * `progress`, `uploadSpeed`, `eta`, and the same status transitions.
-   */
-  multipart?: {
-    /** Set false to keep every file on a single PUT. @default true */
-    enabled?: boolean;
-    /** Size at or above which a file is split. @default 100 MiB */
-    threshold?: number;
-    /** Preferred uniform part size. @default 5 MiB */
-    partSize?: number;
-    /** Parts in flight at once. @default 4 */
-    concurrency?: number;
-    /** Attempts per part, including the first. @default 3 */
-    maxAttempts?: number;
-    /**
-     * Delay between part retries. Defaults to exponential backoff.
-     *
-     * Injectable for the same reason `now` and `transport` are: a test that
-     * exercises retries otherwise waits out real backoff, which makes the
-     * suite slow enough that nobody runs the interesting cases.
-     */
-    sleep?: (ms: number) => Promise<void>;
-    /**
-     * Supplies a range-addressable reader for a file, instead of loading it.
-     *
-     * The default reads the whole file into a `Blob` and slices it, which is
-     * free on the web — a slice is a view, not a copy. On React Native it is
-     * not: the only portable path is `fetch(uri).blob()`, which materialises
-     * the entire file before the first part is sent, and a 500 MB video gets
-     * the app killed by the OS.
-     *
-     * Return a reader to read one part at a time instead, or `undefined` to
-     * fall back to the default for that input. See `createRangeChunkReader`.
-     *
-     * @example
-     * ```typescript
-     * multipart: {
-     *   createChunkReader: (input, meta) =>
-     *     "uri" in input
-     *       ? createRangeChunkReader({
-     *           size: meta.size,
-     *           readRange: (start, end) => readFileRange(input.uri, start, end),
-     *         })
-     *       : undefined,
-     * }
-     * ```
-     */
-    createChunkReader?: (
-      input: UploadInput,
-      meta: { name: string; size: number; type: string }
-    ) => ChunkReader | undefined | Promise<ChunkReader | undefined>;
-    /**
-     * Where interrupted uploads are remembered, so they can resume.
-     *
-     * Omit and an interrupted upload restarts. `createWebStore()` persists
-     * across reloads in a browser; React Native passes an `AsyncStorage`-backed
-     * implementation. Injectable because `localStorage` does not exist in React
-     * Native, Workers, or any server runtime.
-     */
-    store?: UploadStore;
-  };
   /**
    * Route name as defined in the server router.
    *
@@ -258,6 +252,18 @@ interface PresignedUrlResult {
   error?: string;
 }
 
+/** The fields a finished file gains, under their current and older names. */
+function storedFile(result: StoredFileResult): Partial<S3UploadedFile> {
+  return {
+    // The Go and Python servers answer with `key` and `url` only.
+    storagePath: result.storagePath ?? result.key,
+    publicUrl: result.publicUrl ?? result.url,
+    presignedUrl: result.presignedUrl,
+    key: result.key,
+    url: result.url,
+  };
+}
+
 /** Per-file bookkeeping the engine needs but consumers never see. */
 interface FileTrack {
   id: string;
@@ -344,6 +350,7 @@ export function createUploadEngine<
     blobFetcher,
     onStart,
     onSuccess,
+    onComplete = onSuccess,
     onError,
     onProgress,
     multipart,
@@ -718,8 +725,7 @@ export function createUploadEngine<
         {
           status: "success",
           progress: 100,
-          key: result.key,
-          url: result.url,
+          ...storedFile(result),
           metadata: result.metadata,
         },
         { reportProgress: true }
@@ -817,9 +823,7 @@ export function createUploadEngine<
       patchFile(completion.clientFileId, {
         status: "success",
         progress: 100,
-        key: result.key,
-        url: result.url,
-        presignedUrl: result.presignedUrl,
+        ...storedFile(result),
       });
     }
   }
@@ -936,7 +940,7 @@ export function createUploadEngine<
       }
 
       const succeeded = files.filter((f) => f.status === "success");
-      if (succeeded.length > 0) await onSuccess?.(succeeded);
+      if (succeeded.length > 0) await onComplete?.(succeeded);
     } catch (error) {
       const failure = toUploadError(error, "NETWORK_ERROR");
       if (owns()) failBatch(failure);

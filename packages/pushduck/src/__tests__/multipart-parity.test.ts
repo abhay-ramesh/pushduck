@@ -70,6 +70,9 @@ function createServer(options: { failParts?: Set<number> } = {}) {
             success: true,
             key: c.key,
             url: `https://cdn.example/${c.key}`,
+            storagePath: c.key,
+            publicUrl: `https://cdn.example/${c.key}`,
+            presignedUrl: `https://signed.example/${c.key}`,
           })),
         });
 
@@ -96,6 +99,9 @@ function createServer(options: { failParts?: Set<number> } = {}) {
           success: true,
           key: `uploads/${body.file.name}`,
           url: `https://cdn.example/uploads/${body.file.name}`,
+          storagePath: `uploads/${body.file.name}`,
+          publicUrl: `https://cdn.example/uploads/${body.file.name}`,
+          presignedUrl: `https://signed.example/uploads/${body.file.name}`,
         });
 
       case "multipart-abort":

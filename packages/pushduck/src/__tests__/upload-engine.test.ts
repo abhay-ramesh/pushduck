@@ -747,6 +747,73 @@ describe("lifecycle callbacks", () => {
     expect(delivered[0].name).toBe("a.jpg");
   });
 
+  it("fires onComplete, and prefers it to the deprecated onSuccess", async () => {
+    // onComplete was documented as the callback to use, and never called.
+    const onComplete = vi.fn();
+    const onSuccess = vi.fn();
+    const { fetcher } = createTestFetcher({
+      presign: { success: true, results: [presignResult()] },
+      complete: {
+        success: true,
+        results: [{ success: true, key: "uploads/photo.jpg", url: "https://cdn/x" }],
+      },
+    });
+    const { transport } = createTestTransport();
+    const engine = buildEngine({ fetcher, transport, onComplete, onSuccess });
+    await engine.upload([makeFile()]);
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it("gives a finished file its storage path and public URL", async () => {
+    // The server sent both and the engine dropped them, so an app following
+    // the docs saved `undefined` to its database.
+    const { fetcher } = createTestFetcher({
+      presign: { success: true, results: [presignResult()] },
+      complete: {
+        success: true,
+        results: [
+          {
+            success: true,
+            key: "uploads/photo.jpg",
+            url: "https://cdn/x",
+            storagePath: "uploads/photo.jpg",
+            publicUrl: "https://cdn/x",
+            presignedUrl: "https://signed/x",
+          },
+        ],
+      },
+    });
+    const { transport } = createTestTransport();
+    const engine = buildEngine({ fetcher, transport });
+    await engine.upload([makeFile()]);
+
+    expect(engine.getSnapshot().files[0]).toMatchObject({
+      storagePath: "uploads/photo.jpg",
+      publicUrl: "https://cdn/x",
+      presignedUrl: "https://signed/x",
+    });
+  });
+
+  it("falls back to key and url for servers that send only those", async () => {
+    const { fetcher } = createTestFetcher({
+      presign: { success: true, results: [presignResult()] },
+      complete: {
+        success: true,
+        results: [{ success: true, key: "uploads/photo.jpg", url: "https://cdn/x" }],
+      },
+    });
+    const { transport } = createTestTransport();
+    const engine = buildEngine({ fetcher, transport });
+    await engine.upload([makeFile()]);
+
+    expect(engine.getSnapshot().files[0]).toMatchObject({
+      storagePath: "uploads/photo.jpg",
+      publicUrl: "https://cdn/x",
+    });
+  });
+
   it("does not fire onSuccess when every file fails", async () => {
     const { fetcher } = createTestFetcher({
       presign: { success: true, results: [{ success: false, error: "no" }] },

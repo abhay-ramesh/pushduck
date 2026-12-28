@@ -71,6 +71,7 @@ export {
 export type {
   AggregateProgress,
   NormalizedInputMeta,
+  MultipartOptions,
   UploadClientConfig,
   UploadEngine,
   UploadEngineOptions,
