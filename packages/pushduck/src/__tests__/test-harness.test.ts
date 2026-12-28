@@ -10,7 +10,7 @@
  * Every assertion here fails under those stubs. If someone reintroduces a
  * global stub, this file goes red rather than the suite quietly lying.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 describe("test harness integrity", () => {
   describe("File reports real byte lengths", () => {

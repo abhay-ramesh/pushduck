@@ -30,7 +30,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 const PACKAGE_ROOT = resolve(__dirname, "../..");
 const pkg = JSON.parse(
@@ -133,7 +133,7 @@ describe("typesVersions", () => {
       )?.require?.types;
 
       expect(target[0], `typesVersions["${subpath}"] disagrees with exports`).toBe(
-        fromExports
+        fromExports as string
       );
     }
   });

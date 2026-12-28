@@ -15,7 +15,7 @@
  */
 
 import { get } from "svelte/store";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { createUploadRoute } from "../svelte";
 import type { UploadClientConfig } from "../core/upload";
 

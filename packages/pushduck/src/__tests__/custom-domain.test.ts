@@ -9,7 +9,7 @@
  * around it to compensate.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import {
   createProvider,

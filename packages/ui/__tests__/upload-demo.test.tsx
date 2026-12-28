@@ -11,7 +11,7 @@
  */
 
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { UploadDemo } from "../registry/default/upload-demo/upload-demo";
 import { installFetch, makeFile } from "./harness";
 

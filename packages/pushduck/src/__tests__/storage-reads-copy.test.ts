@@ -17,7 +17,7 @@ import {
   expect,
   it,
   vi,
-} from "vitest";
+} from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { UploadError } from "../core/errors";
 import { contentDisposition } from "../core/storage/content-disposition";
@@ -41,12 +41,12 @@ function stubNetwork(...responses: Array<() => Response>) {
   const requests: Request[] = [];
   const spy = vi
     .spyOn(globalThis, "fetch")
-    .mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+    .mockImplementation((async (input: RequestInfo | URL, init?: RequestInit) => {
       requests.push(input instanceof Request ? input : new Request(input, init));
       const next = responses.shift();
       if (!next) throw new Error("unexpected request");
       return next();
-    });
+    }) as typeof fetch);
   return { requests, spy };
 }
 

@@ -14,7 +14,7 @@
  *    the fallback path is not taken — not merely that the upload succeeded.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { createUploadEngine } from "../core/upload";
 import {
   createBlobChunkReader,

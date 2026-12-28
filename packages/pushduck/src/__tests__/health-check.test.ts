@@ -7,7 +7,7 @@
  * own error for every config it rejects.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import type { UploadConfig } from "../core/config/upload-config";
 import {

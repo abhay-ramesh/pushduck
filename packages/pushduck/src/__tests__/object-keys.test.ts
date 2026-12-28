@@ -8,7 +8,7 @@
  * gets the same default key, whichever server answers.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { resetS3Client } from "../core/storage/client";
 import { resolveKey, sanitizeFilename } from "../core/storage/keys";

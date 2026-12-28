@@ -13,7 +13,7 @@
  */
 
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { UploadDropzone } from "../registry/default/upload-dropzone/upload-dropzone";
 import { installFetch, makeFile, presignWasCalled } from "./harness";
 

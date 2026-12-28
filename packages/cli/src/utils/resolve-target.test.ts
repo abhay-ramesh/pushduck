@@ -14,7 +14,7 @@
  * resolveTarget answers from the library's provider definitions instead.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { resolveTarget } from "./provider-setup";
 
 const KEYS = { accessKeyId: "key", secretAccessKey: "secret", bucket: "b" };

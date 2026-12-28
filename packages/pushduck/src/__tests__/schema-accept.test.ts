@@ -8,7 +8,7 @@
  * readonly list is accepted at all) is in `readonly-arrays.test-d.ts`.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { S3FileSchema, S3ImageSchema } from "../core/schema";
 
 const LOGO_ACCEPT = ["image/png", "image/svg+xml"] as const;

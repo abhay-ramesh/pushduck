@@ -6,7 +6,7 @@
  * changed. These checks fail to compile if `ctx.metadata` regresses to `any`.
  */
 
-import { describe, expectTypeOf, it } from "vitest";
+import { describe, expectTypeOf, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 
 const { s3 } = createUploadConfig()

@@ -11,7 +11,7 @@
  * — which is what defeated typed errors in every consuming ecosystem.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { UploadError, type ProblemDetails } from "../core/errors";
 import { uploadFiles, UploadBatchError } from "../core/upload";

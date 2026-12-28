@@ -2,7 +2,7 @@
  * @fileoverview Upload receipts: what the server sealed is what it reads back.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { UploadError } from "../core/errors";
 import {
   newUploadId,

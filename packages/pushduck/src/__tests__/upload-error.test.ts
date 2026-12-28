@@ -10,7 +10,7 @@
  * - `code` is a plain string union, so narrowing needs no library
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import {
   codeForStatus,
   fromProblemDetails,
@@ -257,8 +257,8 @@ describe("RFC 9457 deserialisation", () => {
   });
 
   it("never throws while handling a malformed error", () => {
-    expect(() => fromProblemDetails(null, undefined)).not.toThrow();
-    expect(() => fromProblemDetails(undefined)).not.toThrow();
+    expect(() => void fromProblemDetails(null, undefined)).not.toThrow();
+    expect(() => void fromProblemDetails(undefined)).not.toThrow();
     expect(fromProblemDetails(null).code).toBe("INTERNAL_ERROR");
   });
 });

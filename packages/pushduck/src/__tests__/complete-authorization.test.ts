@@ -19,7 +19,7 @@
  * method would describe the same code without demonstrating the exposure.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { UploadError } from "../core/errors";
 import { installFakeStorage, type FakeStorage } from "./fixtures/fake-storage";

@@ -9,7 +9,7 @@
  */
 
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { ProgressBar } from "../registry/default/progress-bar/progress-bar";
 
 /** The inner bar is the only element whose width encodes the value. */

@@ -12,7 +12,7 @@
  * checks actual framework behaviour rather than our assumption about it.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { effectScope, isRef, nextTick } from "vue";
 import type { UploadClientConfig } from "../core/upload";
 import { useUploadRoute } from "../vue";

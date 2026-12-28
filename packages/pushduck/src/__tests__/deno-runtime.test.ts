@@ -7,7 +7,7 @@
  * runtime most likely to expose a portability mistake — and the least useful
  * one to reason about from a distance.
  *
- * As with Bun, vitest runs on Node, so this spawns the real `deno` binary
+ * The test runner is Bun, so this spawns the real `deno` binary
  * against `fixtures/deno-server.ts`, which starts real `Deno.serve` listeners
  * and drives real HTTP through them.
  *
@@ -18,7 +18,7 @@
 import { execFile } from "node:child_process";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 const run = promisify(execFile);
 

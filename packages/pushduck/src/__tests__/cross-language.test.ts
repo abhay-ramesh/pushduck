@@ -21,7 +21,7 @@
  * installed is not blocked.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { uploadFiles } from "../core/upload";
 import { MIB } from "../core/upload/multipart/limits";
 import { createFetchTransport } from "../core/upload/transport";

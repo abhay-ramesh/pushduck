@@ -22,7 +22,7 @@
  * typed error layer exists to provide.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { UploadError } from "../core/errors";
 import { MIB } from "../core/upload/multipart/limits";
 import { createUploadEngine } from "../core/upload";
@@ -73,7 +73,7 @@ describe("storage failures are typed, not bare Errors", () => {
     [502, "STORAGE_UNAVAILABLE", true],
     [503, "STORAGE_UNAVAILABLE", true],
     [504, "TIMEOUT", true],
-  ])("maps %i to %s (retryable: %s)", async (status, code, retryable) => {
+  ] as const)("maps %i to %s (retryable: %s)", async (status, code, retryable) => {
     const error = await transferWithStatus(status);
 
     expect(error).toBeInstanceOf(UploadError);

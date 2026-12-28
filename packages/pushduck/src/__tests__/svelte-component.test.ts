@@ -19,7 +19,7 @@
  */
 
 import { flushSync, mount, unmount } from "svelte";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { UploadClientConfig } from "../core/upload";
 import Uploader from "./fixtures/Uploader.svelte";
 

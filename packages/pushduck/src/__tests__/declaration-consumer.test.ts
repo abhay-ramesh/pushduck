@@ -38,7 +38,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import ts from "typescript";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, setDefaultTimeout } from "bun:test";
 
 const PACKAGE_ROOT = resolve(__dirname, "../..");
 const FIXTURE = resolve(__dirname, "fixtures/declaration-consumer");
@@ -128,9 +128,10 @@ function emitDeclarations(
 
 // A full program over the published declarations takes a few seconds per
 // compile, well past the default timeout.
+setDefaultTimeout(60_000);
+
 describe.skipIf(!built)(
   "declaration emit in a consumer package",
-  { timeout: 60_000 },
   () => {
     for (const mode of MODES) {
       describe(mode.name, () => {

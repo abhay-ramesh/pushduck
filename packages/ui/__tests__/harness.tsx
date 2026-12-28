@@ -8,7 +8,7 @@
  * existed. Only `fetch` is replaced, because the alternative is a real bucket.
  */
 
-import { vi } from "vitest";
+import { vi } from "bun:test";
 
 export function makeFile(
   name = "photo.jpg",

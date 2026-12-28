@@ -15,7 +15,7 @@
  * the handler is perfectly correct and the translation loses something.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { toNextJsPagesHandler } from "../adapters/nextjs-pages";
 import { createUploadConfig } from "../core/config/upload-config";
 import { UploadError } from "../core/errors";

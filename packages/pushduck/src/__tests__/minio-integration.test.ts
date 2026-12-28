@@ -24,7 +24,7 @@
  * machine without Docker.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { createStorage } from "../core/storage/storage-api";
 import { UploadError } from "../core/errors";

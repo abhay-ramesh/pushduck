@@ -16,7 +16,7 @@
  * would actually be handed. The live round-trip is in neon-integration.test.ts.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import {
   createProvider,

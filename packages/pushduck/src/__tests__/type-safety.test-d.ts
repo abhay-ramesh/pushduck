@@ -6,7 +6,7 @@
  * shapes, and the fact that every framework binding offers the same guarantees.
  *
  * They are checked by `tsc --noEmit` as part of the normal type-check, and by
- * `vitest typecheck`. A regression here is a compile error, not a silent loss
+ * the `type-check` script. A regression here is a compile error, not a silent loss
  * of editor support.
  *
  * `@ts-expect-error` is doing real work below: each one asserts that an invalid
@@ -15,7 +15,7 @@
  * breaks the build rather than quietly degrading autocomplete.
  */
 
-import { describe, expectTypeOf, it } from "vitest";
+import { describe, expectTypeOf, it } from "bun:test";
 import { createUploadEngine, uploadFile, uploadFiles } from "../core/upload";
 import type { UploadEngineState, UploadFilesResult } from "../core/upload";
 import { createUploadClient, useUploadRoute } from "../client";

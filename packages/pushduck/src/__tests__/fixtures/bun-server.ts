@@ -1,10 +1,9 @@
 /**
  * Runs pushduck under Bun, and reports what happened as JSON.
  *
- * This is a standalone script rather than a vitest file because the whole point
- * is the *runtime*. Vitest runs on Node, so a Bun test executed by vitest would
- * prove nothing about Bun. `bun-runtime.test.ts` spawns this with the `bun`
- * binary and asserts on what it prints.
+ * This is a standalone script rather than a test file because the whole point
+ * is the *runtime*, without a test runner's mocks and preloads around it.
+ * `bun-runtime.test.ts` spawns this and asserts on what it prints.
  *
  * Everything here goes over real HTTP against a real `Bun.serve` listener, on
  * an ephemeral port. Calling `router.handler(request)` directly would not

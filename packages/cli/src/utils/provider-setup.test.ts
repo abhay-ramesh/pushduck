@@ -6,7 +6,7 @@ import {
   expect,
   it,
   vi,
-} from "vitest";
+} from "bun:test";
 import {
   detectExistingCredentials,
   generateEnvVariables,

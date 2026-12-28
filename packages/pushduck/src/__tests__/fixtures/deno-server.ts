@@ -1,7 +1,7 @@
 /**
  * Runs pushduck under Deno, and reports what happened as JSON.
  *
- * Same shape and same reasoning as `bun-server.ts`: vitest runs on Node, so the
+ * Same shape and same reasoning as `bun-server.ts`: the test runner is Bun, so the
  * only way to learn anything about Deno is to execute under Deno. This is
  * spawned by `deno-runtime.test.ts`.
  *

@@ -15,7 +15,7 @@
  * request would hit.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { isUploadError } from "../core/errors";
 import { runHealthCheck } from "../core/utils/health-check";

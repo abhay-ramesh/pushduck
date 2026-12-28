@@ -9,7 +9,7 @@
  * 5. Metadata is available in lifecycle hooks
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 
 describe("Client-Side Metadata Support", () => {

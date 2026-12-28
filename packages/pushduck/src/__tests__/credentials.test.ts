@@ -18,7 +18,7 @@
  * passed throughout the entire period the bug existed.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { createStorage } from "../core/storage/storage-api";
 

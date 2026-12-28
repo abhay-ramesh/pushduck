@@ -19,7 +19,7 @@
  * Requires MinIO: `bun run minio`. Skips — genuinely — when it is unreachable.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { createStorage } from "../core/storage/storage-api";
 import { listUploadedParts } from "../core/storage/multipart";
