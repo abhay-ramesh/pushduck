@@ -26,14 +26,13 @@
 
 "use client";
 
+import { createClientProxy, type UploadClientConfig } from "../core/upload";
 import { useUploadRoute } from "../hooks/use-upload-route";
 import type {
   ClientConfig,
   InferClientRouter,
   S3Router,
   TypedRouteHook,
-  UploadAdvancedConfig,
-  UploadRouteConfig,
 } from "../types";
 
 // ========================================
@@ -41,50 +40,16 @@ import type {
 // ========================================
 
 /**
- * Hook for individual route access with optional per-route configuration
+ * `useUploadRoute`, plus the name of the route.
+ *
+ * It spreads the hook's result rather than rebuilding it field by field, so
+ * the property-based client can never lack something the hook has.
  */
-function useTypedRoute<TRouter extends S3Router<any>>(
+function useTypedRoute(
   routeName: string,
-  config: ClientConfig,
-  routeOptions?: UploadRouteConfig & UploadAdvancedConfig,
-): TypedRouteHook<TRouter> {
-  /**
-   * Delegates wholesale to `useUploadRoute` rather than re-deriving its result.
-   *
-   * The previous implementation rebuilt the return value field by field, which
-   * let it drift: it lacked `cancel`, `cancelAll`, and `uploadFilesAsync`, and
-   * its `uploadFiles` resolved with a *stale* file list — React state had not
-   * re-rendered yet, so callers received the pre-upload snapshot. Spreading the
-   * hook keeps the property-based client and the hook permanently in lockstep.
-   */
-  const hookResult = useUploadRoute(routeName, {
-    /**
-     * Merged by spreading rather than field by field.
-     *
-     * The previous version named six options explicitly, which silently
-     * dropped every other one the engine accepts: `transport`, `multipart`,
-     * `blobFetcher` and `now`. That made the whole large-file feature set —
-     * threshold, resume store, chunk reader — unreachable from the client the
-     * documentation leads with, while still type-checking, because
-     * `UploadAdvancedConfig` exists precisely so "every binding *and* the
-     * property-based client accept an identical options object".
-     *
-     * Spreading means a new engine option works here the day it is added,
-     * instead of the day someone remembers to add a seventh line.
-     */
-    ...config.defaultOptions,
-    ...routeOptions,
-    // Resolved last: a route may override the client's endpoint, but an
-    // absent route value must not blank it.
-    endpoint:
-      routeOptions?.endpoint ||
-      config.defaultOptions?.endpoint ||
-      config.endpoint,
-    fetcher:
-      routeOptions?.fetcher || config.defaultOptions?.fetcher || config.fetcher,
-  });
-
-  return { ...hookResult, routeName };
+  options: UploadClientConfig,
+): TypedRouteHook {
+  return { ...useUploadRoute(routeName, options), routeName };
 }
 
 // ========================================
@@ -164,38 +129,5 @@ function useTypedRoute<TRouter extends S3Router<any>>(
 export function createUploadClient<TRouter extends S3Router<any>>(
   config: ClientConfig,
 ): InferClientRouter<TRouter> {
-  return new Proxy({} as any, {
-    get(target, prop) {
-      if (typeof prop !== "string") {
-        throw new Error(
-          `Invalid route access: Routes must be strings, got ${typeof prop}`,
-        );
-      }
-
-      // Return a hook factory function that accepts optional route configuration
-      // This ensures hooks are called consistently on every render
-      return (routeOptions?: UploadRouteConfig & UploadAdvancedConfig) =>
-        useTypedRoute<TRouter>(prop, config, routeOptions);
-    },
-
-    has(target, prop) {
-      return typeof prop === "string";
-    },
-
-    ownKeys() {
-      // Return empty array since we don't know routes at runtime
-      return [];
-    },
-
-    getOwnPropertyDescriptor(target, prop) {
-      if (typeof prop === "string") {
-        return {
-          enumerable: true,
-          configurable: true,
-          get: () => this.get!(target, prop, target),
-        };
-      }
-      return undefined;
-    },
-  }) as InferClientRouter<TRouter>;
+  return createClientProxy(config, useTypedRoute);
 }
