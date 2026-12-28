@@ -44,7 +44,7 @@ const router = upload.createRouter({
 
 - [ ] The bucket is private, unless every file in it is meant to be public.
 - [ ] The app's key can use only that bucket.
-- [ ] The [CORS rule](/docs/guides/security/cors-and-acl) names your production domain, not `*`. Check it with `npx @pushduck/cli cors check --origin https://yourdomain.com`.
+- [ ] The [CORS rule](/docs/guides/security/cors-and-acl) names your production domain, not `*`. Check it with `npx @pushduck/cli@latest cors check --origin https://yourdomain.com`.
 - [ ] A lifecycle rule deletes incomplete multipart uploads.
 - [ ] Versioning is on, if you would need to get a deleted file back.
 

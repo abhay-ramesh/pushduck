@@ -152,7 +152,7 @@ The credentials need `PutObject`, `GetObject` and `DeleteObject`: completing an 
 
 A passing build does not mean uploads work.
 
-1. `npx @pushduck/cli@latest test` checks the credentials and the bucket.
+1. `npx @pushduck/cli@latest test --origin <where the app runs>` writes a small file, reads it back, deletes it and checks CORS. It exits 0 only when an upload would work, and otherwise prints the fix.
 2. Run the app and upload a file. It should reach `success`, and the object should be in the bucket under the expected key.
 3. If a step fails, stop and fix it; don't report success. A CORS or bare network error on the `PUT` is step 4: compare the exact origin, port included. An `errorCode` has a page with its fix, `dist/docs/errors/<code>.md` in the package or `https://pushduck.org/errors/<code>`.
 4. Without real credentials, say which of these you could not check, and what the user has to run.

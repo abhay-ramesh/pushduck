@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 /**
  * The component registry, built by packages/ui into public/r and served as
- * /r/<component>.json for `npx shadcn add` and `npx @pushduck/cli add`.
+ * /r/<component>.json for `npx shadcn add` and `npx @pushduck/cli@latest add`.
  * Prerendered at build; any other name is a 404.
  */
 export const dynamic = "force-static";

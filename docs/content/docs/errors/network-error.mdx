@@ -17,13 +17,13 @@ The request never got an answer. In a browser this is nearly always CORS.
 1. Check the bucket, using the exact origin with its port:
 
 ```bash
-npx @pushduck/cli cors check --origin http://localhost:3000
+npx @pushduck/cli@latest test --origin http://localhost:3000
 ```
 
 2. If it reports a problem, fix it. Existing rules are kept:
 
 ```bash
-npx @pushduck/cli cors apply --origin http://localhost:3000
+npx @pushduck/cli@latest cors apply --origin http://localhost:3000
 ```
 
 3. If CORS passes, check that `endpoint` on the client is the path of your upload route.

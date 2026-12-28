@@ -205,7 +205,7 @@ describe("pushduck cors check", () => {
       /http:\/\/localhost:51234\n {2}✗ upload \(PUT, content-type\) +preflight rejected \(HTTP 403\) — no rule allows this origin/,
     );
     expect(out.text()).toContain(
-      "Fix: pushduck cors apply --origin http://localhost:3000 --origin http://localhost:51234",
+      "Fix: npx @pushduck/cli@latest cors apply --origin http://localhost:3000 http://localhost:51234",
     );
 
     // Reads the rules with a signed request to the R2 endpoint, path-style…

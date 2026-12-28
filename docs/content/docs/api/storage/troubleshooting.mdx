@@ -29,7 +29,7 @@ const { success, code, error } = await storage.validation.connection();
 if (!success) console.log(code, error); // e.g. STORAGE_ACCESS_DENIED and why
 ```
 
-`npx @pushduck/cli test` runs a similar check from the terminal.
+From the terminal, `npx @pushduck/cli@latest test` writes, reads and deletes a small file, and checks CORS too.
 
 3. **Verify bucket permissions**:
    - Ensure your access key has `s3:ListBucket`, `s3:GetObject`, `s3:DeleteObject` permissions
@@ -300,4 +300,4 @@ If you're still experiencing issues:
 2. **Verify environment variables** - Ensure all required variables are set
 3. **Test with minimal configuration** - Start with basic setup and add complexity gradually
 4. **Check provider documentation** - Verify your bucket/account settings
-5. **Use health check** - Run `npx @pushduck/cli test` to verify your credentials and bucket
+5. **Use health check** - Run `npx @pushduck/cli@latest test` to verify your credentials and bucket

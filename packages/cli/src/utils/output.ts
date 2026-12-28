@@ -12,6 +12,13 @@
 
 import chalk from "chalk";
 
+/**
+ * How to run this CLI, for the commands it suggests. Not `pushduck`, which is
+ * only there when it is installed, and not without `@latest`, which lets npx
+ * run an old copy from its cache.
+ */
+export const CLI = "npx @pushduck/cli@latest";
+
 let json = false;
 
 export function setJson(value: boolean): void {

@@ -87,19 +87,30 @@ The routes share one function, `requireUser()`. As written, it accepts everyone 
 
 ## `test`
 
-Checks that the credentials reach the bucket.
+Checks that browser uploads to the bucket will work.
 
 ```bash
 npx @pushduck/cli@latest test
 
-# Using the minio credentials.
-# ✔ Connected to the bucket "uploads"
-# The server can use the bucket.
+# Using the cloudflare-r2 credentials for the bucket "uploads".
+#
+# ✓ write a file
+# ✓ read it back
+# ✓ delete it
+#
+# Checking CORS on Cloudflare R2 bucket "uploads"
+#
+# http://localhost:3000
+#   ✓ upload (PUT, content-type)  preflight allowed
+#   ✓ ETag readable after upload  exposed by rule 1
+#   ✓ download (GET)              preflight allowed
+#
+# Browser uploads from every origin will pass CORS.
 ```
 
-It reads the environment, then `.env.local`, then `.env`. `--provider <type>` picks one when several are set up, and `--json` prints the result as JSON. It exits with code 1 when a variable is missing, which it names, or when the bucket can't be used, with the reason.
+It writes a small file named `pushduck-test-<id>.txt`, reads it back and deletes it, because an upload needs all three. Then it checks the bucket's CORS rules for `http://localhost:3000`. If your app runs somewhere else, pass its address: `--origin https://app.example.com`.
 
-This is the server's side only. Browser uploads also need the bucket's CORS rules, which `cors check` tests.
+It reads the environment, then `.env.local`, then `.env`. `--provider <type>` picks one when several are set up, and `--json` prints the result as JSON. It exits with code 0 only when an upload would work. Otherwise it exits with 1 and names what is missing: a variable, a permission or an origin.
 
 ## `add-route`
 
@@ -170,7 +181,7 @@ npx @pushduck/cli@latest cors check --origin http://localhost:3000 http://localh
 #   ✗ download (GET)              preflight rejected (HTTP 403) — no rule allows this origin
 #
 # Browser uploads from some origins will fail.
-# Fix: pushduck cors apply --origin http://localhost:3000 --origin http://localhost:51234
+# Fix: npx @pushduck/cli@latest cors apply --origin http://localhost:3000 http://localhost:51234
 ```
 
 The command reads the bucket's rules with `GetBucketCors` where the provider supports it. It also sends the same preflight `OPTIONS` request a browser sends, so the result is the bucket's own answer, even on providers whose rules can't be read through the S3 API (GCS, MinIO). To see whether `ETag` is exposed, it sends an upload that is bound to fail: it is signed for a credential that doesn't exist, so nothing is written. The command exits with code 1 when any origin would fail, or when the bucket could not be reached to find out, so you can run it in CI.

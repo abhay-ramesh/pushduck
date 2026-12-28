@@ -340,6 +340,109 @@ describe("test and cors", () => {
       error: { code: "STORAGE_UNREACHABLE" },
     });
   });
+
+  describe("test, with a bucket that answers", () => {
+    const ORIGIN = "http://localhost:3000";
+
+    /** A MinIO that lets one origin in and refuses some methods to the key. */
+    async function test(refused: string[], ...args: string[]) {
+      const objects = new Set<string>();
+      const server = Bun.serve({
+        port: 0,
+        fetch(request) {
+          const { method, url, headers } = request;
+          const { pathname } = new URL(url);
+          const allowed = headers.get("origin") === ORIGIN;
+          const cors: Record<string, string> = allowed
+            ? {
+                "access-control-allow-origin": ORIGIN,
+                "access-control-allow-methods": "GET, PUT",
+                "access-control-allow-headers": "*",
+                "access-control-expose-headers": "ETag",
+              }
+            : {};
+          if (method === "OPTIONS")
+            return new Response(null, { headers: cors });
+          // The CORS check's own upload is signed with a key nobody has.
+          const probe = headers.get("authorization")?.includes("CORSCHECK");
+          // A key for objects only may not look at the bucket (`HEAD /b`).
+          const bucketOnly = /^\/b\/?$/.test(pathname);
+          if (probe || bucketOnly || refused.includes(method)) {
+            return new Response("<Error><Code>AccessDenied</Code></Error>", {
+              status: 403,
+              headers: cors,
+            });
+          }
+          if (method === "PUT") objects.add(pathname);
+          if (method === "DELETE") objects.delete(pathname);
+          return new Response(null, {
+            status: method === "DELETE" ? 204 : 200,
+          });
+        },
+      });
+      const child = Bun.spawn(
+        [process.execPath, "--no-env-file", ENTRY, "test", "--json", ...args],
+        {
+          cwd,
+          stdout: "pipe",
+          stderr: "ignore",
+          env: {
+            PATH: process.env.PATH,
+            HOME,
+            MINIO_ACCESS_KEY_ID: "k",
+            MINIO_SECRET_ACCESS_KEY: "s",
+            MINIO_BUCKET: "b",
+            MINIO_ENDPOINT: `http://127.0.0.1:${server.port}`,
+          },
+        },
+      );
+      const json = JSON.parse(await new Response(child.stdout).text());
+      const status = await child.exited;
+      await server.stop(true);
+      return { status, json, objects: [...objects] };
+    }
+
+    it("passes when an upload would work, and leaves nothing behind", async () => {
+      const { status, json, objects } = await test([]);
+      expect(json).toMatchObject({ ok: true, cors: { ok: true } });
+      expect(status).toBe(0);
+      expect(objects).toEqual([]);
+    });
+
+    it("fails for an origin the bucket does not let in, with the fix", async () => {
+      const app = "https://app.example.com";
+      const { status, json } = await test([], "--origin", ORIGIN, app);
+      expect(status).toBe(1);
+      expect(json.error).toMatchObject({
+        code: "CORS_BLOCKED",
+        fix: `npx @pushduck/cli@latest cors apply --origin ${ORIGIN} ${app}`,
+      });
+    });
+
+    it("needs only a key that may write, read and delete objects", async () => {
+      const { json } = await test([]);
+      expect(json.storage).toEqual([
+        { name: "write a file", ok: true },
+        { name: "read it back", ok: true },
+        { name: "delete it", ok: true },
+      ]);
+    });
+
+    it.each([
+      ["PUT", "write a file"],
+      ["HEAD", "read it back"],
+      ["DELETE", "delete it"],
+    ])("fails when the key may not %s", async (method, name) => {
+      const { status, json, objects } = await test([method]);
+      expect(status).toBe(1);
+      expect(json.error.code).toBe("STORAGE_UNREACHABLE");
+      expect(json.error.message).toContain(`cannot ${name}: access denied`);
+      // What it could not delete, it names.
+      for (const object of objects) {
+        expect(json.error.message).toContain(object.slice("/b/".length));
+      }
+    });
+  });
 });
 
 describe("add-route", () => {
