@@ -234,14 +234,15 @@ async function startRegistry(dir: string) {
     `registry=${url}\n@pushduck:registry=${url}\n//${url.slice(7)}/:_authToken=${token}\n`,
   );
 
-  for (const name of ["pushduck", "cli"]) {
+  let version = "";
+  for (const name of ["cli", "pushduck"]) {
     const copy = path.join(dir, name);
     await $`mkdir -p ${copy} && bun pm pack --quiet --ignore-scripts --filename ${copy}.tgz && tar xzf ${copy}.tgz -C ${copy}`
       .cwd(path.join(ROOT, "packages", name))
       .quiet();
     const packed = path.join(copy, "package");
     const manifest = await Bun.file(path.join(packed, "package.json")).json();
-    manifest.version = nextVersion(manifest.version);
+    version = manifest.version = nextVersion(manifest.version);
     await Bun.write(
       path.join(packed, "package.json"),
       JSON.stringify(manifest, null, 2),
@@ -250,7 +251,8 @@ async function startRegistry(dir: string) {
       .cwd(packed)
       .quiet();
   }
-  return { url, server };
+  /** `version` is pushduck's, which is packed last. */
+  return { url, server, version };
 }
 
 interface AgentResult {
@@ -315,7 +317,15 @@ if (values.check) {
     console.log(`${values.model} is working on "${task}" in ${app}`);
     const agent = await runAgent(app);
     if (agent.result) console.log(`\n${agent.result}\n`);
-    console.log(`pushduck in the app: ${await installedVersion(app)}`);
+    const installed = await installedVersion(app);
+    console.log(`pushduck in the app: ${installed}`);
+    if (installed !== "not used" && installed !== registry.version) {
+      // Agents sometimes go around the registry; that measures the release.
+      console.log(
+        `✗ This run doesn't count: this checkout is ${registry.version}. Run it again.`,
+      );
+      process.exitCode = 1;
+    }
     report(await check(app));
     console.log(
       `\n${agent.num_turns} turns, ${Math.round(agent.duration_ms / 1000)}s, $${agent.total_cost_usd.toFixed(2)}`,
