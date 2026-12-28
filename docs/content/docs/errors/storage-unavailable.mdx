@@ -1,0 +1,21 @@
+---
+title: STORAGE_UNAVAILABLE
+description: "The storage provider failed or could not be reached. What causes it and how to fix it."
+---
+
+The storage provider failed or could not be reached.
+
+**HTTP status:** 502 · **Retry:** yes
+
+## Causes
+
+- The provider answered with a 5xx error. `meta.providerCode` and `meta.providerMessage` repeat what it said.
+- The bucket does not exist, or the endpoint is wrong.
+
+## Fix
+
+1. Read `meta.providerCode`. `NoSuchBucket` means the bucket name, region or account is wrong.
+2. Run `npx @pushduck/cli test` to check the configuration from your machine.
+3. If the provider is having problems, retry.
+
+More: [/docs/providers](/docs/providers)

@@ -1,0 +1,18 @@
+---
+title: QUOTA_EXCEEDED
+description: "The caller has used up their allowance. What causes it and how to fix it."
+---
+
+The caller has used up their allowance.
+
+**HTTP status:** 429 · **Retry:** yes, once there is room
+
+## Causes
+
+pushduck never throws this itself. Your middleware did.
+
+## Fix
+
+Free some space or raise the caller's quota. Reserve quota when `phase === "presign"`, because middleware runs again when the upload completes.
+
+More: [/docs/recipes/rate-limiting](/docs/recipes/rate-limiting)

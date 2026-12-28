@@ -1,0 +1,31 @@
+---
+title: NETWORK_ERROR
+description: "The request never got an answer. In a browser this is nearly always CORS. What causes it and how to fix it."
+---
+
+The request never got an answer. In a browser this is nearly always CORS.
+
+**HTTP status:** 502 · **Retry:** yes
+
+## Causes
+
+- The bucket's CORS rules do not allow your app's origin. Browsers hide the reason from JavaScript, so it looks like a network failure.
+- The device is offline, or the upload endpoint is wrong.
+
+## Fix
+
+1. Check the bucket, using the exact origin with its port:
+
+```bash
+npx @pushduck/cli cors check --origin http://localhost:3000
+```
+
+2. If it reports a problem, fix it. Existing rules are kept:
+
+```bash
+npx @pushduck/cli cors apply --origin http://localhost:3000
+```
+
+3. If CORS passes, check that `endpoint` on the client is the path of your upload route.
+
+More: [/docs/guides/security/cors-and-acl](/docs/guides/security/cors-and-acl)

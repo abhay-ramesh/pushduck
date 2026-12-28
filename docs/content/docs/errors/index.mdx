@@ -1,0 +1,43 @@
+---
+title: Errors
+description: Every pushduck error code, its HTTP status, whether to retry, and a page on how to fix it.
+---
+
+Every failure has a stable `code`. Branch on `code`, never on the message.
+
+The server sends [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details. The `type` field links to the page for that code:
+
+```json
+{
+  "type": "https://pushduck.org/errors/not-found",
+  "title": "Not found",
+  "status": 404,
+  "detail": "Route \"avatar\" not found",
+  "code": "NOT_FOUND",
+  "retryable": false,
+  "meta": { "route": "avatar", "availableRoutes": ["imageUpload"] }
+}
+```
+
+`meta` holds the details of this one failure. On the client, a failed file has the same code in `errorCode`.
+
+| Code                                                          | Status | Retry | Meaning                                                                                            |
+| ------------------------------------------------------------- | ------ | ----- | -------------------------------------------------------------------------------------------------- |
+| [`UNAUTHORIZED`](/docs/errors/unauthorized)                   | 401    | no    | Middleware refused the request because nobody is signed in, or storage rejected the credentials.   |
+| [`FORBIDDEN`](/docs/errors/forbidden)                         | 403    | no    | The caller is known but not allowed, a token no longer matches, or storage refused the signed URL. |
+| [`NOT_FOUND`](/docs/errors/not-found)                         | 404    | no    | The upload route, or the stored object, does not exist.                                            |
+| [`BAD_REQUEST`](/docs/errors/bad-request)                     | 400    | no    | The request does not follow the pushduck protocol.                                                 |
+| [`VALIDATION_FAILED`](/docs/errors/validation-failed)         | 400    | no    | The file does not satisfy the route's rules, or an object key is not usable.                       |
+| [`FILE_TOO_LARGE`](/docs/errors/file-too-large)               | 413    | no    | The file is larger than the route allows.                                                          |
+| [`FILE_TYPE_NOT_ALLOWED`](/docs/errors/file-type-not-allowed) | 415    | no    | The file's type is not one the route accepts.                                                      |
+| [`TOO_MANY_FILES`](/docs/errors/too-many-files)               | 400    | no    | The request has more files than the route allows.                                                  |
+| [`PAYLOAD_TOO_LARGE`](/docs/errors/payload-too-large)         | 413    | no    | The body of the request is too large.                                                              |
+| [`RATE_LIMITED`](/docs/errors/rate-limited)                   | 429    | yes   | Too many requests in a short time.                                                                 |
+| [`QUOTA_EXCEEDED`](/docs/errors/quota-exceeded)               | 429    | yes   | The caller has used up their allowance.                                                            |
+| [`STORAGE_UNAVAILABLE`](/docs/errors/storage-unavailable)     | 502    | yes   | The storage provider failed or could not be reached.                                               |
+| [`STORAGE_ACCESS_DENIED`](/docs/errors/storage-access-denied) | 502    | no    | Storage rejected the server's credentials.                                                         |
+| [`NETWORK_ERROR`](/docs/errors/network-error)                 | 502    | yes   | The request never got an answer. In a browser this is nearly always CORS.                          |
+| [`TIMEOUT`](/docs/errors/timeout)                             | 504    | yes   | The upload stopped making progress, or storage took too long.                                      |
+| [`CONFIG_INVALID`](/docs/errors/config-invalid)               | 500    | no    | pushduck is set up wrong on the server. No request can succeed until it is fixed.                  |
+| [`INTERNAL_ERROR`](/docs/errors/internal-error)               | 500    | no    | Something threw an error that pushduck did not expect.                                             |
+| [`UPLOAD_CANCELLED`](/docs/errors/upload-cancelled)           | 499    | no    | The upload was cancelled in the client.                                                            |

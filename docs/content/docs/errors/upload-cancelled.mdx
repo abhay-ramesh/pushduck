@@ -1,0 +1,18 @@
+---
+title: UPLOAD_CANCELLED
+description: "The upload was cancelled in the client. What causes it and how to fix it."
+---
+
+The upload was cancelled in the client.
+
+**HTTP status:** 499 · **Retry:** no
+
+## Causes
+
+`cancel`, `cancelAll` or `reset` was called while the file was uploading, or the `signal` you passed was aborted.
+
+## Fix
+
+Usually nothing: treat it as the person's choice, not as a failure to report. If you did not mean to cancel, look for a call to `reset` when a form is submitted or closed.
+
+More: [/docs/api/client/use-upload-route](/docs/api/client/use-upload-route)

@@ -1,0 +1,20 @@
+---
+title: RATE_LIMITED
+description: "Too many requests in a short time. What causes it and how to fix it."
+---
+
+Too many requests in a short time.
+
+**HTTP status:** 429 · **Retry:** yes, after a wait
+
+## Causes
+
+- Your middleware threw `new UploadError("RATE_LIMITED")`.
+- Storage answered 429.
+
+## Fix
+
+1. Retry after a delay that grows each time.
+2. If it comes from your own limit, check that it counts uploads rather than requests: middleware also runs when an upload completes. Limit when `phase === "presign"`.
+
+More: [/docs/recipes/rate-limiting](/docs/recipes/rate-limiting)

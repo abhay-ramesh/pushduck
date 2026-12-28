@@ -1,0 +1,25 @@
+---
+title: CONFIG_INVALID
+description: "pushduck is set up wrong on the server. No request can succeed until it is fixed. What causes it and how to fix it."
+---
+
+pushduck is set up wrong on the server. No request can succeed until it is fixed.
+
+**HTTP status:** 500 · **Retry:** no
+
+## Causes
+
+The message names the problem. The usual ones:
+
+- A provider option is missing, because an environment variable is not set where the server runs.
+- `.security({ requireAuth: true })` is on and a route has no `.middleware()`.
+- A URL's expiry is outside 1 second to 7 days.
+- The bucket does not expose `ETag`, which multipart uploads need.
+
+## Fix
+
+1. Set the environment variables named in the message, then restart the server. `.env.local` is read only at startup.
+2. On a host such as Vercel, set them for that environment and redeploy.
+3. For `ETag`, run `npx @pushduck/cli cors apply --origin <your origin>`.
+
+More: [/docs/providers](/docs/providers)

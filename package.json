@@ -27,7 +27,7 @@
     "release-notes": "node scripts/release-notes.mjs",
     "test:release-notes": "node --test scripts/release-notes.test.mjs",
     "lint:fix": "bun lint --no-script --fix",
-    "check:docs": "bun scripts/check-docs-code.ts",
+    "check:docs": "bun scripts/check-docs-links.ts && bun scripts/check-docs-code.ts",
     "format:check": "bun fmt --no-script --check"
   },
   "devDependencies": {

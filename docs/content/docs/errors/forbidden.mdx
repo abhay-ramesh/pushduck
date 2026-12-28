@@ -1,0 +1,26 @@
+---
+title: FORBIDDEN
+description: "The caller is known but not allowed, a token no longer matches, or storage refused the signed URL. What causes it and how to fix it."
+---
+
+The caller is known but not allowed, a token no longer matches, or storage refused the signed URL.
+
+**HTTP status:** 403 · **Retry:** no
+
+## Causes
+
+Look at `meta`:
+
+- `reason: "receipt"`, `"session-token"` or `"completion-token"`: the token was changed, has expired, or was signed with a different secret key.
+- `reason: "completion-token-missing"`: the client completed the upload without sending back the token from presign.
+- `reason: "completion-token-mismatch"`: the completion names a different file or key from the one presigned.
+- `origin`: the request came from a site that `.security({ allowedOrigins })` does not list.
+- No `meta.reason`: your middleware threw it, or storage answered 403 because the signed URL expired or was changed.
+
+## Fix
+
+1. For token reasons, use pushduck's client, or return `completionToken` unchanged. Check that every server instance has the same storage secret key.
+2. For `origin`, add the site to `allowedOrigins`.
+3. For a 403 from storage, send exactly the headers in `requiredHeaders`, and upload before the URL expires.
+
+More: [/docs/protocol](/docs/protocol)

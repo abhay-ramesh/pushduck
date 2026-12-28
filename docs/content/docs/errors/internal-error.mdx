@@ -1,0 +1,24 @@
+---
+title: INTERNAL_ERROR
+description: "Something threw an error that pushduck did not expect. What causes it and how to fix it."
+---
+
+Something threw an error that pushduck did not expect.
+
+**HTTP status:** 500 · **Retry:** no
+
+## Causes
+
+- Your middleware, hook or path function threw a plain `Error`. Its message is hidden from the client, since it may contain private details.
+- `meta.pushduckCode`, when present, names a more specific failure.
+
+## Fix
+
+1. Read the server's log: the original error and its stack are there.
+2. To send the client a reason and the right status, throw an `UploadError`:
+
+```ts
+throw new UploadError("FORBIDDEN", "Your plan does not include uploads");
+```
+
+More: [/docs/guides/security/authentication](/docs/guides/security/authentication)

@@ -1,0 +1,21 @@
+---
+title: NOT_FOUND
+description: "The upload route, or the stored object, does not exist. What causes it and how to fix it."
+---
+
+The upload route, or the stored object, does not exist.
+
+**HTTP status:** 404 · **Retry:** no
+
+## Causes
+
+- The `route` in the request is not a key of `createRouter({ ... })`. `meta.availableRoutes` lists the ones that are.
+- The upload was completed before the file reached the bucket.
+- A storage call named a key that has no object.
+
+## Fix
+
+1. Use a name from `meta.availableRoutes`. With `createUploadClient<AppRouter>()`, TypeScript checks the name for you.
+2. If completion fails, look at the browser's `PUT` to storage: it failed first, usually because of [CORS](/docs/guides/security/cors-and-acl).
+
+More: [/docs/api/configuration/server-router](/docs/api/configuration/server-router)
