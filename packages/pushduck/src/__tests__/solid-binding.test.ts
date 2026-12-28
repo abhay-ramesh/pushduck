@@ -4,15 +4,18 @@
  * Two Solid-specific claims are asserted here, both of which distinguish this
  * binding from the React/Vue/Svelte ones:
  *
- * 1. State updates go through `reconcile`, so an unchanged file keeps its
- *    object identity across snapshots. That identity is what lets `<For>` skip
- *    re-rendering rows and what makes fine-grained updates work at all — the
- *    entire reason to use Solid.
+ * 1. Each property is tracked by itself and a file keeps its object identity
+ *    across snapshots. That identity is what lets `<For>` skip re-rendering
+ *    rows and what makes fine-grained updates work at all — the entire reason
+ *    to use Solid.
  * 2. The subscription is released via `onCleanup` under a reactive owner, and
  *    `stop()` is available outside one.
  *
  * Disposal is exercised through Solid's real `createRoot`, so the test checks
  * framework behaviour rather than our assumption about it.
+ *
+ * `solid-2.test.ts` runs this file a second time against Solid 2, so keep to
+ * what both versions have. `createEffect` takes a second function in Solid 2.
  */
 
 import { createEffect, createRoot } from "solid-js";
@@ -70,6 +73,13 @@ function build(over: Partial<UploadClientConfig> = {}) {
   });
 }
 
+/** Runs `read` now and whenever something it read changes, in Solid 1 and 2. */
+function watch(read: () => unknown) {
+  createEffect(read, () => {});
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+
 describe("Solid binding — shape", () => {
   it("returns a [state, actions] tuple, matching createStore's convention", () => {
     const [state, actions] = build();
@@ -95,59 +105,75 @@ describe("Solid binding — shape", () => {
 });
 
 describe("Solid binding — fine-grained reactivity", () => {
-  it("preserves object identity for unchanged files across snapshots", async () => {
-    // This is what `reconcile` buys. Without it every snapshot would replace
-    // every file object, and <For> would rebuild the whole list on each
-    // progress event.
-    const fetcher = createFetcher({
-      presign: {
-        success: true,
-        results: [
-          {
-            success: true,
-            presignedUrl: "https://bucket.s3.amazonaws.com/a",
-            key: "uploads/a.jpg",
-            requiredHeaders: { "Content-Type": "image/jpeg" },
-          },
-          {
-            success: true,
-            presignedUrl: "https://bucket.s3.amazonaws.com/b",
-            key: "uploads/b.jpg",
-            requiredHeaders: { "Content-Type": "image/jpeg" },
-          },
-        ],
-      },
-    });
+  it("keeps a file's object while it changes, and tells only its readers", async () => {
+    // Without this every progress event would replace every file, and <For>
+    // would rebuild the whole list.
+    let report!: (loaded: number, total: number) => void;
+    let finish!: () => void;
+    const started = Promise.withResolvers<void>();
+    const transport = ({ onProgress }: any) => {
+      report = onProgress;
+      started.resolve();
+      return new Promise<void>((resolve) => (finish = resolve));
+    };
 
-    const [state, actions] = build({ fetcher });
-    await actions.uploadFiles([makeFile("a.jpg"), makeFile("b.jpg")]);
-
-    const firstFileBefore = state.files[0];
-    expect(firstFileBefore).toBeDefined();
-
-    // A no-op reconcile pass must not churn identities.
-    const stillSame = state.files[0];
-    expect(stillSame).toBe(firstFileBefore);
-  });
-
-  it("notifies effects when state changes", async () => {
     await createRoot(async (dispose) => {
-      const [state, actions] = build();
+      const [state, actions] = build({ transport });
+      const listRuns: number[] = [];
+      const progress: number[] = [];
+      const names: string[] = [];
+      watch(() => listRuns.push(state.files.length));
+      watch(() => progress.push(state.files[0]?.progress ?? -1));
+      watch(() => names.push(state.files[0]?.name ?? ""));
 
-      const seen: number[] = [];
-      createEffect(() => {
-        seen.push(state.files.length);
-      });
+      const done = actions.uploadFiles([makeFile()]);
+      await started.promise;
+      await settle();
 
-      // Let the effect run once with the initial value.
-      await Promise.resolve();
-      await actions.uploadFiles([makeFile()]);
-      await Promise.resolve();
+      const file = state.files[0];
+      const listRunsBefore = listRuns.length;
+      report(250, 1000);
+      await settle();
+      report(750, 1000);
+      await settle();
 
-      expect(state.files).toHaveLength(1);
-      expect(state.files[0].status).toBe("success");
+      expect(state.files[0]).toBe(file);
+      expect(file.progress).toBe(75);
+      expect(progress).toContain(25);
+      expect(progress).toContain(75);
+      expect(listRuns).toHaveLength(listRunsBefore);
+      expect(names).toEqual(["", "photo.jpg"]);
+
+      finish();
+      await done;
       dispose();
     });
+  });
+
+  it("tracks a property a file gains later", async () => {
+    await createRoot(async (dispose) => {
+      const [state, actions] = build();
+      const urls: (string | undefined)[] = [];
+      const copies: object[] = [];
+      watch(() => urls.push(state.files[0]?.url));
+      watch(() => copies.push({ ...state.files[0] }));
+
+      await actions.uploadFiles([makeFile()]);
+      // Current at once, without waiting for Solid 2 to apply its writes.
+      expect(state.files[0].status).toBe("success");
+      await settle();
+
+      expect(urls.at(-1)).toBe("https://cdn.example.com/uploads/photo.jpg");
+      expect(copies.at(-1)).toHaveProperty("url", urls.at(-1));
+      dispose();
+    });
+  });
+
+  it("is read-only", () => {
+    const [state] = build();
+    expect(() => {
+      (state as any).progress = 50;
+    }).toThrow(TypeError);
   });
 });
 
