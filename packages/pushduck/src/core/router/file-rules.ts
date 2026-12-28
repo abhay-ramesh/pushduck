@@ -80,6 +80,17 @@ export interface DeclaredFile {
   type: string;
 }
 
+/**
+ * A file from a request, with the strings it may have left out. A client that
+ * can't name a type sends none, and that is a file to refuse, not a crash.
+ */
+export function declaredFile<T extends Partial<DeclaredFile>>(
+  file: T,
+): T & Pick<DeclaredFile, "name" | "type"> {
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  return { ...file, name: text(file?.name), type: text(file?.type) };
+}
+
 /** Why a file was refused: a code to branch on, a message to show. */
 export interface Rejection {
   code: UploadErrorCode;
@@ -95,8 +106,8 @@ export interface FileRules {
   /** Lower case, without the dot. */
   readonly extensions?: readonly string[];
   /**
-   * Whether `types` and `extensions` are alternatives. True when one `accept`
-   * list named both; separate `.accept()` calls each apply.
+   * Whether `types` and `extensions` are alternatives: they came from one
+   * `accept` list, where matching any entry is enough.
    */
   readonly eitherMatches?: boolean;
   readonly maxFiles?: number;
@@ -119,9 +130,10 @@ export function withConstraints(
     const types = entries.filter((entry) => !entry.startsWith("."));
     const extensions = entries.filter((entry) => entry.startsWith("."));
 
-    // A side the list doesn't mention keeps its rule.
-    if (types.length) next.types = lowerCase(types);
-    if (extensions.length) next.extensions = withoutDots(extensions);
+    // The whole list is replaced, as every other limit is. Keeping the side a
+    // new list doesn't mention left a route refusing what it had just allowed.
+    next.types = lowerCase(types);
+    next.extensions = withoutDots(extensions);
     next.eitherMatches = types.length > 0 && extensions.length > 0;
   }
   if (constraints.allowedTypes) {

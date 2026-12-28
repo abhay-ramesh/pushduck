@@ -11,6 +11,7 @@ import {
   effectiveRoute,
   type EffectiveRoute,
 } from "./effective-route";
+import { declaredFile } from "./file-rules";
 import { UploadConfig } from "../config/upload-config";
 import { isRequestScoped, UploadError, type UploadErrorCode } from "../errors";
 import {
@@ -426,7 +427,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
     const uploadConfig = this.config;
     const results: PresignedUrlResponse[] = [];
 
-    for (const file of files) {
+    for (const file of files.map(declaredFile)) {
       // Outside the try, so `onError` gets whatever middleware had produced.
       const admission = newAdmission(metadata);
 
@@ -515,7 +516,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
   async initMultipartUpload<K extends keyof TRoutes>(
     routeName: K,
     req: Request,
-    file: S3FileMetadata,
+    sent: S3FileMetadata,
     metadata?: any,
   ): Promise<{
     session: string;
@@ -533,6 +534,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
     }
 
     const uploadConfig = this.config;
+    const file = declaredFile(sent);
     const admission = newAdmission(metadata);
     const key = await this.#admit(routeName, req, file, admission);
     const { input, metadata: fileMetadata } = admission;

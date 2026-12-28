@@ -52,7 +52,7 @@ One rule matters for types: call `.paths()` and the hooks after `.middleware()`,
 
 ## What is accepted
 
-`upload.file()` takes any file. `upload.image()` takes images, and `.accept()` narrows it.
+`upload.file()` takes any file. `upload.image()` takes any image, which includes SVG. `.accept()` replaces either with your own list.
 
 | Method                    | Effect                                                |
 | ------------------------- | ----------------------------------------------------- |
@@ -66,7 +66,7 @@ No size limit applies unless you set one here or in [`.defaults()`](/docs/api/co
 
 ### File types
 
-`.accept()` reads like HTML's `<input accept>`: a file matching any entry passes. It takes a readonly list, so one constant can drive both sides:
+`.accept()` reads like HTML's `<input accept>`: a file matching any entry passes. A later call replaces the earlier list, as it does for every other limit. It takes a readonly list, so one constant can drive both sides:
 
 ```ts title="lib/accept.ts"
 export const DOCUMENTS = ["application/pdf", ".docx", "image/*"] as const;
@@ -146,11 +146,11 @@ upload
 
 ## What happens next
 
-| Hook          | Runs                                                        |
-| ------------- | ----------------------------------------------------------- |
-| `.onStart`    | When a file is accepted, before its URL is signed           |
-| `.onComplete` | When the object is stored and has passed the route's limits |
-| `.onError`    | When a file is refused, or completing it fails              |
+| Hook          | Runs                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| `.onStart`    | When a file is accepted, before its URL is signed                                              |
+| `.onComplete` | When the object is stored and has passed the route's limits                                    |
+| `.onError`    | When a file is refused, or completing it fails. Not when a large file sent in parts is refused |
 
 `onComplete` is where the upload becomes a record in your app:
 

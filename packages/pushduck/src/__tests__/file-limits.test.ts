@@ -37,6 +37,48 @@ async function send(
   return { status: response.status, body: await response.json() };
 }
 
+describe("a file as the client sent it", () => {
+  const noSvg = upload
+    .image()
+    .refine(({ file }) => file.type !== "image/svg+xml", "No SVG");
+  const svg = { name: "a.svg", size: 10, type: "image/SVG+XML" };
+
+  it("reaches .refine() with its type in lower case", async () => {
+    const { body } = await send(noSvg, { files: [svg, png()] });
+    expect(body.results).toMatchObject([
+      { success: false, code: "VALIDATION_FAILED", error: "No SVG" },
+      { success: true },
+    ]);
+
+    const parts = await send(noSvg, { file: svg }, "multipart-init");
+    expect(parts.status).toBe(400);
+    expect(parts.body).toMatchObject({ code: "VALIDATION_FAILED" });
+  });
+
+  it("is refused without a type, and the rest of the batch is signed", async () => {
+    const { status, body } = await send(upload.image(), {
+      files: [{ name: "a.png", size: 10 }, null, png()],
+    });
+    expect(status).toBe(200);
+    expect(body.results).toMatchObject([
+      { success: false, code: "FILE_TYPE_NOT_ALLOWED" },
+      { success: false, code: "FILE_TYPE_NOT_ALLOWED" },
+      { success: true },
+    ]);
+  });
+
+  it("does not crash without a name", async () => {
+    const { status, body } = await send(upload.file().accept([".png"]), {
+      files: [{ size: 10, type: "image/png" }, png()],
+    });
+    expect(status).toBe(200);
+    expect(body.results).toMatchObject([
+      { success: false, code: "FILE_TYPE_NOT_ALLOWED" },
+      { success: true },
+    ]);
+  });
+});
+
 describe(".maxFiles()", () => {
   it("signs a batch at the limit", async () => {
     const { status, body } = await send(upload.image().maxFiles(2), {

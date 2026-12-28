@@ -36,7 +36,13 @@
   unchanged. Use `{ ...file }` for a plain copy.
 - **One `.accept()` list means "any of these".** `.accept(["image/png", ".svg"])`
   used to require both, so it rejected every PNG. It now matches either, like
-  the HTML `accept` attribute. Separate `.accept()` calls still all apply.
+  the HTML `accept` attribute.
+- **A later `.accept()` replaces the whole earlier list.** It used to replace the
+  types and keep the extensions, or the other way round, so
+  `.accept(["image/*", ".pdf"]).accept("image/png")` refused every PNG. Check
+  routes that relied on two calls adding up: `.accept("application/pdf")
+.accept(".pdf")`, and `upload.image().accept(".png")`, now look only at the
+  extension. Name the type instead.
 - **Allowed types and extensions ignore case and the leading dot.** The
   documented `allowedExtensions: [".pdf"]` rejected every PDF.
 - **Every upload gets its own key.** `photo.jpg` is now stored as
@@ -78,7 +84,10 @@
   its result does nothing now: `route.onComplete(hook)` on its own line must
   become `const next = route.onComplete(hook)`.
 - **An unreadable size throws when the route is defined.** `.maxSize("5 megs")`
-  used to fail every upload instead.
+  used to fail every upload instead. In `defaults.maxFileSize` it is a
+  `CONFIG_INVALID` error on the first request.
+- **`.maxSize(0)` allows only empty files.** It used to mean no limit. Leave
+  `.maxSize()` out for that.
 - **`.refine()` receives `{ name, size, type }`, not a `File`.** Its bytes were
   always empty, because files go straight to storage. Inspect contents in
   `.onComplete()`.

@@ -26,6 +26,7 @@ describe("maxFiles Method", () => {
       maxFiles: 5,
       maxBytes: 30 * 1024 ** 2,
       types: ["image/avif", "image/jpeg", "image/png", "image/webp"],
+      extensions: [],
       eitherMatches: false,
     });
   });

@@ -106,12 +106,20 @@ describe("accept", () => {
     }
   });
 
-  it("leaves the MIME types alone when given only extensions", async () => {
-    // Each side of the list replaces only the constraint it names, so adding
-    // an extension rule does not silently drop an earlier type rule.
-    const schema = fileRoute().accept(["application/pdf"]).accept([".pdf"]);
+  it("replaces the whole earlier list", async () => {
+    const png = file("a.png", "image/png");
+    const pdf = file("a.pdf", "application/pdf");
 
-    expect(await accepts(schema, file("a.pdf", "application/pdf"))).toBe(true);
-    expect(await accepts(schema, file("a.pdf", "text/plain"))).toBe(false);
+    // A later list used to replace the types and keep the extensions, so the
+    // first of these refused the only file it allowed.
+    const narrowed = fileRoute()
+      .accept(["image/*", ".pdf"])
+      .accept(["image/png"]);
+    expect(await accepts(narrowed, png)).toBe(true);
+    expect(await accepts(narrowed, pdf)).toBe(false);
+
+    const switched = imageRoute().accept([".pdf"]);
+    expect(await accepts(switched, pdf)).toBe(true);
+    expect(await accepts(switched, png)).toBe(false);
   });
 });

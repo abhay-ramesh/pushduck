@@ -20,6 +20,7 @@ import { UploadError } from "../errors";
 import type { FileInfo } from "../storage/client";
 import {
   checkFile,
+  declaredFile,
   withConstraints,
   type FileConstraints,
   type FileRules,
@@ -365,7 +366,8 @@ export class UploadRoute<TMetadata = any> {
 
   /**
    * Accepts only these files, read like HTML `<input accept>`: MIME types,
-   * wildcards and extensions. A file matching any entry passes.
+   * wildcards and extensions. A file matching any entry passes. Replaces an
+   * earlier list, including the `image/*` of `upload.image()`.
    *
    * @example
    * ```typescript
@@ -622,7 +624,7 @@ export function fileRoute(constraints: FileConstraints = {}): UploadRoute {
   return new UploadRoute({ rules: withConstraints({}, constraints) });
 }
 
-/** A route for images. `accept` narrows it further. */
+/** A route for images: `accept: "image/*"`, unless given another list. */
 export function imageRoute(constraints: FileConstraints = {}): UploadRoute {
   return new UploadRoute({
     rules: withConstraints({ types: ["image/*"] }, constraints),
@@ -632,8 +634,13 @@ export function imageRoute(constraints: FileConstraints = {}): UploadRoute {
 /** Why a route refuses this file, or null when it doesn't. */
 export async function rejectionOf(
   { rules, refinements }: Pick<RouteDefinition, "rules" | "refinements">,
-  file: S3FileMetadata,
+  sent: S3FileMetadata,
 ): Promise<Rejection | null> {
+  // Lower case, as the rules are and as `File.type` always is. A check such as
+  // `file.type !== "image/svg+xml"` must not be passed by "image/SVG+XML".
+  const { name, type } = declaredFile(sent);
+  const file = { name, size: sent.size, type: type.toLowerCase() };
+
   const broken = checkFile(rules, file);
   if (broken) return broken;
 

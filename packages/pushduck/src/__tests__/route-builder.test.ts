@@ -88,7 +88,10 @@ describe("chain order", () => {
     ).toMatchObject({ success: false, code: "FILE_TOO_LARGE" });
     expect(
       await presign(route, { name: "a.jpg", type: "image/jpeg", size: 10 }),
-    ).toMatchObject({ success: true, key: "u1/a.jpg" });
+    ).toMatchObject({
+      success: true,
+      key: expect.stringMatching(/^u1\/a-\w{10}\.jpg$/),
+    });
   });
 });
 
