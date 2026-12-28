@@ -48,10 +48,6 @@ const config = {
   async rewrites() {
     return [
       {
-        source: "/docs/:path*.mdx",
-        destination: "/llms.mdx/:path*",
-      },
-      {
         source: "/ingest/static/:path*",
         destination: "https://us-assets.i.posthog.com/static/:path*",
       },

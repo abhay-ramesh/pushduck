@@ -1,3 +1,4 @@
+import { markdownPath } from "@/lib/get-llm-text";
 import { llmsIndex } from "@/lib/llms-index";
 import { baseUrl } from "@/lib/metadata";
 import { source } from "@/lib/source";
@@ -14,7 +15,7 @@ export async function GET() {
       title: data.title,
       description: data.description,
     })),
-    ({ slugs, path }) => url(slugs.length ? `${path}.mdx` : "/docs/index.mdx"),
+    ({ path }) => url(markdownPath(path)),
   );
 
   const body = `# Pushduck

@@ -40,6 +40,7 @@ const PAGES = [
   /^$/,
   /^discord$/,
   /^(skill\.md|llms\.txt|llms-full\.txt|sitemap\.xml|banner\.png)$/,
+  /^\.well-known\/agent-skills\/index\.json$/,
   /^r(\/|$)/,
 ];
 
@@ -51,7 +52,7 @@ function exists(path: string): boolean {
     .replace(/^errors(?=\/|$)/, "docs/errors");
   if (clean !== "docs" && !clean.startsWith("docs/"))
     return PAGES.some((page) => page.test(clean));
-  const slug = clean.replace(/^docs\/?/, "").replace(/\.mdx$/, "");
+  const slug = clean.replace(/^docs\/?/, "").replace(/\.mdx?$/, "");
   return [`${slug}.mdx`, join(slug, "index.mdx")].some((file) =>
     existsSync(join(DOCS, file)),
   );
