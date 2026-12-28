@@ -1,3 +1,4 @@
+import { assertAllowedOrigin } from "../router/effective-route";
 import type { UploadConfig } from "../config/upload-config";
 import { normalizeServerError } from "../errors/from-pushduck-error";
 import {
@@ -99,6 +100,8 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
     };
 
     try {
+      assertAllowedOrigin(request, uploadConfig);
+
       const routeName = identity.route;
       const action = identity.action;
 

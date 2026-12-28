@@ -55,6 +55,11 @@
  *
  */
 
+import {
+  assertAuthenticated,
+  effectiveRoute,
+  type EffectiveRoute,
+} from "./effective-route";
 import { UploadConfig } from "../config/upload-config";
 import { isRequestScoped, UploadError, type UploadErrorCode } from "../errors";
 import {
@@ -913,9 +918,22 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
   private config: UploadConfig;
   private routes: TRoutes;
 
+  /** Each route with the config's defaults and hooks applied, resolved once. */
+  readonly #effective = new Map<keyof TRoutes, EffectiveRoute>();
+
   constructor(routes: TRoutes, config: UploadConfig) {
+    assertAuthenticated(routes, config);
     this.routes = routes;
     this.config = config;
+  }
+
+  #effectiveRoute(name: keyof TRoutes): EffectiveRoute {
+    let effective = this.#effective.get(name);
+    if (!effective) {
+      effective = effectiveRoute(this.routes[name], this.config);
+      this.#effective.set(name, effective);
+    }
+    return effective;
   }
 
   getRoute<K extends keyof TRoutes>(routeName: K): TRoutes[K] | undefined {
@@ -1087,6 +1105,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
     }
 
     const routeConfig = route._getConfig();
+    const effective = this.#effectiveRoute(routeName);
     const uploadConfig = this.config;
     const results: PresignedUrlResponse[] = [];
 
@@ -1125,32 +1144,24 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
           });
         }
 
-        // 2. Validate file against schema (metadata only)
-        const mockFile = new File([], file.name, { type: file.type });
-        Object.defineProperty(mockFile, "size", { value: file.size });
+        fileMetadata = effective.metadata(fileMetadata);
 
-        const validationResult = await routeConfig.schema.validate(mockFile);
-        if (!validationResult.success) {
+        // 2. Validate file against the route's constraints (metadata only)
+        const problem = await effective.check(file);
+        if (problem) {
           // The caller's file does not satisfy the route's constraints, so this
           // is a 400 they can act on — not an anonymous 500.
-          throw new UploadError(
-            "VALIDATION_FAILED",
-            validationResult.error?.message || "Validation failed",
-            {
-              meta: {
-                file: file.name,
-                size: file.size,
-                type: file.type,
-              },
-            }
-          );
+          throw new UploadError("VALIDATION_FAILED", problem, {
+            meta: {
+              file: file.name,
+              size: file.size,
+              type: file.type,
+            },
+          });
         }
 
-        // 3. Call onStart hook (supports both new and deprecated name)
-        const onStartHook = routeConfig.onStart || routeConfig.onUploadStart;
-        if (onStartHook) {
-          await onStartHook({ file, metadata: fileMetadata });
-        }
+        // 3. Call the start hooks
+        await effective.onStart({ file, metadata: fileMetadata });
 
         // 4. Generate hierarchical file key
         const key = objectKey(
@@ -1229,15 +1240,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       } catch (error) {
         const err = normalizeServerError(error);
 
-        // Call onError hook (supports both new and deprecated name)
-        const onErrorHook = routeConfig.onError || routeConfig.onUploadError;
-        if (onErrorHook) {
-          await onErrorHook({
-            file,
-            metadata: fileMetadata,
-            error: err,
-          });
-        }
+        await effective.onError({ file, metadata: fileMetadata, error: err });
 
         // A request-scoped failure — rejected auth, exhausted quota, bad
         // credentials — is not a property of this file. Abort the batch so the
@@ -1299,24 +1302,19 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       });
     }
 
+    const effective = this.#effectiveRoute(routeName);
+    fileMetadata = effective.metadata(fileMetadata);
+
     // Same validation as the single-PUT path: size and type constraints apply
     // regardless of how the bytes will be transferred.
-    const mockFile = new File([], file.name, { type: file.type });
-    Object.defineProperty(mockFile, "size", { value: file.size });
-
-    const validation = await routeConfig.schema.validate(mockFile);
-    if (!validation.success) {
-      throw new UploadError(
-        "VALIDATION_FAILED",
-        validation.error?.message || "Validation failed",
-        { meta: { file: file.name, size: file.size, type: file.type } }
-      );
+    const problem = await effective.check(file);
+    if (problem) {
+      throw new UploadError("VALIDATION_FAILED", problem, {
+        meta: { file: file.name, size: file.size, type: file.type },
+      });
     }
 
-    const onStartHook = routeConfig.onStart || routeConfig.onUploadStart;
-    if (onStartHook) {
-      await onStartHook({ file, metadata: fileMetadata });
-    }
+    await effective.onStart({ file, metadata: fileMetadata });
 
     const key = objectKey(
       {
@@ -1699,14 +1697,11 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       } catch (error) {
         const err = normalizeServerError(error);
 
-        const onErrorHook = routeConfig.onError || routeConfig.onUploadError;
-        if (onErrorHook) {
-          await onErrorHook({
-            file: upload.file,
-            metadata: upload.metadata,
-            error: err,
-          });
-        }
+        await this.#effectiveRoute(routeName).onError({
+          file: upload.file,
+          metadata: upload.metadata,
+          error: err,
+        });
 
         results.push({
           success: false,
@@ -1761,16 +1756,13 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       type: object.contentType,
     };
 
-    const stored = new File([], file.name, { type: file.type });
-    Object.defineProperty(stored, "size", { value: file.size });
-    const validation = await routeConfig.schema.validate(stored);
-    if (!validation.success) {
+    const effective = this.#effectiveRoute(routeName);
+    const problem = await effective.check(file);
+    if (problem) {
       await deleteFile(this.config, upload.key);
       throw new UploadError(
         "VALIDATION_FAILED",
-        `The stored file was rejected and removed: ${
-          validation.error?.message || "it does not satisfy this route"
-        }`,
+        `The stored file was rejected and removed: ${problem}`,
         { meta: { key: upload.key, size: file.size, type: file.type } }
       );
     }
@@ -1785,21 +1777,18 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
         )
       : undefined;
 
-    const onCompleteHook = routeConfig.onComplete || routeConfig.onUploadComplete;
-    if (onCompleteHook) {
-      await onCompleteHook({
-        uploadId: upload.id,
-        file,
-        object,
-        metadata: upload.metadata,
-        storagePath: upload.key,
-        publicUrl: url,
-        presignedUrl,
-        // deprecated aliases
-        url,
-        key: upload.key,
-      });
-    }
+    await effective.onComplete({
+      uploadId: upload.id,
+      file,
+      object,
+      metadata: upload.metadata,
+      storagePath: upload.key,
+      publicUrl: url,
+      presignedUrl,
+      // deprecated aliases
+      url,
+      key: upload.key,
+    });
 
     return {
       success: true,

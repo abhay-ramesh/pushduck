@@ -1,3 +1,21 @@
+### 🔐 Security
+
+- **`.defaults()`, `.hooks()` and `.security()` are now enforced.** They were
+  accepted and ignored, so a config with `.defaults({ maxFileSize: "10MB" })`
+  had no size limit unless each route set one. If you use them, check that
+  the values are what you want before upgrading, because they now apply:
+  - `defaults.maxFileSize` and `allowedFileTypes` limit every route that
+    doesn't set its own with `.maxSize()` or `.accept()`.
+  - `defaults.metadata` is added under what middleware returns.
+  - `hooks` run for every route, before the route's own.
+  - `security.requireAuth` makes `createRouter()` throw if a route has no
+    `.middleware()`.
+  - `security.allowedOrigins` answers other sites' browser requests with a 403.
+    The app's own origin always passes.
+  - `security.rateLimiting` still can't be enforced, because pushduck keeps no
+    state between requests. It now warns and is deprecated: limit in
+    `.middleware()`.
+
 ### 🔁 Behaviour changes to check when upgrading
 
 - **The client's `onComplete` now runs.** It was documented as the replacement
