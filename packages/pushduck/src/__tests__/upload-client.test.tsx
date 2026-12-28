@@ -141,19 +141,6 @@ describe("route access", () => {
       expect(seen.current, `missing ${member}`).toHaveProperty(member);
     }
   });
-
-  it("rejects a symbol route access rather than returning nonsense", () => {
-    function Harness() {
-      const upload = createUploadClient<any>({ endpoint: "/api/upload" });
-      // Reading a symbol would otherwise produce a factory named `Symbol(...)`
-      // and fail much later against the server.
-      expect(() => (upload as any)[Symbol.iterator]).toThrow(
-        /must be strings/i,
-      );
-      return null;
-    }
-    render(<Harness />);
-  });
 });
 
 describe("configuration reaches the engine", () => {

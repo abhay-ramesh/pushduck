@@ -54,6 +54,10 @@
 - **`storage.upload.presignedUrl({ metadata })` stores the metadata.** It was
   dropped.
 
+- **An upload client can be printed, awaited and serialized.** Reading a symbol
+  from `upload` threw, `JSON.stringify(upload)` started a hook, and
+  `await upload` never settled in Vue, Svelte and Solid. All four frameworks
+  now share one implementation.
 - **CLI: failures exit non-zero.** `test` exited 0 when it could not connect,
   and `cors check` passed when it could not reach the bucket. A wrong or missing
   flag now exits 2. `init` no longer replaces a file you have edited unless you

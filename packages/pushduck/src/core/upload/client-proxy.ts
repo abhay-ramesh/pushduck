@@ -30,11 +30,30 @@ export interface UploadClientProxyConfig extends UploadClientConfig {
 }
 
 /**
+ * Whether JavaScript itself reads this name from any object it is handed.
+ *
+ * `await upload` looks for `then`, `JSON.stringify(upload)` for `toJSON`, and
+ * `${upload}` for `toString`. Answering those with a route would start a hook
+ * outside a component, or never settle the `await`. Symbols, which printing and
+ * devtools read, are never route names either.
+ */
+function isLanguageHook(name: string | symbol): boolean {
+  return (
+    typeof name === "symbol" ||
+    name === "then" ||
+    name === "toJSON" ||
+    name in Object.prototype
+  );
+}
+
+/**
  * Builds a property-per-route client around a binding's route factory.
  *
  * @param config - Endpoint and shared defaults
  * @param factory - The binding's route entry point — `useUploadRoute` for
- *   React and Vue, `createUploadRoute` for Svelte and Solid
+ *   React and Vue, `createUploadRoute` for Svelte and Solid. The options it is
+ *   given are the client's, then `defaultOptions`, then the route's own; every
+ *   key is passed on, so a new engine option works here the day it is added
  *
  * @internal
  */
@@ -47,24 +66,25 @@ export function createClientProxy<TClient>(
   return new Proxy(
     {},
     {
-      get(_target, prop) {
-        if (typeof prop !== "string") {
-          throw new Error(
-            `Invalid route access: routes must be strings, got ${typeof prop}`,
-          );
-        }
+      get(target, prop) {
+        if (isLanguageHook(prop)) return Reflect.get(target, prop);
 
         return (routeOptions: UploadClientConfig = {}) =>
-          factory(prop, {
-            endpoint,
+          factory(prop as string, {
             ...shared,
             ...defaultOptions,
             ...routeOptions,
+            // Resolved last: a route may override these, but an absent route
+            // value must not blank them.
+            endpoint:
+              routeOptions.endpoint || defaultOptions?.endpoint || endpoint,
+            fetcher:
+              routeOptions.fetcher || defaultOptions?.fetcher || shared.fetcher,
           });
       },
 
-      has(_target, prop) {
-        return typeof prop === "string";
+      has(target, prop) {
+        return isLanguageHook(prop) ? Reflect.has(target, prop) : true;
       },
 
       ownKeys() {
