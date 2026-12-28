@@ -1,3 +1,4 @@
+import { AgentSetup } from "@/components/home/agent-setup";
 import { CopyCommand } from "@/components/home/copy-command";
 import { UploadManifest } from "@/components/home/upload-manifest";
 import { cn } from "@/lib/cn";
@@ -219,9 +220,9 @@ export default function HomePage() {
               the route names.
             </p>
             <GetStarted className="mt-8" />
-            <p className="mt-4 text-sm">
+            <AgentSetup>
               Free and MIT licensed. You pay only your storage provider.
-            </p>
+            </AgentSetup>
           </div>
           <Image
             src="/pushduck-mascot.png"

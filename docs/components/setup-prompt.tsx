@@ -8,11 +8,11 @@ import { SETUP_PROMPT } from "../lib/setup-prompt";
 import { buttonVariants } from "./ui/button";
 
 export function SetupPrompt() {
-  const [checked, onClick] = useCopyButton(() => {
+  const [checked, onClick] = useCopyButton(async () => {
+    await navigator.clipboard.writeText(SETUP_PROMPT);
     posthog.capture("setup_prompt_copied", {
       location: window.location.pathname,
     });
-    return navigator.clipboard.writeText(SETUP_PROMPT);
   });
 
   return (
