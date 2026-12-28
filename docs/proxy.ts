@@ -11,7 +11,7 @@ const docsToMarkdown = rewritePath("/docs/*path", "/llms.mdx/*path");
 /** Paths whose only audience is software: an LLM, an agent, or a script. */
 const MACHINE_PATHS = new Set(["/llms.txt", "/llms-full.txt", "/skill.md"]);
 
-export function middleware(request: NextRequest, event: NextFetchEvent) {
+export function proxy(request: NextRequest, event: NextFetchEvent) {
   const { pathname } = request.nextUrl;
   const markdown = isMarkdownPreferred(request);
 

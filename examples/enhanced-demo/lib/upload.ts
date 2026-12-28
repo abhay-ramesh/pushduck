@@ -1,9 +1,7 @@
 /**
  * Upload Configuration for pushduck Demo
  *
- * This file configures the upload client and exports the configured instances.
- * Now simplified - no wrapper function needed! Just call createUploadConfig().build()
- * and destructure { s3,  config } directly.
+ * One config for the upload routes and for server-side storage calls.
  */
 
 import { createUploadConfig } from "pushduck/server";
@@ -15,18 +13,16 @@ import { createUploadConfig } from "pushduck/server";
 // One config for the upload routes and server-side storage calls. The
 // provider options are a function, so they are read on the first upload rather
 // than when this module is imported — `next build` runs without credentials.
-const { upload, config, storage } = createUploadConfig()
+const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2", () => ({
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-    region: "auto",
     endpoint: process.env.AWS_ENDPOINT_URL,
     bucket: process.env.S3_BUCKET_NAME,
     accountId: process.env.R2_ACCOUNT_ID,
   }))
   .defaults({
     maxFileSize: "10MB",
-    acl: "public-read", // Make uploaded files publicly accessible
   })
   .paths({
     // Every key lives under "uploads/". Routes add their own folder and
@@ -39,10 +35,6 @@ const { upload, config, storage } = createUploadConfig()
       "http://localhost:3001",
       "https://your-domain.com",
     ],
-    rateLimiting: {
-      maxUploads: 10,
-      windowMs: 60000, // 1 minute
-    },
   })
   .hooks({
     onUploadStart: async ({ file, metadata }) => {
@@ -67,11 +59,6 @@ const { upload, config, storage } = createUploadConfig()
     },
   })
   .build();
-
-console.log(
-  "📦 Upload configuration initialized with provider:",
-  config.provider.provider
-);
 
 // Export the configured instances - these are bound to the configuration above
 export { upload, storage };

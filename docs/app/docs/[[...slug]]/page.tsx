@@ -8,7 +8,7 @@ import {
   DocsDescription,
   DocsPage,
   DocsTitle,
-} from "fumadocs-ui/page";
+} from "fumadocs-ui/layouts/docs/page";
 import { notFound } from "next/navigation";
 
 export default async function Page(props: {
@@ -18,14 +18,14 @@ export default async function Page(props: {
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
-  const MDXContent = page.data.body;
+  const { body: MDXContent, toc } = await page.data.load();
 
   return (
     <DocsPage
       tableOfContent={{
         style: "clerk",
       }}
-      toc={page.data.toc}
+      toc={toc}
       full={page.data.full}
     >
       <DocsTitle>{page.data.title}</DocsTitle>
@@ -36,7 +36,7 @@ export default async function Page(props: {
         <LLMCopyButton markdownUrl={`${page.url}.mdx`} />
         <ViewOptions
           markdownUrl={`${page.url}.mdx`}
-          githubUrl={`https://github.com/abhay-ramesh/pushduck/blob/main/docs/content/docs/${page.file.path}`}
+          githubUrl={`https://github.com/abhay-ramesh/pushduck/blob/main/docs/content/docs/${page.path}`}
         />
       </div>
       <DocsBody>
