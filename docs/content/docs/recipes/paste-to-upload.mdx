@@ -1,0 +1,156 @@
+---
+title: Paste to upload
+description: Upload a screenshot or a copied file with Ctrl+V, at once or after a preview.
+icon: ClipboardPaste
+---
+
+import { Callout } from "fumadocs-ui/components/callout";
+
+A paste event carries the same `File` objects as a file input, so `uploadFiles`
+takes them as they are. Screenshots, images copied from a web page and files
+copied from the desktop all arrive this way.
+
+## Upload at once
+
+Listen on the element that has the focus, such as a chat box. Pasted text has no
+files, so it is left to the browser.
+
+```tsx
+"use client";
+
+import type { ClipboardEvent } from "react";
+import { upload } from "@/lib/upload-client";
+
+export function MessageBox() {
+  const { uploadFiles, files, errors } = upload.imageUpload();
+
+  const onPaste = (event: ClipboardEvent) => {
+    const pasted = Array.from(event.clipboardData.files);
+    if (pasted.length === 0) return;
+    event.preventDefault();
+    void uploadFiles(pasted);
+  };
+
+  return (
+    <>
+      <textarea onPaste={onPaste} placeholder="Write, or paste an image" />
+      {files.map((file) => (
+        <p key={file.id}>
+          {file.name}: {file.status} {file.progress}%
+        </p>
+      ))}
+      {errors.map((error) => (
+        <p key={error} role="alert">
+          {error}
+        </p>
+      ))}
+    </>
+  );
+}
+```
+
+## Preview first
+
+Keep the pasted files until the user sends them.
+
+```tsx
+"use client";
+
+import { useEffect, useState, type ClipboardEvent } from "react";
+import { upload } from "@/lib/upload-client";
+
+export function MessageBoxWithPreview() {
+  const { uploadFiles, isUploading } = upload.imageUpload();
+  const [pending, setPending] = useState<File[]>([]);
+
+  const onPaste = (event: ClipboardEvent) => {
+    const pasted = Array.from(event.clipboardData.files);
+    if (pasted.length === 0) return;
+    event.preventDefault();
+    setPending((files) => [...files, ...pasted]);
+  };
+
+  const send = async () => {
+    const sent = await uploadFiles(pending);
+    // Keep the previews when something failed, so the user can try again.
+    if (sent.length === pending.length) setPending([]);
+  };
+
+  return (
+    <>
+      <textarea onPaste={onPaste} placeholder="Write, or paste an image" />
+      {pending.map((file, index) => (
+        <figure key={index}>
+          <Preview file={file} />
+          <button
+            type="button"
+            onClick={() => setPending(pending.filter((_, i) => i !== index))}
+          >
+            Remove
+          </button>
+        </figure>
+      ))}
+      <button
+        type="button"
+        disabled={pending.length === 0 || isUploading}
+        onClick={() => void send()}
+      >
+        Send
+      </button>
+    </>
+  );
+}
+
+function Preview({ file }: { file: File }) {
+  const [url, setUrl] = useState<string>();
+
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl); // or the image stays in memory
+  }, [file]);
+
+  return url ? <img src={url} alt="" width={120} /> : null;
+}
+```
+
+## Paste anywhere on the page
+
+Without a text field to listen on, listen on the document. Leave pastes into
+form fields alone, or a user filling in a form uploads by accident.
+
+```tsx
+"use client";
+
+import { useEffect } from "react";
+import { upload } from "@/lib/upload-client";
+
+export function PasteAnywhere() {
+  const { uploadFiles } = upload.imageUpload();
+
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (target.closest("input, textarea, [contenteditable]")) return;
+      const pasted = Array.from(event.clipboardData?.files ?? []);
+      if (pasted.length > 0) void uploadFiles(pasted);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [uploadFiles]);
+
+  return null;
+}
+```
+
+<Callout type="info">
+  Browsers call every pasted screenshot `image.png`. Set `name: "unique"` in the
+  route's [`.paths()`](/docs/api/configuration/path-configuration), so the
+  second one doesn't replace the first.
+</Callout>
+
+The route's limits apply as for any other upload: a pasted file of the wrong
+type or size is refused, and the reason is in `errors`.
+
+In Vue, Svelte and Solid the event is the same: read `event.clipboardData.files`
+in a `paste` listener and pass the array to `uploadFiles`.
