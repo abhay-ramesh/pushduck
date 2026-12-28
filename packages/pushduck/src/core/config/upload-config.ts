@@ -60,7 +60,11 @@ import {
   type ProviderConfigMap,
   type ProviderType,
 } from "../providers";
-import type { S3Router } from "../router/router-v2";
+import type {
+  S3LifecycleContext,
+  S3LifecycleHook,
+  S3Router,
+} from "../router/router-v2";
 import { createS3RouterWithConfig, S3Route } from "../router/router-v2";
 import {
   S3FileConstraints,
@@ -381,11 +385,14 @@ export interface UploadConfig {
     /** The request that failed. */
     request: Request;
   }) => import("../errors").ProblemDetails | undefined;
-  /** Default constraints and settings applied to all uploads */
+  /** Settings for every route, unless the route sets its own. */
   defaults?: {
-    /** Maximum file size (string like '10MB' or number in bytes) */
+    /** Largest file a route without `.maxSize()` accepts ('10MB', or bytes). */
     maxFileSize?: string | number;
-    /** Allowed MIME types (e.g., ['image/*', 'application/pdf']) */
+    /**
+     * Types a route without `.accept()` takes (['image/*', 'application/pdf']).
+     * `upload.image()` already sets its own.
+     */
     allowedFileTypes?: readonly string[];
     /**
      * S3 ACL for uploaded objects.
@@ -393,7 +400,7 @@ export interface UploadConfig {
      * those providers.
      */
     acl?: import("../providers/providers").S3AclValue;
-    /** Default metadata attached to all uploads */
+    /** Metadata for every upload. What middleware returns wins over it. */
     metadata?: Record<string, any>;
   };
 
@@ -421,11 +428,25 @@ export interface UploadConfig {
 
   /** Security and access control settings */
   security?: {
-    /** Whether authentication is required for uploads */
+    /**
+     * Refuse to build a router with a route that has no `.middleware()`, so a
+     * route cannot be left open by forgetting one. The middleware does the
+     * authenticating; this only insists that it exists.
+     */
     requireAuth?: boolean;
-    /** Allowed origins for CORS (if applicable) */
+    /**
+     * Origins whose pages may call the upload endpoint, besides its own. One
+     * `*` is allowed: `https://*.example.com`. Others get a 403.
+     *
+     * Separate from the bucket's CORS rules, which decide where the bytes may
+     * be sent from: see `pushduck cors`.
+     */
     allowedOrigins?: readonly string[];
-    /** Rate limiting configuration */
+    /**
+     * @deprecated Never enforced, and warns when set. pushduck keeps no state
+     * between requests, so it cannot count them. Limit in `.middleware()`,
+     * with a store such as Redis, or at your platform's edge.
+     */
     rateLimiting?: {
       /** Maximum uploads per window */
       maxUploads?: number;
@@ -434,31 +455,18 @@ export interface UploadConfig {
     };
   };
 
-  /** Lifecycle hooks for upload events */
+  /** Hooks for every route. Each runs before the route's own. */
   hooks?: {
-    /**
-     * Called when an upload starts
-     * @param ctx - Context object with file and metadata
-     */
-    onUploadStart?: (ctx: { file: any; metadata: any }) => Promise<void> | void;
-    /**
-     * Called when an upload completes successfully
-     * @param ctx - Context object with file, URL, and metadata
-     */
-    onUploadComplete?: (ctx: {
-      file: any;
-      url: string;
-      metadata: any;
-    }) => Promise<void> | void;
-    /**
-     * Called when an upload fails
-     * @param ctx - Context object with file, error, and metadata
-     */
-    onUploadError?: (ctx: {
-      file: any;
-      error: Error;
-      metadata: any;
-    }) => Promise<void> | void;
+    /** Called when a file is accepted, before its upload URL is signed. */
+    onUploadStart?: S3LifecycleHook<any>;
+    /** Called when the stored object has been verified. */
+    onUploadComplete?: (
+      ctx: S3LifecycleContext<any> & { url: string }
+    ) => Promise<void> | void;
+    /** Called when a file is refused, or its completion fails. */
+    onUploadError?: (
+      ctx: S3LifecycleContext<any> & { error: Error }
+    ) => Promise<void> | void;
   };
 }
 
@@ -678,6 +686,11 @@ export class UploadConfigBuilder {
    * ```
    */
   security(security: UploadConfig["security"]): UploadConfigBuilder {
+    if (security?.rateLimiting) {
+      console.warn(
+        "⚠️ pushduck: security.rateLimiting is not enforced: pushduck keeps no state between requests. Limit in .middleware() instead."
+      );
+    }
     this.config.security = { ...this.config.security, ...security };
     return this;
   }

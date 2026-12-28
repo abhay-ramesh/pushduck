@@ -695,6 +695,11 @@ export class S3FileSchema extends S3Schema<File, File> {
     this._constraints = { ...constraints };
   }
 
+  /** The constraints set on this schema, for the router to fill gaps in. @internal */
+  _getConstraints(): S3FileConstraints {
+    return this.constraints;
+  }
+
   _parse(input: unknown): S3ValidationResult {
     if (!(input instanceof File)) {
       return {
