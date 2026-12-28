@@ -1,0 +1,39 @@
+---
+title: What the Server Enforces
+description: Which upload rules hold against a client that ignores your code, where each is checked, and what is left to you
+icon: ShieldAlert
+---
+
+The browser sends a file straight to your bucket, so your server never sees the bytes. This page says what still holds when someone calls your upload route with their own script.
+
+## The rules
+
+| Rule                | Set with        | Checked before a URL is signed                                  | Checked on the stored object                                                             |
+| ------------------- | --------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Who may upload      | `.middleware()` | Yes, before the file is looked at. Throwing refuses the request | Runs again at completion                                                                 |
+| Number of files     | `.maxFiles()`   | Yes, for the request as a whole                                 | Not applicable                                                                           |
+| File size           | `.maxSize()`    | Yes, on the declared size                                       | The size is part of the signature, so storage refuses any other. Read back at completion |
+| File type           | `.accept()`     | Yes, on the declared type                                       | Read back at completion                                                                  |
+| Where the file goes | `.paths()`      | The server builds the key. A client can't choose one            | The key is sealed in the upload's receipt                                                |
+| Metadata            | `.middleware()` | What it returns is what counts                                  | Sealed in the receipt, so it can't be changed later                                      |
+
+An object that breaks a rule at completion is deleted, and `.onComplete()` doesn't run.
+
+## What is left to you
+
+- **The type is what the browser says it is.** A renamed file passes `.accept()`. If it matters, read the bytes in `.onComplete()`, as in [Virus scanning](/docs/recipes/virus-scanning).
+- **SVG counts as an image.** `.image()` accepts `image/svg+xml`, and an SVG can carry scripts. If you serve uploads from your own domain, list the types you want: `.accept(["image/jpeg", "image/png", "image/webp"])`.
+- **`.maxFiles()` counts one request.** Someone can send another. To limit files per user or per day, count them in middleware, as in [Rate limiting](/docs/recipes/rate-limiting).
+- **An upload can stop before completion.** A client that sends the file and never reports it leaves an object that wasn't read back, though its size matched what was signed. Treat only files your `.onComplete()` saw as real, and remove the rest with a lifecycle rule on the bucket.
+- **Names can collide.** By default a file keeps its own name, so a second `photo.jpg` in the same folder replaces the first. Set `.paths({ name: "unique" })`. See [Path configuration](/docs/api/configuration/path-configuration).
+
+## Refusals
+
+Each has its own code, which the client gets on `file.errorCode` or `error.code`:
+
+- [`TOO_MANY_FILES`](/docs/errors/too-many-files), 400
+- [`FILE_TOO_LARGE`](/docs/errors/file-too-large), 413
+- [`FILE_TYPE_NOT_ALLOWED`](/docs/errors/file-type-not-allowed), 415
+- [`UNAUTHORIZED`](/docs/errors/unauthorized) and [`FORBIDDEN`](/docs/errors/forbidden), when your middleware throws them
+
+The Go and Python servers enforce the same rules, and the [conformance suite](/docs/protocol) checks all three.

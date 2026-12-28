@@ -12,7 +12,7 @@ Pushduck's roadmap is structured by **intent**, not by quarter. Dates rot; inten
 
 - **Shipped** — in the current version, works today
 - **In progress** — actively being touched right now
-- **Next** — committed, near-term, not yet started
+- **Next** — near-term, not yet started
 - **Later** — aspirational, meaningful work, no commitment to dates
 - **Under consideration** — not committed, driven by demand
 - **Not doing** — explicit out-of-scope, belongs in your code or in a recipe
@@ -28,9 +28,11 @@ See [Philosophy](/docs/philosophy) for why the scope is what it is. See [Limitat
 - **Web-standard `Request`/`Response` handler** — works on any runtime that speaks WinterCG. Next.js, Hono, Elysia, Bun, Deno, SvelteKit, Nuxt, Remix, Astro, Cloudflare Workers, Vercel edge, Netlify functions, etc., work without a dedicated adapter.
 - **Typesafe router** with `InferClientRouter<typeof router>` — server and client share types in a TS monorepo.
 - **Middleware chain** with typed metadata flowing through.
-- **Lifecycle hooks**: `onStart`, `onProgress`, `onComplete`, `onError`, `onComplete`.
+- **Lifecycle hooks**: `onStart`, `onProgress`, `onComplete`, `onError`.
 - **Schema chain**: `upload.image()`, `upload.file()`, `.accept()`, `.maxSize()`, `.maxFiles()`, `.middleware()`, `.paths()`, `.onComplete()`.
 - **Size limits that hold for the bytes**: a presigned `PUT` signs the declared size, so storage refuses a body of any other length.
+- **Multipart uploads** for files of 100 MiB and more: parallel parts, retries per part, and resuming after a reload. See [Large files](/docs/guides/large-files).
+- **An error code for every failure**, each with [its own page](/docs/errors).
 - **Per-file and aggregate progress tracking** — progress %, upload speed, ETA.
 - **Client-side file metadata passthrough** — attach app-specific metadata on `uploadFiles(files, metadata)` and receive it in server middleware and lifecycle hooks.
 
@@ -40,6 +42,8 @@ See [Philosophy](/docs/philosophy) for why the scope is what it is. See [Limitat
 - **Cloudflare R2**
 - **DigitalOcean Spaces**
 - **MinIO** (self-hosted, dev, testing)
+- **Google Cloud Storage** (through its S3-compatible API)
+- **Neon Object Storage**
 - Any other S3-compatible provider via the generic AWS config with a custom endpoint (Backblaze B2, Wasabi, Scaleway, Linode, Storj, Tebi, etc.)
 
 ### Framework adapters
@@ -52,81 +56,32 @@ See [Philosophy](/docs/philosophy) for why the scope is what it is. See [Limitat
 ### Clients
 
 - **`pushduck/client`** — React hook (`useUploadRoute`) with property-based client (`createUploadClient`).
+- **`pushduck/vue`**, **`pushduck/svelte`** and **`pushduck/solid`** — the same upload engine, in each framework's idiom.
 - **`pushduck/react-native`** — React Native / Expo with direct picker-asset support. Pass assets from `expo-image-picker`, `expo-document-picker`, or `react-native-image-picker` directly; no field mapping.
+- **`pushduck/core`** — the engine on its own, for plain JavaScript and other frameworks.
+
+### Servers in other languages
+
+- **[Go](/docs/integrations/golang)** and **[Python](/docs/integrations/python)**, on the same [wire protocol](/docs/protocol) and conformance suite as the TypeScript server.
+
+### Tooling
+
+- **[CLI](/docs/api/cli)** — `init`, `add-route`, `test`, `cors check` and `cors apply`, with or without a terminal.
+- **UI components** through shadcn: `npx @pushduck/cli add upload-dropzone`.
+- **For coding agents** — a [setup skill and the docs inside the package](/docs/ai-integration).
+- **[Recipes](/docs/recipes)** for thumbnails, video, virus scanning, rate limiting and database records.
 
 ---
 
 ## In progress
 
-- **Documentation and scope alignment** — cleaning up the docs site, adding the [Limitations](/docs/limitations) page, aligning the roadmap with what's actually shipped and planned.
 - **v1.0 API stabilization** — locking down the public API surface for semver stability ahead of v1.0.
 
 ---
 
 ## Next
 
-These items are committed. They will ship, and they're the focus after the current in-progress work lands.
-
-### Security and correctness
-
-Before anything else. These are small, high-value fixes surfaced by code review.
-
-- **Error-to-status-code mapping** in the universal handler. Thrown middleware errors should return `401`/`403`/`400` with the right shape, not always `500`.
-- **Body-size limit on `/presign`** — closes a DoS vector where a hostile client POSTs a huge JSON metadata blob.
-- **Replace `console.error` with the structured logger** in the universal handler.
-- **Integration tests against MinIO in CI** — end-to-end presign → PUT → complete against a real S3-compatible server in Docker. Catches signing regressions unit tests miss.
-
-### Recipes library
-
-A first-party collection of copy-paste snippets for common integrations. Lives at `docs/content/docs/recipes/` and renders as its own section in the sidebar.
-
-Planned first set:
-
-- `recipes/nextjs-starter` — minimal App Router setup with typed route + client hook
-- `recipes/clerk-middleware` — auth middleware using Clerk
-- `recipes/authjs-middleware` — auth middleware using Auth.js
-- `recipes/betterauth-middleware` — auth middleware using BetterAuth
-- `recipes/sharp-thumbnails` — thumbnail generation in `onComplete`
-- `recipes/exif-stripping` — strip GPS/metadata from photos before storing
-- `recipes/clamav-scan` — virus scanning via ClamAV
-- `recipes/rate-limiting` — per-user upload quota in middleware
-- `recipes/db-record` — write an upload row to Postgres / SQLite / Drizzle
-- `recipes/retry-on-failure` — wrap `uploadFiles` with exponential backoff
-
-Recipes are standalone, framework-agnostic, and work without any CLI.
-
-### ShadCN-style CLI
-
-`pushduck add <recipe>` — a thin command that downloads a recipe from the repo and writes it into the user's codebase. The CLI does almost nothing; the recipes do the work.
-
-```bash
-npx pushduck add nextjs-starter
-npx pushduck add clerk-middleware
-npx pushduck add sharp-thumbnails
-```
-
-**Design principles for the CLI:**
-
-- No framework detection magic — the user picks the recipe, the CLI copies the file
-- No installing extra packages — each recipe is self-contained TypeScript that drops into the codebase
-- No rewriting existing files — the CLI only creates new files and prompts the user to wire them up
-- Tiny: ~100 lines, no detection logic, no AST manipulation
-
-This is the ShadCN CLI pattern applied to upload recipes. The previous CLI attempt was fragile because it tried to auto-detect the user's framework and edit their config files. This version doesn't do any of that.
-
-### Framework-agnostic core
-
-Extract a pure-JS upload state store (~100-200 lines, no React, no dependencies) from the current React hook. Once extracted, each framework binding becomes a thin (~50 line) wrapper subscribing to the same store.
-
-This is a prerequisite for Vue and Svelte support.
-
-### Vue support
-
-**`pushduck/vue`** — Composition API composable (`useUploadRoute`) with the same typesafe router and progress semantics as the React hook. Targets Vue 3 Composition API and pairs naturally with Nuxt.
-
-### Svelte support
-
-**`pushduck/svelte`** — Svelte store wrapping the same core. Works with SvelteKit out of the box; compatible with Svelte 4 stores and Svelte 5 runes.
+- **More recipes**: auth middleware for Clerk, Auth.js and Better Auth, and stripping EXIF data from photos.
 
 ---
 
@@ -134,29 +89,9 @@ This is a prerequisite for Vue and Svelte support.
 
 Meaningful work, aspirational timeline, no hard commitment.
 
-### Multipart uploads
-
-Support for files larger than 5 GB (S3's single-PUT limit). Uses the S3 multipart upload API — client-side chunking, parallel part uploads, server-side session tracking, commit/abort logic.
-
-This is a substantial feature. It roughly doubles the library's surface area — part orchestration, session state, client-side resume tokens, partial-state cleanup when a browser tab dies. It's a major-version effort, not a weekend add.
-
-### Resumable uploads
-
-Once multipart lands, resumable uploads come naturally as a follow-up. The client tracks which parts have committed and can resume from the last committed part after a network failure. May adopt the tus protocol or build on top of S3 multipart directly.
-
-Together with multipart, this is the biggest gap the library has compared to heavier alternatives.
-
-### Solid support
-
-**`pushduck/solid`** — signal-based primitives. Drops out of the framework-agnostic core once that's extracted, so the work is ~a day once the core is ready.
-
-### Vanilla JS / Web Components
-
-Raw subscribe-based API without any framework runtime. Targets embedding in any page without React/Vue/Svelte — smallest surface area once the core is extracted.
-
 ### GCS (native)
 
-Google Cloud Storage via GCS's native REST API, not the S3 interop layer. The `gcs` provider already uploads through the S3-compatible XML API; a native adapter unlocks GCS-specific features (object holds, retention policies, resumable session URIs) that interop doesn't expose.
+Google Cloud Storage via GCS's native REST API, not the S3 interop layer. The `gcs` provider already uploads through the S3-compatible XML API; a native adapter unlocks GCS-specific features (object holds, retention policies) that interop doesn't expose.
 
 ### Vercel Blob
 
@@ -187,7 +122,7 @@ Not committed. Prioritized based on user demand.
 
 ## Not doing
 
-These belong in **your code** (or in a [recipe](#recipes-library)), not in the library. The same scope discipline that keeps Pushduck a thin library also keeps it from turning into a platform.
+These belong in **your code** (or in a [recipe](/docs/recipes)), not in the library. The same scope discipline that keeps Pushduck a thin library also keeps it from turning into a platform.
 
 - **File processing** — thumbnail generation, EXIF stripping, format conversion, resizing. Use Sharp, FFmpeg, Jimp, or ImageMagick in your `onComplete` handler. Recipes provided.
 - **Virus / malware scanning** — use ClamAV, VirusTotal, or a hosted scanner in `onComplete`. Recipe provided.
@@ -198,18 +133,7 @@ These belong in **your code** (or in a [recipe](#recipes-library)), not in the l
 - **GraphQL integration** — out of scope. Upload mechanics are REST; use GraphQL above the upload layer for metadata.
 - **Webhooks** — write them in your `onComplete` handler. Recipe provided.
 - **Built-in analytics** — surface lifecycle events; you wire Plausible, PostHog, Segment, or whatever.
-- **Built-in upload UI components** — headless state, yes. Styled components, no. Recipes provide examples you can copy and restyle.
-
----
-
-## What's changed since the previous roadmap
-
-- **React Native support shipped** (v0.5.0) — `pushduck/react-native` with direct picker-asset support from `expo-image-picker`, `expo-document-picker`, and `react-native-image-picker`.
-- **Schema unification** (v0.6.0) — `accept()` replaces the older separate `types`, `formats`, and `extensions` methods into a single call.
-- **Chain order flexibility** — `maxFileSize`, `maxFiles`, `accept` can be chained in any order on schemas.
-- **ACL header signing fix** — presigned URLs now sign only the ACL header as required, not the full header set.
-- **Middleware request type** — `middleware({ req: Request })` is properly typed with the Web-standard `Request`, not `any`.
-- **Nullish coalescing** for provider config defaults — prevents `0` and empty strings from being silently overridden.
+- **UI components in the library itself** — the package is headless. The shadcn components are copied into your app, where you can restyle them.
 
 ---
 
@@ -222,9 +146,9 @@ The "Under consideration" and "Later" sections change based on what users actual
 - [Open an issue](https://github.com/abhay-ramesh/pushduck/issues) for bugs or for feature work that's already been committed to.
 
 <Callout type="info">
-  Priority goes to concrete use cases, not speculative requests. "I'm shipping a
-  video upload feature and need multipart for files larger than 5 GB" is more
-  actionable than "it would be nice to have multipart someday."
+  Priority goes to concrete use cases, not speculative requests. "My app's users
+  upload from a phone and lose the upload when they switch apps" is more
+  actionable than "it would be nice to have background uploads someday."
 </Callout>
 
 ## Principles

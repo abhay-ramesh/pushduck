@@ -167,8 +167,12 @@ The credentials need `PutObject`, `GetObject` and `DeleteObject` on the bucket. 
 
 ## Rules
 
+- `.image()` accepts SVG, which can carry scripts. For images shown on the app's own domain, add `.accept(["image/jpeg", "image/png", "image/webp"])`.
+- `.maxFiles(n)` is enforced on the server, per request, in versions after 0.8.0. Up to 0.8.0 it is only sent to the client.
+- R2: `publicUrl` only works with `customDomain` set to the bucket's public domain. Without one, use `presignedUrl`.
 - Keep credentials on the server. The client only imports the router **type**.
 - Authorise in `.middleware()`: whatever it returns becomes the file's trusted `metadata`, and anything thrown rejects the upload before a URL is signed. Throw `UploadError` with a code (`UNAUTHORIZED`, `FORBIDDEN`, `RATE_LIMITED`…) for the matching status; a plain `Error` is reported as a 500 with its message hidden.
 - Store `storagePath`, not `presignedUrl`.
+- Failed files carry an `errorCode`. Each has a page: `https://pushduck.org/errors/<code>`, or `dist/docs/errors/` in the package.
 - Use `.onComplete`, not the deprecated `.onUploadComplete`.
 - Next.js: the route must export both `GET` and `POST`.

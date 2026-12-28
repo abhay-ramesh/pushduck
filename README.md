@@ -14,7 +14,7 @@
 
 **Add file uploads to any web application. Secure, edge-ready.**
 
-Upload files directly to S3-compatible storage with just 3 lines of code. No heavy AWS SDK dependencies - works with Next.js, React, Express, Fastify, and more. Built by [Abhay Ramesh](https://github.com/abhay-ramesh).
+Upload files directly to S3-compatible storage. No AWS SDK. Works with Next.js, React, Express, Fastify, and more. Built by [Abhay Ramesh](https://github.com/abhay-ramesh).
 
 ## Sponsors ❤️
 
@@ -38,11 +38,12 @@ Upload files directly to S3-compatible storage with just 3 lines of code. No hea
 - **Fast** - Optimized bundles with tree-shaking support
 - **Lightweight** - No heavy AWS SDK bloat, minimal dependencies
 - **Type Safe** - Full TypeScript support with intelligent inference
-- **Multi-Provider** - AWS S3, Cloudflare R2, DigitalOcean Spaces, MinIO, Neon Object Storage
+- **Multi-Provider** - AWS S3, Cloudflare R2, Google Cloud Storage, DigitalOcean Spaces, MinIO, Neon Object Storage
 - **Framework Agnostic** - Next.js, Express, Fastify, and more
 - **Modern React** - Hooks and utilities for easy integration
 - **Secure** - Presigned URLs, CORS handling, file validation
 - **Edge Runtime** - Runs on Vercel Edge, Cloudflare Workers, and more
+- **Large Files** - Sent in parts, retried, and resumable after a reload
 - **Progress Tracking** - Real-time progress, upload speed, and ETA estimation
 - **Lifecycle Callbacks** - Complete upload control with `onStart`, `onProgress`, `onComplete`, and `onError`
 - **Unopinionated** - You control auth, processing, and storage lifecycle
@@ -71,33 +72,64 @@ Add file uploads to this project with pushduck. Read https://pushduck.org/skill.
 
 Or install the skill so your agent uses it whenever uploads come up: `npx skills add abhay-ramesh/pushduck`. The skill lives in [`skills/pushduck/SKILL.md`](skills/pushduck/SKILL.md); the docs are also served as markdown at [pushduck.org/llms.txt](https://pushduck.org/llms.txt).
 
-### Setup (3 Steps)
+### Set up by hand
 
-**Step 1: Create API Route** (`app/api/upload/route.ts`)
+In a Next.js app, `npx @pushduck/cli init` writes all of this for you.
+
+**1. The storage**
 
 ```typescript
+// lib/upload-config.ts
 import { createUploadConfig } from "pushduck/server";
 
-const { upload } = createUploadConfig()
-  .provider("aws", {
-    bucket: process.env.AWS_BUCKET_NAME!,
-    region: process.env.AWS_REGION!,
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-  })
+export const { upload, storage } = createUploadConfig()
+  // A function, so `next build` runs without credentials.
+  .provider("aws", () => ({
+    bucket: process.env.S3_BUCKET,
+    region: process.env.AWS_REGION,
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  }))
   .build();
+```
+
+**2. The route**
+
+```typescript
+// app/api/upload/route.ts
+import { UploadError } from "pushduck/server";
+import { getCurrentUser } from "@/lib/auth"; // your own sign-in check
+import { upload } from "@/lib/upload-config";
 
 const router = upload.createRouter({
-  imageUpload: upload.image().maxSize("5MB"),
+  photos: upload
+    .image()
+    .accept(["image/jpeg", "image/png", "image/webp"])
+    .maxSize("5MB")
+    .maxFiles(10)
+    .middleware(async ({ req }) => {
+      const user = await getCurrentUser(req);
+      if (!user) throw new UploadError("UNAUTHORIZED", "Sign in to upload");
+      return { userId: user.id };
+    })
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique", // or a second photo.jpg replaces the first
+    })
+    .onComplete(async ({ storagePath, metadata }) => {
+      // Runs once the file is stored. Save storagePath: it never expires.
+      console.log(metadata.userId, "uploaded", storagePath);
+    }),
 });
 
 export const { GET, POST } = router.handlers;
 export type AppRouter = typeof router;
 ```
 
-**Step 2: Create Upload Client** (`lib/upload-client.ts`)
+**3. The client**
 
-```tsx
+```typescript
+// lib/upload-client.ts
 import { createUploadClient } from "pushduck/client";
 import type { AppRouter } from "@/app/api/upload/route";
 
@@ -106,85 +138,69 @@ export const upload = createUploadClient<AppRouter>({
 });
 ```
 
-**Step 3: Use in Component** (`app/upload.tsx`)
+**4. A component**
 
 ```tsx
+// components/photo-upload.tsx
 "use client";
 import { upload } from "@/lib/upload-client";
 
-export default function Upload() {
-  const { uploadFiles, files, isUploading } = upload.imageUpload();
+export function PhotoUpload() {
+  const { uploadFiles, files, isUploading } = upload.photos();
 
   return (
-    <div>
+    <>
       <input
         type="file"
-        multiple
         accept="image/*"
-        onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
+        multiple
         disabled={isUploading}
+        onChange={(e) => uploadFiles(Array.from(e.target.files ?? []))}
       />
-
       {files.map((file) => (
-        <div key={file.id}>
-          {file.name} - {file.progress}%
-          {file.status === "success" && (
-            <img src={file.presignedUrl} alt={file.name} />
-          )}
-        </div>
+        <p key={file.id}>
+          {file.name}:{" "}
+          {file.status === "error" ? file.error : `${file.progress}%`}
+        </p>
       ))}
-    </div>
+    </>
   );
 }
 ```
 
-**Done!** 3 files, ~50 lines of code, production-ready uploads.
+**5. The bucket's CORS**
 
-## Advanced Features
+Browsers upload to the bucket directly, so it has to allow your app's origin. This reads the environment variables above and adds the rule:
 
-### Storage Operations API
+```bash
+npx @pushduck/cli cors apply --origin http://localhost:3000 https://app.example.com
+```
+
+## What the server enforces
+
+These hold even if someone calls your route with their own script:
+
+| Rule            | Set with        | How it holds                                                                             |
+| --------------- | --------------- | ---------------------------------------------------------------------------------------- |
+| Who may upload  | `.middleware()` | Runs before anything is signed                                                           |
+| Number of files | `.maxFiles()`   | The whole request is refused                                                             |
+| File size       | `.maxSize()`    | Checked, then signed, so storage refuses any other size                                  |
+| File type       | `.accept()`     | Checked on the declared type, then on the stored object, which is deleted if it is wrong |
+| Object key      | `.paths()`      | Built and sealed by the server. The client can't choose it                               |
+
+[The docs](https://pushduck.org/docs/guides/security/what-is-enforced) also list what is left to you, such as looking inside a file.
+
+## Server-side storage
+
+`storage`, from the same config, works with the files after they are uploaded:
 
 ```typescript
-import { createStorage, createUploadConfig } from "pushduck/server";
+import { storage } from "@/lib/upload-config";
 
-const { config } = createUploadConfig()
-  .provider("aws", { bucket: "my-bucket", region: "us-east-1" })
-  .build();
-
-const storage = createStorage(config);
-
-// List files with filtering
-const files = await storage.list.files({
-  prefix: "uploads/",
-  maxFiles: 50,
-  sortBy: "modified",
-});
-
-// Get file metadata
-const fileInfo = await storage.metadata.getInfo("uploads/image.jpg");
-console.log(fileInfo.size, fileInfo.lastModified, fileInfo.contentType);
-
-// Delete operations
-await storage.delete.file("uploads/old-file.jpg");
-await storage.delete.byPrefix("temp/"); // Delete all files with prefix
-await storage.delete.files(["file1.jpg", "file2.pdf"]); // Batch delete
-
-// Generate download URLs
-const downloadUrl = await storage.download.presignedUrl(
-  "uploads/document.pdf",
-  3600,
-);
-
-// Advanced listing with pagination
-for await (const batch of storage.list.paginatedGenerator({ pageSize: 100 })) {
-  console.log(`Processing ${batch.length} files`);
-  // Process large datasets efficiently
-}
-
-// Filter by file properties
-const images = await storage.list.byExtension("jpg", "photos/");
-const largeFiles = await storage.list.bySize(1024 * 1024); // Files > 1MB
-const recentFiles = await storage.list.byDate(new Date("2024-01-01"));
+const files = await storage.list.files({ prefix: "users/42/", maxFiles: 50 });
+const info = await storage.metadata.getInfo("users/42/photo.jpg");
+const url = await storage.download.presignedUrl("users/42/photo.jpg", 3600);
+await storage.delete.file("users/42/photo.jpg");
 ```
 
 ## Documentation
@@ -195,44 +211,6 @@ const recentFiles = await storage.list.byDate(new Date("2024-01-01"));
 - **[Examples](https://pushduck.org/docs/examples)** - Real-world examples
 - **[Providers](https://pushduck.org/docs/providers)** - S3, R2, Spaces, MinIO, Neon Object Storage
 - **[Security](https://pushduck.org/docs/guides/security/authentication)** - Security best practices
-
-## Why Pushduck?
-
-### Before Pushduck
-
-```typescript
-// 200+ lines of boilerplate code
-// Heavy AWS SDK dependencies (2MB+ bundle size)
-// Manual presigned URL generation
-// CORS configuration headaches
-// Security vulnerabilities
-// Framework-specific implementations
-```
-
-### After Pushduck
-
-```typescript
-// 3 lines of code + lightweight (no heavy AWS SDK)
-const { uploadFiles } = upload.imageUpload();
-await uploadFiles(selectedFiles);
-```
-
-## Lightweight Architecture
-
-Unlike other solutions that bundle the entire AWS SDK (2MB+), Pushduck uses **[aws4fetch](https://github.com/mhart/aws4fetch)** - a tiny, zero-dependency AWS request signer that works everywhere:
-
-- **Tiny Bundle** - Only 1 dependency, works on edge runtimes
-- **Zero Dependencies** - `aws4fetch` has no dependencies itself
-- **Edge Compatible** - Runs on Vercel Edge, Cloudflare Workers, Deno Deploy
-- **Modern Fetch** - Uses native `fetch()` API, no legacy HTTP clients
-- **Tree Shakeable** - Only import what you need
-
-```typescript
-// What you get with Pushduck
-import { createUploadConfig } from "pushduck/server"; // ~5KB
-// vs other solutions
-import { S3Client } from "@aws-sdk/client-s3"; // ~500KB+
-```
 
 ## Architecture
 
@@ -257,120 +235,6 @@ Pushduck follows a **secure-by-default** architecture:
 - **Files** upload directly from client to S3 — no server bandwidth used
 - **Edge Compatible** - runs anywhere modern JavaScript runs
 
-## Advanced Usage
-
-### Custom Configuration
-
-```typescript
-import { createUploadConfig } from "pushduck/server";
-
-const { upload } = createUploadConfig()
-  .provider("aws", {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: process.env.AWS_REGION!,
-    bucket: process.env.AWS_S3_BUCKET_NAME!,
-  })
-  .defaults({
-    maxFileSize: "10MB",
-    acl: "public-read",
-  })
-  .paths({ prefix: "uploads" })
-  .security({
-    allowedOrigins: ["https://yourdomain.com"],
-    rateLimiting: {
-      maxUploads: 10,
-      windowMs: 60000, // 1 minute
-    },
-  })
-  .hooks({
-    onUploadComplete: async ({ file, url, metadata }) => {
-      // Save to database, send notifications, etc.
-      console.log(`Upload complete: ${file.name} -> ${url}`);
-    },
-  })
-  .build();
-
-const router = upload.createRouter({
-  imageUpload: upload
-    .image()
-    .maxSize("5MB")
-    .accept(["image/jpeg", "image/png", "image/webp"])
-    .middleware(async ({ file, metadata }) => {
-      // Add authentication and user context
-      const user = await authenticateUser(req);
-      return {
-        ...metadata,
-        userId: user.id,
-        uploadedAt: new Date().toISOString(),
-      };
-    }),
-});
-```
-
-### Framework Adapters
-
-```typescript
-// Next.js App Router (default)
-import { createUploadConfig } from "pushduck/server";
-```
-
-### Multiple Providers
-
-```typescript
-// AWS S3
-const { upload: awsUpload } = createUploadConfig()
-  .provider("aws", {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: process.env.AWS_REGION!,
-    bucket: process.env.AWS_S3_BUCKET_NAME!,
-  })
-  .build();
-
-// Cloudflare R2 (S3-compatible)
-const { upload: r2Upload } = createUploadConfig()
-  .provider("cloudflareR2", {
-    accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
-    accessKeyId: process.env.CLOUDFLARE_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.CLOUDFLARE_SECRET_ACCESS_KEY!,
-    bucket: process.env.CLOUDFLARE_BUCKET_NAME!,
-    region: "auto",
-  })
-  .build();
-
-// DigitalOcean Spaces (S3-compatible)
-const { upload: spacesUpload } = createUploadConfig()
-  .provider("digitalOceanSpaces", {
-    accessKeyId: process.env.DO_SPACES_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.DO_SPACES_SECRET_ACCESS_KEY!,
-    region: process.env.DO_SPACES_REGION!,
-    bucket: process.env.DO_SPACES_BUCKET_NAME!,
-  })
-  .build();
-
-// MinIO (S3-compatible)
-const { upload: minioUpload } = createUploadConfig()
-  .provider("minio", {
-    endpoint: process.env.MINIO_ENDPOINT!,
-    accessKeyId: process.env.MINIO_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.MINIO_SECRET_ACCESS_KEY!,
-    bucket: process.env.MINIO_BUCKET_NAME!,
-    useSSL: false,
-  })
-  .build();
-
-// Neon Object Storage (S3-compatible, branches with your database)
-const { upload: neonUpload } = createUploadConfig()
-  .provider("neonStorage", {
-    endpoint: process.env.AWS_ENDPOINT_URL_S3!,
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    bucket: process.env.NEON_STORAGE_BUCKET!,
-  })
-  .build();
-```
-
 ## Framework Support
 
 Pushduck works with all major frameworks:
@@ -384,12 +248,17 @@ Pushduck works with all major frameworks:
 - **Astro** - Static site generation
 - **Hono** - Edge runtime APIs
 
+It speaks the Web's `Request` and `Response`, so other frameworks work too: see the [framework guides](https://pushduck.org/docs/integrations). On the client there are bindings for React, Vue, Svelte, Solid and React Native.
+
 ## Packages
 
-| Package        | Description      | Version                                                   |
-| -------------- | ---------------- | --------------------------------------------------------- |
-| `pushduck`     | Core library     | ![NPM Version](https://img.shields.io/npm/v/pushduck)     |
-| `@pushduck/ui` | React components | ![NPM Version](https://img.shields.io/npm/v/@pushduck/ui) |
+| Package                               | What it is                                          |
+| ------------------------------------- | --------------------------------------------------- |
+| [`pushduck`](packages/pushduck)       | The library: server, clients and framework adapters |
+| [`@pushduck/cli`](packages/cli)       | Sets up a Next.js app, checks credentials and CORS  |
+| [`@pushduck/ui`](packages/ui)         | React components, installed through shadcn          |
+| [`pushduck-go`](packages/pushduck-go) | The server, in Go                                   |
+| [`pushduck-py`](packages/pushduck-py) | The server, in Python                               |
 
 ## Contributing
 
@@ -412,7 +281,7 @@ bun run build            # Build all packages
 bun run test             # Run test suite
 bun run lint             # Lint code
 bun run type-check       # TypeScript type checking
-bun run format           # Format code with Prettier
+bun run format           # Format code
 ```
 
 ## License
