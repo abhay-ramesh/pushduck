@@ -181,6 +181,11 @@ jobs:
         working-directory: packages/pushduck
         run: bun run test:node
 
+      # Runs the built CLI with the `node` on PATH.
+      - name: 🧪 Built CLI on Node.js ${{ matrix.node }}
+        working-directory: packages/cli
+        run: bun run test bin
+
       # Bun bundles the TypeScript; Node runs it.
       - name: 📐 Conformance on Node.js ${{ matrix.node }}
         run: |

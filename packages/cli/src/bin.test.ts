@@ -1,15 +1,16 @@
 /**
  * @fileoverview Runs the built CLI the way a user does: `node <bin> <args>`.
  *
- * The unit tests import the source through Vite, which resolves every
- * dependency itself, so they cannot see how the *bundle* loads its
+ * The unit tests import the source, whose dependencies the test runner
+ * resolves itself, so they cannot see how the *bundle* loads its
  * dependencies. That gap shipped a CLI where every coloured line crashed with
  * `chalk.default.cyan is not a function`: a CommonJS bundle `require()`d
  * chalk, ora, execa and inquirer, which ship only ES modules, and the
  * interop helper mis-wrapped what came back. Only `--help` worked.
  *
  * These assertions execute the bundle named by `bin` in package.json, in a
- * scratch directory, with colour forced on so chalk actually runs. They need a
+ * scratch directory, with colour forced on so chalk actually runs. The bin is
+ * run by the `node` on PATH, not by the Bun running this test. They need a
  * build, so they skip when it is absent; CI's compatibility job downloads the
  * build and runs them on every supported Node version.
  */
@@ -46,7 +47,7 @@ const LOAD_FAILURES = [
 let cwd: string;
 
 function run(...args: string[]) {
-  const result = spawnSync(process.execPath, [BIN, ...args], {
+  const result = spawnSync("node", [BIN, ...args], {
     cwd,
     encoding: "utf8",
     // A clean environment, as a user's shell would have no pushduck config.
