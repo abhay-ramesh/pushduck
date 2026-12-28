@@ -58,6 +58,8 @@ async function runFixture(): Promise<Check[]> {
       "deno",
       [
         "run",
+      // Deno would otherwise write a deno.lock tracking every package.json here.
+      "--no-lock",
         // Narrowly scoped on purpose. If the library ever needs a permission
         // it does not need today — filesystem writes, subprocesses — this
         // fails rather than quietly widening what pushduck requires of a Deno

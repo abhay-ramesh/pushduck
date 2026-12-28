@@ -21,7 +21,9 @@
  * resolves source files, not the published chunks. So this compiles
  * `fixtures/declaration-consumer` the way an installed copy is compiled —
  * against `dist`, through the exports map, under each resolution mode a
- * consumer might use — and asserts the compiler reports nothing.
+ * consumer might use — and asserts the compiler reports nothing. It does so
+ * with TypeScript 5 as well as the version this repo uses, because consumers
+ * upgrade on their own schedule.
  *
  * Needs a build, so it skips when `dist` is absent, like `packaging.test.ts`.
  */
@@ -36,8 +38,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import ts from "typescript";
+import { dirname, join, resolve } from "node:path";
 import { afterAll, describe, expect, it, setDefaultTimeout } from "bun:test";
 
 const PACKAGE_ROOT = resolve(__dirname, "../..");
@@ -50,27 +51,20 @@ if (!built) {
   );
 }
 
+const COMPILERS = ["typescript-5", "typescript"].map((name) => {
+  const manifest = Bun.resolveSync(`${name}/package.json`, __dirname);
+  return {
+    version: require(manifest).version as string,
+    tsc: join(dirname(manifest), "bin/tsc"),
+  };
+});
+
 /** The ways a consumer's compiler can resolve `pushduck/*`. */
 const MODES = [
-  {
-    name: "ESM, moduleResolution bundler",
-    type: "module",
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-  },
-  {
-    name: "ESM, moduleResolution nodenext",
-    type: "module",
-    module: ts.ModuleKind.NodeNext,
-    moduleResolution: ts.ModuleResolutionKind.NodeNext,
-  },
-  {
-    name: "CommonJS, moduleResolution nodenext",
-    type: "commonjs",
-    module: ts.ModuleKind.NodeNext,
-    moduleResolution: ts.ModuleResolutionKind.NodeNext,
-  },
-] as const;
+  { type: "module", module: "esnext", moduleResolution: "bundler" },
+  { type: "module", module: "nodenext", moduleResolution: "nodenext" },
+  { type: "commonjs", module: "nodenext", moduleResolution: "nodenext" },
+];
 
 const dirs: string[] = [];
 
@@ -96,72 +90,68 @@ function consumerPackage(type: string): string {
   return dir;
 }
 
-/** Compiles `files` with declaration emit and returns every diagnostic. */
-function emitDeclarations(
-  dir: string,
+/** Compiles `files` with declaration emit and returns what tsc printed. */
+async function emitDeclarations(
+  tsc: string,
+  mode: (typeof MODES)[number],
   files: string[],
-  options: ts.CompilerOptions,
-): string[] {
-  const program = ts.createProgram({
-    rootNames: [join(dir, "env.d.ts"), ...files.map((f) => join(dir, f))],
-    options: {
-      strict: true,
-      noUncheckedIndexedAccess: true,
-      declaration: true,
-      emitDeclarationOnly: true,
-      // Consumers routinely set this; with it on, only the emitter's own
-      // diagnostics remain, which is what this suite is about.
-      skipLibCheck: true,
-      target: ts.ScriptTarget.ES2022,
-      lib: ["lib.es2022.d.ts", "lib.dom.d.ts"],
-      types: [],
-      outDir: join(dir, "out"),
-      ...options,
-    },
-  });
-  const emitted = program.emit(undefined, () => {});
-  return [...ts.getPreEmitDiagnostics(program), ...emitted.diagnostics].map(
-    (d) =>
-      `${d.file ? `${d.file.fileName.slice(dir.length + 1)}: ` : ""}TS${d.code} ${ts.flattenDiagnosticMessageText(d.messageText, "\n")}`,
+  options: Record<string, unknown> = {},
+): Promise<string> {
+  const dir = consumerPackage(mode.type);
+  writeFileSync(
+    join(dir, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: {
+        strict: true,
+        noUncheckedIndexedAccess: true,
+        declaration: true,
+        emitDeclarationOnly: true,
+        // Consumers routinely set this; with it on, only the emitter's own
+        // diagnostics remain, which is what this suite is about.
+        skipLibCheck: true,
+        target: "es2022",
+        lib: ["es2022", "dom"],
+        types: [],
+        rootDir: ".",
+        outDir: "out",
+        module: mode.module,
+        moduleResolution: mode.moduleResolution,
+        ...options,
+      },
+      files: ["env.d.ts", ...files],
+    }),
   );
+  const child = Bun.spawn(["node", tsc, "--pretty", "false"], {
+    cwd: dir,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [out, err, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+  return code === 0 ? "" : out + err;
 }
 
 // A full program over the published declarations takes a few seconds per
 // compile, well past the default timeout.
 setDefaultTimeout(60_000);
 
-describe.skipIf(!built)(
-  "declaration emit in a consumer package",
-  () => {
+describe.skipIf(!built)("declaration emit in a consumer package", () => {
+  for (const { version, tsc } of COMPILERS) {
     for (const mode of MODES) {
-      describe(mode.name, () => {
-        const dir = built ? consumerPackage(mode.type) : "";
-        const options = {
-          module: mode.module,
-          moduleResolution: mode.moduleResolution,
-        };
+      const name = `TypeScript ${version}, ${mode.type}, moduleResolution ${mode.moduleResolution}`;
 
-        it("names the build result, router and storage from pushduck/server", () => {
-          expect(emitDeclarations(dir, ["server.ts"], options)).toEqual([]);
-        });
+      it.concurrent(`${name}: names every inferred type`, async () => {
+        const files = ["server.ts", "client.ts", "root.ts"];
+        expect(await emitDeclarations(tsc, mode, files)).toBe("");
+      });
 
-        it("names the typed client from pushduck/client", () => {
-          expect(emitDeclarations(dir, ["client.ts"], options)).toEqual([]);
-        });
-
-        it("names the build result from the root entry", () => {
-          expect(emitDeclarations(dir, ["root.ts"], options)).toEqual([]);
-        });
-
-        it("lets every build-result type be written out under isolatedDeclarations", () => {
-          expect(
-            emitDeclarations(dir, ["annotated.ts"], {
-              ...options,
-              isolatedDeclarations: true,
-            }),
-          ).toEqual([]);
-        });
+      it.concurrent(`${name}: every build-result type can be written out`, async () => {
+        const options = { isolatedDeclarations: true };
+        expect(await emitDeclarations(tsc, mode, ["annotated.ts"], options)).toBe("");
       });
     }
-  },
-);
+  }
+});
