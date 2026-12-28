@@ -25,3 +25,8 @@
   also have a `presignedUrl`, as smaller files do.
 - **`pushduck/solid` declares `solid-js` below 2.** Solid 2 removed
   `solid-js/store`, which the binding uses. The old range accepted it.
+- **One `.accept()` list means "any of these".** `.accept(["image/png", ".svg"])`
+  used to require both, so it rejected every PNG. It now matches either, like
+  the HTML `accept` attribute. Separate `.accept()` calls still all apply.
+- **Allowed types and extensions ignore case and the leading dot.** The
+  documented `allowedExtensions: [".pdf"]` rejected every PDF.

@@ -190,6 +190,28 @@ function parseAccept(
 }
 
 /**
+ * Puts the allowed types and extensions in the form files are compared in:
+ * lower case, and extensions without their dot.
+ *
+ * Every schema passes through here, so `['.PDF']`, `['pdf']` and `['.pdf']`
+ * mean the same thing however they were given.
+ */
+function normalizeAllowed(constraints: S3FileConstraints): S3FileConstraints {
+  const { allowedTypes, allowedExtensions } = constraints;
+  return {
+    ...constraints,
+    ...(allowedTypes && {
+      allowedTypes: allowedTypes.map((type) => type.toLowerCase()),
+    }),
+    ...(allowedExtensions && {
+      allowedExtensions: allowedExtensions.map((extension) =>
+        extension.replace(/^\./, "").toLowerCase()
+      ),
+    }),
+  };
+}
+
+/**
  * Whether one `accept` list mixes MIME types and extensions.
  *
  * Mirrors HTML `<input accept>`, where a single list is a set of alternatives:
@@ -698,15 +720,16 @@ export class S3FileSchema extends S3Schema<File, File> {
     super();
     // Process `accept` shorthand into allowedTypes / allowedExtensions
     if (constraints.accept) {
-      const { allowedTypes, allowedExtensions } = parseAccept(constraints.accept);
-      if (allowedTypes && !constraints.allowedTypes) {
-        constraints = { ...constraints, allowedTypes };
-      }
-      if (allowedExtensions && !constraints.allowedExtensions) {
-        constraints = { ...constraints, allowedExtensions };
-      }
-      this.constraints = constraints;
+      const parsed = parseAccept(constraints.accept);
+      constraints = {
+        ...constraints,
+        allowedTypes: constraints.allowedTypes ?? parsed.allowedTypes,
+        allowedExtensions:
+          constraints.allowedExtensions ?? parsed.allowedExtensions,
+      };
     }
+    constraints = normalizeAllowed(constraints);
+    this.constraints = constraints;
     this._constraints = { ...constraints };
   }
 
@@ -764,6 +787,7 @@ export class S3FileSchema extends S3Schema<File, File> {
       hasMixedAccept(this.constraints.accept);
 
     // Type validation
+    const inputType = input.type.toLowerCase();
     const typeAllowed =
       !allowedTypes?.length ||
       allowedTypes.some((type) => {
@@ -771,10 +795,10 @@ export class S3FileSchema extends S3Schema<File, File> {
         if (type === "*/*" || type === "*") return true;
         // image/*, video/*, etc. — match the category
         if (type.endsWith("/*")) {
-          return input.type.startsWith(type.slice(0, -1));
+          return inputType.startsWith(type.slice(0, -1));
         }
         // Exact MIME match
-        return input.type === type;
+        return inputType === type;
       });
 
     // Extension validation
