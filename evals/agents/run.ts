@@ -467,18 +467,29 @@ function summarize(runs: Run[]): void {
   if (passed < runs.length) process.exitCode = 1;
 }
 
-async function run(dir: string, registry: string): Promise<Run> {
+async function run(
+  dir: string,
+  registry: { url: string; version: string },
+): Promise<Run> {
   const app = path.join(dir, "photo-app");
   await cp(path.join(HERE, "template"), app, { recursive: true });
   await rename(path.join(app, "gitignore"), path.join(app, ".gitignore"));
   await Bun.write(
     path.join(app, ".npmrc"),
-    `registry=${registry}\n@pushduck:registry=${registry}\n`,
+    `registry=${registry.url}\n@pushduck:registry=${registry.url}\n`,
   );
   await $`npm install --no-audit --no-fund && git init -q`.cwd(app).quiet();
-  const agent = await runAgent(app, registry);
+  const agent = await runAgent(app, registry.url);
   await stopLeftovers(dir);
-  return { dir, ...agent, checks: await check(app) };
+  const checks = await check(app);
+  if (![registry.version, "not used"].includes(agent.pushduck)) {
+    // An agent that goes around the registry measures the last release.
+    checks.unshift({
+      name: `used pushduck ${registry.version} (this run does not count)`,
+      pass: false,
+    });
+  }
+  return { dir, ...agent, checks };
 }
 
 if (values.check) {
@@ -505,7 +516,7 @@ if (values.check) {
     await Promise.all(
       Array.from({ length: 4 }, async () => {
         for (let dir = queue.shift(); dir; dir = queue.shift()) {
-          runs.push(await run(dir, registry.url));
+          runs.push(await run(dir, registry));
           // About 400MB each. The source and the transcript stay; one run
           // keeps everything, so that it can be checked again.
           if (count > 1) {
