@@ -24,7 +24,7 @@ const serverCode = `import { createUploadConfig } from 'pushduck/server';
 
 const { upload } = createUploadConfig()
   .provider("aws", {
-    bucket: process.env.AWS_BUCKET_NAME!,
+    bucket: process.env.S3_BUCKET!,
     region: process.env.AWS_REGION!,
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,

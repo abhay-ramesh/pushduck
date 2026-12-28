@@ -39,11 +39,10 @@ Nuxt.js is the intuitive Vue.js framework for building full-stack web applicatio
 
     export const { upload, storage } = createUploadConfig()
       .provider("cloudflareR2",{
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        endpoint: process.env.AWS_ENDPOINT_URL!,
-        bucket: process.env.S3_BUCKET_NAME!,
-        accountId: process.env.R2_ACCOUNT_ID!,
+        accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
+        secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
+        bucket: process.env.R2_BUCKET!,
+        accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
       })
       .build();
 
@@ -127,11 +126,10 @@ import jwt from "jsonwebtoken";
 
 export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2", {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    endpoint: process.env.AWS_ENDPOINT_URL!,
-    bucket: process.env.S3_BUCKET_NAME!,
-    accountId: process.env.R2_ACCOUNT_ID!,
+    accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
+    bucket: process.env.R2_BUCKET!,
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
   })
   .paths({ prefix: "uploads" })
   .build();
@@ -407,12 +405,6 @@ function formatFileSize(bytes: number): string {
         preset: 'vercel-edge',
         // or 'vercel' for Node.js runtime
       },
-      runtimeConfig: {
-        awsAccessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        awsSecretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-        awsRegion: process.env.AWS_REGION,
-        s3BucketName: process.env.S3_BUCKET_NAME,
-      }
     });
     ```
   </Tab>
@@ -424,12 +416,6 @@ function formatFileSize(bytes: number): string {
         preset: 'netlify-edge',
         // or 'netlify' for Node.js runtime
       },
-      runtimeConfig: {
-        awsAccessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        awsSecretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-        awsRegion: process.env.AWS_REGION,
-        s3BucketName: process.env.S3_BUCKET_NAME,
-      }
     });
     ```
   </Tab>
@@ -440,12 +426,6 @@ function formatFileSize(bytes: number): string {
       nitro: {
         preset: 'node-server',
       },
-      runtimeConfig: {
-        awsAccessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        awsSecretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-        awsRegion: process.env.AWS_REGION,
-        s3BucketName: process.env.S3_BUCKET_NAME,
-      }
     });
     ```
   </Tab>
@@ -456,12 +436,6 @@ function formatFileSize(bytes: number): string {
       nitro: {
         preset: 'cloudflare-pages',
       },
-      runtimeConfig: {
-        awsAccessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        awsSecretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-        awsRegion: process.env.AWS_REGION,
-        s3BucketName: process.env.S3_BUCKET_NAME,
-      }
     });
     ```
   </Tab>
@@ -471,11 +445,10 @@ function formatFileSize(bytes: number): string {
 
 ```bash title=".env"
 # Cloudflare R2
-AWS_ACCESS_KEY_ID=your_access_key
-AWS_SECRET_ACCESS_KEY=your_secret_key
-AWS_ENDPOINT_URL=https://your-account-id.r2.cloudflarestorage.com
-S3_BUCKET_NAME=your-bucket-name
-R2_ACCOUNT_ID=your-account-id
+CLOUDFLARE_R2_ACCESS_KEY_ID=your_access_key
+CLOUDFLARE_R2_SECRET_ACCESS_KEY=your_secret_key
+R2_BUCKET=your-bucket-name
+CLOUDFLARE_ACCOUNT_ID=your-account-id
 
 # JWT Secret (for authentication)
 JWT_SECRET=your-jwt-secret

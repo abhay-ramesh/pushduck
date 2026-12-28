@@ -12,7 +12,7 @@ application that installs it.
 from pushduck import Router, UploadConfig, image
 
 config = UploadConfig(
-    bucket=os.environ["AWS_S3_BUCKET"],
+    bucket=os.environ["S3_BUCKET"],
     region=os.environ["AWS_REGION"],
     access_key_id=os.environ["AWS_ACCESS_KEY_ID"],
     secret_access_key=os.environ["AWS_SECRET_ACCESS_KEY"],

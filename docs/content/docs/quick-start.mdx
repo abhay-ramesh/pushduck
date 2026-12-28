@@ -42,7 +42,7 @@ import { createUploadConfig } from "pushduck/server";
 
 const { upload } = createUploadConfig()
   .provider("aws", () => ({
-    bucket: process.env.AWS_BUCKET_NAME,
+    bucket: process.env.S3_BUCKET,
     region: process.env.AWS_REGION,
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
@@ -157,6 +157,8 @@ const router = upload.createRouter({
     }),
 });
 ```
+
+Type, size and count are checked on your server before anything is signed, and the exact size is signed into the URL, so storage refuses any other. See [What the server enforces](/docs/guides/security/what-is-enforced).
 
 See [Configuration Guide](/docs/api/configuration/upload-config) for all options.
 

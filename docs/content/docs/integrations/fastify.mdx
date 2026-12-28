@@ -57,11 +57,10 @@ Fastify is a high-performance Node.js web framework that uses custom `request`/`
 
     const { upload } = createUploadConfig()
       .provider("cloudflareR2",{
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        endpoint: process.env.AWS_ENDPOINT_URL!,
-        bucket: process.env.S3_BUCKET_NAME!,
-        accountId: process.env.R2_ACCOUNT_ID!,
+        accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
+        secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
+        bucket: process.env.R2_BUCKET!,
+        accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
       })
       .build();
 
@@ -209,11 +208,10 @@ import { createUploadConfig, UploadError } from "pushduck/server";
 
 const { upload } = createUploadConfig()
   .provider("cloudflareR2", {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    endpoint: process.env.AWS_ENDPOINT_URL!,
-    bucket: process.env.S3_BUCKET_NAME!,
-    accountId: process.env.R2_ACCOUNT_ID!,
+    accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
+    bucket: process.env.R2_BUCKET!,
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
   })
   .paths({ prefix: "uploads" })
   .build();
@@ -625,11 +623,10 @@ NODE_ENV=development
 JWT_SECRET=your-super-secret-jwt-key
 
 # Cloudflare R2 Configuration
-AWS_ACCESS_KEY_ID=your_r2_access_key
-AWS_SECRET_ACCESS_KEY=your_r2_secret_key
-AWS_ENDPOINT_URL=https://your-account-id.r2.cloudflarestorage.com
-S3_BUCKET_NAME=your-bucket-name
-R2_ACCOUNT_ID=your-account-id
+CLOUDFLARE_R2_ACCESS_KEY_ID=your_r2_access_key
+CLOUDFLARE_R2_SECRET_ACCESS_KEY=your_r2_secret_key
+R2_BUCKET=your-bucket-name
+CLOUDFLARE_ACCOUNT_ID=your-account-id
 ```
 
 ## Performance Benefits

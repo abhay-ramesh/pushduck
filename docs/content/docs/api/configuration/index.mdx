@@ -64,10 +64,10 @@ import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2", () => ({
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-    accountId: process.env.R2_ACCOUNT_ID,
-    bucket: process.env.S3_BUCKET_NAME,
+    accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY,
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+    bucket: process.env.R2_BUCKET,
   }))
   .build();
 ```
@@ -81,7 +81,7 @@ import { createUploadConfig } from "pushduck/server";
 export const { upload, storage } = createUploadConfig()
   .provider("aws", () => ({
     region: process.env.AWS_REGION,
-    bucket: process.env.S3_BUCKET_NAME,
+    bucket: process.env.S3_BUCKET,
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
   }))
@@ -134,10 +134,10 @@ pushduck reads no environment variables itself. You pass them to `.provider()`, 
 AWS_ACCESS_KEY_ID=your_access_key
 AWS_SECRET_ACCESS_KEY=your_secret_key
 AWS_REGION=us-east-1
-S3_BUCKET_NAME=your-bucket
+S3_BUCKET=your-bucket
 
 # Cloudflare R2
-R2_ACCOUNT_ID=your_account_id
+CLOUDFLARE_ACCOUNT_ID=your_account_id
 ```
 
 ## TypeScript Integration

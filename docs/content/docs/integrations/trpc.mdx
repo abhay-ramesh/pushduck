@@ -91,11 +91,10 @@ graph TD
     // Configure storage
     export const { upload, storage } = createUploadConfig()
       .provider("cloudflareR2",{
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        endpoint: process.env.AWS_ENDPOINT_URL!,
-        bucket: process.env.S3_BUCKET_NAME!,
-        accountId: process.env.R2_ACCOUNT_ID!,
+        accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
+        secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
+        bucket: process.env.R2_BUCKET!,
+        accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
       })
       .build();
 
