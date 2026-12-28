@@ -328,4 +328,14 @@ describe("hooks get the same context with or without middleware", () => {
       expectTypeOf(storagePath).toEqualTypeOf<string | undefined>();
     });
   });
+
+  it("types middleware's phase directly on a schema", () => {
+    const route = s3.image().middleware(({ phase }) => {
+      expectTypeOf(phase).toEqualTypeOf<"presign" | "upload" | "complete">();
+      return { userId: "u1" };
+    });
+    route.onComplete(({ metadata }) => {
+      expectTypeOf(metadata).toEqualTypeOf<{ userId: string }>();
+    });
+  });
 });
