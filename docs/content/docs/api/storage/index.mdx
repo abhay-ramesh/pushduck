@@ -1,76 +1,23 @@
 ---
 title: Storage API
-description: Complete guide to pushduck's storage API. Learn file operations, presigned URLs, storage instance management, and troubleshooting storage issues.
+description: List, read, share and delete stored files from your server.
 ---
 
-import { Cards, Card } from "fumadocs-ui/components/card";
-import { Callout } from "fumadocs-ui/components/callout";
+`storage` comes from the same config as `upload`, and works with the files once they are in the bucket.
 
-## Storage API Overview
-
-The Storage API provides direct access to file operations, metadata retrieval, and storage management. Use it for building custom file management interfaces, bulk operations, and advanced storage workflows.
-
-## API Categories
-
-<Cards>
-  <Card
-    title="Quick Reference"
-    description="Essential storage operations at a glance with code examples"
-    href="/docs/api/storage/quick-reference"
-  >
-    **Get started quickly** with common operations. - File listing and searching
-    - Basic upload/download operations - Quick delete and metadata operations -
-    Essential API patterns **Perfect for** getting up to speed fast.
-  </Card>
-
-<Card
-  title="🏗️ Storage Instance"
-  description="Object-style API for organized storage operations"
-  href="/docs/api/storage/storage-instance"
->
-  **Structured API interface** with organized methods. - `storage.list.*` - File
-  listing operations - `storage.metadata.*` - File information -
-  `storage.delete.*` - Deletion operations - `storage.download.*` - URL
-  generation **Great for** organized code architecture.
-</Card>
-
-<Card
-  title="📁 File Operations"
-  description="Comprehensive file management and manipulation"
-  href="/docs/api/storage/file-operations"
->
-  **Complete file management** capabilities. - List files with filtering and
-  pagination - Delete single files or batches - Move and copy operations - File
-  metadata retrieval **Essential for** file management features.
-</Card>
-
-<Card
-  title="🔗 Presigned URLs"
-  description="Secure URL generation for direct storage access"
-  href="/docs/api/storage/presigned-urls"
->
-  **Secure, temporary URLs** for storage operations. - Download presigned URLs -
-  Upload presigned URLs - Custom expiration times - Access control integration
-  **Perfect for** secure file access.
-</Card>
-
-  <Card
-    title="🔧 Troubleshooting"
-    description="Common storage issues and solutions"
-    href="/docs/api/storage/troubleshooting"
-  >
-    **Debug storage problems** effectively. - Access denied errors - Empty file
-    lists - Presigned URL issues - Performance optimization **When you need** to
-    solve problems.
-  </Card>
-</Cards>
+| Page                                                   | What it covers                                 |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| [Quick reference](/docs/api/storage/quick-reference)   | Every operation on one page                    |
+| [Storage instance](/docs/api/storage/storage-instance) | How `storage` is made and what it holds        |
+| [File operations](/docs/api/storage/file-operations)   | Listing, reading, copying, moving and deleting |
+| [Presigned URLs](/docs/api/storage/presigned-urls)     | Temporary links to private files               |
+| [Troubleshooting](/docs/api/storage/troubleshooting)   | Access denied, empty lists and expired links   |
 
 ## Getting Started
 
 ### Basic Storage Setup
 
-```typescript
-// lib/upload.ts
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage, isConfigured } = createUploadConfig()
@@ -87,8 +34,7 @@ export const { upload, storage, isConfigured } = createUploadConfig()
 
 ### Using in API Routes
 
-```typescript
-// app/api/files/route.ts
+```typescript title="app/api/files/route.ts"
 import { storage } from "@/lib/upload";
 
 export async function GET() {
@@ -262,13 +208,13 @@ Other operations throw different error types. See
 ### Efficient File Listing
 
 ```typescript
-// ❌ Inefficient - loads up to 1000 files
+// Inefficient - loads up to 1000 files
 const allFiles = await storage.list.files();
 
-// ✅ Efficient - use pagination
+// Efficient - use pagination
 const result = await storage.list.paginated({ pageSize: 50 });
 
-// ✅ Even better - filter with prefix
+// Even better - filter with prefix
 const userFiles = await storage.list.files({
   prefix: `users/${userId}/`,
   maxFiles: 100,
@@ -278,20 +224,11 @@ const userFiles = await storage.list.files({
 ### Batch Operations
 
 ```typescript
-// ❌ Inefficient - multiple API calls
+// Inefficient - multiple API calls
 for (const key of fileKeys) {
   await storage.delete.file(key);
 }
 
-// ✅ Efficient - single batch operation
+// Efficient - single batch operation
 await storage.delete.files(fileKeys);
 ```
-
----
-
-## Next Steps
-
-- **New to storage?** Start with [Quick Reference](/docs/api/storage/quick-reference)
-- **Building file management?** See [File Operations](/docs/api/storage/file-operations)
-- **Need secure access?** Check [Presigned URLs](/docs/api/storage/presigned-urls)
-- **Having issues?** Visit [Troubleshooting](/docs/api/storage/troubleshooting)

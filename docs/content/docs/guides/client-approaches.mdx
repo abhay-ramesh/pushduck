@@ -1,15 +1,7 @@
 ---
 title: Client-Side Approaches
 description: Compare the structured client vs hook-based approaches for file uploads
-icon: GitCompare
 ---
-
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Steps, Step } from "fumadocs-ui/components/steps";
-
-## Client-Side Approaches
 
 Pushduck provides **two ways** to integrate file uploads in your React components. Both approaches now provide **identical functionality** including per-route callbacks, progress tracking, and error handling.
 
@@ -23,7 +15,7 @@ Pushduck provides **two ways** to integrate file uploads in your React component
 
 <Cards>
   <Card
-    title="🏆 Enhanced Structured Client (Recommended)"
+    title="Enhanced Structured Client (Recommended)"
     description="Property-based access with optional per-route configuration"
   >
     ```typescript
@@ -47,7 +39,7 @@ Pushduck provides **two ways** to integrate file uploads in your React component
   </Card>
 
   <Card
-    title="🪝 Hook-Based"
+    title="Hook-Based"
     description="Traditional React hook pattern"
   >
     ```typescript
@@ -67,15 +59,15 @@ Pushduck provides **two ways** to integrate file uploads in your React component
 
 Both approaches now support **identical functionality**:
 
-| Feature                | Enhanced Structured Client        | Hook-Based                    |
-| ---------------------- | --------------------------------- | ----------------------------- |
-| ✅ Type Safety         | **Superior** - Property-based     | Good - Generic types          |
-| ✅ Per-route Callbacks | **✅ Full support**               | ✅ Full support               |
-| ✅ Progress Tracking   | **✅ Full support**               | ✅ Full support               |
-| ✅ Error Handling      | **✅ Full support**               | ✅ Full support               |
-| ✅ Multiple Endpoints  | **✅ Per-route endpoints**        | ✅ Per-route endpoints        |
-| ✅ Cancellation        | **✅ cancel, cancelAll**          | ✅ cancel, cancelAll          |
-| ✅ Overall Progress    | **✅ progress, uploadSpeed, eta** | ✅ progress, uploadSpeed, eta |
+| Feature             | Enhanced Structured Client     | Hook-Based                 |
+| ------------------- | ------------------------------ | -------------------------- |
+| Type Safety         | **Superior** - Property-based  | Good - Generic types       |
+| Per-route Callbacks | **Full support**               | Full support               |
+| Progress Tracking   | **Full support**               | Full support               |
+| Error Handling      | **Full support**               | Full support               |
+| Multiple Endpoints  | **Per-route endpoints**        | Per-route endpoints        |
+| Cancellation        | **cancel, cancelAll**          | cancel, cancelAll          |
+| Overall Progress    | **progress, uploadSpeed, eta** | progress, uploadSpeed, eta |
 
 ## API Comparison: Identical Capabilities
 
@@ -189,10 +181,10 @@ const upload = createUploadClient<AppRouter>({ endpoint: '/api/upload' })
 
 export function SimpleUpload() {
   const { uploadFiles, files, isUploading } = upload.imageUpload()
-  
+
   return (
-    <input 
-      type="file" 
+    <input
+      type="file"
       onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
       disabled={isUploading}
     />
@@ -205,15 +197,15 @@ export function SimpleUpload() {
 ```typescript
 export function AdvancedUpload() {
   const [progress, setProgress] = useState(0)
-  
-  const { uploadFiles, files, isUploading, errors, reset } = 
+
+  const { uploadFiles, files, isUploading, errors, reset } =
     upload.imageUpload({
       onStart: (files) => {
         console.log('Upload starting!', files)
         setUploadStarted(true)
       },
       onComplete: (results) => {
-        console.log('✅ Upload successful!', results)
+        console.log('Upload successful!', results)
         results.forEach(file => {
           console.log('Public URL:', file.publicUrl);            // Permanent, needs public access
           console.log('Download URL:', file.presignedUrl); // Temporary access (1 hour)
@@ -222,12 +214,12 @@ export function AdvancedUpload() {
         setUploadStarted(false)
       },
       onError: (error) => {
-        console.error('❌ Upload failed:', error)
+        console.error('Upload failed:', error)
         showErrorNotification(error.message)
         setUploadStarted(false)
       },
       onProgress: (progress) => {
-        console.log(`📊 Progress: ${progress}%`)
+        console.log(`Progress: ${progress}%`)
         setProgress(progress)
       }
     })
@@ -251,7 +243,7 @@ export function MultiUploadComponent() {
     onStart: (files) => setUploadingImages(true),
     onProgress: (progress) => setImageProgress(progress)
   })
-  
+
   // Documents with different endpoint and success handler
   const documents = upload.documentUpload({
     endpoint: '/api/secure-upload',
@@ -266,7 +258,7 @@ export function MultiUploadComponent() {
       })));
     }
   })
-  
+
   // Videos with conditional logic in component
   const videos = upload.videoUpload({
     onStart: (files) => setUploadingVideos(true)
@@ -322,8 +314,8 @@ export function HookBasedUpload() {
   })
 
   return (
-    <input 
-      type="file" 
+    <input
+      type="file"
       onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
       disabled={isUploading}
     />
@@ -364,17 +356,17 @@ const { uploadFiles, files } = upload.imageUpload({
 
 ### Use Enhanced Structured Client When:
 
-- ✅ **Starting a new project** - best overall developer experience
-- ✅ **Want superior type safety** - compile-time route validation
-- ✅ **Need centralized configuration** - single place for settings
-- ✅ **Value refactoring support** - safe route renames
+- **Starting a new project** - best overall developer experience
+- **Want superior type safety** - compile-time route validation
+- **Need centralized configuration** - single place for settings
+- **Value refactoring support** - safe route renames
 
 ### Use Hook-Based When:
 
-- ✅ **Migrating existing code** - minimal changes required
-- ✅ **Dynamic route names** - routes determined at runtime
-- ✅ **Team strongly prefers hooks** - familiar React patterns
-- ✅ **Legacy compatibility** - maintaining older codebases
+- **Migrating existing code** - minimal changes required
+- **Dynamic route names** - routes determined at runtime
+- **Team strongly prefers hooks** - familiar React patterns
+- **Legacy compatibility** - maintaining older codebases
 
 ## Performance Considerations
 
@@ -385,8 +377,6 @@ Both approaches have **identical performance** characteristics:
 - Same React hooks rules and lifecycle
 
 The enhanced structured client adds zero runtime overhead while providing compile-time benefits.
-
----
 
 <Callout type="info">
   **Full Feature Parity**: Both approaches now support the same functionality.
@@ -401,38 +391,38 @@ The enhanced structured client adds zero runtime overhead while providing compil
 <Tabs items={["Structured Client", "Hook-Based"]}>
   <Tab value="Structured Client">
     ```typescript
-    // ✅ Complete type inference from server router
+    // Complete type inference from server router
     const upload = createUploadClient<AppRouter>({
       endpoint: '/api/upload'
     })
     
-    // ✅ Property-based access - no string literals
+    // Property-based access - no string literals
     const { uploadFiles, files } = upload.imageUpload()
     
-    // ✅ IntelliSense shows all available routes
+    // IntelliSense shows all available routes
     // Typing `upload.` lists imageUpload, documentUpload, videoUpload...
     
-    // ✅ Compile-time validation
+    // Compile-time validation
     // upload.nonExistentRoute() is a TypeScript error
     
-    // ✅ Refactoring safety
+    // Refactoring safety
     // Rename routes in router → TypeScript shows all usage locations
     ```
     
     **Benefits:**
-    - 🎯 **Full type inference** from server to client
-    - 🔍 **IntelliSense support** - discover endpoints through IDE
-    - 🛡️ **Refactoring safety** - rename with confidence
-    - 🚫 **No string literals** - eliminates typos
-    - ⚡ **Better DX** - property-based access feels natural
+    - **Full type inference** from server to client
+    - **IntelliSense support** - discover endpoints through IDE
+    - **Refactoring safety** - rename with confidence
+    - **No string literals** - eliminates typos
+    - **Better DX** - property-based access feels natural
   </Tab>
   
      <Tab value="Hook-Based">
      ```typescript
-     // ✅ With type parameter - recommended for better type safety
+     // With type parameter - recommended for better type safety
      const { uploadFiles, files } = useUploadRoute<AppRouter>('imageUpload')
      
-     // ✅ Without type parameter - also works
+     // Without type parameter - also works
      const { uploadFiles, files } = useUploadRoute('imageUpload')
      
      // Type parameter provides compile-time validation
@@ -441,11 +431,11 @@ The enhanced structured client adds zero runtime overhead while providing compil
      ```
      
      **Characteristics:**
-     - 🪝 **React hook pattern** - familiar to React developers
-     - 🔤 **Flexible usage** - works with or without type parameter
-     - 🧩 **Component-level state** - each hook manages its own state
-     - 🎯 **Type safety** - enhanced when using `<AppRouter>`
-     - 🔍 **IDE support** - best with type parameter
+     - **React hook pattern** - familiar to React developers
+     - **Flexible usage** - works with or without type parameter
+     - **Component-level state** - each hook manages its own state
+     - **Type safety** - enhanced when using `<AppRouter>`
+     - **IDE support** - best with type parameter
    </Tab>
 </Tabs>
 
@@ -462,8 +452,8 @@ The enhanced structured client adds zero runtime overhead while providing compil
       
       return (
         <div>
-          <input 
-            type="file" 
+          <input
+            type="file"
             onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
             disabled={isUploading}
           />
@@ -482,8 +472,8 @@ The enhanced structured client adds zero runtime overhead while providing compil
       
       return (
         <div>
-          <input 
-            type="file" 
+          <input
+            type="file"
             onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
             disabled={isUploading}
           />
@@ -532,8 +522,7 @@ The enhanced structured client adds zero runtime overhead while providing compil
   
   <Tab value="With Authentication">
     **Structured Client:**
-    ```typescript
-    // lib/upload-client.ts
+    ```typescript title="lib/upload-client.ts"
     export const upload = createUploadClient<AppRouter>({
       endpoint: '/api/upload',
       fetcher: (input, init) =>
@@ -572,28 +561,3 @@ The enhanced structured client adds zero runtime overhead while providing compil
     ```
   </Tab>
 </Tabs>
-
-## Conclusion
-
-<Callout type="success">
-  **Our Recommendation**: Use the **Enhanced Structured Client** approach
-  (`createUploadClient`) for most projects. It provides superior developer
-  experience, better refactoring safety, and enhanced type inference.
-</Callout>
-
-<Callout type="info">
-  **Both approaches are supported**: The hook-based approach (`useUploadRoute<AppRouter>`) is fully supported and valid for teams that prefer traditional React patterns.
-</Callout>
-
-**Quick Decision Guide:**
-
-- **Most projects** → Use `createUploadClient` (recommended)
-- **Strongly prefer React hooks** → Use `useUploadRoute<AppRouter>`
-- **Want best DX and type safety** → Use `createUploadClient`
-- **Need component-level control** → Use `useUploadRoute<AppRouter>`
-
-### Next Steps
-
-- **New Project**: Start with [createUploadClient](/docs/api/client/create-upload-client)
-- **Existing Hook Code**: Consider [migrating gradually](/docs/guides/migrate-to-enhanced-client)
-- **Need Help**: Join our [Discord community](https://pushduck.org/discord) for guidance

@@ -3,13 +3,7 @@ title: createUploadClient
 description: Create a type-safe upload client with property-based access and optional per-route configuration
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Steps, Step } from "fumadocs-ui/components/steps";
 import { TypeTable } from "fumadocs-ui/components/type-table";
-
-## createUploadClient Function
 
 Create a type-safe upload client with **property-based access** and optional **per-route configuration**. This is the recommended approach for most projects.
 
@@ -19,11 +13,11 @@ Create a type-safe upload client with **property-based access** and optional **p
 
 ## Why Use This Approach?
 
-- 🏆 **Superior Type Safety** - Route names validated at compile time
-- 🎯 **Property-Based Access** - No string literals, full IntelliSense
-- ⚡ **Per-Route Configuration** - Callbacks, endpoints, and options per route
-- 🔄 **Centralized Setup** - Single configuration for all routes
-- 🛡️ **Refactoring Safety** - Rename routes safely across codebase
+- **Superior Type Safety** - Route names validated at compile time
+- **Property-Based Access** - No string literals, full IntelliSense
+- **Per-Route Configuration** - Callbacks, endpoints, and options per route
+- **Centralized Setup** - Single configuration for all routes
+- **Refactoring Safety** - Rename routes safely across codebase
 
   This utility function provides property-based access to your upload routes. You can also use the `useUploadRoute<AppRouter>()` hook if you prefer traditional React patterns.
 
@@ -53,8 +47,8 @@ export function UploadForm() {
   const { uploadFiles, files, isUploading } = upload.imageUpload() // [!code highlight]
   
   return (
-    <input 
-      type="file" 
+    <input
+      type="file"
       onChange={(e) => uploadFiles(Array.from(e.target.files || []))} // [!code highlight]
       disabled={isUploading}
     />
@@ -132,7 +126,7 @@ export function BasicUpload() {
 
   return (
     <div>
-      <input 
+      <input
         type="file"
         accept="image/*"
         onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
@@ -143,7 +137,7 @@ export function BasicUpload() {
         <div key={file.id}>
           <span>{file.name}</span>
           <progress value={file.progress} max={100} />
-          {file.status === 'success' && <span>✅</span>}
+          {file.status === 'success' && <span>Done</span>}
         </div>
       ))}
       
@@ -183,8 +177,8 @@ export function MetadataUpload() {
   return (
     <div>
       <div className="controls">
-        <select 
-          value={selectedAlbum} 
+        <select
+          value={selectedAlbum}
           onChange={(e) => setSelectedAlbum(e.target.value)}
         >
           <option value="vacation-2025">Vacation 2025</option>
@@ -210,7 +204,7 @@ export function MetadataUpload() {
         <div key={file.id}>
           <span>{file.name}</span>
           <progress value={file.progress} max={100} />
-          {file.status === 'success' && <span>✅</span>}
+          {file.status === 'success' && <span>Done</span>}
         </div>
       ))}
     </div>
@@ -228,22 +222,22 @@ export function CallbackUpload() {
   
   const { uploadFiles, files, isUploading } = upload.imageUpload({
     onComplete: (results) => {
-      toast.success(`✅ Uploaded ${results.length} images!`)
+      toast.success(`Uploaded ${results.length} images!`)
       console.log('Upload results:', results)
     },
     onError: (error) => {
-      toast.error(`❌ Upload failed: ${error.message}`)
+      toast.error(`Upload failed: ${error.message}`)
       console.error('Upload error:', error)
     },
     onProgress: (progress) => {
       setProgress(progress)
-      console.log(`📊 Progress: ${progress}%`)
+      console.log(`Progress: ${progress}%`)
     }
   })
 
   return (
     <div>
-      <input 
+      <input
         type="file"
         multiple
         accept="image/*"
@@ -399,19 +393,19 @@ The structured client provides superior TypeScript integration:
 ```typescript
 const upload = createUploadClient<AppRouter>({ endpoint: "/api/upload" });
 
-// ✅ IntelliSense shows available routes
+// IntelliSense shows available routes
 upload.imageUpload(); // Autocomplete suggests this
 upload.documentUpload(); // And this
 upload.videoUpload(); // And this
 
-// ❌ TypeScript error for non-existent routes
+// TypeScript error for non-existent routes
 upload.invalidRoute(); // Error: Property 'invalidRoute' does not exist
 
-// ✅ Route rename safety
+// Route rename safety
 // If you rename 'imageUpload' to 'photoUpload' in your router,
 // TypeScript will show errors everywhere it's used, making refactoring safe
 
-// ✅ Typed callbacks
+// Typed callbacks
 upload.imageUpload({
   onComplete: (results) => {
     // `results` is S3UploadedFile[]
@@ -425,15 +419,15 @@ upload.imageUpload({
 
 ## Comparison with Hooks
 
-| Feature          | Enhanced Structured Client         | Hook-Based              |
-| ---------------- | ---------------------------------- | ----------------------- |
-| Type Safety      | ✅ **Superior** - Property-based   | ✅ Good - Generic types |
-| IntelliSense     | ✅ **Full route autocomplete**     | ⚠️ String-based routes  |
-| Refactoring      | ✅ **Safe rename across codebase** | ⚠️ Manual find/replace  |
-| Callbacks        | ✅ **Full support**                | ✅ Full support         |
-| Per-route Config | ✅ **Full support**                | ✅ Full support         |
-| Bundle Size      | ✅ **Same**                        | ✅ Same                 |
-| Performance      | ✅ **Identical**                   | ✅ Identical            |
+| Feature          | Enhanced Structured Client      | Hook-Based           |
+| ---------------- | ------------------------------- | -------------------- |
+| Type Safety      | **Superior** - Property-based   | Good - Generic types |
+| IntelliSense     | **Full route autocomplete**     | String-based routes  |
+| Refactoring      | **Safe rename across codebase** | Manual find/replace  |
+| Callbacks        | **Full support**                | Full support         |
+| Per-route Config | **Full support**                | Full support         |
+| Bundle Size      | **Same**                        | Same                 |
+| Performance      | **Identical**                   | Identical            |
 
 ## Migration from Hooks
 
@@ -459,13 +453,11 @@ const { uploadFiles, files } = upload.imageUpload({
 
 Benefits of migration:
 
-- 🎯 **Better type safety** - Route names validated at compile time
-- 🔍 **Enhanced IntelliSense** - Autocomplete for all routes
-- 🏗️ **Centralized config** - Single place for endpoint and defaults
-- 🛡️ **Refactoring safety** - Rename routes safely
-- ⚡ **Same performance** - Zero runtime overhead
-
----
+- **Better type safety** - Route names validated at compile time
+- **Enhanced IntelliSense** - Autocomplete for all routes
+- **Centralized config** - Single place for endpoint and defaults
+- **Refactoring safety** - Rename routes safely
+- **Same performance** - Zero runtime overhead
 
 <Callout type="success">
   **Recommended Approach**: Use `createUploadClient` for the best developer

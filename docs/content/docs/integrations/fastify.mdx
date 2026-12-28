@@ -4,13 +4,6 @@ description: High-performance Node.js framework integration with pushduck using 
 icon: fastify
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Steps, Step } from "fumadocs-ui/components/steps";
-
-## Using pushduck with Fastify
-
 Fastify is a high-performance Node.js web framework that uses custom `request`/`reply` objects. Pushduck provides a simple adapter that converts Web Standard handlers to Fastify handler format.
 
 <Callout type="info">
@@ -432,7 +425,7 @@ const start = async () => {
 
     await fastify.listen({ port, host });
     fastify.log.info(`Fastify server running on http://${host}:${port}`);
-    fastify.log.info(`📁 Upload endpoint: http://${host}:${port}/api/upload`);
+    fastify.log.info(`Upload endpoint: http://${host}:${port}/api/upload`);
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);
@@ -652,8 +645,6 @@ CLOUDFLARE_ACCOUNT_ID=your-account-id
     deployments.
   </Card>
 </Cards>
-
----
 
 <Callout type="success">
   **Fastify + Pushduck**: High-performance file uploads with Fastify's speed and

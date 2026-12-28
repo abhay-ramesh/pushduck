@@ -1,19 +1,8 @@
 ---
 title: DigitalOcean Spaces
-description: Set up DigitalOcean Spaces with CDN for fast, affordable file uploads
+description: Create a Space, its access key and the CORS rule browsers need, and serve files from its CDN.
 icon: digitalocean
 ---
-
-## Using DigitalOcean Spaces
-
-Set up DigitalOcean Spaces for fast, affordable file uploads with built-in CDN.
-
-## Why Choose DigitalOcean Spaces?
-
-- **Predictable Pricing**: Simple pricing with generous free tier
-- **Built-in CDN**: Free CDN with all Spaces for global performance
-- **S3 Compatible**: Works with S3 tools and libraries
-- **Easy Setup**: Simple configuration with great developer experience
 
 ## 1. Create a Space
 
@@ -54,12 +43,6 @@ Set up your own domain for branded URLs:
 5. **Save your Access Key and Secret Key**
 
 ## 4. Configure CORS
-
-<Callout type="info">
-  **Comprehensive CORS Guide**: For detailed CORS configuration, testing, and
-  troubleshooting, see the [CORS & ACL Configuration
-  Guide](/docs/guides/security/cors-and-acl).
-</Callout>
 
 Run these commands to check and fix CORS with the credentials in `.env.local`:
 
@@ -103,8 +86,7 @@ DO_SPACES_CUSTOM_DOMAIN=https://your-space-name.nyc3.cdn.digitaloceanspaces.com
 
 ## 6. Update Your Upload Configuration
 
-```typescript
-// lib/upload.ts
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
@@ -134,15 +116,7 @@ npx @pushduck/cli@latest test
 
 This checks the credentials in `.env.local` and that the Space is reachable.
 
-## You're Ready!
-
-Your DigitalOcean Space is configured! Benefits:
-
-- **Global CDN** - Files served from 12+ locations worldwide
-- **Affordable pricing** - $5/month for 250GB + 1TB transfer
-- **High performance** - Built-in CDN acceleration
-
-## 🌐 CDN Benefits
+## CDN Benefits
 
 ### Automatic Global Distribution
 
@@ -214,17 +188,6 @@ const old = await storage.list.byDate(undefined, weekAgo, "temp/");
 await storage.delete.files(old.map((file) => file.key));
 ```
 
-## Pricing Breakdown
-
-| Resource     | Included  | Overage  |
-| ------------ | --------- | -------- |
-| **Storage**  | 250 GB    | $0.02/GB |
-| **Transfer** | 1 TB      | $0.01/GB |
-| **CDN**      | Included  | Free     |
-| **Requests** | Unlimited | Free     |
-
-**Total**: $5/month for most small-medium apps
-
 ## Security Features
 
 ### Private Spaces
@@ -292,22 +255,10 @@ const router = upload.createRouter({
 });
 ```
 
-## 🆘 Common Issues
+## Common Issues
 
-**CORS errors?** → Verify your domain is in AllowedOrigins and CORS is enabled. For detailed CORS configuration, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).  
-**Slow uploads?** → Check `region` is the one your Space is in  
-**CDN not working?** → Verify CDN is enabled and using the cdn.digitaloceanspaces.com endpoint  
-**Access denied?** → Check your API keys have Spaces read/write permissions  
-**File not found?** → Check the path, and that the file is `public-read` if you use its public URL
-
-## Performance Tips
-
-1. **Use the CDN endpoint** as `customDomain` for public files
-2. **Choose closest region** to your primary user base
-3. **Enable gzip compression** for text files
-4. **Set proper cache headers** for different file types
-5. **Use progressive image formats** (WebP, AVIF) when possible
-
----
-
-**Next:** [Upload Your First Image](/docs/guides/image-uploads) or try [MinIO Setup](/docs/providers/minio)
+- **CORS errors?** Verify your domain is in AllowedOrigins and CORS is enabled. For detailed CORS configuration, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).
+- **Slow uploads?** Check `region` is the one your Space is in
+- **CDN not working?** Verify CDN is enabled and using the cdn.digitaloceanspaces.com endpoint
+- **Access denied?** Check your API keys have Spaces read/write permissions
+- **File not found?** Check the path, and that the file is `public-read` if you use its public URL

@@ -196,7 +196,7 @@ describe("init", () => {
     write("package.json", JSON.stringify({ dependencies: { vue: "3" } }));
     const result = pushduck([...INIT, "--json"]);
     expect(result.status).toBe(1);
-    expect(result.json().error.fix).toContain("pushduck.org/docs/manual-setup");
+    expect(result.json().error.fix).toContain("pushduck.org/docs/quick-start");
   });
 
   it.each([

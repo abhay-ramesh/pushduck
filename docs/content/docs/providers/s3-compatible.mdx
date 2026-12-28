@@ -1,30 +1,7 @@
 ---
 title: S3-Compatible
-description: Set up any S3-compatible storage service for flexible, vendor-agnostic file uploads
-icon: Database
+description: Connect any service that speaks the S3 API, such as SeaweedFS, Garage, Wasabi or Backblaze B2.
 ---
-
-import { Step, Steps } from "fumadocs-ui/components/steps";
-import { Callout } from "fumadocs-ui/components/callout";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-
-## S3-Compatible Storage
-
-Connect to any S3-compatible storage service for flexible, vendor-agnostic file uploads with full type safety.
-
-## Why Choose S3-Compatible?
-
-- **Vendor Flexibility**: Works with any S3-compatible service
-- **🏠 Self-Hosted Options**: Perfect for custom or self-hosted solutions
-- **🔗 Standard API**: Uses the familiar S3 API across all providers
-- **Cost Control**: Choose providers based on your budget needs
-- **Data Sovereignty**: Keep data where you need it geographically
-
-<Callout type="info">
-  **Perfect for**: Self-hosted MinIO, SeaweedFS, Garage, custom storage
-  solutions, or any S3-compatible service not explicitly supported by dedicated
-  providers.
-</Callout>
 
 ## Common S3-Compatible Services
 
@@ -123,12 +100,6 @@ aws s3 ls s3://your-bucket --endpoint-url https://your-endpoint.com
 
 ## Configure CORS (If Required)
 
-<Callout type="info">
-  **Comprehensive CORS Guide**: For detailed CORS configuration, testing, and
-  troubleshooting, see the [CORS & ACL Configuration
-  Guide](/docs/guides/security/cors-and-acl).
-</Callout>
-
 Many S3-compatible services require CORS configuration for web uploads. Save
 these rules as `cors.json`:
 
@@ -168,8 +139,7 @@ Set up your environment variables for the S3-compatible service:
 
 <Tabs items={['Development', 'Production']}>
 <Tab value="Development">
-```bash
-# .env.local
+```bash title=".env.local"
 S3_ENDPOINT=https://your-storage-service.com
 S3_BUCKET=your-bucket-name
 S3_ACCESS_KEY_ID=your_access_key
@@ -220,7 +190,7 @@ For better performance and branding, you can use a custom domain for your files.
    server {
        listen 80;
        server_name files.yourdomain.com;
-       
+
        location / {
            proxy_pass https://your-storage-service.com;
            proxy_set_header Host $host;
@@ -263,8 +233,7 @@ If your S3-compatible service supports public buckets:
 
 Configure pushduck to use your S3-compatible service:
 
-```typescript
-// lib/upload.ts
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
@@ -337,15 +306,6 @@ Then upload a file from your app to confirm CORS, and remove the test route.
 </Step>
 
 </Steps>
-
-## You're Ready!
-
-Your S3-compatible storage is now configured! You can now:
-
-- ✅ **Upload files** to your custom storage service
-- ✅ **Generate secure URLs** for file access
-- ✅ **Use familiar S3 APIs** with any compatible service
-- ✅ **Maintain vendor independence** with standard protocols
 
 ## Service-Specific Configurations
 
@@ -533,25 +493,25 @@ own. Your service must support multipart uploads and its CORS rules must expose
 `ETag`. To change the threshold or the number of parallel parts, see
 [Large Files](/docs/guides/large-files#tuning).
 
-## 🆘 Common Issues
+## Common Issues
 
 ### Connection Issues
 
-**Certificate errors?** → Add SSL certificate or use `NODE_TLS_REJECT_UNAUTHORIZED=0` for development  
-**Connection refused?** → Verify endpoint URL and port are correct  
-**Timeout errors?** → Check network connectivity and any proxy in front of the service
+- **Certificate errors?** Add SSL certificate or use `NODE_TLS_REJECT_UNAUTHORIZED=0` for development
+- **Connection refused?** Verify endpoint URL and port are correct
+- **Timeout errors?** Check network connectivity and any proxy in front of the service
 
 ### Authentication Issues
 
-**Access denied?** → Verify access keys and bucket permissions  
-**Invalid signature?** → Check secret key and ensure clock synchronization  
-**Region mismatch?** → Verify the region setting matches your service
+- **Access denied?** Verify access keys and bucket permissions
+- **Invalid signature?** Check secret key and ensure clock synchronization
+- **Region mismatch?** Verify the region setting matches your service
 
 ### Upload Issues
 
-**CORS errors?** → Configure CORS policy on your storage service. For detailed CORS configuration, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).  
-**File size errors?** → Check service limits and the route's `.maxSize()`  
-**Path errors?** → Enable `forcePathStyle: true` for most self-hosted services
+- **CORS errors?** Configure CORS policy on your storage service. For detailed CORS configuration, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).
+- **File size errors?** Check service limits and the route's `.maxSize()`
+- **Path errors?** Enable `forcePathStyle: true` for most self-hosted services
 
 ### Debugging Commands
 
@@ -565,29 +525,3 @@ aws s3 ls s3://your-bucket --endpoint-url https://your-endpoint.com
 # Test upload
 aws s3 cp test.txt s3://your-bucket/ --endpoint-url https://your-endpoint.com
 ```
-
-## Use Cases
-
-### Self-Hosted Solutions
-
-- **Data sovereignty** requirements
-- **Air-gapped** environments
-- **Custom compliance** needs
-- **Cost optimization** for high usage
-
-### Hybrid Cloud
-
-- **Multi-cloud** strategies
-- **Disaster recovery** setups
-- **Geographic distribution**
-- **Vendor diversification**
-
-### Development & Testing
-
-- **Local development** without cloud dependencies
-- **CI/CD pipelines** with custom storage
-- **Testing environments** with controlled data
-
----
-
-**Next:** [Upload Your First Image](/docs/guides/image-uploads) or explore [Configuration Options](/docs/api/configuration/upload-config)

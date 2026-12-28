@@ -1,350 +1,95 @@
 ---
-title: Examples & Demos
-description: Experience pushduck with interactive demos and real-world examples. All demos use live Cloudflare R2 integration.
-icon: MonitorSmartphone
+title: Examples
+description: A live upload, and the code for the cases that come up first.
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-import { Tabs, Tab } from "fumadocs-ui/components/tabs";
+<UploadDemo />
 
-<Callout type="info">
-  **Live Demos:** These are fully functional demos using real Cloudflare R2
-  storage. Files are uploaded to a demo bucket and may be automatically cleaned
-  up. Don't upload sensitive information.
-</Callout>
+Each step above is one request. [How it works](/docs/how-it-works) explains them.
 
-<Callout type="info">
-  **Having issues?** See the [Troubleshooting Guide](/docs/api/troubleshooting).
-</Callout>
+## An image input
 
-## Interactive Upload Demo
+```tsx title="components/image-input.tsx"
+"use client";
+import { upload } from "@/lib/upload-client";
 
-The full-featured demo showcasing all capabilities:
+export function ImageInput() {
+  const { uploadFiles, files, isUploading } = upload.imageUpload();
 
-<UploadDemo
-  title="Full-Featured Demo"
-  description="Complete upload experience with type-safe client, progress tracking, and error handling"
-  showTabs={true}
-  compact={false}
-/>
-
-<Callout type="info">
-  **ETA & Speed Tracking:** Upload speed (MB/s) and estimated time remaining
-  (ETA) appear below the progress bar during active uploads. Try uploading
-  larger files (1MB+) to see these metrics in action! ETA becomes more accurate
-  after the first few seconds of upload.
-</Callout>
-
-## Image-Only Upload
-
-Focused demo for image uploads with preview capabilities:
-
-<UploadDemo
-  title="Image Upload Demo"
-  description="Optimized for images with instant previews and validation"
-  showTabs={false}
-  defaultTab="images"
-  compact={true}
-/>
-
-## Document Upload
-
-Streamlined demo for document uploads:
-
-<UploadDemo
-  title="Document Upload Demo"
-  description="Professional document handling with type validation"
-  showTabs={false}
-  defaultTab="files"
-  compact={true}
-/>
-
-## Key Features Demonstrated
-
-### **Type-Safe Client**
-
-```typescript
-// Property-based access with full TypeScript inference
-const imageUpload = upload.imageUpload();
-const fileUpload = upload.fileUpload();
-
-// No string literals, no typos, full autocomplete
-await imageUpload.uploadFiles(selectedFiles);
+  return (
+    <>
+      <input
+        type="file"
+        accept="image/*"
+        multiple
+        disabled={isUploading}
+        onChange={(event) => uploadFiles([...(event.target.files ?? [])])}
+      />
+      {files.map((file) => (
+        <p key={file.id}>
+          {file.name}: {file.error ?? `${file.progress}%`}
+        </p>
+      ))}
+    </>
+  );
+}
 ```
 
-### **Real-Time Progress**
+`upload` is the typed client from the [quick start](/docs/quick-start).
 
-- Individual file progress tracking with percentage completion
-- Upload speed monitoring (MB/s) with live updates
-- ETA calculations showing estimated time remaining
-- Cancel one file or the whole batch
-- A code on every error, and automatic retries for the parts of large files
+## Sending context with a file
 
-### **Built-in Validation**
+The second argument reaches your middleware as `metadata`. It comes from the browser, so [treat it as input](/docs/guides/client-metadata), not as fact.
 
-- File type validation (MIME types)
-- File size limits with user-friendly errors
-- Custom validation middleware
+```tsx title="components/album-input.tsx"
+"use client";
+import { upload } from "@/lib/upload-client";
 
-### 🌐 **Provider Agnostic**
+export function AlbumInput({ albumId }: { albumId: string }) {
+  const { uploadFiles } = upload.imageUpload();
 
-- Same code works with any S3-compatible provider
-- Switch between Cloudflare R2, AWS S3, DigitalOcean Spaces
-- Zero vendor lock-in
+  return (
+    <input
+      type="file"
+      multiple
+      onChange={(event) =>
+        uploadFiles([...(event.target.files ?? [])], { albumId })
+      }
+    />
+  );
+}
+```
 
-## Code Examples
+## Cancelling, and clearing errors
 
-<Tabs items={["Basic Usage", "With Metadata", "Advanced Configuration", "Error Handling"]}>
-  <Tab value="Basic Usage">
-    ```typescript
-    "use client";
-    
-    import { upload } from "@/lib/upload-client";
-    
-    export function SimpleUpload() {
-      const { uploadFiles, files, isUploading } = upload.imageUpload();
-      
-      return (
-        <div>
-          <input
-            type="file"
-            multiple
-            accept="image/*"
-            onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
-            disabled={isUploading}
-          />
-          
-          {files.map(file => (
-            <div key={file.id}>
-              <span>{file.name}</span>
-              <span>{file.status}</span>
-              {file.presignedUrl && <a href={file.presignedUrl}>View</a>}
-            </div>
-          ))}
-        </div>
-      );
-    }
-    ```
-  </Tab>
-  
-  <Tab value="With Metadata">
-    ```typescript
-    "use client";
-    
-    import { upload } from "@/lib/upload-client";
-    import { useState } from "react";
-    
-    export function MetadataUpload() {
-      const [albumId, setAlbumId] = useState('vacation-2025');
-      const [tags, setTags] = useState<string[]>(['summer']);
-      
-      const { uploadFiles, files, isUploading } = upload.imageUpload({
-        onComplete: (results) => {
-          console.log(`Uploaded ${results.length} images to album: ${albumId}`);
-        }
-      });
-      
-      const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const selectedFiles = Array.from(e.target.files || []);
-        
-        // Pass client-side context as metadata
-        uploadFiles(selectedFiles, {
-          albumId: albumId,
-          tags: tags,
-          visibility: 'private',
-          uploadSource: 'web-app'
-        });
-      };
-      
-      return (
-        <div>
-          <select value={albumId} onChange={(e) => setAlbumId(e.target.value)}>
-            <option value="vacation-2025">Vacation 2025</option>
-            <option value="family">Family Photos</option>
-            <option value="work">Work Events</option>
-          </select>
-          
-          <input
-            type="file"
-            multiple
-            accept="image/*"
-            onChange={handleUpload}
-            disabled={isUploading}
-          />
-          
-          {files.map(file => (
-            <div key={file.id}>
-              <span>{file.name}</span>
-              <span>{file.status}</span>
-              {file.presignedUrl && <a href={file.presignedUrl}>View</a>}
-            </div>
-          ))}
-        </div>
-      );
-    }
-    ```
-  </Tab>
-  
-  <Tab value="Advanced Configuration">
-    ```typescript
-    // app/api/upload/route.ts
-    import { createUploadConfig, UploadError } from "pushduck/server";
-    
-    const { upload,  } = createUploadConfig()
-      .provider("cloudflareR2",{
-        accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
-        bucket: process.env.R2_BUCKET!,
-      })
-      .defaults({
-        maxFileSize: "10MB",
-        acl: "public-read",
-      })
-      .build();
-    
-    const uploadRouter = upload.createRouter({
-      imageUpload: upload
-        .image()
-        .maxSize("5MB")
-        .accept(["image/jpeg", "image/png", "image/webp"])
-        .middleware(async ({ file, metadata }) => {
-          // Custom authentication and metadata
-          const session = await getServerSession();
-          if (!session) throw new UploadError("UNAUTHORIZED", "Unauthorized");
-          
-          return {
-            ...metadata,
-            userId: session.user.id,
-            uploadedAt: new Date().toISOString(),
-          };
-        })
-        .onComplete(async ({ file, publicUrl, metadata }) => {
-          // Post-upload processing
-          console.log(`Upload complete: ${publicUrl}`);
-          await saveToDatabase({ url: publicUrl, metadata });
-        }),
-    });
-    
-    export const { GET, POST } = uploadRouter.handlers;
-    export type AppRouter = typeof uploadRouter;
-    ```
-  </Tab>
-  
-  <Tab value="Error Handling">
-    ```typescript
-    "use client";
-    
-    import { upload } from "@/lib/upload-client";
-    
-    export function RobustUpload() {
-      const { uploadFiles, files, errors, reset } = upload.imageUpload();
-      
-      const handleUpload = async (fileList: FileList) => {
-        try {
-          await uploadFiles(Array.from(fileList));
-        } catch (error) {
-          console.error("Upload failed:", error);
-          // Error is automatically added to the errors array
-        }
-      };
-      
-      return (
-        <div>
-          <input
-            type="file"
-            onChange={(e) => e.target.files && handleUpload(e.target.files)}
-          />
-          
-          {/* Display errors */}
-          {errors.length > 0 && (
-            <div className="error-container">
-              <h4>Upload Errors:</h4>
-              {errors.map((error, index) => (
-                <p key={index} className="error">{error}</p>
-              ))}
-              <button onClick={reset}>Clear Errors</button>
-            </div>
+```tsx title="components/upload-list.tsx"
+"use client";
+import { upload } from "@/lib/upload-client";
+
+export function UploadList() {
+  const { uploadFiles, files, errors, cancel, reset } = upload.imageUpload();
+
+  return (
+    <>
+      <input
+        type="file"
+        multiple
+        onChange={(event) => uploadFiles([...(event.target.files ?? [])])}
+      />
+      {files.map((file) => (
+        <p key={file.id}>
+          {file.name}: {file.status}
+          {file.status === "uploading" && (
+            <button onClick={() => cancel(file.id)}>Cancel</button>
           )}
-          
-          {/* Display files with status */}
-          {files.map(file => (
-            <div key={file.id} className={`file-item ${file.status}`}>
-              <span>{file.name}</span>
-              <span>{file.status}</span>
-              {file.status === "uploading" && (
-                <progress value={file.progress} max={100} />
-              )}
-              {file.status === "error" && (
-                <span className="error">{file.error}</span>
-              )}
-              {file.status === "success" && file.presignedUrl && (
-                <a href={file.presignedUrl} target="_blank">View File</a>
-              )}
-            </div>
-          ))}
-        </div>
-      );
-    }
-    ```
-  </Tab>
-</Tabs>
+        </p>
+      ))}
+      {errors.length > 0 && <button onClick={reset}>Clear</button>}
+    </>
+  );
+}
+```
 
-## Real-World Use Cases
+## Whole projects
 
-### **Profile Picture Upload**
-
-Single image upload with instant preview and crop functionality.
-
-### **Document Management**
-
-Multi-file document upload with categorization and metadata.
-
-### **Media Gallery**
-
-Batch image upload with automatic optimization and thumbnail generation.
-
-### **File Sharing**
-
-Secure file upload with expiration dates and access controls.
-
-## Next Steps
-
-<div className="not-prose">
-  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
-    <a
-      href="/docs/quick-start"
-      className="block p-4 border border-fd-border rounded-lg hover:border-fd-border-hover transition-colors"
-    >
-      <div className="font-semibold text-fd-foreground">Quick Start</div>
-      <div className="text-sm text-fd-muted-foreground">
-        Get set up in 2 minutes with our CLI
-      </div>
-    </a>
-    <a
-      href="/docs/api"
-      className="block p-4 border border-fd-border rounded-lg hover:border-fd-border-hover transition-colors"
-    >
-      <div className="font-semibold text-fd-foreground">API Reference</div>
-      <div className="text-sm text-fd-muted-foreground">
-        Complete API documentation
-      </div>
-    </a>
-    <a
-      href="/docs/providers"
-      className="block p-4 border border-fd-border rounded-lg hover:border-fd-border-hover transition-colors"
-    >
-      <div className="font-semibold text-fd-foreground">Providers</div>
-      <div className="text-sm text-fd-muted-foreground">
-        Configure your storage provider
-      </div>
-    </a>
-    <a
-      href="/upload"
-      className="block p-4 border border-fd-border rounded-lg hover:border-fd-border-hover transition-colors"
-    >
-      <div className="font-semibold text-fd-foreground">Full Demo</div>
-      <div className="text-sm text-fd-muted-foreground">
-        Complete upload experience
-      </div>
-    </a>
-  </div>
-</div>
+[`examples/enhanced-demo`](https://github.com/abhay-ramesh/pushduck/tree/main/examples/enhanced-demo) is a Next.js app you can clone and run. For styled parts to copy into your own, see the [CLI's components](/docs/api/cli).

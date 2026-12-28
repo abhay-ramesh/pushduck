@@ -56,6 +56,7 @@ export function Logo({
     <img
       src={`/logos/${FILES[name]}`}
       alt=""
+      loading="lazy"
       width={16}
       height={16}
       className={cn(

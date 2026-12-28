@@ -1,10 +1,7 @@
 ---
 title: Video transcoding
 description: Transcode before upload in the browser, or after upload on your server.
-icon: Video
 ---
-
-import { Callout } from "fumadocs-ui/components/callout";
 
 Pushduck does not transcode video, and won't — that means owning a job queue,
 worker infrastructure, progress reporting for a process that outlives the
@@ -49,8 +46,7 @@ not for a 2GB source file.
 Best for **anything real**. The original lands in your bucket, and you enqueue
 the work.
 
-```typescript
-// app/api/upload/route.ts
+```typescript title="app/api/upload/route.ts"
 import { createUploadConfig } from "pushduck/server";
 
 const { upload } = createUploadConfig()
@@ -92,8 +88,8 @@ export const { GET, POST } = router.handlers;
 Your worker then does the actual work — reading the original from the bucket and
 writing derivatives back:
 
-```typescript
-// worker/transcode.ts — runs wherever your jobs run
+```typescript title="worker/transcode.ts"
+// Runs wherever your jobs run
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

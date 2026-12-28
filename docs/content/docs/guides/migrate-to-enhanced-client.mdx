@@ -1,15 +1,7 @@
 ---
 title: Enhanced Client Migration
 description: Migrate from hook-based API to property-based client access for better type safety
-icon: ArrowRightLeft
 ---
-
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Steps, Step } from "fumadocs-ui/components/steps";
-
-## Migrating to Enhanced Client
 
 Upgrade to the new property-based client API for enhanced type safety, better developer experience, and elimination of string literals.
 
@@ -25,11 +17,11 @@ Upgrade to the new property-based client API for enhanced type safety, better de
     title="Enhanced Type Safety"
     description="Complete type inference from server to client"
   >
-    ```typescript 
-    // ❌ Old: String literals, no type safety 
-    const {uploadFiles} = useUploadRoute("imageUpload") 
-    // ✅ New: Property-based, full type inference 
-    const {uploadFiles} = upload.imageUpload() 
+    ```typescript
+    // Old: String literals, no type safety
+    const {uploadFiles} = useUploadRoute("imageUpload")
+    // New: Property-based, full type inference
+    const {uploadFiles} = upload.imageUpload()
     ```
   </Card>
 
@@ -37,7 +29,7 @@ Upgrade to the new property-based client API for enhanced type safety, better de
   title="Better Developer Experience"
   description="IntelliSense shows all available endpoints"
 >
-  ```typescript // ✅ Typing `upload.` lists all your endpoints: // imageUpload,
+  ```typescript // Typing `upload.` lists all your endpoints: // imageUpload,
   documentUpload, videoUpload... // ^ No more guessing endpoint names ```
 </Card>
 
@@ -46,9 +38,9 @@ Upgrade to the new property-based client API for enhanced type safety, better de
     description="Rename endpoints safely across your codebase"
   >
     ```typescript
-     // When you rename routes in your router, 
-     // TypeScript shows errors everywhere they're used 
-     // Making refactoring safe and easy 
+     // When you rename routes in your router,
+     // TypeScript shows errors everywhere they're used
+     // Making refactoring safe and easy
     ```
   </Card>
 </Cards>
@@ -167,12 +159,12 @@ Upgrade to the new property-based client API for enhanced type safety, better de
     import { useUploadRoute } from 'pushduck/client'
     
     export function DocumentUploader() {
-      const { 
-        uploadFiles, 
-        files, 
-        isUploading, 
-        errors, 
-        reset 
+      const {
+        uploadFiles,
+        files,
+        isUploading,
+        errors,
+        reset
       } = useUploadRoute('documentUpload', {
         onComplete: (results) => {
           console.log('Uploaded:', results)
@@ -184,8 +176,8 @@ Upgrade to the new property-based client API for enhanced type safety, better de
       
       return (
         <div>
-          <input 
-            type="file" 
+          <input
+            type="file"
             onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
             disabled={isUploading}
           />
@@ -210,12 +202,12 @@ Upgrade to the new property-based client API for enhanced type safety, better de
     import { upload } from '@/lib/upload-client'
     
     export function DocumentUploader() {
-      const { 
-        uploadFiles, 
-        files, 
-        isUploading, 
-        errors, 
-        reset 
+      const {
+        uploadFiles,
+        files,
+        isUploading,
+        errors,
+        reset
       } = upload.documentUpload({
         onComplete: (results) => {
           console.log('Uploaded:', results)
@@ -227,8 +219,8 @@ Upgrade to the new property-based client API for enhanced type safety, better de
       
       return (
         <div>
-          <input 
-            type="file" 
+          <input
+            type="file"
             onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
             disabled={isUploading}
           />
@@ -269,9 +261,9 @@ Upgrade to the new property-based client API for enhanced type safety, better de
       return (
         <form onSubmit={handleSubmit(onSubmit)}>
           <input {...register('name')} placeholder="Product name" />
-          <input 
-            type="file" 
-            multiple 
+          <input
+            type="file"
+            multiple
             onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
           />
           <button type="submit">Save Product</button>
@@ -298,9 +290,9 @@ Upgrade to the new property-based client API for enhanced type safety, better de
       return (
         <form onSubmit={handleSubmit(onSubmit)}>
           <input {...register('name')} placeholder="Product name" />
-          <input 
-            type="file" 
-            multiple 
+          <input
+            type="file"
+            multiple
             onChange={(e) => handleImageUpload(Array.from(e.target.files || []))}
           />
           <button type="submit">Save Product</button>
@@ -420,12 +412,12 @@ Upgrade to the new property-based client API for enhanced type safety, better de
 </Callout>
 
 ```typescript
-// ❌ Missing router type
+// Missing router type
 export const upload = createUploadClient({
   endpoint: "/api/upload",
 });
 
-// ✅ With proper typing
+// With proper typing
 export const upload = createUploadClient<AppRouter>({
   endpoint: "/api/upload",
 });
@@ -447,11 +439,11 @@ const propertyUpload = upload.imageUpload();
 
 ## Benefits After Migration
 
-- **🎯 Enhanced Type Safety**: Catch errors at compile time, not runtime
+- **Enhanced Type Safety**: Catch errors at compile time, not runtime
 - **⚙️ One Place for Settings**: Endpoint, fetcher and default callbacks live on the client
-- **💡 Improved DX**: Full IntelliSense support for all endpoints
-- **🔧 Safe Refactoring**: Rename endpoints without breaking your app
-- **📦 Future-Proof**: Built for the next generation of pushduck features
+- **Improved DX**: Full IntelliSense support for all endpoints
+- **Safe Refactoring**: Rename endpoints without breaking your app
+- **Future-Proof**: Built for the next generation of pushduck features
 
 ---
 

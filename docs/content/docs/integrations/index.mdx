@@ -1,362 +1,167 @@
 ---
 title: Framework Integrations
-description: Universal file uploads that work with any web framework - from Web Standards to custom request/response APIs
-icon: Blocks
+description: Mount the handler on your server, then pick the client for your interface.
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Steps, Step } from "fumadocs-ui/components/steps";
+A server and an interface are separate choices. A Qwik app, for example, mounts the handler with no adapter, and drives uploads through `pushduck/core`.
 
-## Supported Frameworks
+## On the server
 
-Pushduck provides **universal file upload handlers** that work with any web framework through a single, consistent API. Write your upload logic once and deploy it anywhere!
+The handler takes a Web `Request` and returns a `Response`. These frameworks speak that already, so there is nothing to adapt:
 
-<Callout type="info">
-  **Universal Design**: Pushduck uses Web Standards (Request/Response) at its
-  core, making it compatible with both Web Standards frameworks and those with
-  custom request/response APIs without framework-specific code.
-</Callout>
-
-## Universal API
-
-All frameworks use the same core API:
-
-```typescript
-// `upload` comes from createUploadConfig()...build(), shown below
-import { upload } from "./lib/upload";
-
-const uploadRouter = upload.createRouter({
-  imageUpload: upload.image().maxSize("5MB"),
-  documentUpload: upload.file().maxSize("10MB"),
-  videoUpload: upload.file().maxSize("100MB").accept(["video/*"]),
-});
-
-// Universal handlers - work with ANY framework
-export const { GET, POST } = uploadRouter.handlers;
-```
-
-## Two Independent Questions
-
-"Does pushduck support my framework?" is really two questions, and they have
-different answers. Read the table for your situation before adopting.
-
-### 1. Can my backend mount the handler?
-
-<Cards>
+<Cards className="sm:grid-cols-3">
   <Card
-    title="Web Standards Native"
-    description="Frameworks using Web Request/Response"
+    icon={<Logo name="nextjs" />}
+    title="Next.js"
+    href="/docs/integrations/nextjs"
+  />
+  <Card
+    icon={<Logo name="remix" />}
+    title="Remix"
+    href="/docs/integrations/remix"
+  />
+  <Card
+    icon={<Logo name="svelte" />}
+    title="SvelteKit"
+    href="/docs/integrations/sveltekit"
+  />
+  <Card
+    icon={<Logo name="nuxtjs" />}
+    title="Nuxt"
+    href="/docs/integrations/nuxtjs"
+  />
+  <Card
+    icon={<Logo name="tanstack-start" />}
+    title="TanStack Start"
+    href="/docs/integrations/tanstack-start"
+  />
+  <Card
+    icon={<Logo name="solidjs-start" />}
+    title="SolidStart"
+    href="/docs/integrations/solidjs-start"
+  />
+  <Card
+    icon={<Logo name="astro" />}
+    title="Astro"
+    href="/docs/integrations/astro"
+  />
+  <Card
+    icon={<Logo name="qwik" />}
+    title="Qwik"
+    href="/docs/integrations/qwik"
+  />
+  <Card
+    icon={<Logo name="fresh" />}
+    title="Fresh"
+    href="/docs/integrations/fresh"
+  />
+  <Card
+    icon={<Logo name="hono" />}
+    title="Hono"
     href="/docs/integrations/hono"
-  >
-    **No adapter needed.** Use `uploadRouter.handler` directly.
-
-    Next.js App Router · Hono · Elysia · Bun · Deno · Astro · SvelteKit · Nuxt/Nitro · Remix ·
-    TanStack Start · SolidStart · Fresh · Qwik · Cloudflare Workers ·
-    Vercel & Netlify edge
-
-  </Card>
-
+  />
   <Card
-    title="Custom Request/Response APIs"
-    description="Frameworks with their own request objects"
-    href="/docs/integrations/express"
-  >
-    **A small adapter is provided.**
-
-    Next.js Pages Router · Express · Fastify
-
-  </Card>
+    icon={<Logo name="elysia" />}
+    title="Elysia"
+    href="/docs/integrations/elysia"
+  />
+  <Card icon={<Logo name="bun" />} title="Bun" href="/docs/integrations/bun" />
+  <Card
+    icon={<Logo name="nitro-h3" />}
+    title="Nitro and H3"
+    href="/docs/integrations/nitro-h3"
+  />
 </Cards>
 
-### 2. Which client does my frontend use?
+These have request objects of their own, and an adapter in `pushduck/adapters`:
 
-Every binding wraps the **same upload engine**, so behaviour — progress, speed,
-ETA, cancellation, metadata, lifecycle hooks — is identical. Only the return
-shape changes, to match each framework's idiom.
+<Cards className="sm:grid-cols-3">
+  <Card
+    icon={<Logo name="express" />}
+    title="Express"
+    href="/docs/integrations/express"
+  />
+  <Card
+    icon={<Logo name="fastify" />}
+    title="Fastify"
+    href="/docs/integrations/fastify"
+  />
+</Cards>
 
-| Frontend            | Import                  | Entry point          | State comes back as         |
-| ------------------- | ----------------------- | -------------------- | --------------------------- |
-| React, Next.js      | `pushduck/client`       | `useUploadRoute`     | plain values                |
-| React Native, Expo  | `pushduck/react-native` | `useUploadRoute`     | plain values                |
-| Vue, Nuxt           | `pushduck/vue`          | `useUploadRoute`     | `ComputedRef`s              |
-| Svelte, SvelteKit   | `pushduck/svelte`       | `createUploadRoute`  | a readable store            |
-| SolidJS, SolidStart | `pushduck/solid`        | `createUploadRoute`  | `[state, actions]`          |
-| Anything else       | `pushduck/core`         | `createUploadEngine` | `subscribe` / `getSnapshot` |
+Two servers are written in other languages, and work with the same clients:
 
-<Callout type="info">
-  **No binding for your framework?** `pushduck/core` is the engine with no
-  framework attached — Preact, Qwik, Angular, Alpine, Lit, or plain JavaScript
-  wire into it via `subscribe`/`getSnapshot` in roughly fifty lines. The Qwik
-  and Fresh guides show exactly that.
-</Callout>
+<Cards className="sm:grid-cols-3">
+  <Card icon={<Logo name="go" />} title="Go" href="/docs/integrations/golang" />
+  <Card
+    icon={<Logo name="python" />}
+    title="Python"
+    href="/docs/integrations/python"
+  />
+</Cards>
 
-<Callout type="warn">
-  A framework appearing in the *server* table above says nothing about the
-  *client* table. A Qwik app, for example, mounts the handler with no adapter,
-  but drives uploads through `pushduck/core` rather than a dedicated binding.
-</Callout>
+### Mounting it
 
-## Quick Start by Framework
-
-<Tabs items={["Modern (Web Standards)", "Next.js", "Express", "Fastify"]}>
-  <Tab value="Modern (Web Standards)">
-    ```typescript
-    // Works with: Hono, Elysia, Bun, TanStack Start, SolidJS Start
-    import { uploadRouter } from '@/lib/upload';
-
-    // Direct usage - no adapter needed!
-    app.all('/api/upload', (ctx) => {
-      return uploadRouter.handler(ctx.request); // or c.req.raw
-    });
-    ```
-
-  </Tab>
-  
+<Tabs items={["Next.js", "Any Web framework", "Express", "Fastify"]}>
   <Tab value="Next.js">
-    ```typescript
-    // app/api/upload/route.ts
-    import { uploadRouter } from '@/lib/upload';
+    ```typescript title="app/api/upload/route.ts"
+    import { uploadRouter } from "@/lib/upload";
 
-    // Direct usage (recommended)
     export const { GET, POST } = uploadRouter.handlers;
-
-    // Or with explicit adapter for extra type safety
-    import { toNextJsHandler } from 'pushduck/adapters';
-    export const { GET, POST } = toNextJsHandler(uploadRouter.handlers);
     ```
 
   </Tab>
-  
+
+  <Tab value="Any Web framework">
+    ```typescript
+    import { uploadRouter } from "@/lib/upload";
+
+    // Pass the Web Request: `c.req.raw` in Hono, `request` in most others
+    app.all("/api/upload", (ctx) => uploadRouter.handler(ctx.request));
+    ```
+
+  </Tab>
+
   <Tab value="Express">
     ```typescript
-    import express from 'express';
-    import { uploadRouter } from '@/lib/upload';
-    import { toExpressHandler } from 'pushduck/adapters';
+    import express from "express";
+    import { toExpressHandler } from "pushduck/adapters";
+    import { uploadRouter } from "@/lib/upload";
 
     const app = express();
     app.use(express.json()); // the adapter reads the parsed body
-    app.use('/api/upload', toExpressHandler(uploadRouter.handlers));
+    app.use("/api/upload", toExpressHandler(uploadRouter.handlers));
     ```
 
   </Tab>
-  
+
   <Tab value="Fastify">
     ```typescript
-    import Fastify from 'fastify';
-    import { uploadRouter } from '@/lib/upload';
-    import { toFastifyHandler } from 'pushduck/adapters';
+    import Fastify from "fastify";
+    import { toFastifyHandler } from "pushduck/adapters";
+    import { uploadRouter } from "@/lib/upload";
 
     const fastify = Fastify();
-    fastify.all('/api/upload', toFastifyHandler(uploadRouter.handlers));
+    fastify.all("/api/upload", toFastifyHandler(uploadRouter.handlers));
     ```
 
   </Tab>
 </Tabs>
 
-## Why Universal Handlers Work
+## On the client
 
-<Steps>
-  <Step>
-    **Web Standards Foundation**
-    
-    Pushduck is built on Web Standards (`Request` and `Response` objects) that are supported by all modern JavaScript runtimes.
+Every client wraps the same upload engine, so progress, cancelling and errors behave the same. Only the shape of the state differs.
 
-    ```typescript
-    // Core handler signature
-    type Handler = (request: Request) => Promise<Response>
-    ```
+| Interface                                 | Import                  | Entry point          | State                       |
+| ----------------------------------------- | ----------------------- | -------------------- | --------------------------- |
+| [React](/docs/api/client)                 | `pushduck/client`       | `createUploadClient` | plain values                |
+| [React Native](/docs/integrations/expo)   | `pushduck/react-native` | `useUploadRoute`     | plain values                |
+| [Vue](/docs/integrations/nuxtjs)          | `pushduck/vue`          | `useUploadRoute`     | `ComputedRef`s              |
+| [Svelte](/docs/integrations/sveltekit)    | `pushduck/svelte`       | `createUploadRoute`  | a readable store            |
+| [Solid](/docs/integrations/solidjs-start) | `pushduck/solid`        | `createUploadRoute`  | `[state, actions]`          |
+| Anything else                             | `pushduck/core`         | `createUploadEngine` | `subscribe` / `getSnapshot` |
 
-  </Step>
+For Preact, Angular, Lit or plain JavaScript, wire `pushduck/core` to your own state. The [Qwik](/docs/integrations/qwik) and [Fresh](/docs/integrations/fresh) guides each show how.
 
-<Step>
-  **Framework Compatibility** Modern frameworks expose Web Standard objects
-  directly: - **Hono**: `c.req.raw` is a Web `Request` - **Elysia**:
-  `context.request` is a Web `Request` - **Bun**: Native Web `Request` support -
-  **TanStack Start**: `{request}` is a Web `Request` - **SolidJS Start**:
-  `event.request` is a Web `Request`
-</Step>
+## With other tools
 
-  <Step>
-    **Framework Adapters**
-    
-    For frameworks with custom request/response APIs, simple adapters convert between formats:
-
-    ```typescript
-    import { toExpressHandler } from 'pushduck/adapters';
-
-    // 1. Builds a Web Request from Express's req
-    // 2. Calls handlers.GET or handlers.POST
-    // 3. Writes the Web Response to Express's res
-    app.use('/api/upload', toExpressHandler(uploadRouter.handlers));
-    ```
-
-  </Step>
-</Steps>
-
-## Configuration (Same for All Frameworks)
-
-Your upload configuration is identical across all frameworks:
-
-```typescript title="lib/upload.ts"
-import { createUploadConfig } from "pushduck/server";
-
-const { upload } = createUploadConfig()
-  .provider("cloudflareR2", {
-    accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
-    bucket: process.env.R2_BUCKET!,
-    accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
-  })
-  .paths({ prefix: "uploads" })
-  .build();
-
-export const uploadRouter = upload.createRouter({
-  // Image uploads with validation
-  imageUpload: upload
-    .image()
-    .maxSize("5MB")
-    .accept(["image/jpeg", "image/png", "image/webp"])
-    .middleware(async ({ req }) => {
-      const userId = await getUserId(req);
-      return { userId, category: "images" };
-    })
-    .paths({
-      prefix: ({ metadata }) => `users/${metadata.userId}`,
-      name: "unique",
-    }),
-
-  // Document uploads
-  documentUpload: upload
-    .file()
-    .maxSize("10MB")
-    .accept(["application/pdf", "text/plain"])
-    .middleware(async ({ req }) => {
-      const userId = await getUserId(req);
-      return { userId, category: "documents" };
-    })
-    .paths({
-      prefix: ({ metadata }) => `users/${metadata.userId}`,
-      name: "unique",
-    }),
-
-  // Video uploads
-  videoUpload: upload
-    .file()
-    .maxSize("100MB")
-    .accept(["video/mp4", "video/quicktime"])
-    .middleware(async ({ req }) => {
-      const userId = await getUserId(req);
-      return { userId, category: "videos" };
-    })
-    .paths({
-      prefix: ({ metadata }) => `users/${metadata.userId}`,
-      name: "unique",
-    }),
-});
-
-export type AppUploadRouter = typeof uploadRouter;
-```
-
-## Client Usage (Framework Independent)
-
-The client-side code is identical regardless of your backend framework:
-
-```typescript title="lib/upload-client.ts"
-import { createUploadClient } from "pushduck/client";
-import type { AppUploadRouter } from "./upload";
-
-export const upload = createUploadClient<AppUploadRouter>({
-  endpoint: "/api/upload",
-});
-```
-
-```typescript title="components/upload-form.tsx"
-import { upload } from '@/lib/upload-client';
-
-export function UploadForm() {
-  // Property-based access with full type safety
-  const { uploadFiles, files, isUploading } = upload.imageUpload();
-
-  const handleUpload = async (selectedFiles: File[]) => {
-    await uploadFiles(selectedFiles);
-  };
-
-  return (
-    <div>
-      <input 
-        type="file" 
-        multiple 
-        onChange={(e) => handleUpload(Array.from(e.target.files || []))}
-      />
-      
-      {files.map(file => (
-        <div key={file.id}>
-          <span>{file.name}</span>
-          <progress value={file.progress} max={100} />
-          {file.presignedUrl && <a href={file.presignedUrl}>View</a>}
-        </div>
-      ))}
-    </div>
-  );
-}
-```
-
-## Benefits of Universal Design
-
-<Cards>
-  <Card
-    title="Framework Flexibility"
-    description="Switch frameworks without rewriting upload logic"
-  >
-    Migrate from Express to Hono or Next.js to Bun without changing your upload
-    implementation.
-  </Card>
-
-<Card title="Performance" description="Zero overhead for modern frameworks">
-  Web Standards native frameworks get direct handler access with no adapter
-  overhead.
-</Card>
-
-<Card
-  title="Developer Experience"
-  description="One API to learn, works everywhere"
->
-  Master pushduck once and use it with any framework in your toolkit.
-</Card>
-
-  <Card title="Future Proof" description="Built on Web Standards">
-    As more frameworks adopt Web Standards, they automatically work with
-    pushduck.
-  </Card>
-</Cards>
-
-## Next Steps
-
-Choose your framework integration guide:
-
-<Cards>
-  <Card title="Next.js" href="/docs/integrations/nextjs">
-    Complete guide for Next.js App Router and Pages Router
-  </Card>
-
-<Card title="Hono" href="/docs/integrations/hono">
-  Fast, lightweight, built on Web Standards
-</Card>
-
-<Card title="Elysia" href="/docs/integrations/elysia">
-  TypeScript-first framework with Bun
-</Card>
-
-  <Card title="Express" href="/docs/integrations/express">
-    Classic Node.js framework integration
-  </Card>
-</Cards>
-
----
-
-<Callout type="success">
-  **Universal by Design**: Write once, run anywhere. Pushduck's universal
-  handlers make file uploads work across the entire JavaScript ecosystem.
-</Callout>
+[Effect](/docs/integrations/effect) and [tRPC](/docs/integrations/trpc) sit beside the upload route rather than replacing it.

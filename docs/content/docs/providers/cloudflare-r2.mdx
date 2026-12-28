@@ -1,19 +1,8 @@
 ---
 title: Cloudflare R2
-description: Set up Cloudflare R2 for lightning-fast file uploads with zero egress fees. Complete guide including bucket creation, CORS configuration, custom domains, and global CDN integration.
+description: Create an R2 bucket, an API token and the CORS rule browsers need. R2 charges nothing for downloads.
 icon: cloudflare-r2
 ---
-
-## Using Cloudflare R2
-
-Set up Cloudflare R2 for lightning-fast file uploads with zero egress fees.
-
-## Why Choose Cloudflare R2?
-
-- **Global Performance**: Cloudflare's edge network for fast uploads worldwide
-- **Cost Effective**: 10x cheaper than S3 with zero egress fees
-- **S3 Compatible**: Works with existing S3 tools and libraries
-- **Built-in CDN**: Automatic content distribution via Cloudflare's network
 
 ## 1. Create an R2 Bucket
 
@@ -72,12 +61,7 @@ single subdomain level — `*.r2.cloudflarestorage.com` does not match
 3. Under **"Public access"**, click **"Allow Access"**
 4. Choose **"Custom domain"** or use the R2.dev subdomain
 
-**Custom Domain Setup:**
-
-```bash
-# Add a CNAME record in your DNS:
-# uploads.yourdomain.com -> your-bucket.r2.cloudflarestorage.com
-```
+A custom domain is better for production: r2.dev is rate limited and not cached.
 
 ### For Private Files
 
@@ -87,21 +71,12 @@ Keep public access disabled - files will only be accessible via presigned URLs.
 
 1. Go to **"Manage R2 API tokens"**
 2. Click **"Create API token"**
-3. Set permissions:
-   - **Object:Read** ✅
-   - **Object:Write** ✅
-   - **Bucket:Read** ✅
+3. Choose **Object Read & Write**
 4. Choose **"Specify bucket"** and select your bucket
 5. Click **"Create API token"**
 6. **Save your Access Key ID and Secret Access Key**
 
 ## 4. Configure CORS
-
-<Callout type="info">
-  **Comprehensive CORS Guide**: For detailed CORS configuration, testing, and
-  troubleshooting, see the [CORS & ACL Configuration
-  Guide](/docs/guides/security/cors-and-acl).
-</Callout>
 
 Run these commands to check and fix CORS with the credentials in `.env.local`:
 
@@ -144,40 +119,13 @@ R2_BUCKET=your-bucket-name
 CLOUDFLARE_R2_CUSTOM_DOMAIN=https://uploads.yourdomain.com
 ```
 
-### Custom Domain Setup (Optional)
+### Custom Domain (Optional)
 
-For better performance and branding, you can use a custom domain:
-
-1. **Add Custom Domain in R2 Dashboard**:
-   - Go to your R2 bucket → Settings
-   - Click "Add Custom Domain"
-   - Enter your domain (e.g., `uploads.yourdomain.com`)
-   - Cloudflare will provide DNS records to add
-
-2. **Add DNS Records**:
-
-   ```bash
-   # Add CNAME record in your DNS
-   uploads.yourdomain.com -> your-bucket.r2.cloudflarestorage.com
-   ```
-
-3. **SSL Certificate**: Cloudflare automatically provides SSL certificates for custom domains
-
-4. **Update Environment Variables**:
-   ```bash
-   # Add to your .env.local
-   CLOUDFLARE_R2_CUSTOM_DOMAIN=https://uploads.yourdomain.com
-   ```
-
-<Callout type="info">
-  **Built-in CDN**: Cloudflare R2 custom domains automatically include global
-  CDN acceleration with 250+ locations worldwide.
-</Callout>
+In the bucket's settings, add a custom domain that is already on Cloudflare. Cloudflare creates the DNS record and certificate, and serves files through its CDN. Then set `CLOUDFLARE_R2_CUSTOM_DOMAIN` to it.
 
 ## 6. Update Your Upload Configuration
 
-```typescript
-// lib/upload.ts
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
@@ -210,14 +158,6 @@ npx @pushduck/cli@latest test
 ```
 
 This checks the credentials in `.env.local` and that the bucket is reachable.
-
-## You're Ready!
-
-Your Cloudflare R2 is now configured! Files will be:
-
-- **Uploaded globally** via Cloudflare's edge network
-- **Served fast** through Cloudflare's CDN when you use a custom domain
-- **Cost effective** with zero egress fees
 
 ## Serving Files
 
@@ -271,21 +211,9 @@ Keep the hook fast and hand slow work to a queue. The
 - **Set up WAF rules** - Protect against abuse via Cloudflare dashboard
 - **Monitor usage** - Set up billing alerts for unexpected usage
 
-## 🆘 Common Issues
+## Common Issues
 
-**CORS errors?** → Check your domain is in AllowedOrigins and verify custom domain setup. For detailed CORS configuration, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).  
-**Access denied?** → Verify API token has Object:Read and Object:Write permissions  
-**Slow uploads?** → Check your network and the bucket's location. Large files upload in parallel parts, see [Large Files](/docs/guides/large-files)  
-**Custom domain not working?** → Verify CNAME record and bucket public access settings
-
-## Cost Comparison
-
-| Provider          | Storage      | Egress        | Requests      |
-| ----------------- | ------------ | ------------- | ------------- |
-| **Cloudflare R2** | $0.015/GB    | **FREE**      | $0.36/million |
-| AWS S3            | $0.023/GB    | $0.09/GB      | $0.40/million |
-| **Savings**       | **35% less** | **100% less** | **10% less**  |
-
----
-
-**Next:** [Upload Your First Image](/docs/guides/image-uploads) or try [DigitalOcean Spaces](/docs/providers/digitalocean-spaces)
+- **CORS errors?** Check your domain is in AllowedOrigins and verify custom domain setup. For detailed CORS configuration, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).
+- **Access denied?** Verify API token has Object:Read and Object:Write permissions
+- **Slow uploads?** Check your network and the bucket's location. Large files upload in parallel parts, see [Large Files](/docs/guides/large-files)
+- **Custom domain not working?** Verify CNAME record and bucket public access settings

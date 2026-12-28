@@ -3,14 +3,8 @@ title: Client Configuration
 description: Configure the upload client - endpoint, auth headers, callbacks and large files
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Steps, Step } from "fumadocs-ui/components/steps";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
 import { TypeTable } from "fumadocs-ui/components/type-table";
-
-## Client Setup Options
 
 There are two ways to upload from React: the **property-based client** (`createUploadClient`) and the **hook** (`useUploadRoute`). They share the same implementation and return the same state.
 
@@ -464,8 +458,6 @@ const { uploadFiles } = useUploadRoute<AppRouter>("videoUpload", {
 ```
 
 See [Large Files](/docs/guides/large-files) for all the options and for resuming interrupted uploads.
-
----
 
 <Callout type="success">
   **Ready to upload?** Check out our [complete examples](/docs/examples) to see

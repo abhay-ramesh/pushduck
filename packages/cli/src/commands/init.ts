@@ -310,7 +310,7 @@ function unsupported(project: ProjectInfo): CliError {
     `\`pushduck init\` sets up Next.js apps, and this one uses ${name}. The library itself works here.`,
     {
       fix: [
-        "Set it up by hand: https://pushduck.org/docs/manual-setup",
+        "Set it up by hand: https://pushduck.org/docs/quick-start",
         "Other frameworks:  https://pushduck.org/docs/integrations",
         "For a coding agent: https://pushduck.org/skill.md",
       ].join("\n"),

@@ -1,7 +1,6 @@
 ---
 title: Limitations
 description: What Pushduck doesn't do, so you can tell before you adopt it.
-icon: Ruler
 ---
 
 ## Uploads
@@ -12,7 +11,7 @@ icon: Ruler
 
 **There is no pause button.** You can cancel. The tus protocol is not supported; large files use S3 multipart.
 
-**Uploads start in a client.** `storage` lists, reads, signs and deletes files, but it does not send one from your server. Use an S3 client such as `aws4fetch` for that.
+**Uploads from your server are held in memory.** [`storage.upload.file()`](/docs/api/storage/file-operations) sends a `File` or a `Buffer`. To stream something large, use an S3 client.
 
 **The largest file is whatever your provider allows.** React Native needs [a range reader](/docs/guides/large-files#large-files-from-react-native) for large files, because its default reads the whole file into memory.
 
@@ -36,8 +35,6 @@ icon: Ruler
 
 **Google Cloud Storage uses its S3-compatible API**, with an [HMAC key](/docs/providers/google-cloud) rather than a service account.
 
-**Listings stop at 1,000 files.** `storage.list.files()` and `storage.delete.byPrefix()` make one request, and storage returns at most 1,000 keys for it. Use `storage.list.paginated()` for more. This is a [known bug](https://github.com/abhay-ramesh/pushduck/issues/353).
-
 ## Languages and frameworks
 
 **Types need shared TypeScript.** The client imports the router's type, so both sides must be in one project or monorepo, or share a types package. Without that, uploads still work and route names are plain strings.
@@ -45,7 +42,5 @@ icon: Ruler
 **Go and Python servers are not on a package registry yet.** They speak the same [protocol](/docs/protocol) and pass the same conformance suite. The [Go](/docs/integrations/golang) and [Python](/docs/integrations/python) pages say how to install them. For other languages, implement the protocol.
 
 **There is no binding for Angular, Qwik or Lit.** `pushduck/core` is the same engine with `subscribe()` and `getSnapshot()`, and the [Qwik](/docs/integrations/qwik) guide shows how to wire it up. Solid 2 is [not supported yet](https://github.com/abhay-ramesh/pushduck/issues/356).
-
----
 
 Blocked by one of these? [Open an issue](https://github.com/abhay-ramesh/pushduck/issues) and describe what you are building.

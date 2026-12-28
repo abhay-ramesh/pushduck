@@ -1,9 +1,8 @@
 import { getPostHogClient } from "@/lib/posthog-server";
 import { upload } from "@/lib/upload";
 
-// Define upload routes with proper validation and lifecycle hooks
+// The live demo. Anyone can use it, so it takes small images and nothing else.
 const uploadRouter = upload.createRouter({
-  // Image upload route with size and format validation
   imageUpload: upload
     .image()
     .maxSize("5MB")
@@ -28,41 +27,6 @@ const uploadRouter = upload.createRouter({
           file_type: file.type,
           category: metadata.category,
           route: "imageUpload",
-        },
-      });
-    }),
-
-  // File upload route
-  fileUpload: upload
-    .file()
-    .maxSize("10MB")
-    .accept([
-      "application/pdf",
-      "application/msword",
-      "text/plain",
-      "image/*",
-      "video/*",
-    ])
-    .middleware(async ({ metadata }) => {
-      return {
-        ...metadata,
-        userId: "demo-user", // Replace with actual auth
-        uploadedAt: new Date().toISOString(),
-        category: "documents",
-      };
-    })
-    // Everyone shares this bucket, so two files called photo.jpg must not meet.
-    .paths({ name: "unique" })
-    .onComplete(async ({ file, metadata }) => {
-      const posthog = getPostHogClient();
-      posthog.capture({
-        distinctId: metadata.userId ?? "anonymous",
-        event: "upload_completed_server",
-        properties: {
-          file_size_bytes: file.size,
-          file_type: file.type,
-          category: metadata.category,
-          route: "fileUpload",
         },
       });
     }),

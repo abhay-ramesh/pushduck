@@ -1,15 +1,7 @@
 ---
 title: Client-Side Metadata
 description: Pass contextual data from your UI to the server for dynamic file organization and categorization
-icon: Tags
 ---
-
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Steps, Step } from "fumadocs-ui/components/steps";
-
-## Client-Side Metadata
 
 Client-side metadata allows you to pass contextual information from your UI directly to the server during file uploads. This enables dynamic file organization, categorization, and processing based on user selections and application state.
 
@@ -58,8 +50,7 @@ Client metadata bridges the gap between UI context and server-side processing:
   <Step>
     **Server: Receive in middleware**
     
-    ```typescript
-    // app/api/upload/route.ts
+    ```typescript title="app/api/upload/route.ts"
     const s3Router = upload.createRouter({
       imageUpload: upload.image()
         .middleware(async ({ req, metadata }) => {
@@ -103,7 +94,7 @@ Client metadata bridges the gap between UI context and server-side processing:
 // Client component
 export function WorkspaceFileUpload({ workspace, project }: Props) {
   const { uploadFiles } = upload.documentUpload();
-  
+
   const handleUpload = (files: File[]) => {
     uploadFiles(files, {
       workspaceId: workspace.id,
@@ -117,7 +108,7 @@ export function WorkspaceFileUpload({ workspace, project }: Props) {
       }
     });
   };
-  
+
   return <FileUploadZone onFilesSelected={handleUpload} />;
 }
 ```
@@ -126,7 +117,7 @@ export function WorkspaceFileUpload({ workspace, project }: Props) {
 // Server middleware - validates tenant isolation
 .middleware(async ({ req, metadata }) => {
   const user = await authenticateUser(req);
-  
+
   // Verify user belongs to workspace
   const membership = await db.workspaceMemberships.findFirst({
     where: {
@@ -134,11 +125,11 @@ export function WorkspaceFileUpload({ workspace, project }: Props) {
       userId: user.id
     }
   });
-  
+
   if (!membership) {
     throw new Error('Access denied to workspace');
   }
-  
+
   // Verify user can access project
   const project = await db.projects.findFirst({
     where: {
@@ -146,17 +137,17 @@ export function WorkspaceFileUpload({ workspace, project }: Props) {
       workspaceId: metadata?.workspaceId
     }
   });
-  
+
   if (!project) {
     throw new Error('Project not found');
   }
-  
+
   return {
     // Validated client metadata
     workspaceId: metadata.workspaceId,
     projectId: metadata.projectId,
     folder: metadata.folder || '/',
-    
+
     // Server metadata
     userId: user.id,
     userRole: membership.role,
@@ -180,9 +171,9 @@ export function WorkspaceFileUpload({ workspace, project }: Props) {
 export function ProductImageManager({ product }: { product: Product }) {
   const [imageType, setImageType] = useState<'main' | 'gallery' | 'thumbnail'>('gallery');
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
-  
+
   const { uploadFiles, files } = upload.productImages();
-  
+
   const handleUpload = (files: File[]) => {
     uploadFiles(files, {
       productId: product.id,
@@ -192,7 +183,7 @@ export function ProductImageManager({ product }: { product: Product }) {
       altText: `${product.name} - ${imageType} image`
     });
   };
-  
+
   return (
     <div>
       <select value={imageType} onChange={(e) => setImageType(e.target.value as any)}>
@@ -200,7 +191,7 @@ export function ProductImageManager({ product }: { product: Product }) {
         <option value="gallery">Gallery Image</option>
         <option value="thumbnail">Thumbnail</option>
       </select>
-      
+
       {product.variants.length > 0 && (
         <select value={selectedVariant || ''} onChange={(e) => setSelectedVariant(e.target.value || null)}>
           <option value="">All Variants</option>
@@ -209,7 +200,7 @@ export function ProductImageManager({ product }: { product: Product }) {
           ))}
         </select>
       )}
-      
+
       <input type="file" multiple onChange={(e) => e.target.files && handleUpload(Array.from(e.target.files))} />
     </div>
   );
@@ -220,7 +211,7 @@ export function ProductImageManager({ product }: { product: Product }) {
 // Server: Organize by product and variant
 .middleware(async ({ req, metadata }) => {
   const user = await authenticateUser(req);
-  
+
   // Verify user owns product
   const product = await db.products.findFirst({
     where: {
@@ -228,11 +219,11 @@ export function ProductImageManager({ product }: { product: Product }) {
       ownerId: user.id
     }
   });
-  
+
   if (!product) {
     throw new Error('Product not found or access denied');
   }
-  
+
   return {
     productId: metadata.productId,
     variantId: metadata.variantId,
@@ -272,9 +263,9 @@ export function CMSMediaUpload() {
   const [category, setCategory] = useState('technology');
   const [tags, setTags] = useState<string[]>([]);
   const [publishDate, setPublishDate] = useState<string>('');
-  
+
   const { uploadFiles } = upload.mediaUpload();
-  
+
   const handleUpload = (files: File[]) => {
     uploadFiles(files, {
       contentType: contentType,
@@ -285,7 +276,7 @@ export function CMSMediaUpload() {
       author: currentUser.username
     });
   };
-  
+
   return (
     <form>
       <select value={contentType} onChange={(e) => setContentType(e.target.value)}>
@@ -293,19 +284,19 @@ export function CMSMediaUpload() {
         <option value="video">Video</option>
         <option value="podcast">Podcast</option>
       </select>
-      
+
       <select value={category} onChange={(e) => setCategory(e.target.value)}>
         <option value="technology">Technology</option>
         <option value="business">Business</option>
         <option value="lifestyle">Lifestyle</option>
       </select>
-      
+
       <input
         type="date"
         value={publishDate}
         onChange={(e) => setPublishDate(e.target.value)}
       />
-      
+
       <input type="file" multiple onChange={(e) => e.target.files && handleUpload(Array.from(e.target.files))} />
     </form>
   );
@@ -316,12 +307,12 @@ export function CMSMediaUpload() {
 // Server: CMS organization
 .middleware(async ({ req, metadata }) => {
   const user = await authenticateUser(req);
-  
+
   // Verify user has content creation permissions
   if (!user.permissions.includes('create:content')) {
     throw new Error('Insufficient permissions');
   }
-  
+
   return {
     contentType: metadata?.contentType || 'article',
     category: metadata?.category,
@@ -337,7 +328,7 @@ export function CMSMediaUpload() {
     const date = new Date(metadata.publishDate);
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
-    
+
     return `content/${metadata.contentType}/${year}/${month}/${metadata.category}`;
   },
 })
@@ -346,7 +337,7 @@ export function CMSMediaUpload() {
 ## Security Best Practices
 
 <Callout type="warn">
-**⚠️ CRITICAL: Client metadata is UNTRUSTED user input.**
+**CRITICAL: Client metadata is UNTRUSTED user input.**
 
 Never trust identity claims, permissions, or security-related data from the client. Always validate and extract identity from authenticated sessions on the server.
 
@@ -355,7 +346,7 @@ Never trust identity claims, permissions, or security-related data from the clie
 ### DON'T: Trust Client Identity
 
 ```typescript
-// ❌ BAD: Trusting client-provided userId
+// BAD: Trusting client-provided userId
 uploadFiles(files, {
   userId: currentUser.id,    // Client can fake this
   isAdmin: true,             // Client can lie about this
@@ -364,8 +355,8 @@ uploadFiles(files, {
 
 .middleware(async ({ metadata }) => {
   return {
-    userId: metadata.userId,  // ❌ DANGEROUS!
-    role: metadata.role       // ❌ SECURITY RISK!
+    userId: metadata.userId,  // DANGEROUS!
+    role: metadata.role       // SECURITY RISK!
   };
 })
 ```
@@ -373,16 +364,16 @@ uploadFiles(files, {
 ### DO: Validate and Override
 
 ```typescript
-// ✅ GOOD: Server determines identity
+// GOOD: Server determines identity
 uploadFiles(files, {
-  albumId: selectedAlbum.id,     // ✅ OK - contextual data
-  tags: selectedTags,            // ✅ OK - user input (validate)
-  visibility: 'private'          // ✅ OK - user preference
+  albumId: selectedAlbum.id,     // OK - contextual data
+  tags: selectedTags,            // OK - user input (validate)
+  visibility: 'private'          // OK - user preference
 });
 
 .middleware(async ({ req, metadata }) => {
   const user = await authenticateUser(req);  // Server auth
-  
+
   // Validate client data
   if (metadata?.albumId) {
     const album = await db.albums.findFirst({
@@ -393,15 +384,15 @@ uploadFiles(files, {
     });
     if (!album) throw new Error('Invalid album');
   }
-  
+
   return {
     // Client metadata (validated)
     albumId: metadata?.albumId,
     tags: sanitizeTags(metadata?.tags || []),
-    
+
     // Server metadata (trusted)
-    userId: user.id,          // ✅ From auth
-    role: user.role,          // ✅ From auth
+    userId: user.id,          // From auth
+    role: user.role,          // From auth
     uploadedAt: new Date().toISOString()
   };
 })
@@ -417,15 +408,15 @@ uploadFiles(files, {
   if (metadata?.albumId && typeof metadata.albumId !== 'string') {
     throw new Error('Invalid albumId type');
   }
-  
+
   if (metadata?.tags && !Array.isArray(metadata.tags)) {
     throw new Error('Tags must be an array');
   }
-  
+
   if (metadata?.sortOrder && typeof metadata.sortOrder !== 'number') {
     throw new Error('Invalid sortOrder type');
   }
-  
+
   return { ...metadata };
 })
 ```
@@ -439,18 +430,18 @@ uploadFiles(files, {
   if (metadata?.albumId && !uuidRegex.test(metadata.albumId)) {
     throw new Error('Invalid album ID format');
   }
-  
+
   // Validate enums
   const validVisibilities = ['public', 'private', 'unlisted'];
   if (metadata?.visibility && !validVisibilities.includes(metadata.visibility)) {
     throw new Error('Invalid visibility setting');
   }
-  
+
   // Sanitize strings
-  const sanitizedTags = (metadata?.tags || []).map((tag: string) => 
+  const sanitizedTags = (metadata?.tags || []).map((tag: string) =>
     tag.trim().toLowerCase().replace(/[^a-z0-9-]/g, '')
   );
-  
+
   return {
     ...metadata,
     tags: sanitizedTags
@@ -463,7 +454,7 @@ uploadFiles(files, {
 ```typescript
 .middleware(async ({ req, metadata }) => {
   const user = await authenticateUser(req);
-  
+
   // Verify referenced entities exist and user has access
   if (metadata?.projectId) {
     const project = await db.projects.findFirst({
@@ -474,12 +465,12 @@ uploadFiles(files, {
         }
       }
     });
-    
+
     if (!project) {
       throw new Error('Project not found or access denied');
     }
   }
-  
+
   if (metadata?.folderId) {
     const folder = await db.folders.findFirst({
       where: {
@@ -488,12 +479,12 @@ uploadFiles(files, {
         deleted: false
       }
     });
-    
+
     if (!folder) {
       throw new Error('Folder not found');
     }
   }
-  
+
   return {
     ...metadata,
     userId: user.id
@@ -522,14 +513,14 @@ const handleUpload = (files: File[]) => {
     visibility: visibilityOption,
     featured: isFeatured
   };
-  
+
   uploadFiles(files, metadata);
 };
 
 // Server middleware with typed metadata
 .middleware(async ({ req, metadata }: { req: NextRequest; metadata?: UploadMetadata }) => {
   const user = await authenticateUser(req);
-  
+
   return {
     ...metadata,
     userId: user.id
@@ -625,7 +616,7 @@ import { useForm } from 'react-hook-form';
 export function FormWithUploads() {
   const { register, handleSubmit } = useForm();
   const { uploadFiles } = upload.attachments();
-  
+
   const onSubmit = async (formData: any) => {
     // Upload files with form context
     await uploadFiles(selectedFiles, {
@@ -635,11 +626,11 @@ export function FormWithUploads() {
       department: formData.department,
       requestedBy: formData.requesterEmail
     });
-    
+
     // Then submit form
     await submitForm(formData);
   };
-  
+
   return <form onSubmit={handleSubmit(onSubmit)}>...</form>;
 }
 ```
@@ -661,7 +652,7 @@ uploadFiles(files, {
     const date = new Date();
     const year = date.getFullYear();
     const quarter = `Q${Math.ceil((date.getMonth() + 1) / 3)}`;
-    
+
     return [
       'organizations',
       metadata.organizationId,
@@ -700,10 +691,10 @@ uploadFiles(files, {
 // Too large - send via separate API call
 {
   albumId: 'abc123',
-  fullImageData: base64EncodedImage,      // ❌ Don't embed files
-  entireUserProfile: { ... },              // ❌ Too much data
-  allPreviousUploads: [ ... ],            // ❌ Unnecessary
-  complexNestedStructure: { ... }          // ⚠️ Keep it simple
+  fullImageData: base64EncodedImage,      // Don't embed files
+  entireUserProfile: { ... },              // Too much data
+  allPreviousUploads: [ ... ],            // Unnecessary
+  complexNestedStructure: { ... }          // Keep it simple
 }
 ```
 
@@ -733,24 +724,24 @@ import { render, fireEvent } from '@testing-library/react';
 
 test('uploads files with correct metadata', async () => {
   const mockUploadFiles = vi.fn();
-  
+
   const { getByLabelText, getByRole } = render(
     <ImageUploader uploadFiles={mockUploadFiles} />
   );
-  
+
   // Select album
   const albumSelect = getByLabelText('Album');
   fireEvent.change(albumSelect, { target: { value: 'vacation-2025' } });
-  
+
   // Add tags
   const tagsInput = getByLabelText('Tags');
   fireEvent.change(tagsInput, { target: { value: 'beach,sunset' } });
-  
+
   // Upload files
   const fileInput = getByRole('file-input');
   const files = [new File(['content'], 'photo.jpg', { type: 'image/jpeg' })];
   fireEvent.change(fileInput, { target: { files } });
-  
+
   // Verify metadata was passed correctly
   expect(mockUploadFiles).toHaveBeenCalledWith(
     expect.arrayContaining(files),
@@ -803,8 +794,6 @@ uploadFiles(files, { albumId: album.id });
 ```
 
 The feature is **100% backward compatible** - existing code continues to work without changes.
-
----
 
 <Cards>
   <Card

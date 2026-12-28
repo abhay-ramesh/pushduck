@@ -3,12 +3,9 @@ title: Quick Reference
 description: Essential pushduck storage API operations at a glance. Quick examples for file listing, deletion, metadata retrieval, presigned URLs, and error handling patterns.
 ---
 
-## Storage Operations Overview
-
 ## Setup
 
-```typescript
-// lib/upload.ts
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
 const { storage } = createUploadConfig()
@@ -97,8 +94,7 @@ const uploadUrl = await storage.upload.presignedUrl({
 
 ## API Route Example
 
-```typescript
-// app/api/files/route.ts
+```typescript title="app/api/files/route.ts"
 import { storage } from "@/lib/upload";
 
 export async function GET() {

@@ -1,65 +1,20 @@
 ---
 title: Configuration
-description: Complete guide to configuring pushduck for your application. Learn about upload configuration, client options, server routing, and path management.
+description: Connect storage once, then set limits on each route.
 ---
 
-import { Cards, Card } from "fumadocs-ui/components/card";
-import { Callout } from "fumadocs-ui/components/callout";
-
-## Configuration Overview
-
-Configure pushduck to match your application's specific needs. From basic upload settings to advanced path generation and middleware, pushduck provides flexible configuration options for every use case.
-
-## Configuration Categories
-
-<Cards>
-  <Card
-    title="📁 Upload Configuration"
-    description="Storage provider, credentials, key prefix, and ACL"
-    href="/docs/api/configuration/upload-config"
-  >
-    **Core upload settings** for your application. - Provider options and when
-    they are read - Key prefix for every route - ACL and custom domain - Error
-    formatting and debug output **Start here** for basic pushduck setup.
-  </Card>
-
-<Card
-  title="🎯 Client Options"
-  description="Client-side configuration for upload behavior and UI integration"
-  href="/docs/api/configuration/client-options"
->
-  **Enhanced client configuration** with property-based access. - Property-based
-  vs hook-based clients - Upload callbacks and progress tracking - Error
-  handling - TypeScript integration **Perfect for** modern React applications.
-</Card>
-
-<Card
-  title="Routes"
-  description="Server-side route configuration and API endpoint setup"
-  href="/docs/api/routes"
->
-  **Server route configuration** for API endpoints. - Router setup and handlers
-  - Middleware integration - Lifecycle hooks (onStart, onComplete, onError) -
-  Multi-route configurations **Essential for** API route setup.
-</Card>
-
-  <Card
-    title="📂 Path Configuration"
-    description="Custom file paths, naming patterns, and storage organization"
-    href="/docs/api/configuration/path-configuration"
-  >
-    **Advanced path management** for organized storage. - Custom path generation
-    - Dynamic naming patterns - Hierarchical organization - User-based
-    separation **Great for** complex applications.
-  </Card>
-</Cards>
+| Page                                                          | What it sets                                       |
+| ------------------------------------------------------------- | -------------------------------------------------- |
+| [Upload configuration](/docs/api/configuration/upload-config) | The bucket, its keys, and defaults for every route |
+| [Routes](/docs/api/routes)                                    | Limits, auth and hooks for one kind of upload      |
+| [Paths](/docs/api/configuration/path-configuration)           | The key each file is stored under                  |
+| [Client options](/docs/api/configuration/client-options)      | Endpoint, callbacks and headers in the browser     |
 
 ## Quick Configuration Examples
 
 ### Basic Setup
 
-```typescript
-// lib/upload.ts
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
@@ -74,8 +29,8 @@ export const { upload, storage } = createUploadConfig()
 
 ### Advanced Configuration
 
-```typescript
-// lib/upload.ts - Advanced setup
+```typescript title="lib/upload.ts"
+// Advanced setup
 import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
@@ -120,11 +75,6 @@ The configuration system follows a builder pattern:
 4. **Build** → Get `upload`, `storage` and `isConfigured`
 5. **Routes** → Add limits, middleware, folders and hooks with `upload.createRouter()`
 
-<Callout type="tip">
-  **Best Practice**: Start with basic configuration and gradually add advanced
-  features as your application grows.
-</Callout>
-
 ## Environment Variables
 
 pushduck reads no environment variables itself. You pass them to `.provider()`, so the names are up to you. The examples here use:
@@ -138,6 +88,29 @@ S3_BUCKET=your-bucket
 
 # Cloudflare R2
 CLOUDFLARE_ACCOUNT_ID=your_account_id
+```
+
+## A different bucket for development
+
+```typescript title="lib/upload.ts"
+import { createUploadConfig } from "pushduck/server";
+
+const config =
+  process.env.NODE_ENV === "production"
+    ? createUploadConfig().provider("aws", () => ({
+        region: process.env.AWS_REGION,
+        bucket: process.env.S3_BUCKET,
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+      }))
+    : createUploadConfig().provider("minio", {
+        endpoint: "localhost:9000",
+        bucket: "uploads",
+        accessKeyId: "minioadmin",
+        secretAccessKey: "minioadmin",
+      });
+
+export const { upload, storage } = config.build();
 ```
 
 ## TypeScript Integration
@@ -160,12 +133,3 @@ const { config } = createUploadConfig().provider("aws", awsOptions).build();
 // The resolved configuration
 const resolved: UploadConfig = config;
 ```
-
----
-
-## Next Steps
-
-- **New to pushduck?** Start with [Upload Configuration](/docs/api/configuration/upload-config)
-- **Building a client?** See [Client Options](/docs/api/configuration/client-options)
-- **Setting up routes?** Check [Routes](/docs/api/routes)
-- **Need custom paths?** Explore [Path Configuration](/docs/api/configuration/path-configuration)

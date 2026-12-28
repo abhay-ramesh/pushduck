@@ -3,10 +3,6 @@ title: File Operations
 description: Complete guide to listing, reading, copying, moving, uploading, deleting and checking files from your server
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-
-## File Management Operations
-
 ## List Operations
 
 ### Basic File Listing
@@ -189,8 +185,7 @@ with its `Content-Type`, `Content-Length`, `ETag` and `Last-Modified`, plus the
 `Content-Disposition` and `Cache-Control` you ask for. Return it from any
 framework's route handler:
 
-```typescript
-// app/api/files/[id]/route.ts
+```typescript title="app/api/files/[id]/route.ts"
 import { storage } from "@/lib/upload";
 
 export async function GET(

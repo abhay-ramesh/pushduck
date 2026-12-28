@@ -32,6 +32,12 @@
   --color-fd-accent: #e3ebe2;
   --color-fd-accent-foreground: var(--ink);
   --color-fd-ring: var(--cap);
+
+  --color-fd-info: var(--cap);
+  --color-fd-idea: #b77a00;
+  --color-fd-warning: #c2620e;
+  --color-fd-success: #2f7d32;
+  --color-fd-error: #c0392b;
 }
 
 .dark {
@@ -54,6 +60,12 @@
   --color-fd-accent: #26352f;
   --color-fd-accent-foreground: #efeee3;
   --color-fd-ring: var(--duck);
+
+  --color-fd-info: #7fc4ad;
+  --color-fd-idea: var(--duck);
+  --color-fd-warning: #f0943a;
+  --color-fd-success: #86c98a;
+  --color-fd-error: #f08a7c;
 }
 
 /* The neutral preset greys the sidebar in dark mode. */
@@ -115,7 +127,102 @@
   }
 }
 
+/*
+ * Docs pages. Code blocks are framed; tables, notes and inline code are not,
+ * so a page reads as text with code in it instead of a stack of boxes.
+ */
+@layer utilities {
+  .prose :is(h2, h3, h4) {
+    margin-bottom: 0.6em;
+    letter-spacing: -0.01em;
+  }
+
+  .prose h2 {
+    margin-top: 2em;
+    font-size: 1.625rem;
+    font-weight: 700;
+  }
+
+  .prose h3 {
+    margin-top: 1.7em;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .prose table {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    line-height: 1.5;
+  }
+
+  .prose :is(th, td) {
+    border-inline: 0;
+    background: none;
+    padding: 0.7rem 1.25rem 0.7rem 0;
+    vertical-align: top;
+  }
+
+  .prose th {
+    border-bottom: 2px solid var(--color-fd-border);
+    color: var(--color-fd-muted-foreground);
+    font-weight: 500;
+  }
+
+  .prose td:first-child {
+    color: var(--color-fd-foreground);
+  }
+
+  /* A checkbox is its own bullet. */
+  .prose .contains-task-list {
+    list-style: none;
+    padding-inline-start: 0;
+  }
+
+  .prose .task-list-item {
+    padding-inline-start: 1.75rem;
+  }
+
+  .prose .task-list-item input {
+    margin-inline: -1.75rem 0.75rem;
+    vertical-align: -1px;
+  }
+
+  .prose figure.shiki,
+  .prose figure.shiki > div {
+    background: var(--color-fd-card);
+  }
+
+  .prose :not(pre) > code {
+    border: 0;
+    border-radius: 5px;
+    background: var(--color-fd-muted);
+    padding: 0.12em 0.35em;
+    font-size: 0.875em;
+  }
+
+  .prose :is(h1, h2, h3, h4, th) > code {
+    background: none;
+    padding: 0;
+  }
+}
+
 @layer components {
+  /* Section names sit behind the links they group. */
+  #nd-sidebar p.inline-flex {
+    color: var(--color-fd-muted-foreground);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  #nd-sidebar a:not([data-active="true"]) {
+    color: color-mix(
+      in oklab,
+      var(--color-fd-foreground) 85%,
+      var(--color-fd-muted-foreground)
+    );
+  }
+
   /* The drawing's dark outline needs a light edge to show on a dark field. */
   .dark .sticker {
     filter: drop-shadow(2px 0 0 #fdf3d8) drop-shadow(-2px 0 0 #fdf3d8)

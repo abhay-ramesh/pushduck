@@ -1,15 +1,9 @@
 ---
 title: Authentication
 description: Secure your file uploads with proper authentication and authorization patterns
-icon: Lock
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { TypeTable } from "fumadocs-ui/components/type-table";
-
-## Authentication & Authorization
 
 Secure your file upload endpoints with robust authentication and authorization middleware.
 
@@ -250,21 +244,3 @@ const s3Router = upload.createRouter({
 ```
 
 That's it! For more complex permissions (multi-tenant, resource-based), see [advanced patterns](/docs/api/routes#middleware-integration).
-
----
-
-## Next Steps
-
-<Cards>
-  <Card title="CORS Setup" href="/docs/guides/security/cors-and-acl">
-    Configure cross-origin requests for your S3 bucket
-  </Card>
-
-<Card title="Production Checklist" href="/docs/guides/production-checklist">
-  8 essential items to go live safely
-</Card>
-
-  <Card title="Client Metadata" href="/docs/guides/client-metadata">
-    Pass context from UI to server securely
-  </Card>
-</Cards>

@@ -1,12 +1,7 @@
 ---
 title: Large Files
 description: Multipart uploads and resume — what changes, what doesn't, and the two provider settings that bite
-icon: HardDriveUpload
 ---
-
-import { Callout } from "fumadocs-ui/components/callout";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Step, Steps } from "fumadocs-ui/components/steps";
 
 A single `PUT` has a ceiling. S3 rejects one above 5 GB, mobile networks drop
 long transfers, and a failure at 90% costs you the whole file. Multipart splits

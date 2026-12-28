@@ -4,13 +4,6 @@ description: TypeScript-first framework with Bun - Web Standards native, no adap
 icon: elysia
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Steps, Step } from "fumadocs-ui/components/steps";
-
-## Using pushduck with Elysia
-
 Elysia is a TypeScript-first web framework designed for Bun. Since Elysia uses Web Standard `Request` objects natively, pushduck handlers work directly without any adapters!
 
 <Callout type="info">
@@ -153,7 +146,7 @@ const app = new Elysia()
 
   .listen(3000);
 
-console.log(`🦊 Elysia is running at http://localhost:3000`);
+console.log(`Elysia is running at http://localhost:3000`);
 ```
 
 ## Advanced Configuration
@@ -272,7 +265,7 @@ const app = new Elysia()
   .listen(process.env.PORT || 3000);
 
 console.log(
-  `🦊 Elysia is running at http://localhost:${process.env.PORT || 3000}`,
+  `Elysia is running at http://localhost:${process.env.PORT || 3000}`,
 );
 ```
 
@@ -378,8 +371,6 @@ CMD ["bun", "run", "server.ts"]
 docker build -t my-upload-api .
 docker run -p 3000:3000 my-upload-api
 ```
-
----
 
 <Callout type="success">
   **Perfect TypeScript Integration**: Elysia's TypeScript-first approach
