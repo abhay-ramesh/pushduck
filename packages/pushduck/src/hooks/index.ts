@@ -14,8 +14,8 @@ export {
 
 // Type exports for hooks
 export type {
-  S3FileMetadata,
-  S3RouteUploadConfig,
-  S3RouteUploadResult,
-  S3UploadedFile,
+  FileMetadata,
+  UploadRouteConfig,
+  UploadResult,
+  UploadedFile,
 } from "../types";

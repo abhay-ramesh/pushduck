@@ -88,12 +88,12 @@ Each route method now accepts optional configuration:
   type={{
     onStart: {
       description: "Called once the server has accepted the request",
-      type: "(files: S3FileMetadata[]) => void | Promise<void>",
+      type: "(files: FileMetadata[]) => void | Promise<void>",
     },
     onComplete: {
       description:
         "Called when the batch settles, with the files that uploaded",
-      type: "(results: S3UploadedFile[]) => void | Promise<void>",
+      type: "(results: UploadedFile[]) => void | Promise<void>",
     },
     onError: {
       description:
@@ -408,7 +408,7 @@ upload.invalidRoute(); // Error: Property 'invalidRoute' does not exist
 // Typed callbacks
 upload.imageUpload({
   onComplete: (results) => {
-    // `results` is S3UploadedFile[]
+    // `results` is UploadedFile[]
     results.forEach((result) => {
       console.log(result.name); // TypeScript knows this exists
       console.log(result.presignedUrl); // And this

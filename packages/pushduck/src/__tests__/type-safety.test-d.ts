@@ -21,7 +21,7 @@ import { createUploadClient, useUploadRoute } from "../client";
 import { createUploadRoute as createSvelteUpload } from "../svelte";
 import { createUploadRoute as createSolidUpload } from "../solid";
 import { useUploadRoute as useVueUploadRoute } from "../vue";
-import type { S3Router } from "../types";
+import type { UploadRouter } from "../types";
 import { createUploadConfig } from "../core/config/upload-config";
 
 // ========================================
@@ -257,7 +257,7 @@ describe("createUploadClient exposes routes as typed properties", () => {
 
 describe("server router types flow to the client", () => {
   it("infers the router type from createRouter", () => {
-    expectTypeOf(appRouter).toMatchTypeOf<S3Router<any>>();
+    expectTypeOf(appRouter).toMatchTypeOf<UploadRouter<any>>();
   });
 
   it("exposes route names as a literal union", () => {

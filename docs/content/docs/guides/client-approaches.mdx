@@ -76,8 +76,8 @@ Both approaches return the same properties and accept the same callbacks and req
 ```typescript
 // Hook-Based Approach
 const {
-  uploadFiles, // (files, metadata?) => Promise<S3UploadedFile[]>
-  files, // S3UploadedFile[]
+  uploadFiles, // (files, metadata?) => Promise<UploadedFile[]>
+  files, // UploadedFile[]
   isUploading, // boolean
   errors, // string[]
   cancel, // (fileId: string) => void
@@ -96,8 +96,8 @@ const {
 
 // Enhanced Structured Client - IDENTICAL capabilities
 const {
-  uploadFiles, // (files, metadata?) => Promise<S3UploadedFile[]>
-  files, // S3UploadedFile[]
+  uploadFiles, // (files, metadata?) => Promise<UploadedFile[]>
+  files, // UploadedFile[]
   isUploading, // boolean
   errors, // string[]
   cancel, // (fileId: string) => void
@@ -120,15 +120,11 @@ const {
 Both approaches accept these options:
 
 ```typescript
-import type {
-  S3FileMetadata,
-  S3UploadedFile,
-  UploadError,
-} from "pushduck/client";
+import type { FileMetadata, UploadedFile, UploadError } from "pushduck/client";
 
 interface CommonUploadOptions {
-  onStart?: (files: S3FileMetadata[]) => void;
-  onComplete?: (results: S3UploadedFile[]) => void;
+  onStart?: (files: FileMetadata[]) => void;
+  onComplete?: (results: UploadedFile[]) => void;
   onError?: (error: UploadError) => void;
   onProgress?: (progress: number) => void;
   endpoint?: string; // Custom endpoint per route
@@ -147,15 +143,15 @@ The structured client requires an `endpoint` when you create it. The hook takes 
 Both approaches return **identical properties**:
 
 ```typescript
-import type { S3UploadedFile, UploadFilesResult } from "pushduck/client";
+import type { UploadedFile, UploadFilesResult } from "pushduck/client";
 
 interface CommonUploadReturn {
-  uploadFiles: (files: File[], metadata?: unknown) => Promise<S3UploadedFile[]>;
+  uploadFiles: (files: File[], metadata?: unknown) => Promise<UploadedFile[]>;
   uploadFilesAsync: (
     files: File[],
     metadata?: unknown,
   ) => Promise<UploadFilesResult>;
-  files: S3UploadedFile[];
+  files: UploadedFile[];
   isUploading: boolean;
   errors: string[];
   cancel: (fileId: string) => void;

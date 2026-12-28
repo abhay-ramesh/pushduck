@@ -33,7 +33,7 @@
 import { describe, expect, it, vi } from "bun:test";
 import { createUploadEngine } from "../core/upload";
 import { MIB } from "../core/upload/multipart/limits";
-import type { S3UploadedFile } from "../types";
+import type { UploadedFile } from "../types";
 
 function makeFile(size: number, name = "big.bin"): File {
   return new File([new Uint8Array(size)], name, {
@@ -527,8 +527,7 @@ describe("monotonicity under adversarial event sequences", () => {
 
       const values: number[] = [];
       engine.subscribe(() => {
-        const file = engine.getSnapshot().files[0] as
-          S3UploadedFile | undefined;
+        const file = engine.getSnapshot().files[0] as UploadedFile | undefined;
         if (file) values.push(file.progress);
       });
 

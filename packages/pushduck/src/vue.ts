@@ -87,9 +87,9 @@ import {
   type UploadEngineState,
 } from "./core/upload";
 import type {
-  RouterRouteNames,
-  S3Router,
-  S3UploadedFile,
+  RouteNames,
+  UploadRouter,
+  UploadedFile,
   UploadInput,
 } from "./types";
 
@@ -101,7 +101,7 @@ import type {
  */
 export interface VueUploadRoute {
   /** Per-file status, progress, and results for the current batch. */
-  files: ComputedRef<S3UploadedFile[]>;
+  files: ComputedRef<UploadedFile[]>;
   /** Whether a batch is currently in flight. */
   isUploading: ComputedRef<boolean>;
   /** Batch-level failures. Per-file failures live on the file itself. */
@@ -165,8 +165,8 @@ export interface VueUploadRoute {
  * });
  * ```
  */
-export function useUploadRoute<TRouter extends S3Router<any>>(
-  routeName: RouterRouteNames<TRouter>,
+export function useUploadRoute<TRouter extends UploadRouter<any>>(
+  routeName: RouteNames<TRouter>,
   config?: UploadClientConfig,
 ): VueUploadRoute;
 
@@ -175,12 +175,12 @@ export function useUploadRoute(
   config?: UploadClientConfig,
 ): VueUploadRoute;
 
-export function useUploadRoute<TRouter extends S3Router<any>>(
-  routeName: RouterRouteNames<TRouter> | string,
+export function useUploadRoute<TRouter extends UploadRouter<any>>(
+  routeName: RouteNames<TRouter> | string,
   config: UploadClientConfig = {},
 ): VueUploadRoute {
   const engine = createUploadEngine<TRouter>({
-    route: String(routeName) as RouterRouteNames<TRouter> & string,
+    route: String(routeName) as RouteNames<TRouter> & string,
     ...config,
   });
 
@@ -198,7 +198,7 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
   if (getCurrentScope()) onScopeDispose(stop);
 
   return {
-    files: computed(() => state.value.files as S3UploadedFile[]),
+    files: computed(() => state.value.files as UploadedFile[]),
     isUploading: computed(() => state.value.isUploading),
     errors: computed(() => state.value.errors as string[]),
     progress: computed(() => state.value.progress),
@@ -228,10 +228,10 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
  * const { uploadFiles, files, progress } = upload.imageUpload();
  * ```
  */
-export function createUploadClient<TRouter extends S3Router<any>>(
+export function createUploadClient<TRouter extends UploadRouter<any>>(
   config: UploadClientProxyConfig,
 ): Record<
-  RouterRouteNames<TRouter> & string,
+  RouteNames<TRouter> & string,
   (options?: UploadClientConfig) => VueUploadRoute
 > {
   return createClientProxy(config, useUploadRoute as never);
@@ -259,8 +259,8 @@ export { formatETA, formatUploadSpeed };
 
 export type { UploadEngineState } from "./core/upload";
 export type {
-  S3FileMetadata,
-  S3UploadedFile,
+  FileMetadata,
+  UploadedFile,
   UploadInput,
   UploadRouteConfig,
 } from "./types";
@@ -273,3 +273,6 @@ export type {
  */
 export { isUploadError, UPLOAD_ERROR_CODES, UploadError } from "./core/errors";
 export type { UploadErrorCode } from "./core/errors";
+
+// Old names, all deprecated.
+export type { S3FileMetadata, S3UploadedFile } from "./legacy-names";

@@ -7,7 +7,7 @@
  * ## The constraint this module is written against
  *
  * Multipart must be **invisible** above it. A caller sees the same
- * `S3UploadedFile` — same `progress`, `uploadSpeed`, `eta`, same status
+ * `UploadedFile` — same `progress`, `uploadSpeed`, `eta`, same status
  * transitions — whether a file went in one `PUT` or six hundred parts. So the
  * only thing reported outward is `(loadedBytes, totalBytes)`, exactly the
  * shape a single-`PUT` transport reports, and the engine's existing telemetry

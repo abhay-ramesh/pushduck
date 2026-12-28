@@ -145,22 +145,18 @@ console.log(`Time remaining: ${formatETA(eta ?? 0)}`);
 ## Hook Signature
 
 ```typescript
-import type {
-  RouterRouteNames,
-  S3Router,
-  S3RouteUploadResult,
-} from "pushduck/client";
+import type { RouteNames, UploadRouter, UploadResult } from "pushduck/client";
 import type { UploadClientConfig } from "pushduck/core";
 
 type UseUploadRoute = {
   // With type parameter (recommended)
-  <TRouter extends S3Router<any>>(
-    routeName: RouterRouteNames<TRouter>,
+  <TRouter extends UploadRouter<any>>(
+    routeName: RouteNames<TRouter>,
     config?: UploadClientConfig,
-  ): S3RouteUploadResult;
+  ): UploadResult;
 
   // Without type parameter (also works)
-  (routeName: string, config?: UploadClientConfig): S3RouteUploadResult;
+  (routeName: string, config?: UploadClientConfig): UploadResult;
 };
 ```
 
@@ -170,7 +166,7 @@ type UseUploadRoute = {
   type={{
     routeName: {
       description: "The upload route name from your router",
-      type: "RouterRouteNames<TRouter> | string",
+      type: "RouteNames<TRouter> | string",
       required: true,
     },
     config: {
@@ -213,12 +209,12 @@ const { uploadFiles } = useUploadRoute("imageUpload");
     onStart: {
       description:
         "Called once the server has accepted the request, before any bytes are sent",
-      type: "(files: S3FileMetadata[]) => void | Promise<void>",
+      type: "(files: FileMetadata[]) => void | Promise<void>",
     },
     onComplete: {
       description:
         "Called when the batch settles, with the files that uploaded. Not called if none did",
-      type: "(results: S3UploadedFile[]) => void | Promise<void>",
+      type: "(results: UploadedFile[]) => void | Promise<void>",
     },
     onError: {
       description:
@@ -244,16 +240,16 @@ const { uploadFiles } = useUploadRoute("imageUpload");
     uploadFiles: {
       description:
         "Upload files, with optional metadata for your server middleware. Resolves with the files that uploaded and never rejects",
-      type: "(files: UploadInput[], metadata?: unknown) => Promise<S3UploadedFile[]>",
+      type: "(files: UploadInput[], metadata?: unknown) => Promise<UploadedFile[]>",
     },
     uploadFilesAsync: {
       description:
         "Same upload, but rejects if the whole request fails. Use it as a mutationFn",
-      type: "(files: UploadInput[], metadata?: unknown) => Promise<{ files: S3UploadedFile[]; failedFiles: S3UploadedFile[] }>",
+      type: "(files: UploadInput[], metadata?: unknown) => Promise<{ files: UploadedFile[]; failedFiles: UploadedFile[] }>",
     },
     files: {
       description: "Array of files with upload status",
-      type: "S3UploadedFile[]",
+      type: "UploadedFile[]",
     },
     isUploading: {
       description: "Whether any upload is in progress",

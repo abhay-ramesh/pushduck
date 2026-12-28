@@ -22,7 +22,7 @@ import {
   type UploadEngineOptions,
   type UploadTransport,
 } from "../core/upload";
-import type { S3UploadedFile, UploadInput } from "../types";
+import type { UploadedFile, UploadInput } from "../types";
 
 // ========================================
 // Test doubles
@@ -151,7 +151,7 @@ describe("pure helpers", () => {
       const files = [
         { size: 1000, status: "success", progress: 100 },
         { size: 9000, status: "pending", progress: 0 },
-      ] as S3UploadedFile[];
+      ] as UploadedFile[];
 
       // Only the started file counts: 100%, not 10%.
       expect(computeAggregateProgress(files).progress).toBe(100);
@@ -161,7 +161,7 @@ describe("pure helpers", () => {
       const files = [
         { size: 1, status: "success", progress: 100 },
         { size: 999, status: "uploading", progress: 0 },
-      ] as S3UploadedFile[];
+      ] as UploadedFile[];
 
       // File-count weighting would say 50%. Byte weighting says 0.1%.
       expect(computeAggregateProgress(files).progress).toBeCloseTo(0.1, 5);
@@ -171,7 +171,7 @@ describe("pure helpers", () => {
       const files = [
         { size: 1000, status: "uploading", progress: 50, uploadSpeed: 250 },
         { size: 1000, status: "uploading", progress: 50, uploadSpeed: 250 },
-      ] as S3UploadedFile[];
+      ] as UploadedFile[];
 
       const result = computeAggregateProgress(files);
       expect(result.progress).toBe(50);
@@ -182,7 +182,7 @@ describe("pure helpers", () => {
     it("reports zero ETA rather than Infinity when nothing is moving", () => {
       const files = [
         { size: 1000, status: "uploading", progress: 0, uploadSpeed: 0 },
-      ] as S3UploadedFile[];
+      ] as UploadedFile[];
 
       expect(computeAggregateProgress(files).eta).toBe(0);
     });
@@ -190,7 +190,7 @@ describe("pure helpers", () => {
     it("clamps progress into 0-100", () => {
       const files = [
         { size: 100, status: "uploading", progress: 500 },
-      ] as S3UploadedFile[];
+      ] as UploadedFile[];
 
       expect(computeAggregateProgress(files).progress).toBe(100);
     });
@@ -748,7 +748,7 @@ describe("lifecycle callbacks", () => {
     await engine.upload([makeFile("a.jpg"), makeFile("b.jpg")]);
 
     expect(onSuccess).toHaveBeenCalledTimes(1);
-    const delivered = onSuccess.mock.calls[0][0] as S3UploadedFile[];
+    const delivered = onSuccess.mock.calls[0][0] as UploadedFile[];
     expect(delivered).toHaveLength(1);
     expect(delivered[0].name).toBe("a.jpg");
   });

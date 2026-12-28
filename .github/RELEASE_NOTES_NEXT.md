@@ -106,6 +106,13 @@
   flag now exits 2. `init` no longer replaces a file you have edited unless you
   pass `--force`.
 
+- **Types have one name.** `S3UploadedFile`, `S3Router`, `S3RouteUploadResult`,
+  `S3RouteUploadConfig`, `S3FileMetadata`, the `S3…` hook types and
+  `RouterRouteNames` still work and are now deprecated: drop the `S3`
+  (`UploadResult`, `UploadRouteConfig`, `UploadRouter`, `RouteNames`). Type
+  errors name the type you can import. They used to say `S3Router`
+  when you had written `UploadRouter`.
+
 ### 🗑️ Removed
 
 - `upload.object()`: a route made with it refused every upload. Declare one

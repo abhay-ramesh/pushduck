@@ -409,10 +409,10 @@ import { formatETA, formatUploadSpeed } from "pushduck";
 
 ${
   typescript
-    ? `import type { S3UploadedFile } from "pushduck/client";
+    ? `import type { UploadedFile } from "pushduck/client";
 
 interface FileListProps {
-  files: S3UploadedFile[];
+  files: UploadedFile[];
 }
 
 `

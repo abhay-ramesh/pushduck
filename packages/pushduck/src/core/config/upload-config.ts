@@ -61,9 +61,9 @@ import {
   type ProviderType,
 } from "../providers";
 import type {
-  S3LifecycleContext,
-  S3LifecycleHook,
-  S3Router,
+  LifecycleContext,
+  LifecycleHook,
+  UploadRouter,
 } from "../router/router-v2";
 import type { FileConstraints } from "../router/file-rules";
 import { fileRoute, imageRoute, type UploadRoute } from "../router/route";
@@ -114,7 +114,7 @@ export interface UploadBuilder {
    */
   createRouter<TRoutes extends Record<string, UploadRoute<any>>>(
     routes: TRoutes,
-  ): S3Router<TRoutes>;
+  ): UploadRouter<TRoutes>;
 }
 
 function createUploadBuilder(config: UploadConfig): UploadBuilder {
@@ -327,14 +327,14 @@ export interface UploadConfig {
   /** Hooks for every route. Each runs before the route's own. */
   hooks?: {
     /** Called when a file is accepted, before its upload URL is signed. */
-    onUploadStart?: S3LifecycleHook<any>;
+    onUploadStart?: LifecycleHook<any>;
     /** Called when the stored object has been verified. */
     onUploadComplete?: (
-      ctx: S3LifecycleContext<any> & { url: string },
+      ctx: LifecycleContext<any> & { url: string },
     ) => Promise<void> | void;
     /** Called when a file is refused, or its completion fails. */
     onUploadError?: (
-      ctx: S3LifecycleContext<any> & { error: Error },
+      ctx: LifecycleContext<any> & { error: Error },
     ) => Promise<void> | void;
   };
 }

@@ -12,7 +12,7 @@ import {
   withTelemetryHeaders,
   type RequestIdentity,
 } from "../protocol";
-import type { S3Router, S3RouterDefinition } from "../router/router-v2";
+import type { UploadRouter, RouterDefinition } from "../router/router-v2";
 import { logger } from "../utils/logger";
 
 /**
@@ -33,8 +33,8 @@ import { logger } from "../utils/logger";
  * and passes through; 5xx may describe our internals and is replaced with a
  * generic title unless `debug` is enabled.
  */
-export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
-  router: S3Router<TRoutes>,
+export function createUniversalHandler<TRoutes extends RouterDefinition>(
+  router: UploadRouter<TRoutes>,
   uploadConfig: UploadConfig,
 ): {
   GET: (request: Request) => Promise<Response>;

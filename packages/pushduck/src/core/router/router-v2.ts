@@ -47,8 +47,8 @@ import {
 import { resolveKey, sanitizeFilename, uniqueName } from "../storage/keys";
 import type {
   PathContext,
-  S3FileMetadata,
-  S3RoutePathConfig,
+  FileMetadata,
+  RoutePathConfig,
   UploadPhase,
   UploadRoute,
 } from "./route";
@@ -71,7 +71,7 @@ function fixedPrefix(prefix: string | undefined): string[] {
  */
 function objectKey<TMetadata>(
   ctx: PathContext<TMetadata>,
-  paths: S3RoutePathConfig<TMetadata> = {},
+  paths: RoutePathConfig<TMetadata> = {},
 ): string {
   if (paths.generateKey) return resolveKey(paths.generateKey(ctx));
 
@@ -147,7 +147,7 @@ function newAdmission(clientMetadata: unknown): Admission {
 interface OpenUpload {
   route: string;
   key: string;
-  file: S3FileMetadata;
+  file: FileMetadata;
   metadata: Record<string, unknown>;
   multipart?: { uploadId: string; partSize: number };
   /** The receipt's upload id; absent for legacy tokens. */
@@ -182,9 +182,11 @@ function multipartSessionSecret(config: UploadConfig): string {
   return secretAccessKey;
 }
 
-export type S3RouterDefinition = Record<string, UploadRoute<any>>;
+export type RouterDefinition = Record<string, UploadRoute<any>>;
 
-export class S3Router<TRoutes extends S3RouterDefinition> {
+export class UploadRouter<
+  TRoutes extends RouterDefinition = Record<string, any>,
+> {
   private config: UploadConfig;
   private routes: TRoutes;
 
@@ -224,7 +226,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
    * export const { GET, POST } = uploadRouter.handlers;
    * ```
    *
-   * @see {@link S3Router.handler} for frameworks that mount a single catch-all.
+   * @see {@link UploadRouter.handler} for frameworks that mount a single catch-all.
    */
   get handlers() {
     return createUniversalHandler(this, this.config);
@@ -297,7 +299,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
   async #admit<K extends keyof TRoutes>(
     routeName: K,
     req: Request,
-    file: S3FileMetadata,
+    file: FileMetadata,
     admission: Admission,
   ): Promise<string> {
     const { middleware, paths } = this.routes[routeName]._definition;
@@ -409,7 +411,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
   async generatePresignedUrls<K extends keyof TRoutes>(
     routeName: K,
     req: Request,
-    files: S3FileMetadata[],
+    files: FileMetadata[],
     metadata?: any,
   ): Promise<PresignedUrlResponse[]> {
     const route = this.getRoute(routeName);
@@ -516,7 +518,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
   async initMultipartUpload<K extends keyof TRoutes>(
     routeName: K,
     req: Request,
-    sent: S3FileMetadata,
+    sent: FileMetadata,
     metadata?: any,
   ): Promise<{
     session: string;
@@ -637,7 +639,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       session: unknown;
       parts: UploadedPart[];
       /** @deprecated Ignored: the file is read from the receipt. */
-      file?: S3FileMetadata;
+      file?: FileMetadata;
       /** @deprecated Ignored: the metadata is read from the receipt. */
       metadata?: any;
     },
@@ -992,7 +994,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       );
     }
 
-    const file: S3FileMetadata = {
+    const file: FileMetadata = {
       name: upload.file.name,
       size: object.size,
       type: object.contentType,
@@ -1050,7 +1052,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
 
 export interface PresignedUrlResponse {
   success: boolean;
-  file: S3FileMetadata;
+  file: FileMetadata;
   presignedUrl?: string;
   key?: string;
   /** Headers the client must send with the PUT request. See {@link PresignedUrlResult.requiredHeaders}. */
@@ -1071,7 +1073,7 @@ export interface PresignedUrlResponse {
 
 export interface UploadCompletion {
   key: string;
-  file: S3FileMetadata;
+  file: FileMetadata;
   metadata?: any;
   /** The token issued for this key at presign, if the client kept it. */
   completionToken?: string;
@@ -1096,7 +1098,7 @@ export interface CompletionResponse {
    * `presignedUrl` for private ones.
    */
   url?: string;
-  file?: S3FileMetadata;
+  file?: FileMetadata;
   error?: string;
   /**
    * Why this file failed, when `success` is false: `NOT_FOUND` when nothing
@@ -1114,11 +1116,11 @@ export interface CompletionResponse {
  * ✅ Config-aware router factory
  * Creates router with explicit config dependency
  */
-export function createS3RouterWithConfig<TRoutes extends S3RouterDefinition>(
+export function createS3RouterWithConfig<TRoutes extends RouterDefinition>(
   routes: TRoutes,
   config: UploadConfig,
-): S3Router<TRoutes> {
-  return new S3Router(routes, config);
+): UploadRouter<TRoutes> {
+  return new UploadRouter(routes, config);
 }
 
 // ========================================
@@ -1126,13 +1128,13 @@ export function createS3RouterWithConfig<TRoutes extends S3RouterDefinition>(
 // ========================================
 
 export type InferRouterRoutes<T> =
-  T extends S3Router<infer TRoutes> ? TRoutes : never;
+  T extends UploadRouter<infer TRoutes> ? TRoutes : never;
 
 export type InferRouteMetadata<T> =
   T extends UploadRoute<infer TMetadata> ? TMetadata : never;
 
 export type GetRoute<TRouter, TRouteName> =
-  TRouter extends S3Router<infer TRoutes>
+  TRouter extends UploadRouter<infer TRoutes>
     ? TRouteName extends keyof TRoutes
       ? TRoutes[TRouteName]
       : never

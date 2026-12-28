@@ -68,10 +68,10 @@ import {
   type UploadFilesResult,
 } from "../core/upload";
 import type {
-  RouterRouteNames,
-  S3RouteUploadResult,
-  S3Router,
-  S3UploadedFile,
+  RouteNames,
+  UploadResult,
+  UploadRouter,
+  UploadedFile,
   UploadInput,
 } from "../types";
 
@@ -89,7 +89,7 @@ import type {
  * @returns Upload state and control functions
  *
  * @overload
- * @template TRouter - Router type extending S3Router
+ * @template TRouter - Router type extending UploadRouter
  * @param routeName - Type-safe route name from the router
  * @param config - Optional upload configuration
  * @returns Upload result object with type-safe route handling
@@ -168,20 +168,20 @@ import type {
  * }
  * ```
  */
-export function useUploadRoute<TRouter extends S3Router<any>>(
-  routeName: RouterRouteNames<TRouter>,
+export function useUploadRoute<TRouter extends UploadRouter<any>>(
+  routeName: RouteNames<TRouter>,
   config?: UploadClientConfig,
-): S3RouteUploadResult;
+): UploadResult;
 
 export function useUploadRoute(
   routeName: string,
   config?: UploadClientConfig,
-): S3RouteUploadResult;
+): UploadResult;
 
-export function useUploadRoute<TRouter extends S3Router<any>>(
-  routeName: RouterRouteNames<TRouter> | string,
+export function useUploadRoute<TRouter extends UploadRouter<any>>(
+  routeName: RouteNames<TRouter> | string,
   config: UploadClientConfig = {},
-): S3RouteUploadResult {
+): UploadResult {
   /**
    * Latest config, read at call time rather than captured at engine creation.
    *
@@ -266,7 +266,7 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
   );
 
   return {
-    files: state.files as S3UploadedFile[],
+    files: state.files as UploadedFile[],
     uploadFiles,
     uploadFilesAsync,
     reset: engine.reset,
@@ -305,19 +305,19 @@ export { formatETA, formatUploadSpeed };
  * const results = await uploadFiles(selectedFiles);
  * ```
  */
-export function useUpload<TRouter extends S3Router<any>>(
-  routeName: RouterRouteNames<TRouter>,
+export function useUpload<TRouter extends UploadRouter<any>>(
+  routeName: RouteNames<TRouter>,
   config?: UploadClientConfig,
-): S3RouteUploadResult;
+): UploadResult;
 
 export function useUpload(
   routeName: string,
   config?: UploadClientConfig,
-): S3RouteUploadResult;
+): UploadResult;
 
-export function useUpload<TRouter extends S3Router<any>>(
-  routeName: RouterRouteNames<TRouter> | string,
+export function useUpload<TRouter extends UploadRouter<any>>(
+  routeName: RouteNames<TRouter> | string,
   config?: UploadClientConfig,
-): S3RouteUploadResult {
+): UploadResult {
   return useUploadRoute(routeName as string, config);
 }

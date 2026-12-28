@@ -363,3 +363,33 @@ describe("architecture: pushduck/providers stays a registry", () => {
     expect(outside).toEqual([]);
   });
 });
+
+describe("architecture: a type has one name", () => {
+  /**
+   * `export type { S3Router as UploadRouter }` made errors talk about a name
+   * the reader could not find in their own code, and a search for either name
+   * miss half its uses. Old names live in `legacy-names.ts` alone.
+   */
+  it("nothing but an entry point mentions an old one, and nothing is renamed on export", () => {
+    const old = [
+      ...readFileSync(join(SRC, "legacy-names.ts"), "utf8").matchAll(
+        /export type (\w+)/g,
+      ),
+    ].map(([, name]) => name);
+    expect(old.length).toBeGreaterThan(10);
+    const uses = new RegExp(`\\b(?:${old.join("|")})\\b`);
+    const renames = /export (?:type )?\{[^}]*\w+ as \w+[^}]*\}/;
+
+    const offenders = collectSourceFiles(SRC)
+      .filter((file) => !file.endsWith("legacy-names.ts"))
+      .filter((file) => {
+        const source = readFileSync(file, "utf8").replace(
+          /export type \{[^}]*\} from "\.\/legacy-names";/,
+          "",
+        );
+        return uses.test(source) || renames.test(source);
+      })
+      .map((file) => relative(SRC, file));
+    expect(offenders).toEqual([]);
+  });
+});

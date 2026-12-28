@@ -31,7 +31,7 @@ import { useUploadRoute } from "../hooks/use-upload-route";
 import type {
   ClientConfig,
   InferClientRouter,
-  S3Router,
+  UploadRouter,
   TypedRouteHook,
 } from "../types";
 
@@ -63,7 +63,7 @@ function useTypedRoute(
  * Following tRPC pattern, each route returns a hook factory function that accepts optional configuration.
  * This ensures React's rules of hooks are followed while maintaining type safety and flexibility.
  *
- * @template TRouter - The S3Router type from your server configuration
+ * @template TRouter - The UploadRouter type from your server configuration
  * @param config - Client configuration with endpoint and optional defaults
  * @returns Type-safe client with property-based route access
  *
@@ -126,7 +126,7 @@ function useTypedRoute(
  * @see {@link https://pushduck.org/docs/api/client/create-upload-client} for complete documentation
  * @see {@link https://pushduck.org/docs/guides/client-metadata} for metadata guide
  */
-export function createUploadClient<TRouter extends S3Router<any>>(
+export function createUploadClient<TRouter extends UploadRouter<any>>(
   config: ClientConfig,
 ): InferClientRouter<TRouter> {
   return createClientProxy(config, useTypedRoute);

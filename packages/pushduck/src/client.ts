@@ -285,15 +285,15 @@ export { formatETA, formatUploadSpeed } from "./hooks/use-upload-route";
  *
  * @example Using File Metadata
  * ```typescript
- * import type { S3FileMetadata, S3UploadedFile } from 'pushduck';
+ * import type { FileMetadata, UploadedFile } from 'pushduck';
  *
- * const fileMetadata: S3FileMetadata = {
+ * const fileMetadata: FileMetadata = {
  *   name: 'document.pdf',
  *   size: 1048576,
  *   type: 'application/pdf',
  * };
  *
- * const uploadedFile: S3UploadedFile = {
+ * const uploadedFile: UploadedFile = {
  *   ...fileMetadata,
  *   url: 'https://bucket.s3.amazonaws.com/uploads/document.pdf',
  *   key: 'uploads/document.pdf',
@@ -301,10 +301,10 @@ export { formatETA, formatUploadSpeed } from "./hooks/use-upload-route";
  * ```
  */
 export type {
-  S3FileMetadata,
-  S3RouteUploadConfig,
-  S3RouteUploadResult,
-  S3UploadedFile,
+  FileMetadata,
+  UploadRouteConfig,
+  UploadResult,
+  UploadedFile,
 } from "./types";
 
 // ========================================
@@ -332,10 +332,10 @@ export type {
  *
  * @example Router Route Names
  * ```typescript
- * import type { RouterRouteNames } from 'pushduck';
+ * import type { RouteNames } from 'pushduck';
  * import type { AppRouter } from './api/upload/route';
  *
- * type RouteNames = RouterRouteNames<AppRouter>; // 'profileImage' | 'documents' | ...
+ * type Names = RouteNames<AppRouter>; // 'profileImage' | 'documents' | ...
  *
  * function UploadSelector({ route }: { route: RouteNames }) {
  *   const { upload } = useUploadRoute({ client, route });
@@ -347,17 +347,11 @@ export type {
   ClientConfig,
   InferClientRouter,
   RouteUploadOptions,
-  RouterRouteNames,
-  S3Router,
+  RouteNames,
+  UploadRouter,
   TypedRouteHook,
   TypedUploadedFile,
   UploadAdvancedConfig,
-  UploadRouteConfig,
-  // Provider-neutral aliases
-  UploadRouter,
-  UploadedFile,
-  UploadResult,
-  RouteNames,
 } from "./types";
 
 /**
@@ -411,3 +405,13 @@ export type {
   ChunkBody,
   ChunkReader,
 } from "./core/upload/multipart/chunk-reader";
+
+// Old names, all deprecated.
+export type {
+  RouterRouteNames,
+  S3FileMetadata,
+  S3RouteUploadConfig,
+  S3RouteUploadResult,
+  S3Router,
+  S3UploadedFile,
+} from "./legacy-names";

@@ -27,10 +27,10 @@ export { formatETA, formatUploadSpeed } from "./hooks/use-upload-route";
 
 // Upload result types
 export type {
-  S3FileMetadata,
-  S3RouteUploadConfig,
-  S3RouteUploadResult,
-  S3UploadedFile,
+  FileMetadata,
+  UploadRouteConfig,
+  UploadResult,
+  UploadedFile,
 } from "./types";
 
 // Client configuration types
@@ -39,14 +39,9 @@ export type { ClientConfig } from "./types";
 // Router types for type inference
 export type {
   InferClientRouter,
-  RouterRouteNames,
-  S3Router,
-  TypedRouteHook,
-  // Provider-neutral aliases
-  UploadRouter,
-  UploadedFile,
-  UploadResult,
   RouteNames,
+  UploadRouter,
+  TypedRouteHook,
 } from "./types";
 
 // ========================================
@@ -71,3 +66,13 @@ export type { ProviderConfig, ProviderType } from "./core/providers";
 export type { FileConstraints } from "./core/router/file-rules";
 export type { UploadRoute } from "./core/router/route";
 export type { StorageInstance } from "./core/storage/storage-api";
+
+// Old names, all deprecated.
+export type {
+  RouterRouteNames,
+  S3FileMetadata,
+  S3RouteUploadConfig,
+  S3RouteUploadResult,
+  S3Router,
+  S3UploadedFile,
+} from "./legacy-names";
