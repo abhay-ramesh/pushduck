@@ -1,5 +1,5 @@
 {
-  "$comment": "The single source of truth for object keys, read by the TypeScript, Python and Go test suites. 'accept' maps a fragment to the key resolveKey / resolve_key / resolveKey returns; 'reject' lists fragments all three refuse (a per-file VALIDATION_FAILED); 'default' maps a filename to the default key (sanitizeFilename / generate_key / generateKey). Change a case here and every language must follow.",
+  "$comment": "The single source of truth for object keys, read by the TypeScript, Python and Go test suites. 'accept' maps a fragment to the key resolveKey / resolve_key / resolveKey returns; 'reject' lists fragments all three refuse (a per-file VALIDATION_FAILED); 'default' maps a filename to its sanitised form, which is the default key before its random id (sanitizeFilename / generate_key / generateKey). Change a case here and every language must follow.",
   "accept": [
     {
       "fragment": "photo.jpg",

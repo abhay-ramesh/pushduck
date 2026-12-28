@@ -25,7 +25,7 @@ An object that breaks a rule at completion is deleted, and `.onComplete()` doesn
 - **SVG counts as an image.** `.image()` accepts `image/svg+xml`, and an SVG can carry scripts. If you serve uploads from your own domain, list the types you want: `.accept(["image/jpeg", "image/png", "image/webp"])`.
 - **`.maxFiles()` counts one request.** Someone can send another. To limit files per user or per day, count them in middleware, as in [Rate limiting](/docs/recipes/rate-limiting).
 - **An upload can stop before completion.** A client that sends the file and never reports it leaves an object that wasn't read back, though its size matched what was signed. Treat only files your `.onComplete()` saw as real, and remove the rest with a lifecycle rule on the bucket.
-- **Names can collide.** By default a file keeps its own name, so a second `photo.jpg` in the same folder replaces the first. Set `.paths({ name: "unique" })`. See [Path configuration](/docs/api/configuration/path-configuration).
+- **A name of your own can collide.** By default every upload gets its own key. With `.paths({ name: "original" })`, or a function that returns the same path twice, a second file replaces the first. Up to 0.8.0, `"original"` was the default. See [Path configuration](/docs/api/configuration/path-configuration).
 
 ## Refusals
 

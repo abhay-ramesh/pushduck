@@ -151,10 +151,14 @@ describe.skipIf(!available)("Neon Object Storage end-to-end", () => {
     );
     const { results } = await response.json();
 
-    const put = await fetch(
-      results[0].presignedUrl.replace("original.txt", "elsewhere.txt"),
-      { method: "PUT", headers: results[0].requiredHeaders, body: "hello" },
-    );
+    const tampered = new URL(results[0].presignedUrl);
+    tampered.pathname += "-elsewhere";
+
+    const put = await fetch(tampered, {
+      method: "PUT",
+      headers: results[0].requiredHeaders,
+      body: "hello",
+    });
 
     expect(put.status).toBe(403);
   });

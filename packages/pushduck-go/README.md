@@ -33,9 +33,8 @@ const upload = createUploadClient({ endpoint: "/api/upload" });
 
 ## Scoping object keys
 
-By default a file's key is its sanitised name, so two users uploading
-`photo.jpg` write the same object. `WithStoragePath` chooses the key instead —
-the Go counterpart of TypeScript's `.paths()` and Python's `storage_path`:
+By default a file is stored under its sanitised name and a random id, so no
+upload replaces another. `WithStoragePath` chooses the key instead — the Go counterpart of TypeScript's `.paths()` and Python's `storage_path`:
 
 ```go
 pushduck.Image(
@@ -44,7 +43,7 @@ pushduck.Image(
         if err != nil {
             return "", pushduck.NewError("UNAUTHORIZED", "Sign in to upload")
         }
-        return "users/" + user.ID + "/" + f.Name, nil
+        return "users/" + user.ID + "/" + pushduck.UniqueName(f.Name), nil
     }),
 )
 ```

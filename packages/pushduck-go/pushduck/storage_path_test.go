@@ -94,16 +94,24 @@ func problemCode(t *testing.T, response *httptest.ResponseRecorder) string {
 	return document.Code
 }
 
-// ─── default unchanged ──────────────────────────────────────────────────────
+// ─── the default ────────────────────────────────────────────────────────────
 
-func TestDefaultKeyIsTheSanitisedFilename(t *testing.T) {
+func TestDefaultKeyIsTheSanitisedFilenameAndARandomID(t *testing.T) {
 	router, _, _ := completionRouter(t)
 
 	for _, name := range []string{"photo.jpg", "写真 photo.png", "../../etc/passwd", "a?b#c%d.png"} {
 		file := FileMeta{Name: name, Size: 10, Type: "image/png"}
 		got := presignAs(t, router, "", file)
-		if want := generateKey(name); got.Key != want {
-			t.Errorf("default key for %q = %q, want %q", name, got.Key, want)
+		// The id is ten characters of base32 after the last "-".
+		dash := strings.LastIndex(got.Key, "-")
+		if dash < 0 || len(got.Key) < dash+11 {
+			t.Fatalf("default key for %q = %q, which has no id", name, got.Key)
+		}
+		if named, want := got.Key[:dash]+got.Key[dash+11:], generateKey(name); named != want {
+			t.Errorf("default key for %q = %q, want %q and an id", name, got.Key, want)
+		}
+		if again := presignAs(t, router, "", file); again.Key == got.Key {
+			t.Errorf("two uploads of %q got the same key %q", name, got.Key)
 		}
 	}
 }

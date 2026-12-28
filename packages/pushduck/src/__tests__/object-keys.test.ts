@@ -215,13 +215,15 @@ describe("routes pass every key through resolveKey", () => {
     expect(body.results[0].success).toBe(false);
   });
 
-  it("keeps the default key as the sanitised filename", async () => {
+  it("sanitises the filename in the default key", async () => {
     const { body } = await presign(build(), "plain", [
       { ...file, name: "../../etc/passwd" },
     ]);
 
     expect(body.results[0].success).toBe(true);
-    expect(body.results[0].key).toBe(sanitizeFilename("../../etc/passwd"));
+    expect(body.results[0].key.replace(/-[0-9a-z]{10}/, "")).toBe(
+      sanitizeFilename("../../etc/passwd"),
+    );
     expect(body.results[0].key).not.toContain("/");
   });
 });

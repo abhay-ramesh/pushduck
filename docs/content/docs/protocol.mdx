@@ -231,8 +231,8 @@ response or no answer at all leaves the file failed, whatever storage holds.
 Middleware authenticates the _caller_. It does not establish that the caller is
 finishing an upload they themselves started, because `key` travels in the
 request body — so an authenticated user can complete against a key belonging to
-someone else. Default keys are frequently the sanitised filename, which makes
-guessing one straightforward.
+someone else. A key that is only the sanitised filename makes guessing one
+straightforward.
 
 A server **MAY** return a `completionToken` from `presign`, binding the issued
 `key` to its route under a signature the client cannot forge. Where it does:

@@ -186,7 +186,7 @@ Control where files are stored. A key is `{global prefix}/{prefix}/{name}`:
   // A fixed string, or computed from the middleware's (typed) output
   prefix: ({ metadata }) => `users/${metadata.userId}`,
 
-  // "original" (default), "unique", or (ctx) => string
+  // "unique" (default), "original", or (ctx) => string
   name: 'unique',
 })
 // "Q3 report.pdf" → users/42/Q3_report-k3x9m2a7qp.pdf

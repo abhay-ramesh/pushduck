@@ -18,7 +18,7 @@ from .config import (
     parse_size,
 )
 from .errors import UploadError
-from .keys import generate_key, resolve_key
+from .keys import generate_key, resolve_key, unique_name
 from .router import PROTOCOL_VERSION, Request, Response, Router
 from .routes import Anonymous, Completion, Context, Route
 from .wsgi import wsgi_app
@@ -41,6 +41,7 @@ __all__ = [
     "wsgi_app",
     "generate_key",
     "resolve_key",
+    "unique_name",
     "parse_size",
     "format_size",
     "PROTOCOL_VERSION",

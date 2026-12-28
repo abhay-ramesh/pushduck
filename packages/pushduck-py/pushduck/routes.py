@@ -183,7 +183,7 @@ class Route:
             schema=image(max_size="5MB"),
             authorize=[require_session],
             user=load_user,
-            storage_path=lambda ctx, f: f"{ctx.user.tenant}/{f.name}",
+            storage_path=lambda ctx, f: f"{ctx.user.tenant}/{unique_name(f.name)}",
             metadata=lambda ctx, f: {"owner_id": ctx.user.id},
             on_complete=[record_upload],
         )
@@ -222,8 +222,12 @@ class Route:
 
     #: Runs per file. Its return value is a *fragment* of the storage path,
     #: never the whole path: the library rejects traversal, re-sanitises every
-    #: segment and appends the disambiguator. Django moved exactly this validation into ``Storage.save``
-    #: after CVE-2024-39330, so that no override could bypass it.
+    #: segment. Django moved exactly this validation into ``Storage.save`` after
+    #: CVE-2024-39330, so that no override could bypass it.
+    #:
+    #: ``None`` stores the sanitised filename with a random id, so no upload
+    #: replaces another. A path this returns is used as it is: the same path
+    #: twice is the same object.
     storage_path: Optional[StoragePath] = None
 
     #: Runs per file. Its return value *is* ``ctx.metadata``. The client's

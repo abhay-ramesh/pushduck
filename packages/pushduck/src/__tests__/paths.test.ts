@@ -92,11 +92,18 @@ describe(".paths({ prefix, name })", () => {
     userId: String(metadata?.userId ?? ""),
   });
 
-  it("keeps the sanitised filename by default", async () => {
+  it("gives two uploads of one name two keys, unless told not to", async () => {
     const s3 = config();
-    const router = s3.createRouter({ plain: s3.file() });
+    const router = s3.createRouter({
+      plain: s3.file(),
+      replacing: s3.file().paths({ name: "original" }),
+    });
 
-    expect(await keyFor(router, "plain")).toBe("Q3_report.pdf");
+    const first = await keyFor(router, "plain");
+    expect(first).toMatch(/^Q3_report-[0-9a-z]{10}\.pdf$/);
+    expect(await keyFor(router, "plain")).not.toBe(first);
+
+    expect(await keyFor(router, "replacing")).toBe("Q3_report.pdf");
   });
 
   it("nests a fixed prefix, with or without a trailing slash", async () => {
@@ -106,8 +113,12 @@ describe(".paths({ prefix, name })", () => {
       b: s3.file().paths({ prefix: "documents/" }),
     });
 
-    expect(await keyFor(router, "a")).toBe("uploads/documents/Q3_report.pdf");
-    expect(await keyFor(router, "b")).toBe("uploads/documents/Q3_report.pdf");
+    expect(await keyFor(router, "a")).toMatch(
+      /^uploads\/documents\/Q3_report-/,
+    );
+    expect(await keyFor(router, "b")).toMatch(
+      /^uploads\/documents\/Q3_report-/,
+    );
   });
 
   it("computes a prefix from metadata and sanitises each segment", async () => {

@@ -30,6 +30,13 @@
   the HTML `accept` attribute. Separate `.accept()` calls still all apply.
 - **Allowed types and extensions ignore case and the leading dot.** The
   documented `allowedExtensions: [".pdf"]` rejected every PDF.
+- **Every upload gets its own key.** `photo.jpg` is now stored as
+  `photo-k3x9m2a7qp.jpg`. Until now a second `photo.jpg` in the same folder
+  replaced the first, which with no folder per user meant other people's files.
+  Files already stored are not touched. If you want a new file to replace the
+  old one, set `.paths({ name: "original" })`, or return `file.Name` from the
+  storage path hook in Go and Python. In both, `UniqueName` / `unique_name`
+  gives the same name for paths of your own.
 - **`.maxFiles()` is enforced.** The server signed any number of files. A batch
   over the limit is now refused as a whole with a 400 `TOO_MANY_FILES`. Go has
   `MaxFiles(n)` and Python `max_files=n`.
