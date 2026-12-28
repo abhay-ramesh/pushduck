@@ -61,6 +61,7 @@ import {
   S3Route,
   type S3LifecycleContext,
   type S3LifecycleHook,
+  type S3Middleware,
   type S3RoutePathConfig,
 } from "./router/router-v2";
 
@@ -1007,14 +1008,7 @@ export class S3FileSchema extends S3Schema<File, File> {
    *   });
    * ```
    */
-  middleware<TMetadata>(
-    middleware: (ctx: {
-      req: Request;
-      file: { name: string; size: number; type: string };
-      metadata: any;
-    }) => Promise<TMetadata> | TMetadata,
-  ) {
-    // Import S3Route dynamically to avoid circular imports
+  middleware<TMetadata>(middleware: S3Middleware<any, TMetadata>) {
     return new S3Route(this).middleware(middleware);
   }
 
