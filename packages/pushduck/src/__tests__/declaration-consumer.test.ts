@@ -46,7 +46,7 @@ const built = existsSync(join(PACKAGE_ROOT, "dist"));
 
 if (!built) {
   console.warn(
-    "[declaration-consumer] dist/ not present — suite SKIPPED. Run `pnpm build` first.",
+    "[declaration-consumer] dist/ not present — suite SKIPPED. Run `bun run build` first.",
   );
 }
 

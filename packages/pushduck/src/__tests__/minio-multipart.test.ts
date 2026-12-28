@@ -16,7 +16,7 @@
  * a misordered or misaligned part shows up as a specific mismatched index
  * rather than a vague "contents differ".
  *
- * Requires MinIO: `pnpm minio`. Skips — genuinely — when it is unreachable.
+ * Requires MinIO: `bun run minio`. Skips — genuinely — when it is unreachable.
  */
 
 import { describe, expect, it } from "vitest";
@@ -45,7 +45,7 @@ async function minioAvailable(): Promise<boolean> {
 const available = await minioAvailable();
 if (!available) {
   console.warn(
-    `[minio-multipart] MinIO unreachable at ${MINIO_ENDPOINT} — suite SKIPPED. Start it with: pnpm minio`
+    `[minio-multipart] MinIO unreachable at ${MINIO_ENDPOINT} — suite SKIPPED. Start it with: bun run minio`
   );
 }
 

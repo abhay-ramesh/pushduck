@@ -1,5 +1,5 @@
 /**
- * @fileoverview `pnpm conformance --url <base-url>`
+ * @fileoverview `bun run conformance --url <base-url>`
  *
  * Points the fixtures at a running server, whatever language it is written in.
  * The only assumptions are HTTP and the route surface described in the README.

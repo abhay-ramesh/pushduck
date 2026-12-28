@@ -11,10 +11,175 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
-        "npm:eslint@^9.39.1",
-        "npm:prettier@^3.8.1",
-        "npm:turbo@^2.8.9"
+        "npm:eslint@^9.39.5",
+        "npm:prettier@^3.9.6"
       ]
+    },
+    "members": {
+      "docs": {
+        "packageJson": {
+          "dependencies": [
+            "npm:@eslint/eslintrc@^3.3.7",
+            "npm:@t3-oss/env-nextjs@~0.13.11",
+            "npm:@tailwindcss/postcss@^4.3.3",
+            "npm:@types/mdx@^2.0.14",
+            "npm:@types/node@24.10.0",
+            "npm:@types/react-dom@^19.3.0",
+            "npm:@types/react@^19.3.0",
+            "npm:class-variance-authority@~0.7.1",
+            "npm:eslint-config-next@^15.5.25",
+            "npm:eslint@^9.39.5",
+            "npm:fumadocs-core@15.8.4",
+            "npm:fumadocs-mdx@12.0.3",
+            "npm:fumadocs-ui@15.8.4",
+            "npm:jiti@^2.7.0",
+            "npm:lucide-react@0.564",
+            "npm:mermaid@^11.17.2",
+            "npm:next-themes@~0.4.6",
+            "npm:next@15.5.9",
+            "npm:postcss@^8.5.26",
+            "npm:posthog-js@^1.438.12",
+            "npm:posthog-node@^5.56.2",
+            "npm:react-dom@^19.3.1",
+            "npm:react-dropzone@^14.4.1",
+            "npm:react@^19.3.1",
+            "npm:remark-gfm@^4.0.1",
+            "npm:remark-mdx@^3.1.1",
+            "npm:remark@^15.0.1",
+            "npm:shiki@^3.23.0",
+            "npm:tailwind-merge@^3.7.0",
+            "npm:tailwindcss@^4.3.3",
+            "npm:typescript@^5.9.3",
+            "npm:zod@^4.6.7"
+          ]
+        }
+      },
+      "examples/enhanced-demo": {
+        "packageJson": {
+          "dependencies": [
+            "npm:@eslint/eslintrc@^3.3.7",
+            "npm:@tailwindcss/postcss@^4.3.3",
+            "npm:@types/node@^24.13.3",
+            "npm:@types/react-dom@^19.3.0",
+            "npm:@types/react@^19.3.0",
+            "npm:eslint-config-next@15.5.4",
+            "npm:eslint@^9.39.5",
+            "npm:next@15.5.9",
+            "npm:react-dom@^19.3.1",
+            "npm:react@^19.3.1",
+            "npm:tailwindcss@^4.3.3",
+            "npm:typescript@^5.9.3"
+          ]
+        }
+      },
+      "packages/cli": {
+        "packageJson": {
+          "dependencies": [
+            "npm:@aws-sdk/client-s3@^3.1152.0",
+            "npm:@eslint/eslintrc@^3.3.7",
+            "npm:@types/fs-extra@^11.0.4",
+            "npm:@types/inquirer@^9.0.10",
+            "npm:@types/node@^24.13.3",
+            "npm:@typescript-eslint/eslint-plugin@^8.71.2",
+            "npm:@typescript-eslint/parser@^8.71.2",
+            "npm:@vitest/coverage-v8@^4.1.11",
+            "npm:chalk@^5.6.2",
+            "npm:commander@^14.0.3",
+            "npm:detect-package-manager@^3.0.2",
+            "npm:dotenv@^17.4.2",
+            "npm:eslint@^9.39.5",
+            "npm:execa@^9.6.1",
+            "npm:fs-extra@^11.4.0",
+            "npm:handlebars@^4.7.9",
+            "npm:inquirer@^12.11.1",
+            "npm:ora@^9.4.1",
+            "npm:tsdown@~0.23.1",
+            "npm:typescript@^5.9.3",
+            "npm:vitest@^4.1.11"
+          ]
+        }
+      },
+      "packages/eslint-config": {
+        "packageJson": {
+          "dependencies": [
+            "npm:eslint-config-next@^16.3.4",
+            "npm:eslint-config-prettier@^10.1.8",
+            "npm:eslint-config-turbo@^2.11.9",
+            "npm:eslint-plugin-react@7.37.5"
+          ]
+        }
+      },
+      "packages/pushduck": {
+        "packageJson": {
+          "dependencies": [
+            "npm:@effect/platform@~0.97.1",
+            "npm:@sveltejs/kit@^2.70.3",
+            "npm:@sveltejs/vite-plugin-svelte@^7.3.0",
+            "npm:@testing-library/react@^16.3.3",
+            "npm:@testing-library/user-event@^14.6.7",
+            "npm:@types/express@^5.0.6",
+            "npm:@types/node@^24.13.3",
+            "npm:@types/react@^19.3.0",
+            "npm:@typescript-eslint/eslint-plugin@^8.71.2",
+            "npm:@typescript-eslint/parser@^8.71.2",
+            "npm:@vitejs/plugin-react@^5.2.0",
+            "npm:@vitest/coverage-v8@^4.1.11",
+            "npm:@vue/test-utils@^2.5.0",
+            "npm:astro@^7.4.0",
+            "npm:aws4fetch@^1.0.20",
+            "npm:effect@^3.22.1",
+            "npm:elysia@^1.4.30",
+            "npm:eslint-config-prettier@^10.1.8",
+            "npm:eslint-plugin-prettier@^5.5.6",
+            "npm:eslint@^9.39.5",
+            "npm:express@^5.3.0",
+            "npm:fastify@^5.12.1",
+            "npm:gzip-size-cli@^5.1.0",
+            "npm:h3@2.0.1-rc.26",
+            "npm:happy-dom@^20.13.2",
+            "npm:hono@^4.13.5",
+            "npm:next@15.5.9",
+            "npm:prettier@^3.9.6",
+            "npm:react-dom@^19.3.1",
+            "npm:react-router@^8.5.0",
+            "npm:react@^19.3.1",
+            "npm:solid-js@^1.9.15",
+            "npm:svelte@^5.57.0",
+            "npm:tsdown@~0.23.1",
+            "npm:typescript@^5.9.3",
+            "npm:vitest@^4.1.11",
+            "npm:vue@^3.5.42",
+            "npm:zod@^4.6.7"
+          ]
+        }
+      },
+      "packages/ui": {
+        "packageJson": {
+          "dependencies": [
+            "npm:@eslint/eslintrc@^3.3.7",
+            "npm:@testing-library/react@^16.3.3",
+            "npm:@testing-library/user-event@^14.6.7",
+            "npm:@types/node@^24.13.3",
+            "npm:@types/react-dom@^19.3.0",
+            "npm:@types/react@^19.3.0",
+            "npm:@typescript-eslint/eslint-plugin@^8.71.2",
+            "npm:@typescript-eslint/parser@^8.71.2",
+            "npm:@vitejs/plugin-react@^5.2.0",
+            "npm:@vitest/coverage-v8@^4.1.11",
+            "npm:clsx@^2.1.1",
+            "npm:eslint@^9.39.5",
+            "npm:happy-dom@^20.13.2",
+            "npm:lucide-react@0.564",
+            "npm:react-dom@^19.3.1",
+            "npm:react@^19.3.1",
+            "npm:tailwind-merge@^3.7.0",
+            "npm:tailwindcss@^4.3.3",
+            "npm:tsx@^4.23.13",
+            "npm:typescript@^5.9.3",
+            "npm:vitest@^4.1.11"
+          ]
+        }
+      }
     }
   }
 }

@@ -25,7 +25,7 @@ Before contributing, please read our **[Philosophy & Scope](https://pushduck.org
 
 ### Prerequisites
 
-- **Node.js** 18+ and **pnpm** 9+
+- **Node.js** 18+ and **Bun** 1.5+
 - **Git** for version control
 - **AWS Account** or compatible S3 service for testing
 - **TypeScript** knowledge (helpful but not required)
@@ -43,7 +43,7 @@ Before contributing, please read our **[Philosophy & Scope](https://pushduck.org
 3. **Install dependencies**:
 
    ```bash
-   pnpm install
+   bun install
    ```
 
 4. **Set up environment variables**:
@@ -56,7 +56,7 @@ Before contributing, please read our **[Philosophy & Scope](https://pushduck.org
 5. **Run the development server**:
 
    ```bash
-   pnpm dev
+   bun run dev
    ```
 
 ## Development Setup
@@ -80,20 +80,20 @@ pushduck/
 
 ```bash
 # Development
-pnpm dev                    # Start development servers
-pnpm build                  # Build all packages
-pnpm test                   # Run test suite
-pnpm lint                   # Lint code
-pnpm type-check            # TypeScript type checking
+bun run dev                    # Start development servers
+bun run build                  # Build all packages
+bun run test                   # Run test suite
+bun run lint                   # Lint code
+bun run type-check            # TypeScript type checking
 
 # Release (maintainers only)
-pnpm release:prepare       # Prepare a new release
-pnpm release:publish       # Publish the release
-pnpm release:status        # Check release status
+bun run release:prepare       # Prepare a new release
+bun run release:publish       # Publish the release
+bun run release:status        # Check release status
 
 # Maintenance
-pnpm clean                 # Clean build artifacts
-pnpm format               # Format code with Prettier
+bun run clean                 # Clean build artifacts
+bun run format               # Format code with Prettier
 ```
 
 ## How to Contribute
@@ -130,10 +130,10 @@ pnpm format               # Format code with Prettier
 
 ### Before Submitting
 
-- [ ] **Tests pass**: `pnpm test`
-- [ ] **Linting passes**: `pnpm lint`
-- [ ] **Types are correct**: `pnpm type-check`
-- [ ] **Build succeeds**: `pnpm build`
+- [ ] **Tests pass**: `bun run test`
+- [ ] **Linting passes**: `bun run lint`
+- [ ] **Types are correct**: `bun run type-check`
+- [ ] **Build succeeds**: `bun run build`
 - [ ] **Documentation updated** (if needed)
 
 ### PR Template
@@ -168,13 +168,13 @@ We use **Prettier** and **ESLint** for consistent formatting:
 
 ```bash
 # Auto-format code
-pnpm format
+bun run format
 
 # Check linting
-pnpm lint
+bun run lint
 
 # Fix auto-fixable issues
-pnpm lint --fix
+bun run lint --fix
 ```
 
 ### Naming Conventions
@@ -213,13 +213,13 @@ test(upload): add integration tests for S3 client
 
 ```bash
 # Run all tests
-pnpm test
+bun run test
 
 # Run tests in watch mode
-pnpm test:watch
+bun run test:watch
 
 # Run tests with coverage
-pnpm test:coverage
+bun run test:coverage
 ```
 
 ### Writing Tests
@@ -263,10 +263,10 @@ describe('createS3Client', () => {
 
 ```bash
 # Start documentation development server
-pnpm docs
+bun run docs
 
 # Build documentation for production
-pnpm build:docs
+bun run build:docs
 ```
 
 ## Release Process
@@ -278,8 +278,8 @@ pnpm build:docs
 1. **Enhanced CLI** (Recommended):
 
    ```bash
-   pnpm release:prepare    # Interactive setup
-   pnpm release:publish    # Create GitHub release
+   bun run release:prepare    # Interactive setup
+   bun run release:publish    # Create GitHub release
    ```
 
 2. **GitHub UI**: Create releases directly on GitHub

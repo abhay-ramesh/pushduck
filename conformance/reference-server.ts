@@ -6,16 +6,16 @@
  * And it gives someone writing a Go, Python or Java server something to diff
  * their own responses against when a fixture fails and the prose is ambiguous.
  *
- *     pnpm conformance:serve
- *     pnpm conformance --url http://localhost:4319/api/upload
+ *     bun run conformance:serve
+ *     bun run conformance --url http://localhost:4319/api/upload
  *
  * By default the credentials are fake. Presigning is pure computation — a
  * signature is derived, not verified with the provider — so most of the suite
  * needs no bucket and no network. The cases about the stored object need one:
  *
  *     CONFORMANCE_STORAGE=http://minioadmin:minioadmin@127.0.0.1:9010/conformance \
- *       pnpm conformance:serve
- *     pnpm conformance --url http://localhost:4319/api/upload \
+ *       bun run conformance:serve
+ *     bun run conformance --url http://localhost:4319/api/upload \
  *       --storage http://minioadmin:minioadmin@127.0.0.1:9010/conformance
  */
 

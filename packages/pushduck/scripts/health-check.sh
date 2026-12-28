@@ -35,7 +35,7 @@ echo "----------------------------"
 # First ensure package is built to check actual dependencies
 if [ ! -d "dist" ]; then
     echo "Building package for dependency check..."
-    pnpm build
+    bun run build
 fi
 
 # Create a temporary isolated check for this package only
@@ -45,14 +45,14 @@ print_status "Optional dependencies: aws-crt, @aws-sdk/signature-v4-multi-region
 
 echo ""
 echo "📋 Checking for outdated dependencies:"
-pnpm outdated || print_warning "Some dependencies are outdated"
+bun outdated || print_warning "Some dependencies are outdated"
 
 # 2. TypeScript compilation
 echo ""
 echo "🔷 Checking TypeScript compilation..."
 echo "-------------------------------------"
 
-if pnpm type-check; then
+if bun run type-check; then
     print_status "TypeScript compilation successful"
 else
     print_error "TypeScript compilation failed!"
@@ -65,7 +65,7 @@ echo "🔍 Running ESLint..."
 echo "-------------------"
 
 # Run ESLint and capture both stdout and stderr, ignore exit code
-lint_output=$(pnpm lint 2>&1 || true)
+lint_output=$(bun run lint 2>&1 || true)
 
 # Check if there are actual errors (lines containing " error ")
 error_count=$(echo "$lint_output" | grep -E "^\s*[0-9]+:[0-9]+\s+error\s+" | wc -l | tr -d ' ')
@@ -88,7 +88,7 @@ echo ""
 echo "🧪 Running test suite..."
 echo "------------------------"
 
-if pnpm test; then
+if bun run test; then
     print_status "All tests passed"
 else
     print_error "Tests failed!"
@@ -100,7 +100,7 @@ echo ""
 echo "🏗️  Testing build..."
 echo "--------------------"
 
-if pnpm build; then
+if bun run build; then
     print_status "Build successful"
 else
     print_error "Build failed!"
@@ -112,7 +112,7 @@ echo ""
 echo "📊 Checking bundle sizes..."
 echo "---------------------------"
 
-if pnpm size-check; then
+if bun run size-check; then
     print_status "Bundle sizes within limits"
 else
     print_error "Bundle size limits exceeded!"
@@ -201,9 +201,9 @@ echo "- Bundle: ✅ Within size limits"
 
 echo ""
 echo "🚀 Ready to release? Run:"
-echo "  pnpm release:patch   # Bug fixes"
-echo "  pnpm release:minor   # New features"
-echo "  pnpm release:major   # Breaking changes"
+echo "  bun run release:patch   # Bug fixes"
+echo "  bun run release:minor   # New features"
+echo "  bun run release:major   # Breaking changes"
 
 echo ""
 print_warning "Note: Only production dependencies matter for NPM package security"

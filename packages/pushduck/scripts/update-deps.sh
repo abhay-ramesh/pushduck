@@ -41,7 +41,7 @@ print_status "Backup created: package.json.backup"
 restore_backup() {
     print_warning "Restoring package.json from backup..."
     cp package.json.backup package.json
-    pnpm install
+    bun install
 }
 
 # Set trap to restore on failure
@@ -53,7 +53,7 @@ echo "📦 Updating development dependencies..."
 echo "--------------------------------------"
 
 print_info "Updating dev dependencies (safe updates)..."
-if pnpm update --dev --save-dev; then
+if bun update; then
     print_status "Dev dependencies updated successfully"
 else
     print_error "Failed to update dev dependencies"
@@ -66,7 +66,7 @@ echo "📋 Checking outdated production dependencies..."
 echo "----------------------------------------------"
 
 print_info "Current outdated dependencies:"
-pnpm outdated --prod || print_info "All production dependencies are up to date"
+bun outdated --prod || print_info "All production dependencies are up to date"
 
 echo ""
 print_warning "Production dependency updates require manual review!"
@@ -78,7 +78,7 @@ echo "🧪 Testing after dev dependency updates..."
 echo "------------------------------------------"
 
 print_info "Running full test suite..."
-if pnpm ci; then
+if bun run ci; then
     print_status "All tests pass with updated dev dependencies"
 else
     print_error "Tests failed with updated dependencies!"
@@ -92,7 +92,7 @@ echo "📊 Checking bundle size impact..."
 echo "--------------------------------"
 
 print_info "Rebuilding and checking bundle sizes..."
-if pnpm build && pnpm size-check; then
+if bun run build && bun run size-check; then
     print_status "Bundle sizes still within limits"
 else
     print_error "Bundle size limits exceeded after updates!"
@@ -106,10 +106,10 @@ echo "🔒 Running security audit..."
 echo "----------------------------"
 
 print_info "Checking for security vulnerabilities..."
-if pnpm audit --audit-level=moderate; then
+if bun audit --audit-level=moderate; then
     print_status "No security vulnerabilities found"
 else
-    print_warning "Security issues detected. Consider running 'pnpm audit fix'"
+    print_warning "Security issues detected. Consider running 'bun audit fix'"
 fi
 
 # 6. Demo app compatibility
@@ -120,7 +120,7 @@ echo "-----------------------------------"
 if [ -d "../../apps/new-api-demo" ]; then
     cd ../../apps/new-api-demo
     print_info "Building demo app with updated package..."
-    if pnpm build; then
+    if bun run build; then
         print_status "Demo app builds successfully"
     else
         print_error "Demo app failed to build!"
@@ -163,19 +163,19 @@ echo "- Demo app: ✅ Compatible"
 
 echo ""
 echo "📋 Next steps for production dependency updates:"
-echo "1. Review 'pnpm outdated --prod' output above"
+echo "1. Review 'bun outdated --prod' output above"
 echo "2. Update production dependencies one by one"
 echo "3. Test each update thoroughly"
 echo "4. Consider version compatibility with Next.js/React"
 
 echo ""
 print_info "For production dependency updates, consider:"
-echo "  pnpm update @aws-sdk/client-s3@latest"
-echo "  pnpm update @aws-sdk/s3-request-presigner@latest"
+echo "  bun update @aws-sdk/client-s3@latest"
+echo "  bun update @aws-sdk/s3-request-presigner@latest"
 echo "  # Test thoroughly after each update"
 
 echo ""
-print_warning "Always run 'pnpm ci' after production dependency updates!"
+print_warning "Always run 'bun run ci' after production dependency updates!"
 
 # Remove trap
 trap - ERR 

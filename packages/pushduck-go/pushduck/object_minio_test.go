@@ -2,7 +2,7 @@ package pushduck
 
 // Single-object storage operations against a real S3-compatible server.
 //
-// Requires MinIO: `pnpm minio`. Skips when unreachable.
+// Requires MinIO: `bun run minio`. Skips when unreachable.
 
 import (
 	"fmt"

@@ -37,26 +37,21 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: 🔍 Lint
-        run: pnpm lint
+        run: bun run lint
 
       - name: 🔷 TypeScript
-        run: pnpm type-check
+        run: bun run type-check
 
-      # The Bun and Deno suites skip themselves when their binary is absent,
-      # so without these the Elysia, Bun.serve, Deno.serve and Fresh coverage
-      # would silently vanish from CI while still reporting green.
-      - name: 🥟 Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
+      # The Deno suite skips itself when its binary is absent, so without this
+      # the Deno.serve and Fresh coverage would silently vanish from CI while
+      # still reporting green. Bun comes from the setup action.
       - name: 🦕 Setup Deno
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
 
       - name: 🧪 Tests
-        run: pnpm test:coverage
+        run: bun run test:coverage
         env:
           # The integration suite skips itself when this is unreachable, so a
           # MinIO outage degrades coverage rather than breaking the build.
@@ -66,9 +61,9 @@ jobs:
       # the reference server over HTTP, on MinIO, runs them.
       - name: 📐 Conformance (reference server, on MinIO)
         run: |
-          pnpm conformance:serve &
+          bun run conformance:serve &
           curl -sf --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:4319/api/upload
-          pnpm conformance --url http://localhost:4319/api/upload --storage "$CONFORMANCE_STORAGE"
+          bun run conformance --url http://localhost:4319/api/upload --storage "$CONFORMANCE_STORAGE"
         env:
           CONFORMANCE_STORAGE: http://minioadmin:minioadmin@127.0.0.1:9010/test-uploads
 
@@ -94,7 +89,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: 🏗️ Build packages
-        run: pnpm build:packages
+        run: bun run build:packages
 
       - name: 📦 Upload build artifacts
         uses: actions/upload-artifact@v7
@@ -108,14 +103,14 @@ jobs:
       - name: 📊 Bundle size analysis
         run: |
           cd packages/pushduck
-          pnpm build:analyze
+          bun run build:analyze
 
       - name: 📈 Bundle size report
         if: github.event_name == 'pull_request'
         run: |
           echo "## 📦 Bundle Size Analysis" >> $GITHUB_STEP_SUMMARY
           cd packages/pushduck
-          pnpm size-check
+          bun run size-check
 
   # 🔐 Security Audit
   security:
@@ -131,17 +126,16 @@ jobs:
       - name: 🏗️ Setup project
         uses: ./.github/actions/setup
 
-      - name: 🔐 Audit dependencies (pushduck package only)
+      # Audits what a consumer actually installs: each published package's own
+      # runtime dependencies, resolved fresh, not the monorepo's dev tooling.
+      - name: 🔐 Audit published dependencies
         run: |
-          # Run full audit (monorepo uses single lockfile) but only fail if pushduck's tree has high/critical vulns
-          AUDIT_JSON=$(pnpm audit --audit-level high --prod --json 2>/dev/null || true)
-          PUSHDUCK_VULNS=$(echo "$AUDIT_JSON" | jq -r '[.advisories // {} | to_entries[] | .value.findings[]?.paths[]? | select(startswith("pushduck>"))] | .[]' 2>/dev/null || true)
-          if [ -n "$PUSHDUCK_VULNS" ]; then
-            echo "::error::Security: pushduck package has high/critical production vulnerabilities"
-            echo "$PUSHDUCK_VULNS"
-            exit 1
-          fi
-          echo "Pushduck package: no high/critical production vulnerabilities."
+          for pkg in pushduck cli; do
+            dir="$(mktemp -d)"
+            jq '{name: "audit", private: true, dependencies}' "packages/$pkg/package.json" > "$dir/package.json"
+            echo "== $pkg"
+            (cd "$dir" && bun install && bun audit --prod --audit-level=high)
+          done
 
   # 🎯 Matrix Testing (multiple Node versions) - Optimized
   compatibility:
@@ -172,7 +166,7 @@ jobs:
           name: build-artifacts
 
       - name: 🧪 Test with Node.js ${{ matrix.node }}
-        run: pnpm test
+        run: bun run test
 
   # 🐹 The Go server
   #
@@ -223,7 +217,7 @@ jobs:
           (cd packages/pushduck-go && go build -o "$RUNNER_TEMP/conformance-server" ./cmd/conformance-server)
           "$RUNNER_TEMP/conformance-server" &
           curl -sf --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:4320/api/upload
-          pnpm conformance --url http://localhost:4320/api/upload --storage "$CONFORMANCE_STORAGE"
+          bun run conformance --url http://localhost:4320/api/upload --storage "$CONFORMANCE_STORAGE"
         env:
           CONFORMANCE_STORAGE: http://minioadmin:minioadmin@127.0.0.1:9010/test-uploads
 
@@ -236,7 +230,7 @@ jobs:
           "$RUNNER_TEMP/minio-server" &
           curl -sf --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:4321/api/upload
           cd packages/pushduck
-          pnpm exec vitest run src/__tests__/cross-language.test.ts --project unit \
+          bunx vitest run src/__tests__/cross-language.test.ts --project unit \
             --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/cross-language.json"
           jq -e '.numTotalTests > 0 and .numPassedTests == .numTotalTests' "$RUNNER_TEMP/cross-language.json" >/dev/null \
             || { echo "::error::cross-language suite skipped cases with the Go server running"; exit 1; }
@@ -292,7 +286,7 @@ jobs:
         run: |
           python packages/pushduck-py/cmd/conformance_server.py &
           curl -sf --retry 30 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:4322/api/upload
-          pnpm conformance --url http://localhost:4322/api/upload --storage "$CONFORMANCE_STORAGE"
+          bun run conformance --url http://localhost:4322/api/upload --storage "$CONFORMANCE_STORAGE"
         env:
           CONFORMANCE_STORAGE: http://minioadmin:minioadmin@127.0.0.1:9010/test-uploads
 

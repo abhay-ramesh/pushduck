@@ -51,7 +51,7 @@ const built = existsSync(DIST);
 
 if (!built) {
   console.warn(
-    "[packaging] dist/ not present — file-existence checks SKIPPED. Run `pnpm build` first."
+    "[packaging] dist/ not present — file-existence checks SKIPPED. Run `bun run build` first."
   );
 }
 

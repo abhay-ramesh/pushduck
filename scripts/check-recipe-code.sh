@@ -36,7 +36,7 @@ if [ ! -d "$RECIPES" ]; then
 fi
 
 echo "==> Building and packing pushduck"
-( cd "$REPO_ROOT/packages/pushduck" && pnpm build >/dev/null 2>&1 ) || {
+( cd "$REPO_ROOT/packages/pushduck" && bun run build >/dev/null 2>&1 ) || {
   echo "package build failed"; exit 1;
 }
 

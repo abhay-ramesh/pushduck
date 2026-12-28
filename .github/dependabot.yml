@@ -4,7 +4,7 @@
 version: 2
 updates:
   # All npm dependencies across the entire monorepo
-  - package-ecosystem: "npm"
+  - package-ecosystem: "bun"
     directory: "/"
     schedule:
       interval: "weekly"

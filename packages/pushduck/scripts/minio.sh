@@ -91,7 +91,7 @@ start() {
     exit 1
   fi
 
-  echo "Bucket '${BUCKET}' ready. Run: pnpm test"
+  echo "Bucket '${BUCKET}' ready. Run: bun run test"
 }
 
 stop() {

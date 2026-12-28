@@ -100,7 +100,7 @@ in [`conformance/`](../../conformance), not by resemblance to any other source:
 
 ```bash
 python3 cmd/conformance_server.py
-pnpm conformance --url http://localhost:4322/api/upload
+bun run conformance --url http://localhost:4322/api/upload
 ```
 
 All 23 cases pass, including the multipart ones, which run because this server

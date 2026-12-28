@@ -53,10 +53,10 @@ function main() {
     // Method 1: Enhanced CLI
     log.method('1', 'Enhanced CLI', 'Recommended - 90% of releases');
     log.step('Interactive prompts with rich editor experience');
-    log.command('pnpm release:prepare  # Interactive setup');
-    log.command('pnpm release:publish  # Execute release');
+    log.command('bun run release:prepare  # Interactive setup');
+    log.command('bun run release:publish  # Execute release');
     log.command('# OR combined:');
-    log.command('pnpm release          # Both phases together');
+    log.command('bun run release          # Both phases together');
     console.log();
     console.log('   • Best developer experience');
     console.log('   ✅ Full control and review capability');
@@ -96,9 +96,9 @@ function main() {
 
     // Status and help
     console.log(`${colors.bold}Quick Commands:${colors.reset}`);
-    log.command('pnpm release:status   # Check current state');
-    log.command('pnpm release:ui       # GitHub UI instructions');
-    log.command('pnpm release:manual   # Manual dispatch instructions');
+    log.command('bun run release:status   # Check current state');
+    log.command('bun run release:ui       # GitHub UI instructions');
+    log.command('bun run release:manual   # Manual dispatch instructions');
     console.log();
 
     console.log(`${colors.bold}${colors.yellow}All methods trigger the same professional release workflow!${colors.reset}`);

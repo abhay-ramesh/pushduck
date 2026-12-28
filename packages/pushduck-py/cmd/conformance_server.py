@@ -1,7 +1,7 @@
 """Runs the Python implementation against the shared conformance suite.
 
     python3 cmd/conformance_server.py
-    pnpm conformance --url http://localhost:4322/api/upload
+    bun run conformance --url http://localhost:4322/api/upload
 
 Uses `http.server` so the suite can be run with no dependencies at all —
 including no ASGI server — which matters for a package whose selling point is

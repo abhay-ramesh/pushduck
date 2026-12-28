@@ -198,7 +198,7 @@ async function main() {
         log.success(`🎊 Release v${releaseInfo.version} aborted successfully!`);
         console.log();
         log.info('Your workspace has been restored to its previous state.');
-        log.info('You can now start a new release with: pnpm release:prepare');
+        log.info('You can now start a new release with: bun run release:prepare');
 
     } catch (error) {
         log.error('Release abort failed');

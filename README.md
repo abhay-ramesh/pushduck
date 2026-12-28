@@ -395,19 +395,19 @@ We love contributions! Please read our [Contributing Guide](CONTRIBUTING.md) to 
 ```bash
 git clone https://github.com/abhay-ramesh/pushduck.git
 cd pushduck
-pnpm install
-pnpm dev
+bun install
+bun run dev
 ```
 
 ### Development Scripts
 
 ```bash
-pnpm dev              # Start development servers
-pnpm build            # Build all packages
-pnpm test             # Run test suite
-pnpm lint             # Lint code
-pnpm type-check       # TypeScript type checking
-pnpm format           # Format code with Prettier
+bun run dev              # Start development servers
+bun run build            # Build all packages
+bun run test             # Run test suite
+bun run lint             # Lint code
+bun run type-check       # TypeScript type checking
+bun run format           # Format code with Prettier
 ```
 
 ## License

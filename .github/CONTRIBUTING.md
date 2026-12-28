@@ -10,15 +10,15 @@ git clone https://github.com/your-username/pushduck.git
 cd pushduck
 
 # 2. Install dependencies  
-pnpm install
+bun install
 
 # 3. Create feature branch
 git checkout -b feat/your-feature-name
 
 # 4. Make changes and test
-pnpm test
-pnpm build
-pnpm lint
+bun run test
+bun run build
+bun run lint
 
 # 5. Commit with conventional format
 git commit -m "feat(core): add your feature description"
@@ -119,20 +119,20 @@ Update docs
 
 ```bash
 # Run full test suite
-pnpm test
+bun run test
 
 # Check code formatting
-pnpm lint
+bun run lint
 
 # Verify build works
-pnpm build
+bun run build
 
 # Run type checking
-pnpm type-check
+bun run type-check
 
 # Test in example app
 cd examples/enhanced-demo
-pnpm dev
+bun run dev
 ```
 
 ### Test Coverage
@@ -167,19 +167,11 @@ export async function uploadFile(
 }
 ```
 
-### Changeset Requirements
+### Release Notes
 
-For significant changes, add a changeset:
-
-```bash
-pnpm changeset
-```
-
-Choose the appropriate change type:
-
-- **patch**: Bug fixes, minor improvements
-- **minor**: New features, non-breaking changes  
-- **major**: Breaking changes
+Release notes are generated from Conventional Commit titles. If your change is
+breaking, or changes behaviour someone has to check when upgrading, also
+describe it in `.github/RELEASE_NOTES_NEXT.md`.
 
 ## 🔍 Code Review Process
 
@@ -216,10 +208,9 @@ Email security concerns to: [security@pushduck.org](mailto:security@pushduck.org
 
 ### How Releases Work
 
-1. **Contributors** add changesets to PRs
-2. **Changesets bot** creates version PR automatically  
-3. **Maintainers** review and merge version PR
-4. **GitHub Actions** publishes to npm automatically
+1. **Contributors** describe breaking or behaviour changes in `.github/RELEASE_NOTES_NEXT.md`
+2. **Maintainers** run the **Create Release** workflow, which bumps versions, tags and publishes the GitHub release
+3. **Publish Packages** stages both packages on npm, and a maintainer approves them with 2FA
 
 ### Release Schedule
 
@@ -261,7 +252,7 @@ Email security concerns to: [security@pushduck.org](mailto:security@pushduck.org
 node --version  # Should match .nvmrc
 
 # Package manager
-npm install -g pnpm
+curl -fsSL https://bun.com/install | bash
 
 # IDE extensions (VS Code)
 - ESLint
@@ -274,21 +265,18 @@ npm install -g pnpm
 
 ```bash
 # Development
-pnpm dev              # Start development mode
-pnpm build           # Build all packages
-pnpm test            # Run all tests
-pnpm test:watch      # Run tests in watch mode
-pnpm lint            # Lint code
-pnpm lint:fix        # Fix linting issues
+bun run dev              # Start development mode
+bun run build           # Build all packages
+bun run test            # Run all tests
+bun run test:watch      # Run tests in watch mode
+bun run lint            # Lint code
+bun run lint:fix        # Fix linting issues
 
 # Package-specific
-pnpm --filter pushduck test    # Test specific package
-pnpm --filter cli build       # Build specific package
+bun run --filter pushduck test    # Test specific package
+bun run --filter @pushduck/cli build       # Build specific package
 
-# Release management  
-pnpm changeset              # Add changeset
-pnpm changeset version      # Version packages
-pnpm release               # Publish (maintainers only)
+bun run release               # Publish (maintainers only)
 ```
 
 ## 📞 Getting Help

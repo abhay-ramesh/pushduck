@@ -1,5 +1,0 @@
-packages:
-  - "packages/*"
-  - "docs"
-  - "apps/*"
-  - "examples/*"

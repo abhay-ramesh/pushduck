@@ -18,7 +18,7 @@ This follows the pattern of popular repositories like Next.js, React, and tRPC.
 - **Path**: `./enhanced-demo/`
 - **Description**: Complete demonstration of the enhanced type-safe client with property-based access
 - **Features**: Modern UI, drag & drop, progress tracking, multiple upload types
-- **Run**: `cd enhanced-demo && pnpm install && pnpm dev`
+- **Run**: `cd enhanced-demo && bun install && bun run dev`
 
 ## Coming Soon
 
@@ -35,7 +35,7 @@ Additional examples:
 Each example is a standalone project that you can:
 
 1. Copy the entire directory
-2. Run `pnpm install`
+2. Run `bun install`
 3. Start building! 🚀
 
 ---

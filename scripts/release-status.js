@@ -154,23 +154,23 @@ function main() {
 
     console.log(`${colors.bold}${colors.green}1. Enhanced CLI${colors.reset} ${colors.cyan}(Recommended)${colors.reset}`);
     if (releaseInfo) {
-        console.log(`   ${colors.cyan}pnpm release:publish${colors.reset} - Complete the prepared release`);
-        console.log(`   ${colors.cyan}pnpm release:abort${colors.reset}   - Cancel and clean up`);
+        console.log(`   ${colors.cyan}bun run release:publish${colors.reset} - Complete the prepared release`);
+        console.log(`   ${colors.cyan}bun run release:abort${colors.reset}   - Cancel and clean up`);
         console.log(`   ${colors.cyan}code ${releaseInfo.notesPath}${colors.reset} - Edit release notes`);
     } else {
-        console.log(`   ${colors.cyan}pnpm release:prepare${colors.reset} - Start a new release`);
-        console.log(`   ${colors.cyan}pnpm release${colors.reset}         - Full release (prepare + publish)`);
+        console.log(`   ${colors.cyan}bun run release:prepare${colors.reset} - Start a new release`);
+        console.log(`   ${colors.cyan}bun run release${colors.reset}         - Full release (prepare + publish)`);
     }
 
     console.log(`${colors.bold}${colors.blue}2. GitHub UI${colors.reset}`);
-    console.log(`   ${colors.cyan}pnpm release:ui${colors.reset}      - GitHub releases interface`);
+    console.log(`   ${colors.cyan}bun run release:ui${colors.reset}      - GitHub releases interface`);
 
     console.log(`${colors.bold}${colors.magenta}3. Manual Dispatch${colors.reset}`);
-    console.log(`   ${colors.cyan}pnpm release:manual${colors.reset}  - GitHub Actions workflow`);
+    console.log(`   ${colors.cyan}bun run release:manual${colors.reset}  - GitHub Actions workflow`);
 
     console.log();
-    console.log(`${colors.cyan}pnpm release:methods${colors.reset} - Show all release methods`);
-    console.log(`${colors.cyan}pnpm release:status${colors.reset}  - Show this status`);
+    console.log(`${colors.cyan}bun run release:methods${colors.reset} - Show all release methods`);
+    console.log(`${colors.cyan}bun run release:status${colors.reset}  - Show this status`);
 
     console.log();
 
