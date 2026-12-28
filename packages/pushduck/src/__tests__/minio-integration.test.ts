@@ -223,10 +223,8 @@ describe.skipIf(!available)("MinIO end-to-end", () => {
     );
 
     const { results } = await response.json();
-    const tampered = results[0].presignedUrl.replace(
-      "original.txt",
-      "somewhere-else.txt",
-    );
+    const tampered = new URL(results[0].presignedUrl);
+    tampered.pathname += "-somewhere-else";
 
     const put = await fetch(tampered, {
       method: "PUT",
@@ -323,7 +321,7 @@ describe.skipIf(!available)("MinIO end-to-end", () => {
     // real server — exactly the class of bug a stubbed test cannot catch.
     const stack = buildStack();
 
-    await uploadFiles({
+    const { files } = await uploadFiles({
       files: [makeFile("download-check.txt", "readable")],
       route: "docUpload",
       endpoint: "/api/upload",
@@ -331,10 +329,7 @@ describe.skipIf(!available)("MinIO end-to-end", () => {
       transport: realTransport,
     });
 
-    const url = await stack.storage.download.presignedUrl(
-      "download-check.txt",
-      60,
-    );
+    const url = await stack.storage.download.presignedUrl(files[0].key!, 60);
     expect(url).toContain(new URL(MINIO_ENDPOINT).host);
 
     const stored = await fetch(url);
