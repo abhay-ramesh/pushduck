@@ -4,13 +4,7 @@ description: Add S3 file uploads to any React Native or Expo app — pass picker
 icon: expo
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Steps, Step } from "fumadocs-ui/components/steps";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
-
-## Overview
 
 `pushduck/react-native` is a drop-in replacement for `pushduck/client` that works in React Native and Expo apps. The API is identical — `useUploadRoute` and `createUploadClient` work exactly the same way. The only difference is that `uploadFiles` accepts picker asset objects directly, so you never need to map field names.
 
@@ -27,8 +21,6 @@ The server side is unchanged — your existing upload route works without any mo
   URL, so relative paths like `/api/s3-upload` will throw a network error.
   Always pass the full URL: `https://your-api.com/api/s3-upload`.
 </Callout>
-
----
 
 ## Setup
 
@@ -123,8 +115,6 @@ The server side is unchanged — your existing upload route works without any mo
 
   </Step>
 </Steps>
-
----
 
 ## Usage by Picker
 
@@ -266,8 +256,6 @@ const pickAndUpload = async () => {
 };
 ```
 
----
-
 ## Progress Tracking
 
 All the same progress state is available in React Native:
@@ -303,8 +291,6 @@ const {
 // {isUploading && <Text>Speed: {formatUploadSpeed(uploadSpeed ?? 0)} — ETA: {formatETA(eta ?? 0)}</Text>}
 ```
 
----
-
 ## Authentication
 
 Pass a token via the `fetcher` option to attach headers to every request:
@@ -339,8 +325,6 @@ imageUpload: upload
     return { userId };
   }),
 ```
-
----
 
 ## Expo Router (Full-Stack)
 
@@ -391,8 +375,6 @@ EXPO_PUBLIC_API_URL=https://your-domain.com
 # or run `npx expo start --tunnel` and use the tunnel URL
 ```
 
----
-
 ## Environment Variables
 
 ```bash title=".env"
@@ -411,8 +393,6 @@ EXPO_PUBLIC_API_URL=https://your-domain.com
   API routes but **not** in the React Native client bundle. Use
   `EXPO_PUBLIC_API_URL` to pass the API base URL to the client.
 </Callout>
-
----
 
 ## Requirements & Known Limitations
 
@@ -435,8 +415,6 @@ Older versions work for upload delivery but may store incorrect MIME types in S3
 
 </Callout>
 
----
-
 ## Troubleshooting
 
 **Network request failed with a relative URL**
@@ -444,10 +422,10 @@ Older versions work for upload delivery but may store incorrect MIME types in S3
 You passed a relative endpoint. Fix it:
 
 ```typescript
-// ❌ fails in React Native
+// fails in React Native
 useUploadRoute("imageUpload");
 
-// ✅ correct
+// correct
 useUploadRoute("imageUpload", {
   endpoint: "https://your-api.com/api/s3-upload",
 });
@@ -458,12 +436,12 @@ useUploadRoute("imageUpload", {
 You passed `copyToCacheDirectory: false` to `expo-document-picker`. Remove that option (or set it to `true`) so the picker copies the file to cache and returns a `file://` URI:
 
 ```typescript
-// ❌ returns content:// on Android — not supported
+// returns content:// on Android — not supported
 const result = await DocumentPicker.getDocumentAsync({
   copyToCacheDirectory: false,
 });
 
-// ✅ default behaviour — returns file:// URIs
+// default behaviour — returns file:// URIs
 const result = await DocumentPicker.getDocumentAsync({ type: "*/*" });
 ```
 

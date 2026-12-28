@@ -1,10 +1,7 @@
 ---
 title: Virus scanning
 description: Scan uploads after they land and quarantine anything infected.
-icon: ShieldAlert
 ---
-
-import { Callout } from "fumadocs-ui/components/callout";
 
 Presigned uploads go **straight from the browser to your bucket**. Your server
 never sees the bytes, so there is no point in the flow where it could scan them
@@ -20,8 +17,7 @@ on the way past. Anything accepting user uploads has to scan after the fact.
 
 The simplest correct design is a status field that starts out unsafe.
 
-```typescript
-// app/api/upload/route.ts
+```typescript title="app/api/upload/route.ts"
 const router = upload.createRouter({
   attachmentUpload: upload
     .file()
@@ -78,8 +74,7 @@ the same thing.
 as a long-lived service rather than spawned per file — loading its signature
 database takes seconds.
 
-```typescript
-// worker/scan.ts
+```typescript title="worker/scan.ts"
 import NodeClam from "clamscan";
 import { Readable } from "node:stream";
 

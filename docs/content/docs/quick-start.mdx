@@ -1,83 +1,68 @@
 ---
 title: Quick Start
-description: Install pushduck, add an upload route and a client, and upload a first file
-icon: Rocket
+description: Add an upload route and a client to a Next.js app, then upload a file.
 ---
 
-import { Step, Steps } from "fumadocs-ui/components/steps";
-import { Callout } from "fumadocs-ui/components/callout";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
-
-Get file uploads working in **3 simple steps**. No overwhelming configuration, just the essentials.
+You need a [storage bucket](/docs/providers) and its credentials. For another framework, start from its [integration page](/docs/integrations).
 
 <SetupPrompt />
 
-<Callout type="info">
-  **Prefer a CLI?** `npx @pushduck/cli init` scaffolds the route and client for
-  Next.js. This guide is the manual path.
-</Callout>
+To have the files written for you, run `npx @pushduck/cli init`. The steps below do the same by hand.
 
 <Steps>
 
 <Step>
 
-### Install Pushduck
+## Install
 
 ```npm
 npm install pushduck
+```
+
+Put the bucket's details in `.env.local`:
+
+```bash title=".env.local"
+AWS_ACCESS_KEY_ID=your_access_key_id
+AWS_SECRET_ACCESS_KEY=your_secret_access_key
+AWS_REGION=us-east-1
+S3_BUCKET=your-bucket
 ```
 
 </Step>
 
 <Step>
 
-### Create API Route
-
-One file with your S3 config and upload route:
+## Create the route
 
 ```ts title="app/api/upload/route.ts"
 import { createUploadConfig } from "pushduck/server";
 
 const { upload } = createUploadConfig()
   .provider("aws", () => ({
-    bucket: process.env.S3_BUCKET,
-    region: process.env.AWS_REGION,
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    region: process.env.AWS_REGION,
+    bucket: process.env.S3_BUCKET,
   }))
   .build();
 
 const router = upload.createRouter({
-  imageUpload: upload.image().maxSize("5MB"),
+  photos: upload.image().maxSize("5MB").paths({ name: "unique" }),
 });
 
 export const { GET, POST } = router.handlers;
 export type AppRouter = typeof router;
 ```
 
-<Callout type="info">
-  **Environment variables**: Add your S3 credentials to `.env.local`. See
-  [Provider Setup](/docs/providers) for getting credentials. Passing the options
-  as a function means they are read on the first upload, not at import, so `next
-  build` works without them. See [when provider options are
-  read](/docs/api/configuration/upload-config#when-provider-options-are-read).
-</Callout>
+`name: "unique"` stops two files called `photo.jpg` from replacing each other. For R2, MinIO and others, only the [`.provider()` call](/docs/providers) changes.
 
-<Callout type="tip">
-  **File paths**: By default, files are uploaded with just the filename (e.g.,
-  `photo.jpg`). To organize files into folders, see [Path
-  Configuration](/docs/api/configuration/path-configuration).
-</Callout>
+Type, size and count are checked on your server before anything is signed, and the exact size is signed into the URL, so storage refuses any other. See [what the server enforces](/docs/guides/security/what-is-enforced).
 
 </Step>
 
 <Step>
 
-### Create Client & Use in Components
-
-Create a reusable client and use it in your components:
+## Create the client
 
 ```ts title="lib/upload-client.ts"
 import { createUploadClient } from "pushduck/client";
@@ -88,31 +73,35 @@ export const upload = createUploadClient<AppRouter>({
 });
 ```
 
-```tsx title="app/upload-demo.tsx"
+</Step>
+
+<Step>
+
+## Use it in a component
+
+```tsx title="app/photo-upload.tsx"
 "use client";
 
 import { upload } from "@/lib/upload-client";
 
-export function UploadDemo() {
-  const { uploadFiles, files, isUploading } = upload.imageUpload();
+export function PhotoUpload() {
+  const { uploadFiles, files, isUploading } = upload.photos();
 
   return (
     <div>
       <input
         type="file"
-        multiple
         accept="image/*"
-        onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
+        multiple
         disabled={isUploading}
+        onChange={(e) => uploadFiles(Array.from(e.target.files ?? []))}
       />
 
       {files.map((file) => (
-        <div key={file.id}>
-          {file.name} - {file.progress}%
-          {file.status === "success" && (
-            <img src={file.presignedUrl} alt={file.name} />
-          )}
-        </div>
+        <p key={file.id}>
+          {file.name}:{" "}
+          {file.status === "error" ? file.error : `${file.progress}%`}
+        </p>
       ))}
     </div>
   );
@@ -121,34 +110,38 @@ export function UploadDemo() {
 
 </Step>
 
+<Step>
+
+## Let the browser reach your bucket
+
+Files go straight from the browser to storage, so the bucket has to allow your site:
+
+```bash
+npx @pushduck/cli@latest cors apply --origin http://localhost:3000
+```
+
+If your app's key isn't allowed to change bucket settings, see [CORS and ACLs](/docs/guides/security/cors-and-acl) for the rule to paste in.
+
+</Step>
+
 </Steps>
 
-## Done!
+Choose a file, and it appears in your bucket.
 
-That's it - **3 steps, 3 files, ~40 lines of code**, and you have production-ready file uploads!
+## Before you ship
 
----
-
-## Need More?
-
-<Accordions>
-<Accordion title="Advanced Configuration">
-
-For production apps, you'll want to add authentication and custom paths:
+Anyone can use the route above. Check who is asking, and give each person their own folder:
 
 ```ts title="app/api/upload/route.ts"
-const { upload } = createUploadConfig()
-  .provider("aws", {/* ... */})
-  .paths({ prefix: "uploads" })
-  .build();
+import { UploadError } from "pushduck/server";
 
 const router = upload.createRouter({
-  imageUpload: upload
+  photos: upload
     .image()
     .maxSize("5MB")
     .middleware(async ({ req }) => {
-      const user = await getUser(req);
-      if (!user) throw new UploadError("UNAUTHORIZED", "Unauthorized");
+      const user = await getUser(req); // your own auth
+      if (!user) throw new UploadError("UNAUTHORIZED", "Sign in to upload");
       return { userId: user.id };
     })
     .paths({
@@ -158,73 +151,6 @@ const router = upload.createRouter({
 });
 ```
 
-Type, size and count are checked on your server before anything is signed, and the exact size is signed into the URL, so storage refuses any other. See [What the server enforces](/docs/guides/security/what-is-enforced).
-
-See [Configuration Guide](/docs/api/configuration/upload-config) for all options.
-
-</Accordion>
-
-<Accordion title="Other Frameworks">
-
-Using Remix, SvelteKit, Hono, or another framework? See the [Integrations](/docs/integrations) page for framework-specific examples.
-
-</Accordion>
-
-<Accordion title="CORS Setup">
-
-Configure CORS on your S3 bucket:
-
-```json
-[
-  {
-    "AllowedOrigins": ["http://localhost:3000", "https://yourdomain.com"],
-    "AllowedMethods": ["GET", "PUT", "POST", "DELETE"],
-    "AllowedHeaders": ["*"],
-    "ExposeHeaders": ["ETag"]
-  }
-]
-```
-
-See [Provider Setup](/docs/providers) for detailed CORS configuration.
-
-</Accordion>
-
-<Accordion title="Better UI">
-
-Want drag & drop, progress bars, and styled components?
-
-```bash
-npx @pushduck/cli add upload-dropzone
-npx @pushduck/cli add file-list
-```
-
-Or see our [Examples](/docs/examples) for production-ready components.
-
-</Accordion>
-
-</Accordions>
-
-## Next Steps
-
-<Cards>
-  <Card
-    href="/docs/examples"
-    title="Complete Examples"
-    description="Production-ready examples with auth, validation, and beautiful UI"
-  />
-  <Card
-    href="/docs/guides/security/authentication"
-    title="Add Authentication"
-    description="Secure your uploads with NextAuth, Clerk, or Better Auth"
-  />
-  <Card
-    href="/docs/providers"
-    title="Other Providers"
-    description="Switch to Cloudflare R2, DigitalOcean Spaces, or MinIO"
-  />
-  <Card
-    href="/docs/api/client/create-upload-client"
-    title="Enhanced Client"
-    description="Property-based API for better type safety and DX"
-  />
-</Cards>
+- [Authentication](/docs/guides/security/authentication) has this for each auth library.
+- [Examples](/docs/examples) has ready-made components, with drag and drop.
+- [Production checklist](/docs/guides/production-checklist) lists what else to check.

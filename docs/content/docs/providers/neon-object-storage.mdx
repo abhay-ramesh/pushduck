@@ -1,10 +1,8 @@
 ---
 title: Neon Object Storage
-description: Upload files to Neon Object Storage, the S3-compatible storage built into your Neon project. Covers buckets, credentials, CORS, branch endpoints, public and private access, and large files.
+description: S3-compatible storage that branches along with your Neon database.
 icon: neon
 ---
-
-## Using Neon Object Storage
 
 [Neon Object Storage](https://neon.com/docs/storage/overview) is S3-compatible object storage built into your Neon project. Buckets live on a branch and branch with your database, so a preview branch gets its own copy-on-write view of every uploaded file.
 
@@ -93,8 +91,7 @@ The names are AWS-standard because Neon's tooling writes and injects them that w
   also talks to AWS.
 </Callout>
 
-```bash
-# .env.local
+```bash title=".env.local"
 NEON_S3_ENDPOINT=https://br-cool-darkness-a1b2c3d4.storage.c-6.us-east-2.aws.neon.tech
 NEON_S3_ACCESS_KEY_ID=nak_live_...
 NEON_S3_SECRET_ACCESS_KEY=nsk_live_...
@@ -117,8 +114,7 @@ NEON_STORAGE_BUCKET=user-uploads
 
 ### Upload Configuration
 
-```typescript
-// lib/upload.ts
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
@@ -280,7 +276,3 @@ Deletes are soft deletes on the current branch: an object deleted on a preview b
 **AWS calls in my app now reach Neon, or fail to authenticate** → Neon's `AWS_ENDPOINT_URL_S3` and `AWS_*` credentials are in the same environment as your AWS setup, and AWS SDKs read them automatically. Rename Neon's values (for example `NEON_S3_ENDPOINT`) and pass them to `.provider("neonStorage", {...})`. See [Environment Variables](#environment-variables).
 
 **`503 SlowDown`** → Neon throttled the request during heavy use. Multipart parts are retried automatically with backoff; for single-request uploads and your own calls, back off and retry.
-
----
-
-**Next:** [Upload Your First Image](/docs/guides/image-uploads) or read the [Neon Object Storage docs](https://neon.com/docs/storage/overview)

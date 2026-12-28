@@ -220,6 +220,8 @@ const COMPONENTS: Record<string, Component> = {
   ],
   // A live widget: nothing to read.
   UploadDemo: () => [],
+  // The name follows it.
+  Logo: () => [],
 };
 
 // ========================================

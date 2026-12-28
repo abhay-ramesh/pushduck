@@ -1,148 +1,26 @@
 ---
 title: AWS S3
-description: Complete AWS S3 setup guide for production file uploads in under 5 minutes. Includes bucket creation, IAM user configuration, CORS setup, and security best practices for scalable storage.
+description: Create a private bucket, a key that can only use that bucket, and the CORS rule browsers need.
 icon: aws
 ---
-
-import { Step, Steps } from "fumadocs-ui/components/steps";
-import { Callout } from "fumadocs-ui/components/callout";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-
-## AWS S3 Setup
-
-Get **AWS S3** configured for production file uploads in under 5 minutes. This guide covers everything from bucket creation to security best practices.
-
-<Callout type="info">
-  **Why AWS S3?** The most trusted object storage service with 99.999999999%
-  durability, global CDN integration, and predictable pricing. Perfect for
-  applications that need reliable, scalable file storage.
-</Callout>
-
-## What You'll Accomplish
-
-By the end of this guide, you'll have:
-
-- ✅ A secure S3 bucket configured for web uploads
-- ✅ IAM user with minimal required permissions
-- ✅ CORS configuration for your domain
-- ✅ Environment variables ready for production
-- ✅ Cost optimization settings enabled
 
 <Steps>
 
 <Step>
 
-## Create AWS Account & S3 Bucket
+## Create a bucket
 
-If you don't have an AWS account, [sign up for free](https://aws.amazon.com/free/) - you get 5GB of S3 storage free for 12 months.
+In the [S3 console](https://console.aws.amazon.com/s3/), choose **Create bucket**. Pick a region close to your users; the name and region can't be changed later.
 
-1. **Open S3 Console**: Go to [S3 Console](https://console.aws.amazon.com/s3/)
-2. **Create Bucket**: Click "Create bucket"
-3. **Configure Basic Settings**:
-
-```bash
-Bucket name: your-app-uploads-prod
-Region: us-east-1 (or closest to your users)
-```
-
-<Callout type="warn">
-  **Bucket Naming**: Use a unique, descriptive name. Bucket names are global
-  across all AWS accounts and cannot be changed later.
-</Callout>
-
-4. **Block Public Access**: Keep all "Block public access" settings **enabled** (this is secure - we'll use presigned URLs)
-5. **Enable Versioning**: Recommended for data protection
-6. **Create Bucket**: Click "Create bucket"
+Leave **Block all public access** on. Signed URLs work with a private bucket.
 
 </Step>
 
 <Step>
 
-## Configure CORS for Web Access
+## Create a key for your app
 
-<Callout type="info">
-  **Comprehensive CORS Guide**: For detailed CORS configuration, testing, and
-  troubleshooting, see the [CORS & ACL Configuration
-  Guide](/docs/guides/security/cors-and-acl).
-</Callout>
-
-Run these commands to check and fix CORS with the credentials in `.env.local`:
-
-```bash
-npx @pushduck/cli@latest cors check --origin http://localhost:3000 https://yourdomain.com
-npx @pushduck/cli@latest cors apply --origin http://localhost:3000 https://yourdomain.com
-```
-
-To set the rules by hand instead, use the steps below.
-
-Your web application needs permission to upload files directly to S3.
-
-1. **Open Your Bucket**: Click on your newly created bucket
-2. **Go to Permissions Tab**: Click "Permissions"
-3. **Edit CORS Configuration**: Scroll to "Cross-origin resource sharing (CORS)" and click "Edit"
-4. **Add CORS Rules**:
-
-<Tabs items={['Development', 'Production']}>
-<Tab value="Development">
-```json
-[
-  {
-    "AllowedHeaders": ["*"],
-    "AllowedMethods": ["GET", "PUT", "POST", "DELETE"],
-    "AllowedOrigins": [
-      "http://localhost:3000",
-      "http://localhost:3001",
-      "https://localhost:3000"
-    ],
-    "ExposeHeaders": ["ETag"],
-    "MaxAgeSeconds": 3000
-  }
-]
-```
-</Tab>
-<Tab value="Production">
-```json
-[
-  {
-    "AllowedHeaders": ["*"],
-    "AllowedMethods": ["GET", "PUT", "POST", "DELETE"],
-    "AllowedOrigins": [
-      "https://yourdomain.com",
-      "https://www.yourdomain.com",
-      "https://staging.yourdomain.com"
-    ],
-    "ExposeHeaders": ["ETag"],
-    "MaxAgeSeconds": 86400
-  }
-]
-```
-</Tab>
-</Tabs>
-
-5. **Save Changes**: Click "Save changes"
-
-<Callout type="info">
-  **Security Note**: Only add origins you trust. Wildcards (`*`) should never be
-  used in production - they allow any website to upload to your bucket.
-</Callout>
-
-</Step>
-
-<Step>
-
-## Create IAM User with Minimal Permissions
-
-Create a dedicated user for your application with only the permissions it needs.
-
-1. **Open IAM Console**: Go to [IAM Console](https://console.aws.amazon.com/iam/)
-2. **Create User**:
-   - Click "Users" → "Create user"
-   - Username: `your-app-s3-user`
-   - Select "Programmatic access" only
-3. **Create Custom Policy**:
-   - Click "Attach policies directly"
-   - Click "Create policy"
-   - Use JSON editor and paste:
+In the [IAM console](https://console.aws.amazon.com/iam/), create a user without console access, and attach this policy with your bucket's name in place of `your-bucket`:
 
 ```json
 {
@@ -151,371 +29,117 @@ Create a dedicated user for your application with only the permissions it needs.
     {
       "Effect": "Allow",
       "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
-      "Resource": "arn:aws:s3:::your-app-uploads-prod/*"
+      "Resource": "arn:aws:s3:::your-bucket/*"
     },
     {
       "Effect": "Allow",
       "Action": ["s3:ListBucket"],
-      "Resource": "arn:aws:s3:::your-app-uploads-prod"
+      "Resource": "arn:aws:s3:::your-bucket"
     }
   ]
 }
 ```
 
-4. **Name the Policy**: `YourApp-S3-Upload-Policy`
-5. **Attach to User**: Go back to user creation and attach your new policy
-6. **Create User**: Complete the user creation
-
-<Callout type="warn">
-  **Replace Bucket Name**: Make sure to replace `your-app-uploads-prod` with
-  your actual bucket name in the policy JSON.
-</Callout>
+Then open the user, go to **Security credentials** and choose **Create access key**. AWS shows the secret once.
 
 </Step>
 
 <Step>
 
-## Get Access Keys
+## Set the variables
 
-Your application needs these credentials to generate presigned URLs.
-
-1. **Select Your User**: In IAM Users, click on your newly created user
-2. **Security Credentials Tab**: Click "Security credentials"
-3. **Create Access Key**:
-   - Click "Create access key"
-   - Select "Application running outside AWS"
-   - Click "Next"
-4. **Copy Credentials**:
-   - **Access Key ID**: Copy this value
-   - **Secret Access Key**: Copy this value (you'll only see it once!)
-
-<Callout type="error">
-  **Security Alert**: Never commit these keys to version control or share them
-  publicly. Use environment variables or secure key management services.
-</Callout>
-
-</Step>
-
-<Step>
-
-## Configure Environment Variables
-
-Add your AWS credentials to your application.
-
-<Tabs items={['Development', 'Production']}>
-<Tab value="Development">
-```bash
-# .env.local
+```bash title=".env.local"
 AWS_ACCESS_KEY_ID=your_access_key_id
 AWS_SECRET_ACCESS_KEY=your_secret_access_key
 AWS_REGION=us-east-1
-S3_BUCKET=your-app-uploads-prod
+S3_BUCKET=your-bucket
+```
 
-# Optional: Custom domain for public files (CDN, CloudFront, etc.)
+In production, set them in your host's settings and keep the file out of version control.
 
-S3_CUSTOM_DOMAIN=https://cdn.yourdomain.com
+</Step>
 
-````
-</Tab>
-<Tab value="Production">
+<Step>
+
+## Allow your site to upload
+
+The browser sends files straight to S3, so the bucket needs a CORS rule naming your site. Let the CLI add it:
+
 ```bash
-# Use your hosting platform's environment variable system
-# Never store production keys in .env files
+npx @pushduck/cli@latest cors apply \
+  --origin http://localhost:3000 https://yourdomain.com
+```
 
-# Vercel:
-# vercel env add AWS_ACCESS_KEY_ID
-# vercel env add AWS_SECRET_ACCESS_KEY
+This needs `s3:GetBucketCORS` and `s3:PutBucketCORS`, which the policy above leaves out on purpose. Run it with an administrator's key, or paste the rule under the bucket's **Permissions** tab:
 
-# Netlify:
-# Add in Site settings > Environment variables
+```json
+[
+  {
+    "AllowedOrigins": ["http://localhost:3000", "https://yourdomain.com"],
+    "AllowedMethods": ["PUT", "GET"],
+    "AllowedHeaders": ["content-type", "x-amz-acl"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
 
-# Railway:
-# Add in Variables tab
-
-AWS_ACCESS_KEY_ID=your_access_key_id
-AWS_SECRET_ACCESS_KEY=your_secret_access_key
-AWS_REGION=us-east-1
-S3_BUCKET=your-app-uploads-prod
-
-# Optional: Custom domain for public files (CDN, CloudFront, etc.)
-S3_CUSTOM_DOMAIN=https://cdn.yourdomain.com
-````
-
-</Tab>
-</Tabs>
+[CORS and ACLs](/docs/guides/security/cors-and-acl) explains each line.
 
 </Step>
 
 <Step>
 
-## Configure Custom Domain (Optional)
+## Configure Pushduck
 
-For better performance and branding, you can use a custom domain for your files.
-
-### Option 1: CloudFront CDN (Recommended)
-
-1. **Create CloudFront Distribution**:
-   - Go to [CloudFront Console](https://console.aws.amazon.com/cloudfront/)
-   - Click "Create Distribution"
-   - Origin Domain: Select your S3 bucket
-   - Origin Access: Use "Origin access control settings"
-   - Default Cache Behavior: Allow all HTTP methods
-   - Alternate Domain Names: Add your custom domain (e.g., `cdn.yourdomain.com`)
-   - SSL Certificate: Request or import your certificate
-
-2. **Add DNS Record**:
-
-   ```bash
-   # Add CNAME record in your DNS
-   cdn.yourdomain.com -> your-cloudfront-distribution.cloudfront.net
-   ```
-
-3. **Update Environment Variables**:
-   ```bash
-   # Add to your .env.local
-   S3_CUSTOM_DOMAIN=https://cdn.yourdomain.com
-   ```
-
-### Option 2: Public Bucket with Custom Domain
-
-If your bucket is public (not recommended for production):
-
-1. **Configure Bucket for Website Hosting**:
-   - Go to your S3 bucket → Properties
-   - Enable "Static website hosting"
-   - Set index document to `index.html`
-   - Note the website endpoint
-
-2. **Add DNS Record**:
-
-   ```bash
-   # Add CNAME record in your DNS
-   uploads.yourdomain.com -> your-bucket.s3-website-region.amazonaws.com
-   ```
-
-3. **Update Environment Variables**:
-   ```bash
-   # Add to your .env.local
-   S3_CUSTOM_DOMAIN=https://uploads.yourdomain.com
-   ```
-
-<Callout type="warn">
-  **Security Note**: Public buckets are not recommended for production. Use
-  CloudFront with proper access controls instead.
-</Callout>
-
-</Step>
-
-<Step>
-
-## Configure Your App
-
-Set up pushduck with your AWS S3 configuration:
-
-```typescript
-// lib/upload.ts
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
-  .provider("aws", {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: process.env.AWS_REGION!,
-    bucket: process.env.S3_BUCKET!,
-    // Optional: Custom domain for public files
-    customDomain: process.env.S3_CUSTOM_DOMAIN,
-  })
-  .defaults({
-    acl: "private", // The default. Use "public-read" for public files
-  })
+  .provider("aws", () => ({
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    region: process.env.AWS_REGION,
+    bucket: process.env.S3_BUCKET,
+  }))
   .build();
 ```
 
-Set size and type limits on each route, for example
-`upload.image().maxSize("10MB")`. See [Quick Start](/docs/quick-start) for the
-rest of the setup.
-
-<Callout type="info">
-  **Custom Domain**: When `customDomain` is configured, public URLs will use
-  your custom domain instead of the S3 URL. Internal operations (upload, delete)
-  still use S3 endpoints.
-</Callout>
+[Quick Start](/docs/quick-start) adds the route and the client.
 
 </Step>
 
 <Step>
 
-## Test Your Configuration
+## Test it
 
-Verify everything works by testing an upload.
+```bash
+npx @pushduck/cli@latest test
+```
 
-1. **Start Your App**: Run your development server
-2. **Test Upload**: Try uploading a file using your upload component
-3. **Check S3**: Verify the file appears in your S3 bucket
-4. **Check Access**: Verify you can access the uploaded file via its URL
-
-If something's not working:
-
-- ✅ Check CORS configuration matches your domain
-- ✅ Verify IAM policy has correct bucket name
-- ✅ Confirm environment variables are loaded
-- ✅ Check browser console for specific error messages
+This checks the credentials in `.env.local` and that the bucket is reachable. Upload a file from your app to check CORS as well.
 
 </Step>
 
 </Steps>
 
-## Setup Complete
+## Serving public files
 
-Your AWS S3 bucket is now ready for production! Here's what you've accomplished:
+Files are private by default, and you link to them with a [signed URL](/docs/api/storage/presigned-urls) that expires. For files anyone may see, put CloudFront in front of the bucket instead of making the bucket public:
 
-- **Secure Storage**: Files are stored in AWS's infrastructure
-- **Cost Efficient**: Pay only for what you use, with free tier coverage
-- **Globally Accessible**: Files available worldwide with low latency
-- **Scalable**: Handles millions of files without configuration changes
-- **Secure Access**: Minimal IAM permissions and proper CORS setup
+1. Create a [CloudFront distribution](https://console.aws.amazon.com/cloudfront/) with the bucket as its origin, and turn on **origin access control**.
+2. Add your domain and certificate to the distribution, and point the domain's DNS at it.
+3. Pass the domain to the provider:
 
-## Cost Optimization
-
-Keep your AWS bills low with these optimization tips:
-
-### Storage Classes
-
-```bash
-# Standard: $0.023 per GB/month - for frequently accessed files
-# Standard-IA: $0.0125 per GB/month - for infrequently accessed files
-# Glacier: $0.004 per GB/month - for archival (retrieval takes hours)
+```typescript title="lib/upload.ts"
+.provider("aws", () => ({
+  // ...
+  customDomain: "https://cdn.yourdomain.com",
+}))
 ```
 
-### Lifecycle Policies
+Public URLs then use your domain. Uploads, deletes and signed URLs still go to S3.
 
-Set up automatic transitions to save money:
+## Unfinished uploads
 
-1. **Go to Your Bucket** → Management → Lifecycle rules
-2. **Create Rule**:
-   - Transition to Standard-IA after 30 days
-   - Transition to Glacier after 90 days
-   - Delete incomplete multipart uploads after 1 day
-
-### Request Optimization
-
-- **Use CloudFront**: Cache files globally to reduce S3 requests
-- **Batch Operations**: Group multiple operations when possible
-- **Monitor Usage**: Set up billing alerts for unexpected costs
-
-## Security Best Practices
-
-### Access Control
-
-Authenticate in the route and give each user their own folder:
-
-```typescript
-const router = upload.createRouter({
-  userImages: upload
-    .image()
-    .maxSize("10MB")
-    .accept(["image/jpeg", "image/png"])
-    .middleware(async ({ req }) => {
-      const user = await authenticate(req); // your own auth helper
-      return { userId: user.id };
-    })
-    .paths({
-      prefix: ({ metadata }) => `users/${metadata.userId}`,
-      name: "unique",
-    }),
-});
-```
-
-### Monitoring
-
-1. **Enable CloudTrail**: Track all S3 API calls
-2. **Set Up Alerts**: Monitor unusual access patterns
-3. **Regular Audits**: Review IAM permissions quarterly
-
-### Backup Strategy
-
-```bash
-# Cross-region replication for critical data
-Source Bucket: us-east-1
-Replica Bucket: us-west-2
-Replication: Real-time
-```
-
-## What's Next?
-
-Now that AWS S3 is configured, explore these advanced features:
-
-<div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
-  <div className="p-4 border rounded-lg">
-    <h3 className="font-semibold mb-2">🖼️ Image Uploads</h3>
-    <p className="text-sm text-gray-600 mb-3">
-      Handle image uploads with optimization and validation
-    </p>
-    <a
-      href="/docs/guides/image-uploads"
-      className="text-blue-600 text-sm hover:underline"
-    >
-      Image Guide →
-    </a>
-  </div>
-
-<div className="p-4 border rounded-lg">
-  <h3 className="font-semibold mb-2">🔐 Authentication</h3>
-  <p className="text-sm text-gray-600 mb-3">
-    Secure your uploads with proper authentication
-  </p>
-  <a
-    href="/docs/guides/security/authentication"
-    className="text-blue-600 text-sm hover:underline"
-  >
-    Security Guide →
-  </a>
-</div>
-
-<div className="p-4 border rounded-lg">
-  <h3 className="font-semibold mb-2">🚀 Production Deploy</h3>
-  <p className="text-sm text-gray-600 mb-3">
-    Essential checklist for production deployment
-  </p>
-  <a
-    href="/docs/guides/production-checklist"
-    className="text-blue-600 text-sm hover:underline"
-  >
-    Production Guide →
-  </a>
-</div>
-
-  <div className="p-4 border rounded-lg">
-    <h3 className="font-semibold mb-2">🛠️ API Reference</h3>
-    <p className="text-sm text-gray-600 mb-3">
-      Complete API documentation and examples
-    </p>
-    <a
-      href="/docs/api"
-      className="text-blue-600 text-sm hover:underline"
-    >
-      API Docs →
-    </a>
-  </div>
-</div>
-
-## Pro Tips
-
-<Callout type="info">
-  **Naming Convention**: Use consistent bucket naming like `{company}-{app}-
-  {environment}-uploads` for easy management across multiple projects.
-</Callout>
-
-<Callout type="warn">
-  **Cost Alert**: Set up AWS billing alerts at $5, $20, and $50 to avoid
-  surprise charges during development.
-</Callout>
-
-<Callout type="success">
-  **Performance**: Place your S3 bucket in the same region as your application
-  server for fastest presigned URL generation.
-</Callout>
-
----
-
-**Need help with AWS S3 setup?** Join our [Discord community](https://pushduck.org/discord) or check out the [troubleshooting guide](/docs/api/troubleshooting) for common issues.
+Large files are sent in parts. If someone closes the tab halfway, S3 keeps the parts, and charges for them, until something removes them. Under **Management**, then **Lifecycle rules**, add a rule that deletes incomplete multipart uploads after a day.

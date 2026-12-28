@@ -1,9 +1,7 @@
 {
   "title": "Recipes",
   "description": "Copy-paste patterns for the things Pushduck deliberately doesn't do",
-  "icon": "BookOpen",
   "pages": [
-    "index",
     "paste-to-upload",
     "image-thumbnails",
     "video-transcoding",

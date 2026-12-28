@@ -1,216 +1,32 @@
 ---
 title: API Reference
-description: Complete API reference for pushduck - from client hooks to server configuration and storage operations
-icon: FileCode
+description: Every part of Pushduck, by where it runs.
 ---
 
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Callout } from "fumadocs-ui/components/callout";
+## On the server
 
-## Complete API Documentation
+Everything here comes from `pushduck/server`.
 
-Complete reference documentation for all pushduck APIs, from client-side hooks to server configuration and storage operations.
+| API                                                             | What it does                                                     |
+| --------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [`createUploadConfig()`](/docs/api/configuration/upload-config) | Connects a bucket. Returns `upload` and `storage`                |
+| [Routes](/docs/api/routes)                                      | What is accepted, from whom, where it goes and what happens next |
+| [Paths](/docs/api/configuration/path-configuration)             | How the key of each file is built                                |
+| [`storage`](/docs/api/storage)                                  | Lists, reads, copies, signs, uploads and deletes files           |
 
-<Callout type="info">
-  **Type-Safe by Design**: All pushduck APIs are built with TypeScript-first
-  design, providing excellent developer experience with full type inference and
-  autocompletion.
-</Callout>
+## In the browser
 
-## Client APIs
+| API                                                             | Import                                                        | What it does                              |
+| --------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------- |
+| [`createUploadClient()`](/docs/api/client/create-upload-client) | `pushduck/client`                                             | One typed client with a hook per route    |
+| [`useUploadRoute()`](/docs/api/client/use-upload-route)         | `pushduck/client`                                             | A hook for one route                      |
+| [Client options](/docs/api/configuration/client-options)        |                                                               | Endpoint, callbacks, headers and metadata |
+| [Other frameworks](/docs/integrations#on-the-client)            | `pushduck/vue`, `/svelte`, `/solid`, `/react-native`, `/core` | The same engine in each framework's style |
 
-<Cards>
-  <Card
-    title="React Hooks"
-    description="Reactive hooks for file uploads with built-in state management"
-    href="/docs/api/client"
-  >
-    - `useUploadRoute` - Upload to a route with progress tracking - `formatETA`,
-    `formatUploadSpeed` - Format progress values **Perfect for**: React
-    applications, reactive UIs
-  </Card>
+## In the terminal
 
-  <Card
-    title="Upload Client"
-    description="Property-based client for structured upload access"
-    href="/docs/api/client/create-upload-client"
-  >
-    - `createUploadClient` - Type-safe upload client - Property-based route
-    access - Enhanced type inference **Perfect for**: Complex applications,
-    better DX
-  </Card>
-</Cards>
+| Tool                 | What it does                                                        |
+| -------------------- | ------------------------------------------------------------------- |
+| [CLI](/docs/api/cli) | Sets up a project, adds routes and components, checks keys and CORS |
 
-## Server Configuration
-
-<Cards>
-  <Card
-    title="Upload Configuration"
-    description="Configure upload behavior, validation, and storage"
-    href="/docs/api/configuration/upload-config"
-  >
-    - Storage provider and credentials - Key prefix and ACL - Error formatting
-    and debug output **Essential for**: Connecting your storage
-  </Card>
-
-<Card
-  title="Client Options"
-  description="Configure client-side behavior and defaults"
-  href="/docs/api/configuration/client-options"
->
-  - Default upload options - Error handling configuration - Progress tracking
-  settings **Essential for**: Client-side configuration
-</Card>
-
-  <Card
-    title="Path Configuration"
-    description="Configure file paths and naming patterns"
-    href="/docs/api/configuration/path-configuration"
-  >
-    - Dynamic path generation - Custom naming strategies - Folder organization
-    **Essential for**: File organization
-  </Card>
-</Cards>
-
-## Server APIs
-
-<Cards>
-  <Card
-    title="Routes"
-    description="Create type-safe upload routes with validation"
-    href="/docs/api/routes"
-  >
-    What is accepted, who may upload it, where it is stored, and what happens
-    next.
-  </Card>
-
-  <Card
-    title="Storage Operations"
-    description="Direct storage API for file management"
-    href="/docs/api/storage"
-  >
-    - File listing and metadata - Delete operations - Presigned URL generation
-    **Perfect for**: File management features
-  </Card>
-</Cards>
-
-## Developer Tools
-
-<Cards>
-  <Card
-    title="CLI Reference"
-    description="Command-line tools for setup and development"
-    href="/docs/api/cli"
-  >
-    - Project initialization - Component generation - Development utilities
-    **Perfect for**: Quick setup and scaffolding
-  </Card>
-
-  <Card
-    title="Troubleshooting"
-    description="Common issues and debugging guides"
-    href="/docs/api/troubleshooting"
-  >
-    - Error diagnosis and solutions - Performance optimization - Common gotchas
-    and fixes **Essential for**: Problem solving
-  </Card>
-</Cards>
-
-## Quick Reference
-
-### Basic Server Setup
-
-```typescript
-// lib/upload.ts
-import { createUploadConfig } from "pushduck/server";
-
-export const { upload, storage } = createUploadConfig()
-  .provider("aws", () => ({
-    region: process.env.AWS_REGION,
-    bucket: process.env.S3_BUCKET,
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-  }))
-  .build();
-```
-
-```typescript
-// app/api/upload/route.ts
-import { upload } from "@/lib/upload";
-
-const uploadRouter = upload.createRouter({
-  imageUpload: upload.image().maxSize("5MB"),
-  documentUpload: upload.file().maxSize("10MB"),
-});
-
-export const { GET, POST } = uploadRouter.handlers;
-export type AppRouter = typeof uploadRouter;
-```
-
-### Basic Client Usage
-
-```typescript
-import { useUploadRoute } from 'pushduck/client';
-
-function UploadComponent() {
-  const { uploadFiles, isUploading, progress } = useUploadRoute('imageUpload', {
-    endpoint: '/api/upload',
-  });
-
-  const handleUpload = async (file: File) => {
-    const [uploaded] = await uploadFiles([file]);         // Only the files that succeeded
-    console.log('Storage path:', uploaded?.storagePath);  // Save this in your database
-    console.log('Public URL:', uploaded?.publicUrl);      // Works if the bucket is public
-    console.log('Download URL:', uploaded?.presignedUrl); // Temporary access (1 hour)
-  };
-
-  return (
-    <div>
-      <input type="file" onChange={(e) => handleUpload(e.target.files![0])} />
-      {isUploading && <div>Progress: {progress}%</div>}
-    </div>
-  );
-}
-```
-
-## Architecture Overview
-
-<Mermaid
-  diagram="
-graph TD
-    A[Client Component] --> B[Upload Hook/Client]
-    B --> C[HTTP Request]
-    C --> D[Routes]
-    D --> E[Validation & Middleware]
-    E --> F[Storage Provider]
-    F --> G[File Storage]
-    
-    H[Storage API] --> F
-    I[Presigned URLs] --> F
-    J[File Operations] --> F
-"
-/>
-
-<Callout type="tip">
-  **Getting Started**: New to pushduck? Start with the [Quick
-  Start](/docs/quick-start) guide, then explore the specific APIs you need for
-  your use case.
-</Callout>
-
-## API Categories
-
-| Category            | Purpose                 | Best For                                 |
-| ------------------- | ----------------------- | ---------------------------------------- |
-| **Client APIs**     | Frontend file uploads   | React components, user interactions      |
-| **Server APIs**     | Backend upload handling | Route definitions, validation            |
-| **Storage APIs**    | File management         | Listing, deleting, URL generation        |
-| **Configuration**   | Setup and customization | Project configuration, advanced features |
-| **Developer Tools** | Development workflow    | Setup, debugging, optimization           |
-
-## Next Steps
-
-1. **New to pushduck?** → Start with [Quick Start](/docs/quick-start)
-2. **Setting up uploads?** → Check [Routes](/docs/api/routes)
-3. **Building UI?** → Explore [React Hooks](/docs/api/client)
-4. **Managing files?** → Use [Storage API](/docs/api/storage)
-5. **Need help?** → Visit [Troubleshooting](/docs/api/troubleshooting)
+When something goes wrong, each [error code](/docs/errors) has a page, and [troubleshooting](/docs/api/troubleshooting) starts from the symptom.

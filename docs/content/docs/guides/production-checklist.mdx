@@ -1,126 +1,60 @@
 ---
 title: Production Checklist
-description: Essential checklist for deploying pushduck to production safely
-icon: ListTodo
+description: What to check before real people upload files.
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Steps, Step } from "fumadocs-ui/components/steps";
+## Who can upload
 
-## Going Live Checklist
+- [ ] Every route has a `.middleware()` that throws when the visitor isn't signed in. See [Authentication](/docs/guides/security/authentication).
+- [ ] Each user's files go under their own prefix.
+- [ ] Uploads are counted in `.onStart()` if one person could run up your bill. Pushduck has no rate limit of its own.
 
-Get your file uploads production-ready. Start with the 8 essentials below—most apps don't need more than this.
+## What they can upload
 
-<Callout type="success">
-  **Quick Path to Production:** Complete the essential checklist below (8 items)
-  and you're ready to deploy. Advanced optimizations can be added later as you
-  scale.
-</Callout>
+- [ ] Every route sets `.maxSize()`, and `.maxFiles()` where it matters.
+- [ ] Every route accepts only the types it needs.
+- [ ] Names are unique, so one upload can't replace another.
+- [ ] Files that strangers will open are scanned. The type is read from what the uploader sent, so it isn't proof of what is inside. See [Virus scanning](/docs/recipes/virus-scanning).
 
-## Essential Checklist (Required)
+Together, those two lists look like this:
 
-These 8 items are critical for safe production deployment:
-
-<Steps>
-  <Step>
-    **1. Authentication**
-    
-    - [ ] Auth middleware on all upload routes
-    - [ ] Unauthenticated requests are blocked
-    
-    ```typescript
-    const router = upload.createRouter({
-      userFiles: upload.image()
-        .middleware(async ({ req }) => {
-          const session = await getServerSession(req);
-          if (!session) throw new UploadError("UNAUTHORIZED", "Sign in to upload");
-          return { userId: session.user.id };
-        })
-    });
-    ```
-  </Step>
-
-<Step>
-  **2. Environment Variables** - [ ] S3 credentials in `.env` (not in code) - [
-  ] Secrets are strong and unique ```bash AWS_ACCESS_KEY_ID=xxx
-  AWS_SECRET_ACCESS_KEY=xxx AWS_REGION=us-east-1 S3_BUCKET=your-bucket ```
-</Step>
-
-<Step>
-  **3. File Validation** - [ ] File type restrictions (`.accept()`) - [ ] File
-  size limits (`.maxSize()`) ```typescript userPhotos: upload.image()
-  .maxSize("10MB") .maxFiles(5) .accept(["image/jpeg", "image/png",
-  "image/webp"]) ```
-</Step>
-
-<Step>
-  **4. CORS Configuration** - [ ] CORS set up on S3 bucket - [ ] Only your
-  domain is allowed See [CORS Setup Guide](/docs/guides/security/cors-and-acl)
-</Step>
-
-  <Step>
-    **5. Error Monitoring**
-    
-    - [ ] Error tracking enabled (Sentry/LogRocket)
-    - [ ] Upload failures are logged
-    
-    ```typescript
-    .onError(async ({ error }) => {
-      console.error('Upload failed:', error);
-      // Sentry.captureException(error);
+```typescript title="lib/upload.ts"
+const router = upload.createRouter({
+  photos: upload
+    .image()
+    .accept(["image/jpeg", "image/png", "image/webp"])
+    .maxSize("10MB")
+    .maxFiles(5)
+    .middleware(async ({ req }) => {
+      const user = await getUser(req); // your own auth
+      if (!user) throw new UploadError("UNAUTHORIZED", "Sign in to upload");
+      return { userId: user.id };
     })
-    ```
-  </Step>
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    })
+    .onError(({ error }) => {
+      reportError(error); // your own error tracker
+    }),
+});
+```
 
-<Step>
-  **6. Basic Rate Limiting** (Optional but recommended) - [ ] Prevent abuse with
-  upload limits Use Upstash or Vercel KV for simple rate limiting.
-</Step>
+## Your bucket
 
-<Step>
-  **7. Test Uploads** - [ ] Upload works in production environment - [ ] Files
-  appear in S3 bucket correctly - [ ] URLs are accessible
-</Step>
+- [ ] The bucket is private, unless every file in it is meant to be public.
+- [ ] The app's key can use only that bucket.
+- [ ] The [CORS rule](/docs/guides/security/cors-and-acl) names your production domain, not `*`. Check it with `npx @pushduck/cli cors check --origin https://yourdomain.com`.
+- [ ] A lifecycle rule deletes incomplete multipart uploads.
+- [ ] Versioning is on, if you would need to get a deleted file back.
 
-  <Step>
-    **8. Backup Strategy**
-    
-    - [ ] S3 versioning enabled (optional)
-    - [ ] Know how to restore deleted files
-  </Step>
-</Steps>
+## Your server
 
-<Callout type="success">
-  **✅ Done!** If you've completed these 8 items, your upload system is
-  production-ready.
-</Callout>
+- [ ] Credentials are set in your host's settings, not in the repository.
+- [ ] Errors from `.onError()` reach your error tracker.
+- [ ] Something finds files whose `onComplete` never ran, for example a daily job that compares the bucket with your database. A browser that closes at the wrong moment leaves one behind.
 
----
+## Last
 
-## When You Need More
-
-**Most apps are production-ready with the 8 essentials above.** As you scale, consider:
-
-- **CDN integration** - For global audience or high traffic
-- **Advanced auth** - RBAC/ABAC for enterprise permissions (see [Authentication Guide](/docs/guides/security/authentication))
-- **Redis caching** - For 10k+ requests/minute
-- **Multi-region** - For mission-critical redundancy
-
----
-
-## Next Steps
-
-<Cards>
-  <Card title="Security Details" href="/docs/guides/security/authentication">
-    Deep dive into authentication patterns
-  </Card>
-
-<Card title="CORS Setup" href="/docs/guides/security/cors-and-acl">
-  Configure CORS for your provider
-</Card>
-
-  <Card title="Get Help" href="/docs/api/troubleshooting">
-    Common issues and solutions
-  </Card>
-</Cards>
+- [ ] Upload a real file from the production site, on a phone as well.
+- [ ] Try a file that is too large, and one of the wrong type, and read the messages people will see.

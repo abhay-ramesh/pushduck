@@ -4,13 +4,7 @@ description: Complete guide to integrating pushduck with Next.js App Router and 
 icon: "nextjs"
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Steps, Step } from "fumadocs-ui/components/steps";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
-
-## Next.js Integration
 
 Pushduck provides straightforward integration with both Next.js App Router and Pages Router through universal handlers that work with Next.js's Web Standards-based API.
 
@@ -293,8 +287,8 @@ export function UploadForm() {
               
               <div className="flex-1">
                 <div className="w-full bg-gray-200 rounded-full h-2">
-                  <div 
-                    className="bg-blue-600 h-2 rounded-full transition-all duration-300" 
+                  <div
+                    className="bg-blue-600 h-2 rounded-full transition-all duration-300"
                     style={{ width: `${file.progress}%` }}
                   />
                 </div>
@@ -304,9 +298,9 @@ export function UploadForm() {
               </div>
               
               {file.status === 'success' && file.presignedUrl && (
-                <a 
-                  href={file.presignedUrl} 
-                  target="_blank" 
+                <a
+                  href={file.presignedUrl}
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="text-blue-600 hover:text-blue-800 text-sm"
                 >
@@ -475,9 +469,9 @@ export default function UploadPage() {
       {/* Tab Navigation */}
       <div className="flex border-b border-gray-200 mb-6">
         {[
-          { key: 'profile', label: 'Profile Picture', icon: '👤' },
-          { key: 'gallery', label: 'Gallery', icon: '🖼️' },
-          { key: 'documents', label: 'Documents', icon: '📄' }
+          { key: 'profile', label: 'Profile Picture', icon: '' },
+          { key: 'gallery', label: 'Gallery', icon: '' },
+          { key: 'documents', label: 'Documents', icon: '' }
         ].map(tab => (
           <button
             key={tab.key}
@@ -521,24 +515,24 @@ export default function UploadPage() {
                 
                 <div className="flex-1">
                   <div className="w-full bg-gray-200 rounded-full h-2">
-                    <div 
-                      className="bg-blue-600 h-2 rounded-full transition-all duration-300" 
+                    <div
+                      className="bg-blue-600 h-2 rounded-full transition-all duration-300"
                       style={{ width: `${file.progress}%` }}
                     />
                   </div>
                 </div>
                 
                 <div className="text-sm">
-                  {file.status === 'success' && '✅'}
-                  {file.status === 'error' && '❌'}
+                  {file.status === 'success' && 'Done'}
+                  {file.status === 'error' && 'Failed'}
                   {file.status === 'uploading' && '⏳'}
-                  {file.status === 'pending' && '⏸️'}
+                  {file.status === 'pending' && 'Waiting'}
                 </div>
                 
                 {file.status === 'success' && file.presignedUrl && (
-                  <a 
-                    href={file.presignedUrl} 
-                    target="_blank" 
+                  <a
+                    href={file.presignedUrl}
+                    target="_blank"
                     rel="noopener noreferrer"
                     className="text-blue-600 hover:text-blue-800 text-sm font-medium"
                   >
@@ -587,8 +581,6 @@ NEXTAUTH_URL=http://localhost:3000
     Automatic deployments
   </Card>
 </Cards>
-
----
 
 <Callout type="success">
   **Next.js Ready**: Pushduck works with both Next.js App Router and Pages

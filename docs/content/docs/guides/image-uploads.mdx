@@ -1,15 +1,9 @@
 ---
 title: Image Uploads
 description: How to upload images, validate them, and connect tools that resize and convert them
-icon: ImageUp
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Files, Folder, File } from "fumadocs-ui/components/files";
-
-## Image Upload Guide
 
 Upload images with type and size validation, and connect the tools that resize or convert them.
 
@@ -22,8 +16,7 @@ Upload images with type and size validation, and connect the tools that resize o
 
 ### Server Configuration
 
-```typescript
-// app/api/upload/route.ts
+```typescript title="app/api/upload/route.ts"
 import { upload } from "@/lib/upload";
 
 const s3Router = upload.createRouter({
@@ -46,8 +39,7 @@ export const { GET, POST } = s3Router.handlers;
 
 ### Client Implementation
 
-```typescript
-// components/image-uploader.tsx
+```typescript title="components/image-uploader.tsx"
 import { upload } from "@/lib/upload-client";
 
 export function ImageUploader() {
@@ -107,13 +99,13 @@ export function GalleryUpload() {
   const [selectedAlbum, setSelectedAlbum] = useState('vacation-2025');
   const [tags, setTags] = useState<string[]>([]);
   const [isFeatured, setIsFeatured] = useState(false);
-  
+
   const { uploadFiles, files } = upload.galleryImages({
     onComplete: (results) => {
       console.log(`Uploaded to album: ${selectedAlbum}`);
     }
   });
-  
+
   const handleUpload = (selectedFiles: File[]) => {
     // Pass UI state as metadata for the server
     uploadFiles(selectedFiles, {
@@ -124,17 +116,17 @@ export function GalleryUpload() {
       category: 'user-content'
     });
   };
-  
+
   return (
     <div>
       <select value={selectedAlbum} onChange={(e) => setSelectedAlbum(e.target.value)}>
         <option value="vacation-2025">Vacation 2025</option>
         <option value="family">Family Photos</option>
       </select>
-      
+
       <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />
       <label>Mark as Featured</label>
-      
+
       <input type="file" multiple onChange={(e) => e.target.files && handleUpload(Array.from(e.target.files))} />
     </div>
   );
@@ -267,7 +259,7 @@ const s3Router = upload.createRouter({
 ## Image Processing Integration
 
 <Callout type="info">
-**⚠️ Important:** Pushduck handles **file uploads only**. Image processing (resizing, optimization, format conversion) requires external tools. The examples below show **integration patterns** using `.onComplete()` hooks.
+**Important:** Pushduck handles **file uploads only**. Image processing (resizing, optimization, format conversion) requires external tools. The examples below show **integration patterns** using `.onComplete()` hooks.
 
 **Popular image processing tools:**
 
@@ -282,7 +274,7 @@ See [Philosophy](/docs/philosophy#what-pushduck-doesnt-do) for why we don't incl
 ### Integration Example: Sharp for Resizing
 
 <Callout type="warn">
-  **⚠️ Bandwidth Tradeoff:** Server-side processing requires **downloading** the
+  **Bandwidth Tradeoff:** Server-side processing requires **downloading** the
   file from S3 to your server (inbound bandwidth), processing it, then
   **uploading** variants back (outbound bandwidth). **This negates Pushduck's
   "server never touches files" benefit!** **Better Alternatives:** -
@@ -310,7 +302,7 @@ const s3Router = upload.createRouter({
     .onComplete(async ({ storagePath }) => {
       if (!storagePath) return;
 
-      // ⚠️ This downloads the file from S3 (inbound bandwidth)
+      // This downloads the file from S3 (inbound bandwidth)
       const original = await storage.download.bytes(storagePath);
 
       await Promise.all(
@@ -321,7 +313,7 @@ const s3Router = upload.createRouter({
             .webp()
             .toBuffer();
 
-          // ⚠️ Upload the variant back to S3 (outbound bandwidth)
+          // Upload the variant back to S3 (outbound bandwidth)
           await storage.upload.file(
             variant,
             `variants/${name}/${storagePath}.webp`,
@@ -335,14 +327,12 @@ const s3Router = upload.createRouter({
 });
 ```
 
----
-
 ## Better Alternative: Client-Side Preprocessing
 
 <Callout type="success">
-  **✅ Recommended Approach:** Process images **before** upload on the client
-  side. This maintains Pushduck's "server never touches files" architecture and
-  saves bandwidth.
+  **Recommended Approach:** Process images **before** upload on the client side.
+  This maintains Pushduck's "server never touches files" architecture and saves
+  bandwidth.
 </Callout>
 
 ### Client-Side Resize Before Upload
@@ -361,7 +351,7 @@ export function ClientSideImageUpload() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // ✅ Resize on client BEFORE upload (no server bandwidth)
+    // Resize on client BEFORE upload (no server bandwidth)
     const options = {
       maxSizeMB: 1,
       maxWidthOrHeight: 1920,
@@ -370,10 +360,10 @@ export function ClientSideImageUpload() {
 
     try {
       const compressedFile = await imageCompression(file, options);
-      
+
       // Upload the already-processed file
       await uploadFiles([compressedFile]);
-      
+
       console.log('Original:', file.size / 1024, 'KB');
       console.log('Compressed:', compressedFile.size / 1024, 'KB');
     } catch (error) {
@@ -394,20 +384,18 @@ export function ClientSideImageUpload() {
 
 **Benefits:**
 
-- ✅ **No server bandwidth** - file never touches your server
-- ✅ **Faster uploads** - smaller files upload quicker
-- ✅ **Lower S3 costs** - store smaller files
-- ✅ **Edge compatible** - no Node.js processing
-- ✅ **Better UX** - instant preview of processed image
-
----
+- **No server bandwidth** - file never touches your server
+- **Faster uploads** - smaller files upload quicker
+- **Lower S3 costs** - store smaller files
+- **Edge compatible** - no Node.js processing
+- **Better UX** - instant preview of processed image
 
 ## Alternative: URL-Based Processing (Cloudinary/Imgix)
 
 The service fetches the original from `publicUrl`, so the bucket must allow public reads.
 
 <Callout type="success">
-  **✅ Best of Both Worlds:** Upload original to S3, transform via URL without
+  **Best of Both Worlds:** Upload original to S3, transform via URL without
   downloading. Zero server bandwidth!
 </Callout>
 
@@ -423,8 +411,8 @@ const s3Router = upload.createRouter({
         originalUrl: publicUrl,
         s3Key: storagePath,
       });
-      
-      // ✅ Cloudinary can fetch from your public URL and transform
+
+      // Cloudinary can fetch from your public URL and transform
       // No bandwidth on your server!
     }),
 });
@@ -433,12 +421,10 @@ const s3Router = upload.createRouter({
 function ImageDisplay({ s3Url }: { s3Url: string }) {
   // Cloudinary fetches from S3 and transforms (their bandwidth, not yours)
   const cloudinaryUrl = `https://res.cloudinary.com/your-cloud/image/fetch/w_400,h_400,c_fill/${encodeURIComponent(s3Url)}`;
-  
+
   return <img src={cloudinaryUrl} alt="Transformed" />;
 }
 ```
-
----
 
 ## Advanced Patterns (Optional)
 
@@ -568,15 +554,15 @@ export function ResponsiveImage({
           
           {croppedImage && (
             <div className="crop-preview">
-              <img 
-                src={URL.createObjectURL(croppedImage)} 
-                alt="Cropped preview" 
+              <img
+                src={URL.createObjectURL(croppedImage)}
+                alt="Cropped preview"
               />
               <div className="crop-actions">
                 <button onClick={() => setCroppedImage(null)}>
                   Recrop
                 </button>
-                <button 
+                <button
                   onClick={handleUpload}
                   disabled={isUploading}
                 >
@@ -603,10 +589,10 @@ export function ResponsiveImage({
       onCropComplete: (croppedBlob: Blob) => void
     }
     
-    export function ImageCropper({ 
-      image, 
-      aspectRatio = 1, 
-      onCropComplete 
+    export function ImageCropper({
+      image,
+      aspectRatio = 1,
+      onCropComplete
     }: ImageCropperProps) {
       const imgRef = useRef<HTMLImageElement>(null)
       const [crop, setCrop] = useState<Crop>({
@@ -813,8 +799,7 @@ export function ImageGalleryUploader() {
 
               {file.status === "error" && (
                 <div className="error-placeholder">
-                  <span className="error-icon">⚠️</span>
-                  <p>Upload failed</p>
+                                    <p>Upload failed</p>
                   {file.file && (
                     <button onClick={() => uploadFiles([file.file!])}>
                       Retry
@@ -899,10 +884,10 @@ const s3Router = upload.createRouter({
   
   <Card title="Progressive Loading" description="Implement blur-to-sharp loading">
     ```typescript
-    export function ProgressiveImage({ 
-      src, 
-      blurDataURL, 
-      alt 
+    export function ProgressiveImage({
+      src,
+      blurDataURL,
+      alt
     }: {
       src: string
       blurDataURL: string
@@ -979,8 +964,6 @@ const s3Router = upload.createRouter({
     <File name="use-intersection-observer.ts" />
   </Folder>
 </Files>
-
----
 
 <Callout type="success">
   **Image Excellence**: With proper optimization, validation, and processing,

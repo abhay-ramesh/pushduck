@@ -1,6 +1,5 @@
 import { loader } from "fumadocs-core/source";
 import { defineDocs } from "fumadocs-mdx/macro";
-import { icons } from "lucide-react";
 import { createElement } from "react";
 import { hasLogo, Logo } from "./logos";
 
@@ -14,12 +13,10 @@ export const source = loader({
   baseUrl: "/docs",
   source: docs.toFumadocsSource(),
   icon(icon) {
-    if (!icon) return;
-
+    // Only products get one, so that a picture in the sidebar means something.
     // Keyed, because Fumadocs renders the icon inside an array of children.
-    if (hasLogo(icon)) return createElement(Logo, { key: icon, name: icon });
-    if (icon in icons) {
-      return createElement(icons[icon as keyof typeof icons], { key: icon });
+    if (icon && hasLogo(icon)) {
+      return createElement(Logo, { key: icon, name: icon });
     }
   },
 });

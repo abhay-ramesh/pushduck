@@ -3,16 +3,13 @@ title: Storage Instance
 description: Complete guide to pushduck's storage instance API. Learn the object-style interface for S3 operations including file listing, metadata, uploads, downloads, and validation.
 ---
 
-## Storage API Instance
-
 The `StorageInstance` provides a clean, object-style API for all S3 operations. It groups related operations under namespaces for better discoverability.
 
 ## Getting the Storage Instance
 
 The `storage` instance comes from your upload configuration, not created separately:
 
-```typescript
-// lib/upload.ts
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
 const { storage, upload } = createUploadConfig()
@@ -31,8 +28,7 @@ export { storage, upload };
 
 Then use it in your API routes:
 
-```typescript
-// app/api/files/route.ts
+```typescript title="app/api/files/route.ts"
 import { storage } from "@/lib/upload";
 
 export async function GET() {

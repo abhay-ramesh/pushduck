@@ -1,14 +1,8 @@
 ---
 title: Google Cloud Storage
-description: Upload to Google Cloud Storage through its S3-compatible XML API. Step-by-step setup in the Console or with gcloud — project, bucket, HMAC key, CORS and a working config.
+description: Upload to Google Cloud Storage through its S3-compatible API, with an HMAC key.
 icon: gcs
 ---
-
-import { Step, Steps } from "fumadocs-ui/components/steps";
-import { Callout } from "fumadocs-ui/components/callout";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-
-## Using Google Cloud Storage
 
 Google Cloud Storage serves an S3-compatible XML API at `https://storage.googleapis.com`. Pushduck uploads through it with an **HMAC key** — an access ID starting `GOOG` and a secret — so presigned uploads and downloads, multipart uploads and the Storage API work the same way they do on S3.
 
@@ -261,7 +255,3 @@ gcloud storage hmac delete ACCESS_ID
 **`400 Cannot insert legacy ACL for an object when uniform bucket-level access is enabled`** → You are on the generic `s3Compatible` provider, which sends an ACL. Use `.provider("gcs", …)`.
 
 **Browser request blocked by CORS** → Check the bucket's CORS rules include your origin and `PUT`, and expose `ETag` for multipart uploads.
-
----
-
-**Next:** [Upload Your First Image](/docs/guides/image-uploads) or see [S3-Compatible](/docs/providers/s3-compatible) for other services.

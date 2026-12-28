@@ -3,8 +3,6 @@ title: Presigned URLs
 description: Secure file access with presigned URLs for private buckets
 ---
 
-## Generating Presigned URLs
-
 Presigned URLs allow secure access to private S3 files without exposing credentials. They're essential for serving files from private buckets.
 
 ## Download URLs
@@ -221,8 +219,7 @@ export function FileViewer({ fileKey }: FileViewerProps) {
 
 ### API Route for Presigned URLs
 
-```typescript
-// app/api/presigned/route.ts
+```typescript title="app/api/presigned/route.ts"
 import { storage } from "@/lib/upload";
 import { NextRequest, NextResponse } from "next/server";
 

@@ -4,13 +4,7 @@ description: Popular Node.js framework integration with pushduck using adapters 
 icon: express
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Steps, Step } from "fumadocs-ui/components/steps";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
-
-## Using pushduck with Express
 
 Express uses the traditional Node.js `req`/`res` API pattern. Pushduck provides a simple adapter that converts Web Standard handlers to Express middleware format.
 
@@ -382,7 +376,7 @@ app.use(
 const port = process.env.PORT || 3000;
 app.listen(port, () => {
   console.log(`Express server running on http://localhost:${port}`);
-  console.log(`📁 Upload endpoint: http://localhost:${port}/api/upload`);
+  console.log(`Upload endpoint: http://localhost:${port}/api/upload`);
 });
 ```
 

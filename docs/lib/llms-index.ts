@@ -26,7 +26,7 @@ const SECTIONS: Array<[string | null, string]> = [
 ];
 
 /** Top-level pages that lead, in this order; the rest follow alphabetically. */
-const LEADING = ["", "quick-start", "manual-setup", "how-it-works", "protocol"];
+const LEADING = ["", "quick-start", "how-it-works", "protocol"];
 
 const isSection = (segment: string | undefined) =>
   segment !== undefined && SECTIONS.some(([name]) => name === segment);

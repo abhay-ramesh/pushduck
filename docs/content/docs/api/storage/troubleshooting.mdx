@@ -3,8 +3,6 @@ title: Troubleshooting
 description: Solve storage API issues including access denied errors, empty file lists, presigned URL problems, and timeout issues. Complete debugging guide with error handling patterns.
 ---
 
-## Storage Issues and Fixes
-
 ## Common Issues
 
 ### Access Denied (403 Errors)
@@ -104,10 +102,10 @@ if (!exists) {
 
 ```typescript
 // Instead of loading all files at once
-const allFiles = await storage.list.files(); // ❌ Loads up to 1000 at once
+const allFiles = await storage.list.files(); // Loads up to 1000 at once
 
 // Use pagination
-const result = await storage.list.paginated({ pageSize: 100 }); // ✅ Better
+const result = await storage.list.paginated({ pageSize: 100 }); // Better
 ```
 
 2. **Use async generators for processing**:
@@ -189,30 +187,30 @@ const files = await withRetry(() => storage.list.files());
 ### Efficient File Listing
 
 ```typescript
-// ❌ Inefficient - loads up to 1000 files
+// Inefficient - loads up to 1000 files
 const allFiles = await storage.list.files();
 
-// ✅ Efficient - only get what you need
+// Efficient - only get what you need
 const files = await storage.list.files({
   prefix: `users/${userId}/`,
   maxFiles: 50,
 });
 
-// ✅ Even better - use pagination for large datasets
+// Even better - use pagination for large datasets
 const result = await storage.list.paginated({ pageSize: 20 });
 ```
 
 ### Batch Metadata Retrieval
 
 ```typescript
-// ❌ Slow - one request at a time
+// Slow - one request at a time
 const fileInfos = [];
 for (const key of fileKeys) {
   const info = await storage.metadata.getInfo(key);
   fileInfos.push(info);
 }
 
-// ✅ Faster - one request per file, all in parallel
+// Faster - one request per file, all in parallel
 const results = await storage.metadata.getBatch(fileKeys);
 ```
 
@@ -244,8 +242,7 @@ async function getCachedFiles(prefix?: string) {
 
 ### Enable Debug Logging
 
-```typescript
-// lib/upload.ts
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()

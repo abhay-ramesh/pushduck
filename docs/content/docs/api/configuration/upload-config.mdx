@@ -3,10 +3,6 @@ title: Upload Configuration
 description: Complete guide to configuring pushduck with the createUploadConfig builder
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-
-## Router Configuration Options
-
 The `createUploadConfig()` builder provides a fluent API for connecting your storage provider and setting what all routes share. File limits, authentication and lifecycle hooks are set on each [route](/docs/api/routes).
 
 ## Basic Setup
@@ -293,8 +289,7 @@ For rate limits, count in `.onStart()`: see
 
 ## Complete Example
 
-```typescript
-// lib/upload.ts
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
 export const { storage, upload } = createUploadConfig()
@@ -334,9 +329,7 @@ export const router = upload.createRouter({
 
 pushduck does not read environment variables itself. These are the names the examples on this page pass to `.provider()`:
 
-```bash
-# .env.local
-
+```bash title=".env.local"
 # Cloudflare R2
 CLOUDFLARE_ACCOUNT_ID=your-account-id
 CLOUDFLARE_R2_ACCESS_KEY_ID=your_access_key

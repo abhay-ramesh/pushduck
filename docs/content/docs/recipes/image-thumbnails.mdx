@@ -1,10 +1,7 @@
 ---
 title: Image thumbnails
 description: Generate responsive derivatives with Sharp after upload.
-icon: Image
 ---
-
-import { Callout } from "fumadocs-ui/components/callout";
 
 Pushduck stores the original. Generating a thumbnail set is one hook away, using
 [Sharp](https://sharp.pixelplumbing.com/) — which is faster and better tested
@@ -12,8 +9,7 @@ than anything a first-party feature would ship.
 
 ## The route
 
-```typescript
-// app/api/upload/route.ts
+```typescript title="app/api/upload/route.ts"
 import { createUploadConfig } from "pushduck/server";
 
 const { upload } = createUploadConfig()
@@ -48,8 +44,7 @@ export const { GET, POST } = router.handlers;
 
 ## The worker
 
-```typescript
-// worker/thumbnail.ts
+```typescript title="worker/thumbnail.ts"
 import sharp from "sharp";
 
 export async function thumbnailJob({

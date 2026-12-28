@@ -1,20 +1,8 @@
 ---
 title: MinIO
-description: Complete MinIO setup guide for self-hosted S3-compatible object storage. Docker deployment, production configuration, SSL setup, and pushduck integration for private file uploads.
+description: Run S3-compatible storage on your own machine or server.
 icon: minio
 ---
-
-## Using MinIO
-
-Set up MinIO for self-hosted, S3-compatible object storage with full control and privacy.
-
-## Why Choose MinIO?
-
-- **🏠 Self-Hosted**: Complete control over your data and infrastructure
-- **🔗 S3 Compatible**: Drop-in replacement for AWS S3 API
-- **Cost Effective**: No cloud provider fees - just your server costs
-- **Private**: Keep sensitive data on your own infrastructure
-- **High Performance**: Optimized for speed and throughput
 
 ## Quick Start with Docker
 
@@ -56,7 +44,7 @@ docker run -d \
 4. Click **"Create"**
 5. **Save your Access Key and Secret Key**
 
-## 🏭 Production Docker Setup
+## Production Docker Setup
 
 ### Docker Compose Configuration
 
@@ -90,8 +78,7 @@ volumes:
 
 ### Environment Variables
 
-```bash
-# .env
+```bash title=".env"
 MINIO_ROOT_USER=your-admin-username
 MINIO_ROOT_PASSWORD=your-secure-password-min-8-chars
 ```
@@ -102,7 +89,7 @@ MINIO_ROOT_PASSWORD=your-secure-password-min-8-chars
 docker-compose up -d
 ```
 
-## 🌐 Production Deployment
+## Production Deployment
 
 ### 1. Reverse Proxy Setup (Nginx)
 
@@ -179,7 +166,7 @@ For production deployments, you can use a custom domain:
    server {
        listen 80;
        server_name uploads.yourdomain.com;
-       
+
        location / {
            proxy_pass http://localhost:9000;
            proxy_set_header Host $host;
@@ -203,8 +190,7 @@ For production deployments, you can use a custom domain:
 
 ## Update Your Upload Configuration
 
-```typescript
-// lib/upload.ts
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
@@ -227,22 +213,13 @@ rest of the setup.
 
 `endpoint` can be a full URL (`http://localhost:9000`) or a host the way `mc alias` shows it (`localhost:9000`). Without a scheme it is reached over `http`; set `useSSL: true` for `https`, and `port` if the host leaves it out. Requests are always path-style, and MinIO has no per-object ACLs — make a bucket public with `mc anonymous set download`.
 
-## 🧪 Test Your Setup
+## Test Your Setup
 
 ```bash
 npx @pushduck/cli@latest test
 ```
 
 This checks the credentials in `.env.local` and that the bucket is reachable.
-
-## You're Ready!
-
-Your MinIO server is configured! Benefits:
-
-- **Full control** over your data
-- **No cloud fees** - just server costs
-- **High performance** for local/regional traffic
-- **Complete privacy** for sensitive files
 
 ## Security Configuration
 
@@ -432,29 +409,10 @@ services:
   # minio3, minio4...
 ```
 
-## 🆘 Common Issues
+## Common Issues
 
-**Connection refused?** → Check MinIO is running and port 9000 is accessible  
-**Access denied?** → Verify access keys and bucket permissions  
-**CORS errors?** → MinIO's CORS is server-wide, not per bucket. It allows every origin unless `MINIO_API_CORS_ALLOW_ORIGIN` is set, so add your origin there. Run `npx @pushduck/cli@latest cors check --origin <your origin>` to confirm. For detailed CORS configuration, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).  
-**Slow uploads?** → Check network connection and server resources  
-**SSL errors?** → Verify certificate configuration for custom domains
-
-## Use Cases
-
-### Development Environment
-
-- **Local testing** without cloud dependency
-- **Offline development** for air-gapped environments
-- **Cost-free** development and testing
-
-### Production Scenarios
-
-- **Data sovereignty** requirements
-- **High-security** environments
-- **Edge computing** deployments
-- **Hybrid cloud** strategies
-
----
-
-**Next:** [Upload Your First Image](/docs/guides/image-uploads) or explore [Google Cloud Storage](/docs/providers/google-cloud)
+- **Connection refused?** Check MinIO is running and port 9000 is accessible
+- **Access denied?** Verify access keys and bucket permissions
+- **CORS errors?** MinIO's CORS is server-wide, not per bucket. It allows every origin unless `MINIO_API_CORS_ALLOW_ORIGIN` is set, so add your origin there. Run `npx @pushduck/cli@latest cors check --origin <your origin>` to confirm. For detailed CORS configuration, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).
+- **Slow uploads?** Check network connection and server resources
+- **SSL errors?** Verify certificate configuration for custom domains

@@ -1,10 +1,7 @@
 ---
 title: "CORS & ACL Setup"
 description: "Complete guide to configuring CORS policies and understanding ACL differences across cloud providers"
-icon: Shield
 ---
-
-## CORS & ACL Setup
 
 This guide covers Cross-Origin Resource Sharing (CORS) configuration for file uploads and provides an overview of Access Control Lists (ACLs) across different cloud storage providers.
 
@@ -370,11 +367,11 @@ const router = upload.createRouter({
 
 ### Provider Support Matrix
 
-| Feature                       | AWS S3 | Cloudflare R2        | DigitalOcean Spaces | MinIO               |
-| ----------------------------- | ------ | -------------------- | ------------------- | ------------------- |
-| Bucket CORS (`PutBucketCors`) | ✅ Yes | ✅ Yes (admin token) | ✅ Yes              | ❌ Server-wide only |
-| Canned ACLs                   | ✅ Yes | ❌ No                | ✅ Limited          | ❌ No               |
-| Bucket Policies               | ✅ Yes | ✅ Yes               | ❌ No               | ✅ Yes              |
-| Public Access                 | ✅ Yes | ✅ Dashboard         | ✅ Yes              | ✅ Policies         |
+| Feature                       | AWS S3 | Cloudflare R2     | DigitalOcean Spaces | MinIO            |
+| ----------------------------- | ------ | ----------------- | ------------------- | ---------------- |
+| Bucket CORS (`PutBucketCors`) | Yes    | Yes (admin token) | Yes                 | Server-wide only |
+| Canned ACLs                   | Yes    | No                | Limited             | No               |
+| Bucket Policies               | Yes    | Yes               | No                  | Yes              |
+| Public Access                 | Yes    | Dashboard         | Yes                 | Policies         |
 
 This guide should help you configure CORS properly and understand how ACLs work differently across providers. Remember to test your configuration thoroughly in both development and production environments.

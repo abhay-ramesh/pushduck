@@ -21,6 +21,16 @@ const config = {
         destination: "https://discord.gg/CXu3432XGM",
         permanent: false, // Use 302 so you can easily change the Discord invite later
       },
+      {
+        source: "/upload",
+        destination: "/docs/examples",
+        permanent: true,
+      },
+      {
+        source: "/docs/manual-setup",
+        destination: "/docs/quick-start",
+        permanent: true,
+      },
       ...["s3-router", "configuration/server-router"].map((page) => ({
         source: `/docs/api/${page}`,
         destination: "/docs/api/routes",

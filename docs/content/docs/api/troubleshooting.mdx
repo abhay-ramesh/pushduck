@@ -3,10 +3,6 @@ title: Troubleshooting
 description: Fix common pushduck issues including CORS errors, TypeScript problems, upload failures, and environment variable configuration. Complete troubleshooting guide with solutions.
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
-
-## Common Issues and Solutions
-
 Got an error `code`? Its page has the cause and the fix: see [Errors](/docs/errors). This page covers problems that have no code.
 
 ## Upload Failures
@@ -18,7 +14,7 @@ Got an error `code`? Its page has the cause and the fix: see [Errors](/docs/erro
 **Symptoms:**
 
 ```
-Access to XMLHttpRequest at 'https://bucket.s3.amazonaws.com/...' 
+Access to XMLHttpRequest at 'https://bucket.s3.amazonaws.com/...'
 from origin 'http://localhost:3000' has been blocked by CORS policy
 ```
 
@@ -53,8 +49,7 @@ Error: Environment variable CLOUDFLARE_R2_ACCESS_KEY_ID is not defined
 2. **Verify variable names** match exactly (case-sensitive)
 3. **Restart your development server** after adding new variables
 
-```bash
-# .env.local
+```bash title=".env.local"
 CLOUDFLARE_R2_ACCESS_KEY_ID=your_access_key
 CLOUDFLARE_R2_SECRET_ACCESS_KEY=your_secret_key
 CLOUDFLARE_ACCOUNT_ID=your_account_id
@@ -67,8 +62,7 @@ R2_BUCKET=your-bucket-name
 
 **Solution:** Check and adjust size limits:
 
-```typescript
-// app/api/upload/route.ts
+```typescript title="app/api/upload/route.ts"
 const uploadRouter = upload.createRouter({
   imageUpload: upload
     .image()
@@ -85,16 +79,15 @@ const uploadRouter = upload.createRouter({
 
 **Solution:** Ensure proper type exports:
 
-```typescript
-// app/api/upload/route.ts
+```typescript title="app/api/upload/route.ts"
 export const { GET, POST } = uploadRouter.handlers;
-export type AppRouter = typeof uploadRouter; // ✅ Export the type
+export type AppRouter = typeof uploadRouter; // Export the type
 
 // lib/upload-client.ts
 import type { AppRouter } from "@/app/api/upload/route";
 
 export const upload = createUploadClient<AppRouter>({
-  // ✅ Use the type
+  // Use the type
   endpoint: "/api/upload",
 });
 ```
@@ -121,7 +114,7 @@ export const upload = createUploadClient<AppRouter>({
 // File streaming is handled automatically
 // No additional configuration needed
 const { uploadFiles } = upload.fileUpload();
-await uploadFiles(largeFiles); // ✅ Streams automatically
+await uploadFiles(largeFiles); // Streams automatically
 ```
 
 ## Getting Help

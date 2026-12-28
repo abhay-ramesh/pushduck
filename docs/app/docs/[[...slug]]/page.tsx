@@ -27,18 +27,25 @@ export default async function Page(props: {
       }}
       toc={toc}
       full={page.data.full}
+      className="max-w-[800px]"
     >
-      <DocsTitle>{page.data.title}</DocsTitle>
-      <DocsDescription className="mb-0">
-        {page.data.description}
-      </DocsDescription>
-      <div className="flex flex-row gap-2 text-sm items-center border-b pt-0 pb-6">
-        <LLMCopyButton markdownUrl={`${page.url}.mdx`} />
-        <ViewOptions
-          markdownUrl={`${page.url}.mdx`}
-          githubUrl={`https://github.com/abhay-ramesh/pushduck/blob/main/docs/content/docs/${page.path}`}
-        />
-      </div>
+      <header className="mb-4 flex flex-col gap-x-6 gap-y-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <DocsTitle className="text-4xl font-extrabold tracking-tight">
+            {page.data.title}
+          </DocsTitle>
+          <DocsDescription className="mt-3 mb-0 text-lg text-pretty">
+            {page.data.description}
+          </DocsDescription>
+        </div>
+        <div className="flex shrink-0 gap-2 sm:pt-1.5">
+          <LLMCopyButton markdownUrl={`${page.url}.mdx`} />
+          <ViewOptions
+            markdownUrl={`${page.url}.mdx`}
+            githubUrl={`https://github.com/abhay-ramesh/pushduck/blob/main/docs/content/docs/${page.path}`}
+          />
+        </div>
+      </header>
       <DocsBody>
         <MDXContent
           components={getMDXComponents({

@@ -3,12 +3,8 @@ title: useUploadRoute
 description: React hook for uploading files with reactive state management
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
 import { TypeTable } from "fumadocs-ui/components/type-table";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { formatETA, formatUploadSpeed } from "pushduck";
-
-## useUploadRoute Hook
 
 A React hook that provides reactive state management for file uploads with progress tracking and error handling.
 
@@ -22,10 +18,10 @@ A React hook that provides reactive state management for file uploads with progr
 
 Use `useUploadRoute` when:
 
-- 🪝 **Prefer React hooks** - familiar pattern for React developers
-- 🧩 **Granular control** needed over individual upload state
-- 🔄 **Component-level state** management preferred
-- 👥 **Team preference** for hook-based patterns
+- **Prefer React hooks** - familiar pattern for React developers
+- **Granular control** needed over individual upload state
+- **Component-level state** management preferred
+- **Team preference** for hook-based patterns
 
 ## Alternative Approach
 
@@ -187,13 +183,13 @@ type UseUploadRoute = {
 ### Type Parameter Benefits
 
 ```typescript
-// ✅ With type parameter - better type safety
+// With type parameter - better type safety
 const { uploadFiles } = useUploadRoute<AppRouter>("imageUpload");
 // - Route names are validated at compile time
 // - IntelliSense shows available routes
 // - Typos caught during development
 
-// ✅ Without type parameter - still works
+// Without type parameter - still works
 const { uploadFiles } = useUploadRoute("imageUpload");
 // - Works with any string
 // - Less type safety but more flexible
@@ -314,13 +310,13 @@ const { uploadFiles } = useUploadRoute<AppRouter>("imageUpload", {
 
   // 2. Called with progress updates (0-100)
   onProgress: (progress) => {
-    console.log("📊 Progress:", progress + "%");
+    console.log("Progress:", progress + "%");
     setProgress(progress);
   },
 
   // 3. Called with the files that uploaded
   onComplete: (results) => {
-    console.log("✅ Upload complete!");
+    console.log("Upload complete!");
     results.forEach((file) => {
       console.log("File URL:", file.publicUrl); // Permanent, needs public access
       console.log("Download URL:", file.presignedUrl); // Temporary access (1 hour)
@@ -330,7 +326,7 @@ const { uploadFiles } = useUploadRoute<AppRouter>("imageUpload", {
 
   // Called for each file that fails, or once if the request is rejected
   onError: (error) => {
-    console.log("❌ Upload failed:", error.message);
+    console.log("Upload failed:", error.message);
     setUploading(false);
   },
 });
@@ -501,8 +497,8 @@ export function ProductImageUpload({ productId }: { productId: string }) {
       <div className="metadata-controls">
         <label>
           Image Type:
-          <select 
-            value={imageType} 
+          <select
+            value={imageType}
             onChange={(e) => setImageType(e.target.value as typeof imageType)}
           >
             <option value="main">Main Product Image</option>
@@ -570,8 +566,6 @@ const onSubmit = (data) => {
   console.log(data.attachments);
 };
 ```
-
----
 
 <Callout type="success">
   **Flexible API:** Use this hook when you prefer React's familiar hook patterns
