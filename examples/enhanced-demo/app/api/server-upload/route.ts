@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
 
 // Enhanced download function with better error handling and metadata
 export async function downloadFileUseFetch(url: string): Promise<{
-  fileData: Uint8Array;
+  fileData: Uint8Array<ArrayBuffer>;
   contentType: string;
   contentLength: number;
 } | null> {

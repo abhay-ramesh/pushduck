@@ -30,7 +30,7 @@
         "build:registry": "npx shadcn@canary build",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
-        "type-check": "tsc --noEmit",
+        "type-check": "bun check --no-script",
         "test": "bun test",
         "test:watch": "bun test --watch",
         "test:coverage": "bun test --coverage"

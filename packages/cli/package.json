@@ -18,7 +18,7 @@
     "test:watch": "bun test --watch",
     "test:coverage": "bun test --coverage",
     "lint": "eslint src",
-    "type-check": "tsc --noEmit"
+    "type-check": "bun check --no-script"
   },
   "keywords": [
     "nextjs",

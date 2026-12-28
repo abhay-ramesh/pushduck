@@ -98,6 +98,10 @@ jobs:
       - name: 🏗️ Setup project
         uses: ./.github/actions/setup
 
+      # First: type-check, lint and several tests read the built packages.
+      - name: 🏗️ Build packages
+        run: bun run build:packages
+
       - name: 🧪 Run tests
         run: bun run test
 

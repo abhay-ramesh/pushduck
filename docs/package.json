@@ -6,7 +6,8 @@
     "build": "next build && node scripts/check-analytics-bundle.mjs",
     "dev": "next dev",
     "start": "next start",
-    "postinstall": "fumadocs-mdx"
+    "postinstall": "fumadocs-mdx",
+    "type-check": "bun check --no-script"
   },
   "dependencies": {
     "@t3-oss/env-nextjs": "^0.13.11",

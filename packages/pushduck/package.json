@@ -220,7 +220,7 @@
     "size-check": "node scripts/size-check.js",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix",
-    "type-check": "tsc --noEmit",
+    "type-check": "bun check --no-script",
     "test": "bun test --conditions=browser --conditions=development --parallel",
     "test:watch": "bun test --conditions=browser --conditions=development --watch",
     "test:coverage": "bun test --conditions=browser --conditions=development --parallel --coverage --coverage-reporter=text --coverage-reporter=lcov",
