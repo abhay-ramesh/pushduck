@@ -1,58 +1,21 @@
+import { llmsIndex } from "@/lib/llms-index";
 import { baseUrl } from "@/lib/metadata";
 import { source } from "@/lib/source";
 
 export const revalidate = false;
 
-/**
- * The llms.txt index (https://llmstxt.org): what pushduck is, and one line
- * per docs page pointing at its markdown.
- *
- * This used to serve every page concatenated, close to 900KB, which an agent
- * either truncates or refuses. An index lets it read the few pages it needs.
- * The concatenation lives on at /llms-full.txt.
- */
-
-/** Sections in reading order; the first slug segment decides a page's section. */
-const SECTIONS: Array<[string | null, string]> = [
-  [null, "Getting started"],
-  ["providers", "Storage providers"],
-  ["integrations", "Framework integrations"],
-  ["guides", "Guides"],
-  ["recipes", "Recipes"],
-  ["api", "API reference"],
-];
-
-/** Top-level pages that lead, in this order; the rest follow alphabetically. */
-const LEADING = ["", "quick-start", "manual-setup", "how-it-works", "protocol"];
-
+/** The docs index; every page in one file is at /llms-full.txt. */
 export async function GET() {
   const url = (path: string) => new URL(path, baseUrl).toString();
-  const pages = source.getPages();
-
-  const sections = SECTIONS.map(([segment, title]) => {
-    const inSection = pages
-      .filter((page) =>
-        segment === null
-          ? page.slugs.length <= 1 &&
-            !SECTIONS.some(([s]) => s === page.slugs[0])
-          : page.slugs[0] === segment,
-      )
-      .sort(
-        (a, b) => rank(a.slugs) - rank(b.slugs) || a.url.localeCompare(b.url),
-      );
-
-    const lines = inSection.map((page) => {
-      const markdown = page.slugs.length
-        ? `${page.url}.mdx`
-        : "/docs/index.mdx";
-      const description = page.data.description
-        ? `: ${page.data.description}`
-        : "";
-      return `- [${page.data.title}](${url(markdown)})${description}`;
-    });
-
-    return lines.length ? `## ${title}\n\n${lines.join("\n")}` : "";
-  });
+  const index = llmsIndex(
+    source.getPages().map(({ slugs, url: path, data }) => ({
+      slugs,
+      path,
+      title: data.title,
+      description: data.description,
+    })),
+    ({ slugs, path }) => url(slugs.length ? `${path}.mdx` : "/docs/index.mdx"),
+  );
 
   const body = `# Pushduck
 
@@ -62,7 +25,9 @@ Install with \`npm install pushduck\`. The server defines upload routes with a s
 
 **Setting pushduck up in a project?** Follow the skill at ${url("/skill.md")}: it covers inspecting the project, the route, provider config, client, bucket CORS and verification, in order.
 
-${sections.filter(Boolean).join("\n\n")}
+**Already using pushduck?** The docs for the installed version are in the package: start at \`node_modules/pushduck/dist/docs/llms.txt\`.
+
+${index}
 
 ## Optional
 
@@ -73,12 +38,4 @@ ${sections.filter(Boolean).join("\n\n")}
   return new Response(body, {
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
-}
-
-function rank(slugs: string[]): number {
-  // Within a section, the folder's own index page ("/docs/providers") leads.
-  if (SECTIONS.some(([s]) => s !== null && s === slugs[0]))
-    return slugs.length === 1 ? -1 : 0;
-  const i = LEADING.indexOf(slugs[0] ?? "");
-  return i === -1 ? LEADING.length : i;
 }

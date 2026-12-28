@@ -81,6 +81,8 @@ interface GenerateFilesOptions {
   credentials: ProviderCredentials;
   apiPath: string;
   examples: Examples;
+  /** Leaves out the note for coding agents. */
+  skipAgents?: boolean;
 }
 
 /** A file's content and where it goes, relative to the project root. */
@@ -133,6 +135,7 @@ export async function planFiles(
   const additions = await Promise.all([
     planEnvFile(projectInfo, provider, credentials),
     planGitignore(projectInfo),
+    options.skipAgents ? undefined : planAgentsFile(projectInfo, apiPath),
   ]);
   return [...planned, ...additions.filter((file) => file !== undefined)];
 }
@@ -765,6 +768,58 @@ async function planGitignore({
     path: ".gitignore",
     content: append(existing, [".env.local"]),
     action: existing === undefined ? "create" : "update",
+  };
+}
+
+const AGENTS_BLOCK = /<!-- BEGIN:pushduck -->.*?<!-- END:pushduck -->/s;
+
+/**
+ * Tells coding agents where the docs for the installed version are.
+ *
+ * Agents read AGENTS.md (or CLAUDE.md) in every session, and otherwise write
+ * the API they remember from training. Only the marked block is ours: the rest
+ * of the file is left alone, and running again updates the block in place.
+ */
+async function planAgentsFile(
+  { rootDir, router, typescript, useSrcDir }: ProjectInfo,
+  apiPath: string,
+): Promise<PlannedFile> {
+  const src = useSrcDir ? "src/" : "";
+  const ext = typescript ? "ts" : "js";
+  const route = `${src}${router === "app" ? `app${apiPath}/route` : `pages${apiPath}`}.${ext}`;
+  const block = `<!-- BEGIN:pushduck -->
+## File uploads
+
+Uploads use pushduck. Before changing upload code, read the page you need from
+\`node_modules/pushduck/dist/docs/llms.txt\` (or https://pushduck.org/llms.txt).
+It matches the installed version, which may differ from what you remember.
+
+- Routes, limits and who may upload: \`${route}\`
+- Storage: \`${src}lib/upload-config.${ext}\`. Client: \`${src}lib/upload-client.${ext}\`
+- Add a route: \`npx @pushduck/cli@latest add-route <name> --type image\`
+- Check storage: \`npx @pushduck/cli@latest test\`, then \`cors check --origin <url>\`
+<!-- END:pushduck -->`;
+
+  const agents = await read(rootDir, "AGENTS.md");
+  const claude = await read(rootDir, "CLAUDE.md");
+  const [file, existing] =
+    agents === undefined && claude !== undefined
+      ? ["CLAUDE.md", claude]
+      : ["AGENTS.md", agents];
+
+  const content =
+    existing !== undefined && AGENTS_BLOCK.test(existing)
+      ? existing.replace(AGENTS_BLOCK, () => block)
+      : append(existing, [block]);
+  return {
+    path: file,
+    content,
+    action:
+      existing === undefined
+        ? "create"
+        : existing === content
+          ? "unchanged"
+          : "update",
   };
 }
 
