@@ -251,8 +251,9 @@ export async function POST(event: APIEvent) {
 ### Upload Component
 
 SolidJS uses its own binding, `pushduck/solid`. Each route returns
-`[state, actions]`, where `state` is a Solid store: read `state.files` in JSX
-without destructuring it, so it stays reactive.
+`[state, actions]`, where `state` reads like a Solid store: use `state.files` in
+JSX without destructuring it, so it stays reactive. It works with Solid 1 and,
+after pushduck 0.8.0, Solid 2.
 
 ```tsx title="src/components/UploadDemo.tsx"
 /** @jsxImportSource solid-js */

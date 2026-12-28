@@ -40,7 +40,7 @@ export default defineConfig({
   treeshake: true,
   sourcemap: false,
   deps: {
-    neverBundle: ["react", "crypto", "vue", "solid-js", "solid-js/store"],
+    neverBundle: ["react", "crypto", "vue", "solid-js"],
   },
   // The package is "type": "module", so a .js file is parsed as ESM by Node.
   // Emitting the CommonJS build as .js therefore produced files Node could not

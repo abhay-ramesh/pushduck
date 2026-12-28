@@ -23,8 +23,9 @@
 - **Finished files on the client carry `storagePath` and `publicUrl`.** The
   server always sent them; the client dropped them. Files uploaded in parts now
   also have a `presignedUrl`, as smaller files do.
-- **`pushduck/solid` declares `solid-js` below 2.** Solid 2 removed
-  `solid-js/store`, which the binding uses. The old range accepted it.
+- **`pushduck/solid` works with Solid 2** as well as Solid 1. Its state reads as
+  before, but is no longer a Solid store, so `unwrap(state)` returns it
+  unchanged. Use `{ ...file }` for a plain copy.
 - **One `.accept()` list means "any of these".** `.accept(["image/png", ".svg"])`
   used to require both, so it rejected every PNG. It now matches either, like
   the HTML `accept` attribute. Separate `.accept()` calls still all apply.
@@ -43,7 +44,6 @@
 - **Refused files say why.** Too large is `FILE_TOO_LARGE` and the wrong type is
   `FILE_TYPE_NOT_ALLOWED`. Both were `VALIDATION_FAILED`, so update any client
   code that compares `errorCode` with it.
-
 - **`storage.list` and `storage.delete` see every file.** S3 returns 1000 keys
   per request and pushduck made one, so `byExtension`, `bySize`, `byDate`,
   `directories`, a `maxFiles` above 1000 and `delete.byPrefix` silently left
@@ -73,7 +73,7 @@
 ### 🤖 For coding agents
 
 - **The docs ship in the package.** `node_modules/pushduck/dist/docs/llms.txt`
-  indexes 83 Markdown pages that match the installed version. The setup skill
+  indexes every docs page as Markdown, matching the installed version. The setup skill
   is at `skills/pushduck/SKILL.md`. The package grows from 224 KB to 435 KB;
   nothing is added to your bundle.
 - **`pushduck init` runs without a terminal.** Every question has a flag,
