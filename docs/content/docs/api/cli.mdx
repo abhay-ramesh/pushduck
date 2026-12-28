@@ -1,170 +1,151 @@
 ---
 title: CLI Reference
-description: Complete reference for the pushduck CLI tool with all commands, options, and examples
+description: Every pushduck CLI command and flag, for people, scripts and coding agents
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Steps, Step } from "fumadocs-ui/components/steps";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
-import { Files, Folder, File } from "fumadocs-ui/components/files";
 
-<Callout type="success">
-  **🚀 Recommended**: Use our CLI for the fastest setup experience
-</Callout>
+`@pushduck/cli` sets up uploads in a Next.js app, checks the storage behind them, and adds routes and components later. Run it with `npx`; there is nothing to install.
 
-<Callout type="warning">
-  **Next.js Only**: The pushduck CLI currently only supports Next.js projects.
-  Support for other frameworks is coming soon.
-</Callout>
-
-## Quick Start
-
-Get your file uploads working in under 2 minutes with our interactive CLI tool.
-
-```npm
+```bash
 npx @pushduck/cli@latest init
 ```
 
-The CLI will automatically:
+<Callout>
+  `init` and `add-route` write Next.js code. `test` and `cors` work for any app
+  that keeps its credentials in the environment, `.env.local` or `.env`. For
+  other frameworks, see [Manual setup](/docs/manual-setup).
+</Callout>
 
-- 🔍 **Detect your package manager** (npm, pnpm, yarn, bun)
-- 📦 **Install dependencies** using your preferred package manager
-- ☁️ **Set up your storage provider** (Cloudflare R2, AWS S3, etc.)
-- 🛠️ **Generate type-safe code** (API routes, client, components)
-- ⚙️ **Configure environment** variables and bucket setup
+## Scripts, CI and coding agents
 
-## What the CLI Does
+Every question has a flag, and without a terminal nothing is asked. A command then uses its default, or stops and names the flag it needs.
 
-<Cards>
-  <Card
-    title="Project Detection"
-    description="Automatically detects your Next.js setup"
-  >
-    - Detects App Router vs Pages Router - Finds existing TypeScript
-    configuration - Checks for existing upload implementations - Validates
-    project structure
-  </Card>
+```bash
+npx @pushduck/cli@latest init --provider cloudflare-r2 --bucket uploads --yes --json
+```
 
-<Card
-  title="Provider Setup"
-  description="Configures your chosen cloud storage provider"
->
-  - AWS S3, Cloudflare R2, DigitalOcean Spaces - Google Cloud Storage, MinIO,
-  Neon Object Storage - Automatic bucket creation - Bucket CORS checked and
-  applied with `pushduck cors`
-</Card>
+- `-y, --yes` asks nothing, even in a terminal.
+- `--json` prints one JSON document on stdout. Everything else goes to stderr.
+- `--dry-run` on `init` lists every file it would create or change, and changes nothing.
+- A failure says what to do next. With `--json` that is `error.code`, `error.message` and `error.fix`.
 
-<Card title="Code Generation" description="Creates production-ready code">
-  - Type-safe API routes - Upload client configuration - Example components -
-  Environment variable templates
-</Card>
+| Exit code | Meaning                                                             |
+| --------- | ------------------------------------------------------------------- |
+| `0`       | Done                                                                |
+| `1`       | It did not work: the bucket was refused, a file was in the way      |
+| `2`       | Different arguments are needed: a flag is missing, unknown or wrong |
 
-  <Card
-    title="Interactive Setup"
-    description="Guided configuration with smart defaults"
-  >
-    The CLI walks you through each step, asking only what's necessary for your
-    specific setup.
-  </Card>
-</Cards>
+Keys are never flags, because a command line ends up in shell history and logs. Put them in the environment or in `.env.local`.
 
-## CLI Commands
+## `init`
 
-### `init` - Initialize Setup
+Adds an upload route, a config, a typed client and, unless you say otherwise, an example page.
 
-```npm
+```bash
 npx @pushduck/cli@latest init [options]
 ```
 
-**Options:**
+| Flag                | What it does                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `--provider <type>` | `aws`, `cloudflare-r2`, `digitalocean`, `minio`, `neon` or `gcs`. Found from the credentials if they are set |
+| `--bucket <name>`   | Bucket name                                                                                                  |
+| `--region <region>` | Bucket region                                                                                                |
+| `--endpoint <url>`  | Storage endpoint, for `minio` and `neon`                                                                     |
+| `--account-id <id>` | Cloudflare account ID, for `cloudflare-r2`                                                                   |
+| `--api-path <path>` | Path of the upload API. Default `/api/upload`                                                                |
+| `--examples <what>` | `full` (a page and its components), `components` or `none`. Default `full`                                   |
+| `--skip-examples`   | Same as `--examples none`                                                                                    |
+| `--create-bucket`   | Create the bucket if it does not exist, and allow browser uploads from any origin                            |
+| `--skip-bucket`     | Do not offer to create the bucket                                                                            |
+| `--skip-install`    | Do not install packages                                                                                      |
+| `--force`           | Overwrite files that have been edited                                                                        |
+| `-y, --yes`         | Ask nothing                                                                                                  |
+| `--dry-run`         | Show what would change, and change nothing                                                                   |
+| `--json`            | Print the result as JSON                                                                                     |
 
-- `--provider <type>` - Skip provider selection (aws|cloudflare-r2|digitalocean|minio|neon|gcs)
-- `--skip-examples` - Don't generate example components
-- `--skip-bucket` - Don't create S3 bucket automatically
-- `--api-path <path>` - Custom API route path (default: `/api/upload`)
-- `--dry-run` - Show what would be created without creating
-- `--verbose` - Show detailed output
+It can run more than once. Files that are already right are left alone, and one that has been edited is only replaced with `--force`. Variables it does not know a value for are added to `.env.local` empty, and listed at the end (`missingEnv` in the JSON).
 
-**Examples:**
+### What it writes
 
-```bash tab="Quick Setup"
-# Interactive setup with all prompts
-npx @pushduck/cli@latest init
-```
+| File                                             | Purpose                                             |
+| ------------------------------------------------ | --------------------------------------------------- |
+| `app/api/upload/route.ts`                        | The routes: what may be uploaded, by whom, where to |
+| `lib/upload-config.ts`                           | The storage provider, read from the environment     |
+| `lib/upload-client.ts`                           | The typed client, one hook per route                |
+| `components/ui/upload-zone.tsx`, `file-list.tsx` | Example components                                  |
+| `app/upload/page.tsx`                            | Example page                                        |
+| `.env.local`                                     | The provider's variables. Existing ones are kept    |
+| `.gitignore`                                     | Gets `.env.local`, if git would have accepted it    |
 
-```bash tab="AWS Direct"
-# Skip provider selection, use AWS S3
-npx @pushduck/cli@latest init --provider aws
-```
+It follows the project: `src/`, the Pages Router, JavaScript, and an `@/` import alias. It also installs `pushduck`, and `react-dropzone` for the examples, with the package manager the project uses (npm, pnpm, yarn or bun). In a monorepo, run it in the app's folder.
 
-```bash tab="Custom API Path"
-# Use custom API route path
-npx @pushduck/cli@latest init --api-path /api/files
-```
+The middleware it writes accepts everyone as `demo-user`. Replace that with your own sign-in check before you deploy.
 
-```bash tab="Components Only"
-# Generate only components, skip bucket creation
-npx @pushduck/cli@latest init --skip-bucket --skip-examples
-```
+## `test`
 
-### `add` - Add Upload Route
-
-```bash
-npx @pushduck/cli@latest add
-```
-
-Add new upload routes to existing configuration:
-
-```bash
-# Interactive route builder
-npx @pushduck/cli@latest add
-
-# Example output:
-# Added imageUpload route for profile pictures
-# Added documentUpload route for file attachments
-# Updated router types
-```
-
-### `test` - Test Configuration
-
-```bash
-npx @pushduck/cli@latest test [options]
-```
-
-**Options:**
-
-- `--verbose` - Show detailed test output
-
-Finds your provider's credentials in the environment, `.env.local` or `.env`, and checks that the bucket is reachable with them:
+Checks that the credentials reach the bucket.
 
 ```bash
 npx @pushduck/cli@latest test
 
-# Example output:
-# ✓ Found MINIO credentials
-# ✔ S3 connection successful
-# ✓ Connection test successful
+# Using the minio credentials.
+# ✔ Connected to the bucket "uploads"
+# The server can use the bucket.
 ```
 
-Use `cors check` to check the bucket's CORS.
+It reads the environment, then `.env.local`, then `.env`. `--provider <type>` picks one when several are set up, and `--json` prints the result as JSON. It exits with code 1 when a variable is missing, which it names, or when the bucket can't be used, with the reason.
 
-### `cors` - Check and Fix Bucket CORS
+This is the server's side only. Browser uploads also need the bucket's CORS rules, which `cors check` tests.
 
-Browsers upload straight to the bucket, so the bucket's CORS rules must allow every origin your app is served from. These commands use the same credentials as `test`.
+## `add-route`
+
+Adds a route to the app's upload router.
 
 ```bash
-npx @pushduck/cli@latest cors check --origin <origins...> [--provider <type>]
-npx @pushduck/cli@latest cors apply --origin <origins...> [--provider <type>] [--yes]
+npx @pushduck/cli@latest add-route avatarUpload --type image --max-size 2MB --max-files 1
+
+# Added avatarUpload to app/api/upload/route.ts
+# In a component: const { uploadFiles, files } = upload.avatarUpload();
 ```
 
-**Options:**
+| Flag                  | What it does                                                                   |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `--type <type>`       | `image`, `document` or `file`                                                  |
+| `--max-size <size>`   | Largest file. Default `5MB` for images, `10MB` for documents, `50MB` for files |
+| `--max-files <count>` | Most files in one upload                                                       |
+| `--accept <types...>` | MIME types, e.g. `image/png application/pdf`                                   |
+| `--file <path>`       | The file with the router. Found by default                                     |
+| `--print`             | Print the route instead of adding it                                           |
+| `--json`              | Print the result as JSON                                                       |
 
-- `--origin <origins...>` - Origins as the browser sends them: `scheme://host[:port]`, no path. Required.
-- `--provider <type>` - Use this provider's credentials (`aws`, `cloudflare-r2`, `digitalocean`, `minio`, `neon`, `gcs`). By default, the first provider with credentials configured is used.
-- `-y, --yes` - (`apply`) Apply without asking.
+## `add`
 
-#### `cors check`
+Adds UI components through [shadcn](https://ui.shadcn.com), which must be set up in the project.
+
+```bash
+npx @pushduck/cli@latest add upload-dropzone file-list
+```
+
+The components are `upload-dropzone`, `file-list`, `progress-bar`, `upload-button` and `upload-demo`. `--path <path>` puts them somewhere else, and `--registry <url>` takes them from another registry. Without shadcn, use `init --examples components`.
+
+## `cors`
+
+Browser uploads go straight to the bucket, so the bucket must allow your app's origin. `cors check` finds out whether it does, and `cors apply` adds it. Both use the same credentials as `test`.
+
+```bash
+npx @pushduck/cli@latest cors check --origin http://localhost:3000 https://app.example.com
+npx @pushduck/cli@latest cors apply --origin https://app.example.com --yes
+```
+
+| Flag                    | What it does                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `--origin <origins...>` | Origins as the browser sends them: `scheme://host[:port]`, no path. Required |
+| `--provider <type>`     | Which credentials to use, when several are set up                            |
+| `-y, --yes`             | (`apply`) Apply without asking                                               |
+| `--json`                | Print the result as JSON                                                     |
+
+### `cors check`
 
 For each origin, `cors check` reports whether a browser upload (`PUT` with the headers pushduck sends), a download (`GET`), and reading the `ETag` that multipart uploads need would work:
 
@@ -187,9 +168,9 @@ npx @pushduck/cli@latest cors check --origin http://localhost:3000 http://localh
 # Fix: pushduck cors apply --origin http://localhost:3000 --origin http://localhost:51234
 ```
 
-The command reads the bucket's rules with `GetBucketCors` where the provider supports it. It also sends the same preflight `OPTIONS` request a browser sends, so the result is the bucket's own answer, even on providers whose rules can't be read through the S3 API (GCS, MinIO). To see whether `ETag` is exposed, it sends an upload that is bound to fail: it is signed for a credential that doesn't exist, so nothing is written. The command exits with code 1 when any origin would fail, so you can run it in CI.
+The command reads the bucket's rules with `GetBucketCors` where the provider supports it. It also sends the same preflight `OPTIONS` request a browser sends, so the result is the bucket's own answer, even on providers whose rules can't be read through the S3 API (GCS, MinIO). To see whether `ETag` is exposed, it sends an upload that is bound to fail: it is signed for a credential that doesn't exist, so nothing is written. The command exits with code 1 when any origin would fail, or when the bucket could not be reached to find out, so you can run it in CI.
 
-#### `cors apply`
+### `cors apply`
 
 `cors apply` adds the origins that don't already pass to the bucket's rules. Unrelated rules stay as they are. It shows the change as a diff and asks before writing:
 
@@ -222,403 +203,19 @@ npx @pushduck/cli@latest cors apply --origin https://app.example.com
 
 See [CORS & ACL Setup](/docs/guides/security/cors-and-acl) for the rule pushduck needs and why.
 
-## Interactive Setup Walkthrough
+## Environment variables
 
-### Step 1: Project Detection
+`init` writes these names, and `test` and `cors` read them.
 
-```
-🔍 Detecting your project...
-  ✓ Next.js App Router detected
-  ✓ TypeScript configuration found
-  ✓ Package manager: pnpm detected
-  ✓ No existing upload configuration
-  ✓ Project structure validated
-```
+| Provider        | Variables                                                                                                               |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `aws`           | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `S3_BUCKET`                                                 |
+| `cloudflare-r2` | `CLOUDFLARE_R2_ACCESS_KEY_ID`, `CLOUDFLARE_R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `CLOUDFLARE_ACCOUNT_ID`                  |
+| `digitalocean`  | `DO_SPACES_ACCESS_KEY_ID`, `DO_SPACES_SECRET_ACCESS_KEY`, `DO_SPACES_REGION`, `DO_SPACES_BUCKET`                        |
+| `minio`         | `MINIO_ACCESS_KEY_ID`, `MINIO_SECRET_ACCESS_KEY`, `MINIO_ENDPOINT`, `MINIO_BUCKET`, `MINIO_REGION`                      |
+| `neon`          | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `NEON_STORAGE_BUCKET`, and optionally `AWS_REGION` |
+| `gcs`           | `GCS_ACCESS_KEY_ID`, `GCS_SECRET_ACCESS_KEY`, `GCS_REGION`, `GCS_BUCKET`                                                |
 
-### Step 2: Provider Selection
+For an R2 bucket in a jurisdiction, set `CLOUDFLARE_R2_JURISDICTION` to `eu`, `fedramp` or `us` before running `init`. The bucket is only reachable through that jurisdiction's endpoint, so `init` writes it into the config.
 
-```
-? Which cloud storage provider would you like to use?
-❯ Cloudflare R2 (recommended)
-  AWS S3 (classic, widely supported)
-  DigitalOcean Spaces (simple, affordable)
-  Google Cloud Storage (enterprise-grade)
-  MinIO (self-hosted, open source)
-  Neon Object Storage (branchable storage)
-  Custom S3-compatible endpoint
-```
-
-### Step 3: Credential Setup
-
-```
-Setting up Cloudflare R2...
-
-🔍 Checking for existing credentials...
-  ✓ Found CLOUDFLARE_R2_ACCESS_KEY_ID
-  ✓ Found CLOUDFLARE_R2_SECRET_ACCESS_KEY
-  ✓ Found CLOUDFLARE_R2_ACCOUNT_ID
-  ⚠ CLOUDFLARE_R2_BUCKET_NAME not found
-
-? Enter your R2 bucket name: my-app-uploads
-? Create bucket automatically? Yes
-```
-
-### Step 4: API Configuration
-
-```
-? Where should we create the upload API?
-❯ app/api/upload/route.ts (recommended)
-  app/api/s3-upload/route.ts (classic)
-  Custom path
-
-? Generate example upload page? 
-❯ Yes, create app/upload/page.tsx with full example
-  Yes, just add components to components/ui/
-  No, I'll build my own
-```
-
-### Step 5: File Generation
-
-```
-Generating files...
-
-Created files:
-  ├── app/api/upload/route.ts
-  ├── app/upload/page.tsx
-  ├── components/ui/upload-button.tsx
-  ├── components/ui/upload-dropzone.tsx
-  ├── lib/upload-client.ts
-  └── .env.example
-
-Installing dependencies...
-  ✓ pushduck
-  ✓ react-dropzone
-
-Setup complete! Your uploads are ready.
-```
-
-## Generated Project Structure
-
-After running the CLI, your project will have:
-
-<Files>
-  <Folder name="app" defaultOpen>
-    <Folder name="api">
-      <Folder name="upload">
-        <File name="route.ts" />
-      </Folder>
-    </Folder>
-    <Folder name="upload">
-      <File name="page.tsx" />
-    </Folder>
-  </Folder>
-  <Folder name="components" defaultOpen>
-    <Folder name="ui">
-      <File name="upload-button.tsx" />
-      <File name="upload-dropzone.tsx" />
-      <File name="file-preview.tsx" />
-    </Folder>
-  </Folder>
-  <Folder name="lib">
-    <File name="upload-client.ts" />
-  </Folder>
-  <File name=".env.local" />
-  <File name=".env.example" />
-</Files>
-
-### Generated API Route
-
-```typescript title="app/api/upload/route.ts"
-// No longer needed - use uploadRouter.handlers directly
-import { upload } from "@/lib/upload";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-
-const s3Router = upload.createRouter({
-  // Image uploads for profile pictures
-  imageUpload: upload
-    .image()
-    .maxSize("5MB")
-    .maxFiles(1)
-    .accept(["image/jpeg", "image/png", "image/webp"])
-    .middleware(async ({ req, metadata }) => {
-      const session = await getServerSession(authOptions);
-
-      if (!session?.user?.id) {
-        throw new UploadError("UNAUTHORIZED", "Authentication required");
-      }
-
-      return {
-        ...metadata,
-        userId: session.user.id,
-        folder: `uploads/${session.user.id}`,
-      };
-    }),
-
-  // Document uploads
-  documentUpload: upload
-    .file()
-    .maxSize("10MB")
-    .maxFiles(5)
-    .accept(["application/pdf", "text/plain", "application/msword"])
-    .middleware(async ({ req, metadata }) => {
-      const session = await getServerSession(authOptions);
-
-      if (!session?.user?.id) {
-        throw new UploadError("UNAUTHORIZED", "Authentication required");
-      }
-
-      return {
-        ...metadata,
-        userId: session.user.id,
-        folder: `documents/${session.user.id}`,
-      };
-    }),
-});
-
-export type AppRouter = typeof s3Router;
-export const { GET, POST } = s3Router.handlers;
-```
-
-### Generated Upload Client
-
-```typescript title="lib/upload-client.ts"
-import { createUploadClient } from "pushduck/client";
-import type { AppRouter } from "@/app/api/upload/route";
-
-export const upload = createUploadClient<AppRouter>({
-  endpoint: "/api/upload",
-});
-```
-
-### Generated Example Page
-
-```typescript title="app/upload/page.tsx"
-import { UploadButton } from '@/components/ui/upload-button'
-import { UploadDropzone } from '@/components/ui/upload-dropzone'
-
-export default function UploadPage() {
-  return (
-    <div className="container mx-auto py-8">
-      <h1 className="text-3xl font-bold mb-8">File Upload Demo</h1>
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div>
-          <h2 className="text-xl font-semibold mb-4">Profile Picture</h2>
-          <UploadButton uploadType="imageUpload" />
-        </div>
-        
-        <div>
-          <h2 className="text-xl font-semibold mb-4">Documents</h2>
-          <UploadDropzone uploadType="documentUpload" />
-        </div>
-      </div>
-    </div>
-  )
-}
-```
-
-## Environment Variables
-
-The CLI automatically creates `.env.example` and prompts for missing values:
-
-```bash title=".env.example"
-# Cloudflare R2 Configuration (Recommended)
-CLOUDFLARE_R2_ACCESS_KEY_ID=your_access_key_here
-CLOUDFLARE_R2_SECRET_ACCESS_KEY=your_secret_key_here
-CLOUDFLARE_ACCOUNT_ID=your_account_id_here
-R2_BUCKET=your-bucket-name
-# Only for a bucket created in a jurisdiction (eu, fedramp or us): the CLI
-# then reaches it through https://<account>.<jurisdiction>.r2.cloudflarestorage.com
-# and writes `jurisdiction` into the generated upload config.
-# CLOUDFLARE_R2_JURISDICTION=eu
-
-# Alternative: AWS S3 Configuration
-# AWS_ACCESS_KEY_ID=your_access_key_here
-# AWS_SECRET_ACCESS_KEY=your_secret_key_here
-# AWS_REGION=us-east-1
-# AWS_S3_BUCKET_NAME=your-bucket-name
-
-# Next.js Configuration
-NEXTAUTH_SECRET=your_nextauth_secret_here
-NEXTAUTH_URL=http://localhost:3000
-
-# Optional: Custom S3 endpoint (for MinIO, etc.)
-# S3_ENDPOINT=https://your-custom-endpoint.com
-```
-
-## Provider-Specific Setup
-
-<Tabs items={["Cloudflare R2", "AWS S3", "DigitalOcean", "MinIO", "Neon Object Storage"]}>
-  <Tab value="Cloudflare R2">
-    ```bash
-    npx @pushduck/cli@latest init --provider cloudflare-r2
-    ```
-    
-    **What gets configured:**
-    - Cloudflare R2 S3-compatible endpoints
-    - Global edge network optimization
-    - Zero egress fee configuration
-    - CORS settings for web uploads
-  </Tab>
-  
-  <Tab value="AWS S3">
-    ```bash
-    npx @pushduck/cli@latest init --provider aws
-    ```
-    
-    **What gets configured:**
-    - AWS S3 regional endpoints
-    - IAM permissions and policies
-    - Bucket lifecycle management
-    - CloudFront CDN integration (optional)
-  </Tab>
-  
-  <Tab value="DigitalOcean">
-    ```bash
-    npx @pushduck/cli@latest init --provider digitalocean
-    ```
-    
-    **Required Environment Variables:**
-    - `AWS_ACCESS_KEY_ID` (DO Spaces key)
-    - `AWS_SECRET_ACCESS_KEY` (DO Spaces secret)
-    - `AWS_REGION` (DO region)
-    - `AWS_S3_BUCKET_NAME`
-    - `S3_ENDPOINT` (DO Spaces endpoint)
-    
-    **What the CLI does:**
-    - Configures DigitalOcean Spaces endpoints
-    - Sets up CDN configuration
-    - Validates access permissions
-    - Configures CORS policies
-  </Tab>
-  
-  <Tab value="MinIO">
-    ```bash
-    npx @pushduck/cli@latest init --provider minio
-    ```
-    
-    **Required Environment Variables:**
-    - `AWS_ACCESS_KEY_ID` (MinIO access key)
-    - `AWS_SECRET_ACCESS_KEY` (MinIO secret key)
-    - `AWS_REGION=us-east-1`
-    - `AWS_S3_BUCKET_NAME`
-    - `S3_ENDPOINT` (MinIO server URL)
-    
-    **What the CLI does:**
-    - Configures self-hosted MinIO endpoints
-    - Sets up bucket policies
-    - Validates server connectivity
-    - Configures development-friendly settings
-  </Tab>
-
-  <Tab value="Neon Object Storage">
-    ```bash
-    npx @pushduck/cli@latest init --provider neon
-    ```
-    
-    **Required Environment Variables** (`neon env pull --service object-storage` writes the first four):
-    - `AWS_ACCESS_KEY_ID` (credential `token_id`)
-    - `AWS_SECRET_ACCESS_KEY` (credential `s3_secret_access_key`)
-    - `AWS_ENDPOINT_URL_S3` (branch storage endpoint)
-    - `AWS_REGION`
-    - `NEON_STORAGE_BUCKET`
-    
-    **What the CLI does:**
-    - Configures the branch storage endpoint with path-style addressing
-    - Creates the bucket on the branch if it does not exist
-    - Applies CORS rules for browser uploads
-    - Validates the credential against the bucket
-  </Tab>
-</Tabs>
-
-## Troubleshooting
-
-### CLI Not Found
-
-```bash
-# If you get "command not found"
-npm install -g pushduck
-
-# Or use npx for one-time usage
-npx @pushduck/cli@latest@latest init
-```
-
-### Permission Errors
-
-```bash
-# If you get permission errors during setup
-sudo npx @pushduck/cli@latest init
-
-# Or fix npm permissions
-npm config set prefix ~/.npm-global
-export PATH=~/.npm-global/bin:$PATH
-```
-
-### Existing Configuration
-
-```bash
-# Force overwrite existing configuration
-npx @pushduck/cli@latest init --force
-
-# Or backup and regenerate
-cp app/api/upload/route.ts app/api/upload/route.ts.backup
-npx @pushduck/cli@latest init
-```
-
-### Bucket Creation Failed
-
-```bash
-# Test your credentials first
-npx @pushduck/cli@latest test
-
-# Skip automatic bucket creation
-npx @pushduck/cli@latest init --skip-bucket
-
-# Create bucket manually, then run:
-npx @pushduck/cli@latest test
-```
-
-## Advanced Usage
-
-### Custom Templates
-
-```bash
-# Use custom file templates
-npx @pushduck/cli@latest init --template enterprise
-
-# Available templates:
-# - default: Basic setup with examples
-# - minimal: Just API routes, no examples  
-# - enterprise: Full security and monitoring
-# - ecommerce: Product images and documents
-```
-
-### Monorepo Support
-
-```bash
-# For monorepos, specify the Next.js app directory
-cd apps/web
-npx @pushduck/cli@latest init
-
-# Or use the --cwd flag
-npx @pushduck/cli@latest init --cwd apps/web
-```
-
-### CI/CD Integration
-
-```bash
-# Non-interactive mode for CI/CD
-npx @pushduck/cli@latest init \
-  --provider aws \
-  --skip-examples \
-  --api-path /api/upload \
-  --no-interactive
-```
-
----
-
-<Callout type="success">
-  **Complete CLI Reference**: This guide covers all CLI commands, options, and
-  use cases. For a quick start, see our [Quick Start guide](/docs/quick-start).
-</Callout>
+Each [provider's page](/docs/providers) says where to find the values.

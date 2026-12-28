@@ -36,3 +36,8 @@
 - **Refused files say why.** Too large is `FILE_TOO_LARGE` and the wrong type is
   `FILE_TYPE_NOT_ALLOWED`. Both were `VALIDATION_FAILED`, so update any client
   code that compares `errorCode` with it.
+
+- **CLI: failures exit non-zero.** `test` exited 0 when it could not connect,
+  and `cors check` passed when it could not reach the bucket. A wrong or missing
+  flag now exits 2. `init` no longer replaces a file you have edited unless you
+  pass `--force`.

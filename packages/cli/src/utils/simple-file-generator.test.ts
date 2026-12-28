@@ -16,7 +16,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import type { ProjectInfo } from "./project-detector";
 import type { ProviderCredentials, ProviderType } from "./provider-setup";
-import { generateFiles } from "./simple-file-generator";
+import { planFiles, writePlan } from "./simple-file-generator";
 
 let rootDir: string;
 
@@ -39,13 +39,13 @@ async function generatedConfig(
     typescript: true,
     cssFramework: "none",
     packageManager: "pnpm",
-    hasExistingUpload: false,
+    installed: [],
     rootDir,
     useSrcDir: false,
     pathMappings: [],
   };
 
-  await generateFiles({
+  const plan = await planFiles({
     projectInfo,
     provider,
     credentials: {
@@ -56,8 +56,9 @@ async function generatedConfig(
       ...extra,
     },
     apiPath: "/api/upload",
-    generateExamples: false,
+    examples: "none",
   });
+  await writePlan(rootDir, plan);
 
   return readFile(path.join(rootDir, "lib/upload-config.ts"), "utf8");
 }

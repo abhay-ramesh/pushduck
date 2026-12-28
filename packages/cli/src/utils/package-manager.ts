@@ -1,55 +1,73 @@
-import chalk from "chalk";
 import { execa } from "execa";
+import fs from "fs-extra";
 import ora from "ora";
+import path from "path";
+import { CliError } from "./output";
 
-export async function installDependencies(
-  packageManager: "npm" | "yarn" | "pnpm",
-  cwd: string,
-): Promise<void> {
-  const spinner = ora("Installing dependencies...").start();
+export type PackageManager = "npm" | "yarn" | "pnpm" | "bun";
 
-  try {
-    spinner.text = "Adding pushduck to package.json...";
+const LOCKFILES: ReadonlyArray<[string, PackageManager]> = [
+  ["bun.lock", "bun"],
+  ["bun.lockb", "bun"],
+  ["pnpm-lock.yaml", "pnpm"],
+  ["yarn.lock", "yarn"],
+  ["package-lock.json", "npm"],
+];
 
-    // Install pushduck
-    const installArgs = getInstallArgs(packageManager);
-    await execa(packageManager, [...installArgs, "pushduck@latest"], {
-      cwd,
-    });
+/**
+ * The package manager this project uses: the `packageManager` field, then the
+ * lockfile, in the project or in the workspace root above it, where a monorepo
+ * keeps both. Other folders above are skipped: a stray lockfile in a home
+ * folder says nothing about this project.
+ */
+export async function detectPackageManager(
+  cwd: string = process.cwd(),
+): Promise<PackageManager> {
+  const project = path.resolve(cwd);
+  for (let dir = project; ; dir = path.dirname(dir)) {
+    const pkg = await fs
+      .readJson(path.join(dir, "package.json"))
+      .catch(() => undefined);
+    const isWorkspaceRoot =
+      pkg?.workspaces !== undefined ||
+      (await fs.pathExists(path.join(dir, "pnpm-workspace.yaml")));
 
-    // Install peer dependencies if needed
-    spinner.text = "Installing additional dependencies...";
-    await execa(packageManager, [...installArgs, "react-dropzone"], { cwd });
-
-    spinner.succeed("Dependencies installed successfully");
-
-    console.log(chalk.green("\nAdded to package.json:"));
-    console.log("  ✓ pushduck@latest");
-    console.log("  ✓ react-dropzone (for drag & drop)");
-  } catch (error) {
-    spinner.fail("Failed to install dependencies");
-    console.error(chalk.red("Error:"), error);
-    console.log(chalk.yellow("\nYou can install dependencies manually:"));
-    console.log(
-      chalk.gray(
-        `  ${packageManager} ${getInstallArgs(packageManager).join(
-          " ",
-        )} pushduck react-dropzone`,
-      ),
-    );
-    throw error;
+    if (dir === project || isWorkspaceRoot) {
+      const declared = /^(npm|yarn|pnpm|bun)@/.exec(pkg?.packageManager ?? "");
+      if (declared) return declared[1] as PackageManager;
+      for (const [file, manager] of LOCKFILES) {
+        if (await fs.pathExists(path.join(dir, file))) return manager;
+      }
+    }
+    if (dir === path.dirname(dir)) return "npm";
   }
 }
 
-function getInstallArgs(packageManager: "npm" | "yarn" | "pnpm"): string[] {
-  switch (packageManager) {
-    case "npm":
-      return ["install"];
-    case "yarn":
-      return ["add"];
-    case "pnpm":
-      return ["add"];
-    default:
-      return ["install"];
+/** The command that adds `packages`, as it would be typed. */
+export function installCommand(
+  manager: PackageManager,
+  packages: readonly string[],
+): string[] {
+  return [manager, manager === "npm" ? "install" : "add", ...packages];
+}
+
+export async function installDependencies(
+  manager: PackageManager,
+  packages: readonly string[],
+  cwd: string,
+): Promise<void> {
+  const [command, ...args] = installCommand(manager, packages);
+  const spinner = ora(`Installing ${packages.join(", ")}...`).start();
+  try {
+    await execa(command, args, { cwd, stdin: "ignore" });
+    spinner.succeed(`Installed ${packages.join(", ")}`);
+  } catch (error) {
+    spinner.fail(`Could not install ${packages.join(", ")}`);
+    const { stderr } = error as { stderr?: string };
+    throw new CliError(
+      "INSTALL_FAILED",
+      `The files were written, but \`${[command, ...args].join(" ")}\` failed.${stderr ? `\n${stderr.trim()}` : ""}`,
+      { fix: `Run it yourself: ${[command, ...args].join(" ")}` },
+    );
   }
 }

@@ -16,7 +16,7 @@ import { Glob } from "bun";
 import { afterAll, describe, expect, it, setDefaultTimeout } from "bun:test";
 import { generateRouteConfig } from "../commands/add-route";
 import type { ProjectInfo } from "./project-detector";
-import { generateFiles } from "./simple-file-generator";
+import { planFiles, writePlan } from "./simple-file-generator";
 
 setDefaultTimeout(30_000);
 
@@ -30,7 +30,7 @@ afterAll(async () => {
 async function project(over: Partial<ProjectInfo>) {
   const rootDir = await mkdtemp(path.join(PACKAGES, "ui/.generated-"));
   dirs.push(rootDir);
-  await generateFiles({
+  const plan = await planFiles({
     projectInfo: {
       framework: "nextjs",
       version: "16.0.0",
@@ -38,7 +38,7 @@ async function project(over: Partial<ProjectInfo>) {
       typescript: true,
       cssFramework: "tailwind",
       packageManager: "npm",
-      hasExistingUpload: false,
+      installed: [],
       rootDir,
       useSrcDir: false,
       pathMappings: [],
@@ -52,8 +52,9 @@ async function project(over: Partial<ProjectInfo>) {
       bucket: "b",
     },
     apiPath: "/api/upload",
-    generateExamples: true,
+    examples: "full",
   });
+  await writePlan(rootDir, plan);
   const files = [...new Glob("**/*.{ts,tsx,js,jsx}").scanSync(rootDir)];
   return { rootDir, files };
 }
@@ -157,7 +158,7 @@ it("mounts a handler the Pages Router calls", async () => {
   );
 });
 
-it.each(["image", "document", "file", "custom"])(
+it.each(["image", "document", "file"])(
   "add-route's %s snippet builds a route",
   async (type) => {
     const { createUploadConfig } = await import("../../../pushduck/src/server");

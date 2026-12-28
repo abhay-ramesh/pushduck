@@ -1,5 +1,7 @@
 import fs from "fs-extra";
 import path from "path";
+import { CliError } from "./output";
+import { detectPackageManager, type PackageManager } from "./package-manager";
 
 export interface PathMapping {
   alias: string; // e.g., "@/*"
@@ -47,8 +49,9 @@ export interface ProjectInfo {
   router: "app" | "pages" | "unknown";
   typescript: boolean;
   cssFramework: "tailwind" | "styled-components" | "css-modules" | "none";
-  packageManager: "npm" | "yarn" | "pnpm";
-  hasExistingUpload: boolean;
+  packageManager: PackageManager;
+  /** Names of the packages in `dependencies` and `devDependencies`. */
+  installed: string[];
   rootDir: string;
   useSrcDir: boolean;
   pathMappings: PathMapping[];
@@ -61,12 +64,17 @@ export async function detectProject(
   const packageJsonPath = path.join(cwd, "package.json");
 
   if (!(await fs.pathExists(packageJsonPath))) {
-    throw new Error(
-      "No package.json found. Please run this command in a Next.js project root.",
-    );
+    throw new CliError("NO_PROJECT", `No package.json found in ${cwd}.`, {
+      fix: "Run this from the root of your Next.js app.",
+    });
   }
 
   const packageJson = await fs.readJson(packageJsonPath);
+  const packageManager = await detectPackageManager(cwd);
+  const installed = Object.keys({
+    ...packageJson.dependencies,
+    ...packageJson.devDependencies,
+  });
 
   // Detect Next.js
   const nextVersion =
@@ -102,8 +110,8 @@ export async function detectProject(
       router: "unknown",
       typescript: false,
       cssFramework: "none",
-      packageManager: "npm",
-      hasExistingUpload: false,
+      packageManager,
+      installed,
       rootDir: cwd,
       useSrcDir: false,
       pathMappings: [],
@@ -117,8 +125,8 @@ export async function detectProject(
   const hasSrcAppDir = await fs.pathExists(path.join(cwd, "src", "app"));
   const hasSrcPagesDir = await fs.pathExists(path.join(cwd, "src", "pages"));
 
-  let router: ProjectInfo["router"] = "unknown";
-  let useSrcDir = false;
+  let router: ProjectInfo["router"];
+  let useSrcDir: boolean;
 
   if (hasSrcAppDir) {
     router = "app";
@@ -132,6 +140,10 @@ export async function detectProject(
   } else if (hasPagesDir) {
     router = "pages";
     useSrcDir = false;
+  } else {
+    // Neither folder yet: Next.js defaults to the App Router.
+    router = "app";
+    useSrcDir = await fs.pathExists(path.join(cwd, "src"));
   }
 
   // Detect TypeScript
@@ -152,22 +164,6 @@ export async function detectProject(
     cssFramework = "css-modules";
   }
 
-  // Detect package manager
-  let packageManager: ProjectInfo["packageManager"] = "npm";
-  if (await fs.pathExists(path.join(cwd, "pnpm-lock.yaml"))) {
-    packageManager = "pnpm";
-  } else if (await fs.pathExists(path.join(cwd, "yarn.lock"))) {
-    packageManager = "yarn";
-  }
-
-  // Check for existing upload configuration
-  const hasExistingUpload =
-    (await fs.pathExists(path.join(cwd, "lib/upload-config.ts"))) ||
-    (await fs.pathExists(path.join(cwd, "lib/upload-config.js"))) ||
-    (await fs.pathExists(path.join(cwd, "upload.ts"))) ||
-    (await fs.pathExists(path.join(cwd, "upload.js"))) ||
-    packageJson.dependencies?.["pushduck"] !== undefined;
-
   // Parse TypeScript config for path mappings
   const { pathMappings, baseUrl } = await parseTsConfig(cwd);
 
@@ -178,7 +174,7 @@ export async function detectProject(
     typescript: hasTypeScript,
     cssFramework,
     packageManager,
-    hasExistingUpload,
+    installed,
     rootDir: cwd,
     useSrcDir,
     pathMappings,
@@ -213,10 +209,6 @@ export function formatProjectInfo(info: ProjectInfo): string[] {
 
   if (info.cssFramework === "tailwind") {
     lines.push("✓ Tailwind CSS detected");
-  }
-
-  if (info.hasExistingUpload) {
-    lines.push("⚠ Existing upload configuration found");
   }
 
   return lines;

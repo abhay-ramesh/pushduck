@@ -114,12 +114,12 @@ describe("testConnection sends what resolveTarget resolved", () => {
     try {
       // Scheme-less, the way `mc alias` shows it — the old code produced
       // http://http://… for a full URL and could not take this form at all.
-      const ok = await testConnection(
+      const result = await testConnection(
         { ...KEYS, region: "", endpoint: `127.0.0.1:${port}` },
         "minio",
       );
 
-      expect(ok).toBe(true);
+      expect(result).toEqual({ ok: true });
       expect(seen.method).toBe("HEAD");
       expect(seen.url).toMatch(/^\/b\/?$/); // path-style: the bucket is in the path
       expect(seen.auth).toContain("/us-east-1/s3/aws4_request");
