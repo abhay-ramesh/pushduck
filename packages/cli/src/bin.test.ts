@@ -23,7 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 const PACKAGE_ROOT = resolve(__dirname, "..");
 const pkg = JSON.parse(
   readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8")
-) as { bin: Record<string, string> };
+) as { version: string; bin: Record<string, string> };
 
 const BIN = join(PACKAGE_ROOT, pkg.bin.pushduck);
 const built = existsSync(BIN);
@@ -78,10 +78,10 @@ describe.skipIf(!built)("built CLI", () => {
     );
   });
 
-  it("--version", () => {
+  it("--version prints the published version", () => {
     const { status, output } = run("--version");
     expect(status).toBe(0);
-    expect(output.trim()).toMatch(/^\d+\.\d+\.\d+/);
+    expect(output.trim()).toBe(pkg.version);
   });
 
   it("init --help", () => {

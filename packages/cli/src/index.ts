@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import pkg from "../package.json";
 import chalk from "chalk";
 import { Command } from "commander";
 import { addComponentCommand } from "./commands/add-component";
@@ -13,7 +14,7 @@ const program = new Command();
 program
   .name("pushduck")
   .description("Zero-config setup for Next.js S3 file uploads")
-  .version("0.1.0");
+  .version(pkg.version);
 
 program
   .command("init")
