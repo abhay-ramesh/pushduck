@@ -12,15 +12,15 @@ const ACCEPT = ["image/jpeg", "image/png", "image/webp"];
 const STEPS = [
   {
     title: "Sign",
-    text: "Your server checks the file against the route and signs a URL.",
+    text: "The server checks the file against the route and signs a URL.",
   },
   {
     title: "Upload",
-    text: "The browser sends the bytes to your bucket with it.",
+    text: "The browser sends the bytes to the bucket with it.",
   },
   {
     title: "Complete",
-    text: "Your server confirms the object and runs onComplete.",
+    text: "The server confirms the object and runs onComplete.",
   },
 ];
 
@@ -70,7 +70,7 @@ export function UploadManifest() {
   }
 
   return (
-    <div className="grid overflow-hidden rounded-2xl border-2 border-ink bg-fd-card md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] dark:border-fd-border">
+    <div className="grid overflow-hidden rounded-2xl border-2 border-ink bg-fd-card md:grid-cols-2 dark:border-fd-foreground/30">
       <label
         onDrop={drop}
         onDragOver={(event) => {
@@ -79,8 +79,10 @@ export function UploadManifest() {
         }}
         onDragLeave={() => setIsOver(false)}
         className={cn(
-          "flex min-h-52 cursor-pointer flex-col justify-between gap-6 border-b-2 border-dashed border-fd-border p-6 transition-colors has-focus-visible:outline-2 has-focus-visible:-outline-offset-4 has-focus-visible:outline-fd-ring md:border-r-2 md:border-b-0",
-          isOver ? "bg-fd-accent" : "hover:bg-fd-muted",
+          "group m-4 flex min-h-64 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fd-ring",
+          isOver
+            ? "border-fd-primary bg-duck/40"
+            : "border-fd-foreground/30 bg-duck/15 hover:bg-duck/25 dark:bg-duck/5 dark:hover:bg-duck/10",
           isUploading && "pointer-events-none",
         )}
       >
@@ -101,20 +103,18 @@ export function UploadManifest() {
             className="size-20 rounded-lg object-cover"
           />
         ) : (
-          <FileUp className="size-9 text-fd-primary" strokeWidth={1.75} />
+          <FileUp className="size-14 text-fd-primary" strokeWidth={1.5} />
         )}
-        <span>
-          <span className="block font-display text-xl font-semibold">
-            {file ? "Send another image" : "Send an image"}
-          </span>
-          <span className="mt-1 block text-sm text-fd-muted-foreground">
-            Drop one here, or choose a JPG, PNG or WebP up to 5 MB. This is a
-            live bucket. Files are deleted after 24 hours.
-          </span>
+        <span className="mt-5 inline-flex h-11 items-center rounded-xl bg-fd-primary px-5 font-semibold text-fd-primary-foreground group-hover:opacity-90">
+          {isUploading ? "Sending" : file ? "Send another" : "Send an image"}
+        </span>
+        <span className="mt-4 max-w-[38ch] text-sm text-pretty text-fd-muted-foreground">
+          Choose or drop a JPG, PNG or WebP up to 5 MB. It goes to our public
+          demo bucket, so don't send anything private.
         </span>
       </label>
 
-      <div className="flex flex-col">
+      <div className="flex flex-col border-t-2 border-fd-border md:border-t-0 md:border-l-2">
         <ol className="flex-1 px-6 py-2">
           {STEPS.map((step, index) => {
             const done = index < finished;
@@ -175,18 +175,23 @@ export function UploadManifest() {
         </ol>
         <dl
           aria-live="polite"
-          className="grid grid-cols-2 border-t-2 border-fd-border text-sm"
+          className="grid grid-cols-2 border-t-2 border-fd-border"
         >
-          <div className="px-6 py-3.5">
-            <dt className="text-fd-muted-foreground">To your bucket</dt>
-            <dd className="font-mono tabular-nums">{megabytes(sent)}</dd>
-          </div>
-          <div className="border-l border-fd-border px-6 py-3.5">
-            <dt className="text-fd-muted-foreground">Through your server</dt>
-            <dd className="font-mono tabular-nums">0.00 MB</dd>
-          </div>
+          <Counter label="File bytes to the bucket" value={megabytes(sent)} />
+          <Counter label="File bytes through the server" value="0.00 MB" />
         </dl>
       </div>
+    </div>
+  );
+}
+
+function Counter({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col justify-between gap-1 px-6 py-4 not-first:border-l not-first:border-fd-border">
+      <dt className="text-sm text-fd-muted-foreground">{label}</dt>
+      <dd className="font-mono text-2xl font-medium tracking-tight tabular-nums sm:text-3xl">
+        {value}
+      </dd>
     </div>
   );
 }

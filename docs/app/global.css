@@ -69,6 +69,7 @@
   --font-mono: var(--font-code), ui-monospace, monospace;
 
   --color-ink: var(--ink);
+  --color-duck: var(--duck);
   --color-field: var(--field);
   --color-on-field: var(--on-field);
   --color-bill: var(--bill);
@@ -111,5 +112,24 @@
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+@layer components {
+  /* The drawing's dark outline needs a light edge to show on a dark field. */
+  .dark .sticker {
+    filter: drop-shadow(2px 0 0 #fdf3d8) drop-shadow(-2px 0 0 #fdf3d8)
+      drop-shadow(0 2px 0 #fdf3d8) drop-shadow(0 -2px 0 #fdf3d8);
+  }
+
+  .marked {
+    border-radius: 4px;
+    background: color-mix(in oklab, var(--duck) 65%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--duck) 65%, transparent);
+  }
+
+  .dark .marked {
+    background: color-mix(in oklab, var(--duck) 28%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--duck) 28%, transparent);
   }
 }

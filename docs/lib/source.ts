@@ -1,20 +1,8 @@
 import { loader } from "fumadocs-core/source";
 import { defineDocs } from "fumadocs-mdx/macro";
 import { icons } from "lucide-react";
-import {
-  cloneElement,
-  createElement,
-  isValidElement,
-  type ReactNode,
-} from "react";
-import { frameworkIcons, providerIcons } from "./logos";
-
-// Fumadocs renders a sidebar folder link as `[icon, name]` nested inside
-// another children array, so React checks it as a list and wants the icon
-// element keyed. The icon name is stable and unique within that pair.
-function withKey(node: ReactNode, key: string): ReactNode {
-  return isValidElement(node) ? cloneElement(node, { key }) : node;
-}
+import { createElement } from "react";
+import { hasLogo, Logo } from "./logos";
 
 const docs = defineDocs({
   dir: "content/docs",
@@ -26,22 +14,10 @@ export const source = loader({
   baseUrl: "/docs",
   source: docs.toFumadocsSource(),
   icon(icon) {
-    if (!icon) {
-      // No default icon set
-      return;
-    }
+    if (!icon) return;
 
-    // Check for custom framework icons first
-    if (icon in frameworkIcons) {
-      return withKey(frameworkIcons[icon], icon);
-    }
-
-    // Check for custom provider icons
-    if (icon in providerIcons) {
-      return withKey(providerIcons[icon], icon);
-    }
-
-    // Fallback to Lucide icons
+    // Keyed, because Fumadocs renders the icon inside an array of children.
+    if (hasLogo(icon)) return createElement(Logo, { key: icon, name: icon });
     if (icon in icons) {
       return createElement(icons[icon as keyof typeof icons], { key: icon });
     }

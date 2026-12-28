@@ -8,6 +8,7 @@ export async function shareImage(title: string, description?: string) {
     join(process.cwd(), "public/pushduck-mascot.png"),
     "base64",
   );
+  const logo = await readFile(join(process.cwd(), "public/logo.svg"), "base64");
 
   return new ImageResponse(
     <div
@@ -31,7 +32,16 @@ export async function shareImage(title: string, description?: string) {
           justifyContent: "space-between",
         }}
       >
-        <div style={{ display: "flex", fontSize: 32 }}>pushduck.org</div>
+        <div style={{ display: "flex", alignItems: "center", fontSize: 32 }}>
+          <img
+            src={`data:image/svg+xml;base64,${logo}`}
+            alt=""
+            width={56}
+            height={56}
+            style={{ marginRight: 16 }}
+          />
+          pushduck.org
+        </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div
             style={{
@@ -60,8 +70,8 @@ export async function shareImage(title: string, description?: string) {
       <img
         src={`data:image/png;base64,${mascot}`}
         alt=""
-        width={380}
-        height={380}
+        width={360}
+        height={407}
       />
     </div>,
     { width: 1200, height: 630 },

@@ -1,5 +1,4 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import Image from "next/image";
 
 /** What the home and docs layouts share. */
 export const baseOptions: BaseLayoutProps = {
@@ -7,8 +6,21 @@ export const baseOptions: BaseLayoutProps = {
   nav: {
     title: (
       <span className="flex items-center gap-2.5">
-        <Image src="/pushduck-mascot.png" alt="" width={30} height={30} />
-        <span className="font-display text-lg font-bold">Pushduck</span>
+        <img
+          src="/logo.svg"
+          alt=""
+          width={32}
+          height={32}
+          className="dark:hidden"
+        />
+        <img
+          src="/logo-dark.svg"
+          alt=""
+          width={32}
+          height={32}
+          className="hidden dark:block"
+        />
+        <span className="font-display text-xl font-bold">Pushduck</span>
       </span>
     ),
   },
