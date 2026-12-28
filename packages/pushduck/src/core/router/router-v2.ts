@@ -70,10 +70,7 @@ import {
   presignUploadPart,
   type UploadedPart,
 } from "../storage/multipart";
-import {
-  choosePartSize,
-  partRange,
-} from "../upload/multipart/plan";
+import { choosePartSize, partRange } from "../upload/multipart/plan";
 import {
   COMPLETION_GRACE_SECONDS,
   MULTIPART_RECEIPT_SECONDS,
@@ -251,7 +248,7 @@ export interface S3LifecycleContext<T = any> {
  * ```
  */
 export type S3Middleware<TInput = any, TOutput = any> = (
-  ctx: S3MiddlewareContext & { metadata: TInput }
+  ctx: S3MiddlewareContext & { metadata: TInput },
 ) => Promise<TOutput> | TOutput;
 
 /**
@@ -268,7 +265,7 @@ export type S3Middleware<TInput = any, TOutput = any> = (
  * ```
  */
 export type S3LifecycleHook<T = any> = (
-  ctx: S3LifecycleContext<T>
+  ctx: S3LifecycleContext<T>,
 ) => Promise<void> | void;
 
 // ========================================
@@ -302,8 +299,7 @@ export interface PathContext<TMetadata = any> {
  * refused rather than collapsed to `users`, which would drop the scope.
  */
 export type PathPrefix<TMetadata = any> =
-  | string
-  | ((ctx: PathContext<TMetadata>) => string);
+  string | ((ctx: PathContext<TMetadata>) => string);
 
 /**
  * The last part of a key.
@@ -316,9 +312,7 @@ export type PathPrefix<TMetadata = any> =
  * - a function: any relative path; it may contain `/`.
  */
 export type PathName<TMetadata = any> =
-  | "original"
-  | "unique"
-  | ((ctx: PathContext<TMetadata>) => string);
+  "original" | "unique" | ((ctx: PathContext<TMetadata>) => string);
 
 /**
  * How a route names its objects.
@@ -402,7 +396,7 @@ export class S3Route<TSchema extends S3Schema = S3Schema, TMetadata = any> {
    */
   constructor(
     private schema: TSchema,
-    private config: S3RouteConfig<TMetadata> = {}
+    private config: S3RouteConfig<TMetadata> = {},
   ) {}
 
   /**
@@ -433,7 +427,7 @@ export class S3Route<TSchema extends S3Schema = S3Schema, TMetadata = any> {
    * ```
    */
   middleware<TNewMetadata>(
-    middleware: S3Middleware<TMetadata, TNewMetadata>
+    middleware: S3Middleware<TMetadata, TNewMetadata>,
   ): S3Route<TSchema, TNewMetadata> {
     const newConfig: S3RouteConfig<TNewMetadata> = {
       ...(this.config as unknown as S3RouteConfig<TNewMetadata>),
@@ -468,7 +462,10 @@ export class S3Route<TSchema extends S3Schema = S3Schema, TMetadata = any> {
    * ```
    */
   paths(paths: S3RoutePathConfig<TMetadata>): this {
-    const newConfig = { ...this.config, paths: { ...this.config.paths, ...paths } };
+    const newConfig = {
+      ...this.config,
+      paths: { ...this.config.paths, ...paths },
+    };
     return new S3Route(this.schema, newConfig) as this;
   }
 
@@ -534,14 +531,14 @@ export class S3Route<TSchema extends S3Schema = S3Schema, TMetadata = any> {
   expiresIn(seconds: number): this;
   expiresIn(config: { upload?: number; download?: number }): this;
   expiresIn(
-    secondsOrConfig: number | { upload?: number; download?: number }
+    secondsOrConfig: number | { upload?: number; download?: number },
   ): this {
     const assertRange = (label: string, value: number) => {
       if (!Number.isFinite(value) || value <= 0 || value > 604800) {
         throw new UploadError(
           "CONFIG_INVALID",
           `${label} must be between 1 and 604800 seconds (7 days), got ${value}`,
-          { meta: { label, value } }
+          { meta: { label, value } },
         );
       }
     };
@@ -598,7 +595,9 @@ export class S3Route<TSchema extends S3Schema = S3Schema, TMetadata = any> {
    * ```
    */
   onUploadStart(hook: S3LifecycleHook<TMetadata>): this {
-    console.warn('⚠️ pushduck: .onUploadStart() is deprecated. Use .onStart() instead.');
+    console.warn(
+      "⚠️ pushduck: .onUploadStart() is deprecated. Use .onStart() instead.",
+    );
     return this.onStart(hook);
   }
 
@@ -612,10 +611,12 @@ export class S3Route<TSchema extends S3Schema = S3Schema, TMetadata = any> {
    */
   onUploadProgress(
     hook: (
-      ctx: S3LifecycleContext<TMetadata> & { progress: number }
-    ) => Promise<void> | void
+      ctx: S3LifecycleContext<TMetadata> & { progress: number },
+    ) => Promise<void> | void,
   ): this {
-    console.warn('⚠️ pushduck: .onUploadProgress() is deprecated. Use .onProgress() instead.');
+    console.warn(
+      "⚠️ pushduck: .onUploadProgress() is deprecated. Use .onProgress() instead.",
+    );
     return this.onProgress(hook);
   }
 
@@ -628,7 +629,9 @@ export class S3Route<TSchema extends S3Schema = S3Schema, TMetadata = any> {
    * @deprecated Use `.onComplete()` instead.
    */
   onUploadComplete(hook: S3LifecycleHook<TMetadata>): this {
-    console.warn('⚠️ pushduck: .onUploadComplete() is deprecated. Use .onComplete() instead.');
+    console.warn(
+      "⚠️ pushduck: .onUploadComplete() is deprecated. Use .onComplete() instead.",
+    );
     return this.onComplete(hook);
   }
 
@@ -642,10 +645,12 @@ export class S3Route<TSchema extends S3Schema = S3Schema, TMetadata = any> {
    */
   onUploadError(
     hook: (
-      ctx: S3LifecycleContext<TMetadata> & { error: Error }
-    ) => Promise<void> | void
+      ctx: S3LifecycleContext<TMetadata> & { error: Error },
+    ) => Promise<void> | void,
   ): this {
-    console.warn('⚠️ pushduck: .onUploadError() is deprecated. Use .onError() instead.');
+    console.warn(
+      "⚠️ pushduck: .onUploadError() is deprecated. Use .onError() instead.",
+    );
     return this.onError(hook);
   }
 
@@ -683,8 +688,8 @@ export class S3Route<TSchema extends S3Schema = S3Schema, TMetadata = any> {
    */
   onProgress(
     hook: (
-      ctx: S3LifecycleContext<TMetadata> & { progress: number }
-    ) => Promise<void> | void
+      ctx: S3LifecycleContext<TMetadata> & { progress: number },
+    ) => Promise<void> | void,
   ): this {
     this.config.onProgress = hook;
     return this;
@@ -724,8 +729,8 @@ export class S3Route<TSchema extends S3Schema = S3Schema, TMetadata = any> {
    */
   onError(
     hook: (
-      ctx: S3LifecycleContext<TMetadata> & { error: Error }
-    ) => Promise<void> | void
+      ctx: S3LifecycleContext<TMetadata> & { error: Error },
+    ) => Promise<void> | void,
   ): this {
     this.config.onError = hook;
     return this;
@@ -780,25 +785,25 @@ interface S3RouteConfig<TMetadata = any> {
   onStart?: S3LifecycleHook<TMetadata>;
   /** Hook for upload progress events */
   onProgress?: (
-    ctx: S3LifecycleContext<TMetadata> & { progress: number }
+    ctx: S3LifecycleContext<TMetadata> & { progress: number },
   ) => Promise<void> | void;
   /** Hook for upload completion events */
   onComplete?: S3LifecycleHook<TMetadata>;
   /** Hook for upload error events */
   onError?: (
-    ctx: S3LifecycleContext<TMetadata> & { error: Error }
+    ctx: S3LifecycleContext<TMetadata> & { error: Error },
   ) => Promise<void> | void;
   /** @deprecated Use onStart */
   onUploadStart?: S3LifecycleHook<TMetadata>;
   /** @deprecated Use onProgress */
   onUploadProgress?: (
-    ctx: S3LifecycleContext<TMetadata> & { progress: number }
+    ctx: S3LifecycleContext<TMetadata> & { progress: number },
   ) => Promise<void> | void;
   /** @deprecated Use onComplete */
   onUploadComplete?: S3LifecycleHook<TMetadata>;
   /** @deprecated Use onError */
   onUploadError?: (
-    ctx: S3LifecycleContext<TMetadata> & { error: Error }
+    ctx: S3LifecycleContext<TMetadata> & { error: Error },
   ) => Promise<void> | void;
 }
 
@@ -818,7 +823,7 @@ function fixedPrefix(prefix: string | undefined): string[] {
  */
 function objectKey<TMetadata>(
   ctx: PathContext<TMetadata>,
-  paths: S3RoutePathConfig<TMetadata> = {}
+  paths: S3RoutePathConfig<TMetadata> = {},
 ): string {
   if (paths.generateKey) return resolveKey(paths.generateKey(ctx));
 
@@ -843,7 +848,7 @@ function objectKey<TMetadata>(
       // is refused rather than silently removing the scope it was meant to add.
       ...(typeof prefix === "function" ? [prefix(ctx)] : fixedPrefix(prefix)),
       nameOf(),
-    ].join("/")
+    ].join("/"),
   );
 }
 
@@ -891,9 +896,15 @@ interface OpenUpload {
   legacy?: boolean;
 }
 
-function requireMultipart(upload: OpenUpload): { uploadId: string; partSize: number } {
+function requireMultipart(upload: OpenUpload): {
+  uploadId: string;
+  partSize: number;
+} {
   if (!upload.multipart) {
-    throw new UploadError("BAD_REQUEST", "This upload is not a multipart upload");
+    throw new UploadError(
+      "BAD_REQUEST",
+      "This upload is not a multipart upload",
+    );
   }
   return upload.multipart;
 }
@@ -904,7 +915,7 @@ function multipartSessionSecret(config: UploadConfig): string {
   if (typeof secretAccessKey !== "string" || !secretAccessKey) {
     throw new UploadError(
       "CONFIG_INVALID",
-      "Signing upload tokens needs the provider's secretAccessKey"
+      "Signing upload tokens needs the provider's secretAccessKey",
     );
   }
 
@@ -1006,8 +1017,8 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
                 "Content-Type": "application/json",
                 Allow: allowed.join(", "),
               },
-            }
-          )
+            },
+          ),
         );
       }
 
@@ -1092,14 +1103,14 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
     routeName: K,
     req: Request,
     files: S3FileMetadata[],
-    metadata?: any
+    metadata?: any,
   ): Promise<PresignedUrlResponse[]> {
     const route = this.getRoute(routeName);
     if (!route) {
       throw new UploadError(
         "NOT_FOUND",
         `Route "${String(routeName)}" not found`,
-        { meta: { route: String(routeName) } }
+        { meta: { route: String(routeName) } },
       );
     }
 
@@ -1116,7 +1127,9 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
        */
       // The client's input, kept exactly as received: every later request of
       // this upload runs middleware over this same value (see receipt.ts).
-      const input: Record<string, unknown> = isPlainRecord(metadata) ? metadata : {};
+      const input: Record<string, unknown> = isPlainRecord(metadata)
+        ? metadata
+        : {};
       let fileMetadata: any = input;
 
       try {
@@ -1170,7 +1183,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
             globalConfig: uploadConfig.paths ?? {},
             routeName: String(routeName),
           },
-          routeConfig.paths
+          routeConfig.paths,
         );
 
         // Build metadata from user's metadata - no assumptions about structure
@@ -1178,18 +1191,21 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
         const s3Metadata: Record<string, string> = {};
 
         // Reserved system fields that should not be overwritten by user metadata
-        const RESERVED_FIELDS = ['originalName', 'routeName'];
+        const RESERVED_FIELDS = ["originalName", "routeName"];
 
         // Include any string values from user's metadata (skip reserved fields)
-        if (fileMetadata && typeof fileMetadata === 'object') {
+        if (fileMetadata && typeof fileMetadata === "object") {
           Object.entries(fileMetadata).forEach(([key, value]) => {
             // Skip reserved system fields to prevent overwrites
             if (RESERVED_FIELDS.includes(key)) {
               return;
             }
-            if (typeof value === 'string') {
+            if (typeof value === "string") {
               s3Metadata[key] = value;
-            } else if (typeof value === 'number' || typeof value === 'boolean') {
+            } else if (
+              typeof value === "number" ||
+              typeof value === "boolean"
+            ) {
               s3Metadata[key] = String(value);
             }
           });
@@ -1222,19 +1238,23 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
            * decided. Required at completion unless a route opts out with
            * `requireCompletionToken(false)` for older clients.
            */
-          completionToken: await sealReceipt(multipartSessionSecret(uploadConfig), {
-            v: 2,
-            id: newUploadId(),
-            route: String(routeName),
-            key: presignedResult.key,
-            file: { name: file.name, type: file.type, size: file.size },
-            input,
-            metadata: asRecord(fileMetadata),
-            exp:
-              nowSeconds() +
-              (this.#routeExpiry(routeName) ?? DEFAULT_UPLOAD_EXPIRY_SECONDS) +
-              COMPLETION_GRACE_SECONDS,
-          }),
+          completionToken: await sealReceipt(
+            multipartSessionSecret(uploadConfig),
+            {
+              v: 2,
+              id: newUploadId(),
+              route: String(routeName),
+              key: presignedResult.key,
+              file: { name: file.name, type: file.type, size: file.size },
+              input,
+              metadata: asRecord(fileMetadata),
+              exp:
+                nowSeconds() +
+                (this.#routeExpiry(routeName) ??
+                  DEFAULT_UPLOAD_EXPIRY_SECONDS) +
+                COMPLETION_GRACE_SECONDS,
+            },
+          ),
         });
       } catch (error) {
         const err = normalizeServerError(error);
@@ -1274,7 +1294,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
     routeName: K,
     req: Request,
     file: S3FileMetadata,
-    metadata?: any
+    metadata?: any,
   ): Promise<{
     session: string;
     key: string;
@@ -1284,13 +1304,18 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
   }> {
     const route = this.getRoute(routeName);
     if (!route) {
-      throw new UploadError("NOT_FOUND", `Route "${String(routeName)}" not found`);
+      throw new UploadError(
+        "NOT_FOUND",
+        `Route "${String(routeName)}" not found`,
+      );
     }
 
     const routeConfig = route._getConfig();
     const uploadConfig = this.config;
 
-    const input: Record<string, unknown> = isPlainRecord(metadata) ? metadata : {};
+    const input: Record<string, unknown> = isPlainRecord(metadata)
+      ? metadata
+      : {};
     let fileMetadata: any = input;
     for (const middleware of routeConfig.middleware || []) {
       fileMetadata = await middleware({
@@ -1322,7 +1347,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
         globalConfig: uploadConfig.paths ?? {},
         routeName: String(routeName),
       },
-      routeConfig.paths
+      routeConfig.paths,
     );
 
     const partSize = choosePartSize(file.size, {
@@ -1368,10 +1393,15 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
   async signMultipartParts<K extends keyof TRoutes>(
     routeName: K,
     req: Request,
-    input: { session: unknown; partNumbers: number[] }
+    input: { session: unknown; partNumbers: number[] },
   ): Promise<Array<{ partNumber: number; url: string; size: number }>> {
     const uploadConfig = this.config;
-    const upload = await this.#openUpload(routeName, req, input.session, "upload");
+    const upload = await this.#openUpload(
+      routeName,
+      req,
+      input.session,
+      "upload",
+    );
     const plan = requireMultipart(upload);
 
     const maxPart = Math.max(1, Math.ceil(upload.file.size / plan.partSize));
@@ -1388,7 +1418,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
           throw new UploadError(
             "BAD_REQUEST",
             `Part number ${partNumber} is outside this upload`,
-            { meta: { partNumber, maxPart } }
+            { meta: { partNumber, maxPart } },
           );
         }
 
@@ -1402,7 +1432,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
         });
 
         return { partNumber, url, size: range.size };
-      })
+      }),
     );
   }
 
@@ -1421,9 +1451,14 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       file?: S3FileMetadata;
       /** @deprecated Ignored: the metadata is read from the receipt. */
       metadata?: any;
-    }
+    },
   ): Promise<CompletionResponse> {
-    const upload = await this.#openUpload(routeName, req, input.session, "complete");
+    const upload = await this.#openUpload(
+      routeName,
+      req,
+      input.session,
+      "complete",
+    );
     const plan = requireMultipart(upload);
 
     await completeMultipartUpload(this.config, {
@@ -1443,7 +1478,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
             metadata: input.metadata ?? {},
           }
         : upload,
-      { verified: true }
+      { verified: true },
     );
   }
 
@@ -1451,9 +1486,14 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
   async abortMultipartUpload<K extends keyof TRoutes>(
     routeName: K,
     req: Request,
-    input: { session: unknown }
+    input: { session: unknown },
   ): Promise<{ success: true }> {
-    const upload = await this.#openUpload(routeName, req, input.session, "upload");
+    const upload = await this.#openUpload(
+      routeName,
+      req,
+      input.session,
+      "upload",
+    );
 
     await abortMultipartUpload(this.config, {
       key: upload.key,
@@ -1473,9 +1513,14 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
   async listMultipartParts<K extends keyof TRoutes>(
     routeName: K,
     req: Request,
-    input: { session: unknown }
+    input: { session: unknown },
   ): Promise<UploadedPart[]> {
-    const upload = await this.#openUpload(routeName, req, input.session, "upload");
+    const upload = await this.#openUpload(
+      routeName,
+      req,
+      input.session,
+      "upload",
+    );
 
     return listUploadedParts(this.config, {
       key: upload.key,
@@ -1500,11 +1545,14 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
     routeName: K,
     req: Request,
     token: unknown,
-    phase: Exclude<UploadPhase, "presign">
+    phase: Exclude<UploadPhase, "presign">,
   ): Promise<OpenUpload> {
     const route = this.getRoute(routeName);
     if (!route) {
-      throw new UploadError("NOT_FOUND", `Route "${String(routeName)}" not found`);
+      throw new UploadError(
+        "NOT_FOUND",
+        `Route "${String(routeName)}" not found`,
+      );
     }
 
     const routeConfig = route._getConfig();
@@ -1522,7 +1570,10 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       }
 
       if (receipt.route !== String(routeName)) {
-        throw new UploadError("FORBIDDEN", "This upload does not belong to this route");
+        throw new UploadError(
+          "FORBIDDEN",
+          "This upload does not belong to this route",
+        );
       }
 
       return receipt;
@@ -1532,7 +1583,10 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
     // Verified before middleware runs: a forged session never reaches app code.
     const session: MultipartSession = await verifySession(secret, token);
     if (session.route !== String(routeName)) {
-      throw new UploadError("FORBIDDEN", "Session does not belong to this route");
+      throw new UploadError(
+        "FORBIDDEN",
+        "Session does not belong to this route",
+      );
     }
 
     for (const middleware of routeConfig.middleware || []) {
@@ -1554,14 +1608,11 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
     };
   }
 
-
   /** Upload expiry for a route, falling back to the global default. */
   #routeExpiry<K extends keyof TRoutes>(routeName: K): number | undefined {
     const config = this.getRoute(routeName)?._getConfig();
     const expiresIn = config?.expiresIn as
-      | number
-      | { upload?: number; download?: number }
-      | undefined;
+      number | { upload?: number; download?: number } | undefined;
 
     return typeof expiresIn === "number" ? expiresIn : expiresIn?.upload;
   }
@@ -1583,14 +1634,14 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
   async handleUploadComplete<K extends keyof TRoutes>(
     routeName: K,
     req: Request,
-    completions: UploadCompletion[]
+    completions: UploadCompletion[],
   ): Promise<CompletionResponse[]> {
     const route = this.getRoute(routeName);
     if (!route) {
       throw new UploadError(
         "NOT_FOUND",
         `Route "${String(routeName)}" not found`,
-        { meta: { route: String(routeName) } }
+        { meta: { route: String(routeName) } },
       );
     }
 
@@ -1601,7 +1652,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       new UploadError(
         "FORBIDDEN",
         "This completion does not match the upload it was issued for",
-        { meta: { reason: "completion-token-mismatch" } }
+        { meta: { reason: "completion-token-mismatch" } },
       );
 
     // Authorise every completion before running any hook, so one forged entry
@@ -1639,7 +1690,10 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       // ── no receipt: a v1 token or no token (deprecated; remove in 0.9) ──
       let verified = false;
       if (completion.completionToken !== undefined) {
-        const claim = await verifyCompletion(secret, completion.completionToken);
+        const claim = await verifyCompletion(
+          secret,
+          completion.completionToken,
+        );
         if (claim.key !== completion.key || claim.route !== String(routeName)) {
           throw mismatch();
         }
@@ -1659,7 +1713,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
         throw new UploadError(
           "FORBIDDEN",
           "This route requires the completion token issued at presign",
-          { meta: { reason: "completion-token-missing" } }
+          { meta: { reason: "completion-token-missing" } },
         );
       }
 
@@ -1734,7 +1788,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
   async #finalize<K extends keyof TRoutes>(
     routeName: K,
     upload: OpenUpload,
-    { verified }: { verified: boolean }
+    { verified }: { verified: boolean },
   ): Promise<CompletionResponse> {
     const routeConfig = this.getRoute(routeName)!._getConfig();
 
@@ -1745,7 +1799,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       throw new UploadError(
         "NOT_FOUND",
         "No object was uploaded to this key — the upload did not finish",
-        { meta: { key: upload.key } }
+        { meta: { key: upload.key } },
       );
     }
 
@@ -1762,7 +1816,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       throw new UploadError(
         "VALIDATION_FAILED",
         `The stored file was rejected and removed: ${problem}`,
-        { meta: { key: upload.key, size: file.size, type: file.type } }
+        { meta: { key: upload.key, size: file.size, type: file.type } },
       );
     }
 
@@ -1772,7 +1826,7 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
       ? await generatePresignedDownloadUrl(
           this.config,
           upload.key,
-          routeConfig.downloadExpiresIn ?? 3600
+          routeConfig.downloadExpiresIn ?? 3600,
         )
       : undefined;
 
@@ -1873,7 +1927,7 @@ export interface CompletionResponse {
  */
 export function createS3RouterWithConfig<TRoutes extends S3RouterDefinition>(
   routes: TRoutes,
-  config: UploadConfig
+  config: UploadConfig,
 ): S3Router<TRoutes> {
   return new S3Router(routes, config);
 }

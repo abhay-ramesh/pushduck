@@ -85,7 +85,7 @@ export interface RequestIdentity {
 export function withTelemetryHeaders(
   response: Response,
   identity: RequestIdentity,
-  protocolVersion: number
+  protocolVersion: number,
 ): Response {
   const apply = (headers: Headers) => {
     if (identity.route) headers.set(HEADER_ROUTE, identity.route);

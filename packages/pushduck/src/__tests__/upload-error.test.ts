@@ -66,7 +66,7 @@ describe("UploadError", () => {
 
   it("exposes a documentation URI derived from the code", () => {
     expect(new UploadError("FILE_TOO_LARGE").type).toBe(
-      "https://pushduck.org/errors/file-too-large"
+      "https://pushduck.org/errors/file-too-large",
     );
   });
 
@@ -148,7 +148,7 @@ describe("toUploadError", () => {
 
   it("accepts an explicit fallback code", () => {
     expect(toUploadError(new Error("x"), "VALIDATION_FAILED").code).toBe(
-      "VALIDATION_FAILED"
+      "VALIDATION_FAILED",
     );
   });
 });
@@ -178,7 +178,7 @@ describe("RFC 9457 serialisation", () => {
     const problem = toProblemDetails(
       new UploadError("VALIDATION_FAILED", "png is not accepted", {
         meta: { accepted: ["image/jpeg"] },
-      })
+      }),
     );
 
     expect(problem.detail).toBe("png is not accepted");
@@ -190,7 +190,7 @@ describe("RFC 9457 serialisation", () => {
     const problem = toProblemDetails(
       new UploadError("INTERNAL_ERROR", "connection to db-prod-7 refused", {
         meta: { host: "db-prod-7.internal" },
-      })
+      }),
     );
 
     expect(problem.detail).toBe("Internal error");
@@ -203,7 +203,7 @@ describe("RFC 9457 serialisation", () => {
       new UploadError("INTERNAL_ERROR", "connection refused", {
         meta: { host: "db" },
       }),
-      { debug: true }
+      { debug: true },
     );
 
     expect(problem.detail).toBe("connection refused");
@@ -286,9 +286,9 @@ describe("ecosystem neutrality", () => {
     const error = new UploadError("QUOTA_EXCEEDED");
 
     // tRPC-style
-    const trpcCode = ({ 401: "UNAUTHORIZED", 429: "TOO_MANY_REQUESTS" } as const)[
-      error.status as 401 | 429
-    ];
+    const trpcCode = (
+      { 401: "UNAUTHORIZED", 429: "TOO_MANY_REQUESTS" } as const
+    )[error.status as 401 | 429];
     expect(trpcCode).toBe("TOO_MANY_REQUESTS");
 
     // retry policies
@@ -307,7 +307,7 @@ describe("backward compatibility with pre-0.7 clients", () => {
     // it would fall back to "Server error: <statusText>" and lose the message
     // whenever a server is deployed ahead of its clients.
     const problem = toProblemDetails(
-      new UploadError("UNAUTHORIZED", "Sign in to upload")
+      new UploadError("UNAUTHORIZED", "Sign in to upload"),
     );
 
     expect(problem.error).toBe("Sign in to upload");
@@ -316,7 +316,7 @@ describe("backward compatibility with pre-0.7 clients", () => {
 
   it("redacts the legacy field on 5xx, exactly like detail", () => {
     const problem = toProblemDetails(
-      new UploadError("INTERNAL_ERROR", "db-prod-7 refused")
+      new UploadError("INTERNAL_ERROR", "db-prod-7 refused"),
     );
 
     expect(problem.error).toBe("Internal error");

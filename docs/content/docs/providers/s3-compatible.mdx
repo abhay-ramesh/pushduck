@@ -21,19 +21,21 @@ Connect to any S3-compatible storage service for flexible, vendor-agnostic file 
 - **Data Sovereignty**: Keep data where you need it geographically
 
 <Callout type="info">
-  **Perfect for**: Self-hosted MinIO, SeaweedFS, Garage, custom storage solutions, or any S3-compatible service not explicitly supported by dedicated providers.
+  **Perfect for**: Self-hosted MinIO, SeaweedFS, Garage, custom storage
+  solutions, or any S3-compatible service not explicitly supported by dedicated
+  providers.
 </Callout>
 
 ## Common S3-Compatible Services
 
-| Service | Use Case | Best For |
-|---------|----------|----------|
-| **SeaweedFS** | Distributed storage | High-performance clusters |
-| **Garage** | Lightweight storage | Self-hosted, minimal resources |
-| **Ceph RadosGW** | Enterprise storage | Large-scale deployments |
-| **Wasabi** | Cloud storage | Cost-effective cloud alternative |
-| **Backblaze B2** | Backup storage | Archive and backup scenarios |
-| **Custom Solutions** | Specialized needs | Custom implementations |
+| Service              | Use Case            | Best For                         |
+| -------------------- | ------------------- | -------------------------------- |
+| **SeaweedFS**        | Distributed storage | High-performance clusters        |
+| **Garage**           | Lightweight storage | Self-hosted, minimal resources   |
+| **Ceph RadosGW**     | Enterprise storage  | Large-scale deployments          |
+| **Wasabi**           | Cloud storage       | Cost-effective cloud alternative |
+| **Backblaze B2**     | Backup storage      | Archive and backup scenarios     |
+| **Custom Solutions** | Specialized needs   | Custom implementations           |
 
 <Steps>
 
@@ -44,12 +46,14 @@ Connect to any S3-compatible storage service for flexible, vendor-agnostic file 
 First, gather the required information from your storage provider:
 
 ### Required Information
+
 - **Endpoint URL**: The API endpoint for your service
 - **Access Key ID**: Your access key or username
 - **Secret Access Key**: Your secret key or password
 - **Bucket Name**: The bucket/container where files will be stored
 
 ### Common Endpoint Patterns
+
 ```bash
 # Self-hosted MinIO
 https://minio.yourdomain.com
@@ -76,8 +80,9 @@ https://storage.yourcompany.com
 Ensure your service supports the required S3 operations:
 
 ### Required Operations
+
 - `PutObject` - Upload files
-- `GetObject` - Download files  
+- `GetObject` - Download files
 - `DeleteObject` - Delete files
 - `ListObjects` - List bucket contents
 - `CreateMultipartUpload` - Large file uploads
@@ -92,9 +97,11 @@ curl -X GET "https://your-endpoint.com" \
   -H "Authorization: AWS ACCESS_KEY:SECRET_KEY"
 
 # Test bucket access
+
 curl -X GET "https://your-endpoint.com/your-bucket" \
-  -H "Authorization: AWS ACCESS_KEY:SECRET_KEY"
-```
+-H "Authorization: AWS ACCESS_KEY:SECRET_KEY"
+
+````
 </Tab>
 <Tab value="AWS CLI">
 ```bash
@@ -105,7 +112,8 @@ aws configure set default.region us-east-1
 
 # Test with custom endpoint
 aws s3 ls s3://your-bucket --endpoint-url https://your-endpoint.com
-```
+````
+
 </Tab>
 </Tabs>
 
@@ -116,7 +124,9 @@ aws s3 ls s3://your-bucket --endpoint-url https://your-endpoint.com
 ## Configure CORS (If Required)
 
 <Callout type="info">
-**Comprehensive CORS Guide**: For detailed CORS configuration, testing, and troubleshooting, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).
+  **Comprehensive CORS Guide**: For detailed CORS configuration, testing, and
+  troubleshooting, see the [CORS & ACL Configuration
+  Guide](/docs/guides/security/cors-and-acl).
 </Callout>
 
 Many S3-compatible services require CORS configuration for web uploads. Save
@@ -128,10 +138,7 @@ these rules as `cors.json`:
     {
       "AllowedHeaders": ["*"],
       "AllowedMethods": ["GET", "PUT"],
-      "AllowedOrigins": [
-        "http://localhost:3000",
-        "https://yourdomain.com"
-      ],
+      "AllowedOrigins": ["http://localhost:3000", "https://yourdomain.com"],
       "ExposeHeaders": ["ETag"],
       "MaxAgeSeconds": 3600
     }
@@ -170,11 +177,14 @@ S3_SECRET_ACCESS_KEY=your_secret_key
 S3_REGION=us-east-1
 
 # Optional: Force path-style URLs (required for most self-hosted)
+
 S3_FORCE_PATH_STYLE=true
 
 # Optional: Custom domain for public files
+
 S3_CUSTOM_DOMAIN=https://files.yourdomain.com
-```
+
+````
 </Tab>
 <Tab value="Production">
 ```bash
@@ -188,7 +198,8 @@ S3_SECRET_ACCESS_KEY=your_secret_key
 S3_REGION=us-east-1
 S3_FORCE_PATH_STYLE=true
 S3_CUSTOM_DOMAIN=https://files.yourdomain.com
-```
+````
+
 </Tab>
 </Tabs>
 
@@ -203,6 +214,7 @@ For better performance and branding, you can use a custom domain for your files.
 ### Option 1: CDN/Reverse Proxy
 
 1. **Set up a CDN or reverse proxy** (Nginx, Cloudflare, etc.):
+
    ```nginx
    # Nginx configuration example
    server {
@@ -218,6 +230,7 @@ For better performance and branding, you can use a custom domain for your files.
    ```
 
 2. **Add DNS Record**:
+
    ```bash
    # Add CNAME record in your DNS
    files.yourdomain.com -> your-cdn-or-proxy-domain.com
@@ -238,7 +251,8 @@ If your S3-compatible service supports public buckets:
 3. **Update environment variables** with your custom domain
 
 <Callout type="warn">
-  **Security Note**: Public buckets should only be used for non-sensitive files. Consider using presigned URLs for private content.
+  **Security Note**: Public buckets should only be used for non-sensitive files.
+  Consider using presigned URLs for private content.
 </Callout>
 
 </Step>
@@ -305,14 +319,14 @@ List the bucket from your server. If this works, the endpoint, signing and
 bucket access are all correct:
 
 ```typescript title="app/api/test-storage/route.ts"
-import { storage } from '@/lib/upload';
+import { storage } from "@/lib/upload";
 
 export async function GET() {
   try {
     const files = await storage.list.files({ maxFiles: 1 });
     return Response.json({ success: true, found: files.length });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
+    const message = error instanceof Error ? error.message : "Unknown error";
     return Response.json({ success: false, error: message }, { status: 500 });
   }
 }
@@ -329,7 +343,7 @@ Then upload a file from your app to confirm CORS, and remove the test route.
 Your S3-compatible storage is now configured! You can now:
 
 - ✅ **Upload files** to your custom storage service
-- ✅ **Generate secure URLs** for file access  
+- ✅ **Generate secure URLs** for file access
 - ✅ **Use familiar S3 APIs** with any compatible service
 - ✅ **Maintain vendor independence** with standard protocols
 
@@ -410,7 +424,10 @@ const router = upload.createRouter({
       const user = await authenticate(req);
       return { userId: user.id };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 });
 ```
 
@@ -429,7 +446,7 @@ const router = upload.createRouter({
     {
       "Effect": "Deny",
       "Principal": "*",
-      "Action": "s3:GetObject", 
+      "Action": "s3:GetObject",
       "Resource": "arn:aws:s3:::your-bucket/private/*"
     }
   ]
@@ -442,12 +459,12 @@ const router = upload.createRouter({
 // Validate configuration at startup
 const validateConfig = () => {
   const required = [
-    'S3_ENDPOINT',
-    'S3_BUCKET_NAME', 
-    'S3_ACCESS_KEY_ID',
-    'S3_SECRET_ACCESS_KEY'
+    "S3_ENDPOINT",
+    "S3_BUCKET_NAME",
+    "S3_ACCESS_KEY_ID",
+    "S3_SECRET_ACCESS_KEY",
   ];
-  
+
   for (const key of required) {
     if (!process.env[key]) {
       throw new Error(`Missing required environment variable: ${key}`);
@@ -502,7 +519,9 @@ Add up object sizes with the Storage API:
 ```typescript
 let bytes = 0;
 
-for await (const files of storage.list.paginatedGenerator({ prefix: "uploads/" })) {
+for await (const files of storage.list.paginatedGenerator({
+  prefix: "uploads/",
+})) {
   for (const file of files) bytes += file.size;
 }
 ```
@@ -552,7 +571,7 @@ aws s3 cp test.txt s3://your-bucket/ --endpoint-url https://your-endpoint.com
 ### Self-Hosted Solutions
 
 - **Data sovereignty** requirements
-- **Air-gapped** environments  
+- **Air-gapped** environments
 - **Custom compliance** needs
 - **Cost optimization** for high usage
 
@@ -571,4 +590,4 @@ aws s3 cp test.txt s3://your-bucket/ --endpoint-url https://your-endpoint.com
 
 ---
 
-**Next:** [Upload Your First Image](/docs/guides/image-uploads) or explore [Configuration Options](/docs/api/configuration/upload-config) 
+**Next:** [Upload Your First Image](/docs/guides/image-uploads) or explore [Configuration Options](/docs/api/configuration/upload-config)

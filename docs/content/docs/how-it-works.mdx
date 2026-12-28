@@ -14,7 +14,9 @@ import { Mermaid } from "@/components/mdx/mermaid";
 Pushduck is built on a **direct-to-S3 upload pattern** using presigned URLs, eliminating the need for your server to handle file data.
 
 <Callout type="info">
-  **Core Principle:** Files go directly from the client to S3 storage, bypassing your server entirely. This enables infinite scalability and edge-compatible deployments.
+  **Core Principle:** Files go directly from the client to S3 storage, bypassing
+  your server entirely. This enables infinite scalability and edge-compatible
+  deployments.
 </Callout>
 
 ---
@@ -23,7 +25,8 @@ Pushduck is built on a **direct-to-S3 upload pattern** using presigned URLs, eli
 
 ### Complete Upload Process
 
-<Mermaid diagram="
+<Mermaid
+  diagram="
 sequenceDiagram
     participant Client as React Client
     participant Server as API Route
@@ -59,9 +62,11 @@ sequenceDiagram
     Note right of Server: Update DB, webhooks, analytics
     
     Server-->>Client: success: true
-" />
+"
+/>
 
 **Key Benefits:**
+
 - ✅ Server never touches file data (saves bandwidth)
 - ✅ Scales infinitely (S3 handles the load)
 - ✅ Edge-compatible (no file streaming needed)
@@ -71,7 +76,8 @@ sequenceDiagram
 
 ## Component Architecture
 
-<Mermaid diagram="
+<Mermaid
+  diagram="
 graph TB
     subgraph Client [Client Layer - pushduck]
         Hook[useUploadRoute<br/>React Hook]
@@ -114,13 +120,15 @@ graph TB
     NextJS --> UniversalHandler
     Express --> UniversalHandler
     Fastify --> UniversalHandler
-" />
+"
+/>
 
 ---
 
 ## Configuration Flow
 
-<Mermaid diagram="
+<Mermaid
+  diagram="
 graph LR
     Start[createUploadConfig] --> Provider[.provider<br/>Select provider]
     Provider --> Defaults[.defaults<br/>Global settings]
@@ -132,13 +140,15 @@ graph LR
     
     S3Instance --> CreateRouter[upload.createRouter<br/>Define routes]
     CreateRouter --> Handlers[router.handlers<br/>GET & POST]
-" />
+"
+/>
 
 ---
 
 ## Type Safety System
 
-<Mermaid diagram="
+<Mermaid
+  diagram="
 graph TB
     Server1[Server: Define Router<br/>const router = upload.createRouter] --> Server2[Server: Export Type<br/>export type AppRouter = typeof router]
     
@@ -153,13 +163,15 @@ graph TB
     Client1 --> Client2[Client: Typed Hook<br/>useUploadRoute AppRouter]
     
     Client2 --> Result[Result: Full Type Safety<br/>✅ Autocomplete<br/>✅ Type Checking<br/>✅ IntelliSense]
-" />
+"
+/>
 
 ---
 
 ## Middleware Chain
 
-<Mermaid diagram="
+<Mermaid
+  diagram="
 graph TB
     Request[Client Request<br/>albumId: vacation2025] --> M1[Middleware 1<br/>Authentication]
     
@@ -175,13 +187,15 @@ graph TB
     FinalMeta --> Hooks[Lifecycle Hooks<br/>onComplete]
     
     PathGen --> Presigned[Presigned URL Generation]
-" />
+"
+/>
 
 ---
 
 ## Storage Provider System
 
-<Mermaid diagram="
+<Mermaid
+  diagram="
 graph TB
     Factory[createProvider<br/>Factory] --> Type{Provider Type}
     
@@ -212,7 +226,8 @@ graph TB
     DOUrl --> Signer
     MinIOUrl --> Signer
     GCSUrl --> Signer
-" />
+"
+/>
 
 **Key Insight:** All providers use the same S3-compatible API, so switching is just a configuration change.
 
@@ -220,7 +235,8 @@ graph TB
 
 ## Client State Management
 
-<Mermaid diagram="
+<Mermaid
+  diagram="
 stateDiagram-v2
     [*] --> Idle
     
@@ -259,13 +275,15 @@ stateDiagram-v2
         eta: 0
         errors: []
     end note
-" />
+"
+/>
 
 ---
 
 ## Integration Points
 
-<Mermaid diagram="
+<Mermaid
+  diagram="
 graph TB
     subgraph Before [Before Upload]
         Middleware[Middleware<br/>Authentication & Authorization]
@@ -295,7 +313,8 @@ graph TB
     
     ClientMeta -.-> Middleware
     ClientMeta -.-> Complete
-" />
+"
+/>
 
 ---
 
@@ -303,7 +322,8 @@ graph TB
 
 ### What You Need to Build with AWS SDK
 
-<Mermaid diagram="
+<Mermaid
+  diagram="
 graph TB
     subgraph Manual [With AWS SDK - You Build Everything]
         M1[Presigned URL Generation<br/>~50 lines]
@@ -335,7 +355,8 @@ graph TB
     
     Total1 --> Time1[15-20 hours]
     Total2 --> Time2[5 minutes]
-" />
+"
+/>
 
 ---
 
@@ -343,27 +364,32 @@ graph TB
 
 <Cards>
   <Card title="Direct-to-S3 Pattern" icon="ArrowRight">
-    Files upload directly to S3 storage, bypassing your server. This enables infinite scalability and edge deployment.
+    Files upload directly to S3 storage, bypassing your server. This enables
+    infinite scalability and edge deployment.
   </Card>
-  
-  <Card title="Lightweight Core" icon="Feather">
-    ~7KB total bundle using `aws4fetch` instead of AWS SDK (~500KB). 71x smaller, edge-compatible.
-  </Card>
-  
-  <Card title="Type-Safe APIs" icon="CheckCircle">
-    End-to-end TypeScript inference from server schema to client hook. Catch errors at compile-time.
-  </Card>
-  
-  <Card title="Extensible via Hooks" icon="Plug">
-    Middleware and lifecycle hooks provide integration points without bloating the library with built-in features.
-  </Card>
-  
-  <Card title="Framework Agnostic" icon="Box">
-    Universal Web Standard handlers work with 16+ frameworks via thin adapters.
-  </Card>
-  
+
+<Card title="Lightweight Core" icon="Feather">
+  ~7KB total bundle using `aws4fetch` instead of AWS SDK (~500KB). 71x smaller,
+  edge-compatible.
+</Card>
+
+<Card title="Type-Safe APIs" icon="CheckCircle">
+  End-to-end TypeScript inference from server schema to client hook. Catch
+  errors at compile-time.
+</Card>
+
+<Card title="Extensible via Hooks" icon="Plug">
+  Middleware and lifecycle hooks provide integration points without bloating the
+  library with built-in features.
+</Card>
+
+<Card title="Framework Agnostic" icon="Box">
+  Universal Web Standard handlers work with 16+ frameworks via thin adapters.
+</Card>
+
   <Card title="Multi-Provider" icon="Cloud">
-    Unified API works with 6 S3-compatible providers. Switch providers with just a config change.
+    Unified API works with 6 S3-compatible providers. Switch providers with just
+    a config change.
   </Card>
 </Cards>
 
@@ -372,10 +398,12 @@ graph TB
 ## Next Steps
 
 <Callout type="success">
-  **Ready to build?** Check out the [Quick Start](/docs/quick-start) guide to get Pushduck running in 5 minutes.
+  **Ready to build?** Check out the [Quick Start](/docs/quick-start) guide to
+  get Pushduck running in 5 minutes.
 </Callout>
 
 **Learn More:**
+
 - [Philosophy & Scope](/docs/philosophy) - What Pushduck does (and doesn't do)
 - [API Reference](/docs/api) - Complete API documentation
 - [Examples](/docs/examples) - Live demos and code samples

@@ -87,7 +87,7 @@ const PROBE_KEY = "pushduck-cors-check";
  */
 export async function corsCheckCommand(
   options: CorsOptions,
-  io: CorsIO = defaultIO
+  io: CorsIO = defaultIO,
 ): Promise<number> {
   const origins = parseOrigins(options.origin, false, io);
   if (!origins) return 1;
@@ -104,15 +104,17 @@ export async function corsCheckCommand(
     if ("rules" in read) {
       rules = read.rules;
     } else {
-      io.log(chalk.yellow(`Could not read the bucket's CORS rules: ${read.error}`));
+      io.log(
+        chalk.yellow(`Could not read the bucket's CORS rules: ${read.error}`),
+      );
       if (cors.permissionHint) io.log(chalk.gray(cors.permissionHint));
       io.log(chalk.gray("Checking with preflight requests only.\n"));
     }
   } else {
     io.log(
       chalk.gray(
-        `${name} does not expose bucket CORS through the S3 API; checking with preflight requests.\n`
-      )
+        `${name} does not expose bucket CORS through the S3 API; checking with preflight requests.\n`,
+      ),
     );
   }
 
@@ -128,24 +130,30 @@ export async function corsCheckCommand(
   for (const origin of origins) {
     const preflights = await Promise.all(
       requirements.map((requirement) =>
-        send("OPTIONS", preflightHeaders(origin, requirement))
-      )
+        send("OPTIONS", preflightHeaders(origin, requirement)),
+      ),
     );
     const actual = await send("PUT", probeUploadHeaders(origin, target));
 
-    const lines = reportOrigin(origin, requirements, { rules, preflights, actual });
+    const lines = reportOrigin(origin, requirements, {
+      rules,
+      preflights,
+      actual,
+    });
     failed ||= lines.some((line) => line.status === "fail");
     printOrigin(origin, lines, io);
   }
 
   if (networkError) {
-    io.log(chalk.yellow(`Could not reach ${new URL(url).host}: ${networkError}`));
+    io.log(
+      chalk.yellow(`Could not reach ${new URL(url).host}: ${networkError}`),
+    );
   }
 
   if (failed) {
     io.log(chalk.red("Browser uploads from some origins will fail."));
     io.log(
-      `Fix: ${chalk.bold(`pushduck cors apply ${origins.map((o) => `--origin ${o}`).join(" ")}`)}`
+      `Fix: ${chalk.bold(`pushduck cors apply ${origins.map((o) => `--origin ${o}`).join(" ")}`)}`,
     );
     return 1;
   }
@@ -162,7 +170,7 @@ export async function corsCheckCommand(
  */
 function probeUploadHeaders(
   origin: string,
-  target: Pick<StorageTarget, "region">
+  target: Pick<StorageTarget, "region">,
 ): Record<string, string> {
   return {
     Origin: origin,
@@ -202,7 +210,7 @@ function printOrigin(origin: string, lines: CheckLine[], io: CorsIO): void {
  */
 export async function corsApplyCommand(
   options: CorsOptions,
-  io: CorsIO = defaultIO
+  io: CorsIO = defaultIO,
 ): Promise<number> {
   const origins = parseOrigins(options.origin, true, io);
   if (!origins) return 1;
@@ -227,7 +235,9 @@ export async function corsApplyCommand(
   const { rules: next, added } = mergeOrigins(read.rules, origins, target);
   if (added.length === 0) {
     io.log(
-      chalk.green(`${name} bucket "${target.bucket}" already allows browser uploads from ${origins.join(", ")}.`)
+      chalk.green(
+        `${name} bucket "${target.bucket}" already allows browser uploads from ${origins.join(", ")}.`,
+      ),
     );
     return 0;
   }
@@ -239,7 +249,7 @@ export async function corsApplyCommand(
         ? chalk.green(line)
         : line.startsWith("-")
           ? chalk.red(line)
-          : chalk.gray(line)
+          : chalk.gray(line),
     );
   }
   io.log();
@@ -247,7 +257,11 @@ export async function corsApplyCommand(
   if (!options.yes) {
     const ok = await io.confirm("Apply these rules?");
     if (ok === undefined) {
-      io.log(chalk.yellow("Not applied: no terminal to confirm in. Re-run with --yes."));
+      io.log(
+        chalk.yellow(
+          "Not applied: no terminal to confirm in. Re-run with --yes.",
+        ),
+      );
       return 1;
     }
     if (!ok) {
@@ -259,8 +273,15 @@ export async function corsApplyCommand(
     // guard it, so a change made while the prompt was open would be lost.
     // Re-read and refuse rather than overwrite what was not shown.
     const again = await readRules(client, target.bucket);
-    if (!("rules" in again) || JSON.stringify(again.rules) !== JSON.stringify(read.rules)) {
-      io.log(chalk.red("The bucket's CORS rules changed while waiting. Nothing was applied; run the command again."));
+    if (
+      !("rules" in again) ||
+      JSON.stringify(again.rules) !== JSON.stringify(read.rules)
+    ) {
+      io.log(
+        chalk.red(
+          "The bucket's CORS rules changed while waiting. Nothing was applied; run the command again.",
+        ),
+      );
       return 1;
     }
   }
@@ -268,7 +289,11 @@ export async function corsApplyCommand(
   try {
     await client.send(putBucketCors(target.bucket, next));
   } catch (error) {
-    io.log(chalk.red(`Could not update the bucket's CORS rules: ${errorMessage(error)}`));
+    io.log(
+      chalk.red(
+        `Could not update the bucket's CORS rules: ${errorMessage(error)}`,
+      ),
+    );
     if (cors.permissionHint) io.log(chalk.gray(cors.permissionHint));
     return 1;
   }
@@ -278,8 +303,8 @@ export async function corsApplyCommand(
   if (concrete.length > 0) {
     io.log(
       chalk.gray(
-        `Verify (changes can take a few seconds to apply): pushduck cors check ${concrete.map((o) => `--origin ${o}`).join(" ")}`
-      )
+        `Verify (changes can take a few seconds to apply): pushduck cors check ${concrete.map((o) => `--origin ${o}`).join(" ")}`,
+      ),
     );
   }
   return 0;
@@ -292,11 +317,11 @@ export async function corsApplyCommand(
 function parseOrigins(
   inputs: readonly string[] | undefined,
   allowPattern: boolean,
-  io: CorsIO
+  io: CorsIO,
 ): string[] | undefined {
   try {
     const origins = (inputs ?? []).map((input) =>
-      normalizeOrigin(input, { allowPattern })
+      normalizeOrigin(input, { allowPattern }),
     );
     if (origins.length === 0) throw new Error("Pass at least one --origin");
     return [...new Set(origins)];
@@ -317,8 +342,8 @@ async function resolveBucket(provider: ProviderType | undefined, io: CorsIO) {
       chalk.red(
         provider
           ? `No ${provider} credentials found in the environment, .env.local or .env.`
-          : "No storage credentials found in the environment, .env.local or .env."
-      )
+          : "No storage credentials found in the environment, .env.local or .env.",
+      ),
     );
     io.log(chalk.gray("Run: npx @pushduck/cli@latest init"));
     return undefined;
@@ -336,10 +361,12 @@ async function resolveBucket(provider: ProviderType | undefined, io: CorsIO) {
 /** The bucket's rules; none configured reads as an empty list. */
 async function readRules(
   client: S3Client,
-  bucket: string
+  bucket: string,
 ): Promise<{ rules: CorsRule[] } | { error: string }> {
   try {
-    const result = await client.send(new GetBucketCorsCommand({ Bucket: bucket }));
+    const result = await client.send(
+      new GetBucketCorsCommand({ Bucket: bucket }),
+    );
     return { rules: (result.CORSRules ?? []).map(fromS3Rule) };
   } catch (error) {
     if ((error as { name?: string }).name === "NoSuchCORSConfiguration") {
@@ -367,7 +394,7 @@ function errorMessage(error: unknown): string {
 function sendHttp(
   method: string,
   url: string,
-  headers: Record<string, string>
+  headers: Record<string, string>,
 ): Promise<HttpAnswer> {
   const send = url.startsWith("https:") ? httpsRequest : httpRequest;
 
@@ -381,9 +408,9 @@ function sendHttp(
             Object.entries(res.headers).map(([key, value]) => [
               key,
               Array.isArray(value) ? value.join(", ") : value,
-            ])
+            ]),
           ),
-        })
+        }),
       );
     });
     req.on("timeout", () => req.destroy(new Error("timed out")));

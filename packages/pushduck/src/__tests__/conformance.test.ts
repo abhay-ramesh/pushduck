@@ -35,7 +35,7 @@ function loadFixtures(): Fixture[] {
     .sort()
     .flatMap(
       (name) =>
-        JSON.parse(readFileSync(join(FIXTURE_DIR, name), "utf8")) as Fixture[]
+        JSON.parse(readFileSync(join(FIXTURE_DIR, name), "utf8")) as Fixture[],
     );
 }
 
@@ -109,6 +109,6 @@ describe("conformance suite", () => {
       // The suite's own report is the failure message, because it names the
       // specification section and the reason the rule exists.
       expect(result.passed, formatResults([result])).toBe(true);
-    }
+    },
   );
 });

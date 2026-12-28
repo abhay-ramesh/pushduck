@@ -175,7 +175,7 @@ export interface S3FileConstraints {
  * the route and the client's `<input accept>`; it is only ever read.
  */
 function parseAccept(
-  accept: string | readonly string[]
+  accept: string | readonly string[],
 ): Pick<S3FileConstraints, "allowedTypes" | "allowedExtensions"> {
   const entries = typeof accept === "string" ? [accept] : accept;
   const allowedTypes = entries.filter((t) => !t.startsWith("."));
@@ -205,7 +205,7 @@ function normalizeAllowed(constraints: S3FileConstraints): S3FileConstraints {
     }),
     ...(allowedExtensions && {
       allowedExtensions: allowedExtensions.map((extension) =>
-        extension.replace(/^\./, "").toLowerCase()
+        extension.replace(/^\./, "").toLowerCase(),
       ),
     }),
   };
@@ -218,7 +218,9 @@ function normalizeAllowed(constraints: S3FileConstraints): S3FileConstraints {
  * matching either side is enough. Lists supplied through separate `.accept()`
  * calls stay cumulative, so each side keeps applying as its own rule.
  */
-function hasMixedAccept(accept: string | readonly string[] | undefined): boolean {
+function hasMixedAccept(
+  accept: string | readonly string[] | undefined,
+): boolean {
   if (!accept || typeof accept === "string") return false;
   return (
     accept.some((entry) => !entry.startsWith(".")) &&
@@ -409,12 +411,10 @@ export interface S3TransformContext<T = any> {
  */
 export abstract class S3Schema<TInput = any, TOutput = TInput> {
   protected _constraints: Record<string, any> = {};
-  protected _transforms: Array<
-    (ctx: S3TransformContext<TInput>) => any
-  > = [];
+  protected _transforms: Array<(ctx: S3TransformContext<TInput>) => any> = [];
   protected _validators: Array<
     (
-      ctx: S3ValidationContext
+      ctx: S3ValidationContext,
     ) => S3ValidationResult | Promise<S3ValidationResult>
   > = [];
   protected _optional = false;
@@ -431,7 +431,7 @@ export abstract class S3Schema<TInput = any, TOutput = TInput> {
    * @abstract
    */
   abstract _parse(
-    input: unknown
+    input: unknown,
   ): S3ValidationResult | Promise<S3ValidationResult>;
 
   /**
@@ -459,7 +459,7 @@ export abstract class S3Schema<TInput = any, TOutput = TInput> {
    */
   async validate(
     input: unknown,
-    context?: Partial<S3ValidationContext>
+    context?: Partial<S3ValidationContext>,
   ): Promise<S3ValidationResult> {
     try {
       // Check if optional and undefined
@@ -569,8 +569,8 @@ export abstract class S3Schema<TInput = any, TOutput = TInput> {
    */
   transform<TNewOutput>(
     transformer: (
-      ctx: S3TransformContext<TOutput>
-    ) => Promise<TNewOutput> | TNewOutput
+      ctx: S3TransformContext<TOutput>,
+    ) => Promise<TNewOutput> | TNewOutput,
   ): S3Schema<TInput, TNewOutput> {
     const cloned = this._clone();
     cloned._transforms.push(transformer as any);
@@ -615,7 +615,7 @@ export abstract class S3Schema<TInput = any, TOutput = TInput> {
    */
   refine(
     validator: (ctx: S3ValidationContext) => boolean | Promise<boolean>,
-    message: string
+    message: string,
   ): this {
     const cloned = this._clone();
     cloned._validators.push(async (ctx) => {
@@ -862,16 +862,14 @@ export class S3FileSchema extends S3Schema<File, File> {
    */
   /** @deprecated Use `.maxSize()` instead. */
   max(size: string | number): S3FileSchema {
-    console.warn(
-      "⚠️ pushduck: .max() is deprecated. Use .maxSize() instead."
-    );
+    console.warn("⚠️ pushduck: .max() is deprecated. Use .maxSize() instead.");
     return this.maxSize(size);
   }
 
   /** @deprecated Use `.maxSize()` instead. */
   maxFileSize(size: string | number): S3FileSchema {
     console.warn(
-      "⚠️ pushduck: .maxFileSize() is deprecated. Use .maxSize() instead."
+      "⚠️ pushduck: .maxFileSize() is deprecated. Use .maxSize() instead.",
     );
     return this.maxSize(size);
   }
@@ -894,9 +892,7 @@ export class S3FileSchema extends S3Schema<File, File> {
 
   /** @deprecated Use `.minSize()` instead. */
   min(size: string | number): S3FileSchema {
-    console.warn(
-      "⚠️ pushduck: .min() is deprecated. Use .minSize() instead."
-    );
+    console.warn("⚠️ pushduck: .min() is deprecated. Use .minSize() instead.");
     return this.minSize(size);
   }
 
@@ -938,19 +934,17 @@ export class S3FileSchema extends S3Schema<File, File> {
 
   /** @deprecated Use `.accept()` instead. */
   types(allowedTypes: readonly string[]): S3FileSchema {
-    console.warn(
-      "⚠️ pushduck: .types() is deprecated. Use .accept() instead."
-    );
+    console.warn("⚠️ pushduck: .types() is deprecated. Use .accept() instead.");
     return this.accept(allowedTypes);
   }
 
   /** @deprecated Use `.accept(['.ext'])` instead. */
   extensions(allowedExtensions: readonly string[]): S3FileSchema {
     console.warn(
-      "⚠️ pushduck: .extensions() is deprecated. Use .accept() with dot-prefixed extensions instead, e.g. .accept(['.pdf', '.doc'])."
+      "⚠️ pushduck: .extensions() is deprecated. Use .accept() with dot-prefixed extensions instead, e.g. .accept(['.pdf', '.doc']).",
     );
     return this.accept(
-      allowedExtensions.map((e) => (e.startsWith(".") ? e : `.${e}`))
+      allowedExtensions.map((e) => (e.startsWith(".") ? e : `.${e}`)),
     );
   }
 
@@ -1018,7 +1012,7 @@ export class S3FileSchema extends S3Schema<File, File> {
       req: Request;
       file: { name: string; size: number; type: string };
       metadata: any;
-    }) => Promise<TMetadata> | TMetadata
+    }) => Promise<TMetadata> | TMetadata,
   ) {
     // Import S3Route dynamically to avoid circular imports
     return new S3Route(this).middleware(middleware);
@@ -1075,10 +1069,10 @@ export class S3FileSchema extends S3Schema<File, File> {
   /**
    * @deprecated Use `.onStart()` instead.
    */
-  onUploadStart(
-    hook: S3LifecycleHook<any>
-  ) {
-    console.warn('⚠️ pushduck: .onUploadStart() is deprecated. Use .onStart() instead.');
+  onUploadStart(hook: S3LifecycleHook<any>) {
+    console.warn(
+      "⚠️ pushduck: .onUploadStart() is deprecated. Use .onStart() instead.",
+    );
     return new S3Route(this).onStart(hook);
   }
 
@@ -1092,9 +1086,7 @@ export class S3FileSchema extends S3Schema<File, File> {
    * });
    * ```
    */
-  onStart(
-    hook: S3LifecycleHook<any>
-  ) {
+  onStart(hook: S3LifecycleHook<any>) {
     return new S3Route(this).onStart(hook);
   }
 
@@ -1136,10 +1128,10 @@ export class S3FileSchema extends S3Schema<File, File> {
   /**
    * @deprecated Use `.onComplete()` instead.
    */
-  onUploadComplete(
-    hook: S3LifecycleHook<any>
-  ) {
-    console.warn('⚠️ pushduck: .onUploadComplete() is deprecated. Use .onComplete() instead.');
+  onUploadComplete(hook: S3LifecycleHook<any>) {
+    console.warn(
+      "⚠️ pushduck: .onUploadComplete() is deprecated. Use .onComplete() instead.",
+    );
     return new S3Route(this).onComplete(hook);
   }
 
@@ -1153,9 +1145,7 @@ export class S3FileSchema extends S3Schema<File, File> {
    * });
    * ```
    */
-  onComplete(
-    hook: S3LifecycleHook<any>
-  ) {
+  onComplete(hook: S3LifecycleHook<any>) {
     return new S3Route(this).onComplete(hook);
   }
 
@@ -1195,9 +1185,13 @@ export class S3FileSchema extends S3Schema<File, File> {
    * @deprecated Use `.onError()` instead.
    */
   onUploadError(
-    hook: (ctx: S3LifecycleContext<any> & { error: Error }) => Promise<void> | void
+    hook: (
+      ctx: S3LifecycleContext<any> & { error: Error },
+    ) => Promise<void> | void,
   ) {
-    console.warn('⚠️ pushduck: .onUploadError() is deprecated. Use .onError() instead.');
+    console.warn(
+      "⚠️ pushduck: .onUploadError() is deprecated. Use .onError() instead.",
+    );
     return new S3Route(this).onError(hook);
   }
 
@@ -1212,7 +1206,9 @@ export class S3FileSchema extends S3Schema<File, File> {
    * ```
    */
   onError(
-    hook: (ctx: S3LifecycleContext<any> & { error: Error }) => Promise<void> | void
+    hook: (
+      ctx: S3LifecycleContext<any> & { error: Error },
+    ) => Promise<void> | void,
   ) {
     return new S3Route(this).onError(hook);
   }
@@ -1338,7 +1334,9 @@ export class S3ImageSchema extends S3FileSchema {
    * @deprecated Use `accept()` instead with MIME types (e.g., `accept(['image/jpeg', 'image/png', 'image/webp'])`).
    */
   formats(formats: readonly string[]): S3ImageSchema {
-    console.warn("⚠️  The `formats()` method is deprecated. Use `accept()` with MIME types instead.");
+    console.warn(
+      "⚠️  The `formats()` method is deprecated. Use `accept()` with MIME types instead.",
+    );
     const mimeMap: Record<string, string> = {
       jpg: "image/jpeg",
       jpeg: "image/jpeg",
@@ -1348,7 +1346,9 @@ export class S3ImageSchema extends S3FileSchema {
       avif: "image/avif",
       svg: "image/svg+xml",
     };
-    const mimeTypes = formats.map((f) => mimeMap[f.toLowerCase()] || `image/${f}`);
+    const mimeTypes = formats.map(
+      (f) => mimeMap[f.toLowerCase()] || `image/${f}`,
+    );
     return new S3ImageSchema({ ...this.constraints, allowedTypes: mimeTypes });
   }
 
@@ -1361,7 +1361,9 @@ export class S3ImageSchema extends S3FileSchema {
 
   /** @deprecated Use `.maxSize()` instead. */
   override maxFileSize(size: string | number): S3ImageSchema {
-    console.warn("⚠️ pushduck: .maxFileSize() is deprecated. Use .maxSize() instead.");
+    console.warn(
+      "⚠️ pushduck: .maxFileSize() is deprecated. Use .maxSize() instead.",
+    );
     return this.maxSize(size);
   }
 
@@ -1395,8 +1397,12 @@ export class S3ImageSchema extends S3FileSchema {
 
   /** @deprecated Use `.accept(['.ext'])` instead. */
   override extensions(allowedExtensions: readonly string[]): S3ImageSchema {
-    console.warn("⚠️ pushduck: .extensions() is deprecated. Use .accept() with dot-prefixed extensions instead.");
-    return this.accept(allowedExtensions.map((e) => (e.startsWith(".") ? e : `.${e}`)));
+    console.warn(
+      "⚠️ pushduck: .extensions() is deprecated. Use .accept() with dot-prefixed extensions instead.",
+    );
+    return this.accept(
+      allowedExtensions.map((e) => (e.startsWith(".") ? e : `.${e}`)),
+    );
   }
 
   /**
@@ -1434,7 +1440,7 @@ export class S3ArraySchema<T extends S3Schema> extends S3Schema<
 
   constructor(
     private elementSchema: T,
-    private arrayConstraints: S3ArrayConstraints = {}
+    private arrayConstraints: S3ArrayConstraints = {},
   ) {
     super();
   }

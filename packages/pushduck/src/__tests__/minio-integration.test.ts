@@ -59,7 +59,7 @@ const available = await minioAvailable();
 if (!available) {
   console.warn(
     `[minio-integration] MinIO unreachable at ${MINIO_ENDPOINT} — suite SKIPPED. ` +
-      `Start it with: bun run minio`
+      `Start it with: bun run minio`,
   );
 }
 
@@ -109,7 +109,7 @@ function buildStack(options: { requireAuth?: boolean } = {}) {
 /** Fetches an object using a pushduck-generated presigned download URL. */
 async function readBack(
   storage: ReturnType<typeof createStorage>,
-  key: string
+  key: string,
 ): Promise<Response> {
   const url = await storage.download.presignedUrl(key, 60);
   return fetch(url);
@@ -167,7 +167,7 @@ describe.skipIf(!available)("MinIO end-to-end", () => {
         body: JSON.stringify({
           files: [{ name: "signed.txt", size: 5, type: "text/plain" }],
         }),
-      })
+      }),
     );
 
     const { results } = await response.json();
@@ -194,7 +194,7 @@ describe.skipIf(!available)("MinIO end-to-end", () => {
         body: JSON.stringify({
           files: [{ name: "sized.txt", size: 5, type: "text/plain" }],
         }),
-      })
+      }),
     );
 
     const { results } = await response.json();
@@ -219,13 +219,13 @@ describe.skipIf(!available)("MinIO end-to-end", () => {
         body: JSON.stringify({
           files: [{ name: "original.txt", size: 5, type: "text/plain" }],
         }),
-      })
+      }),
     );
 
     const { results } = await response.json();
     const tampered = results[0].presignedUrl.replace(
       "original.txt",
-      "somewhere-else.txt"
+      "somewhere-else.txt",
     );
 
     const put = await fetch(tampered, {
@@ -258,8 +258,8 @@ describe.skipIf(!available)("MinIO end-to-end", () => {
 
     const bodies = await Promise.all(
       result.files.map((f) =>
-        readBack(stack.storage, f.key!).then((r) => r.text())
-      )
+        readBack(stack.storage, f.key!).then((r) => r.text()),
+      ),
     );
     expect(bodies.sort()).toEqual(["first", "second", "third"]);
   });
@@ -333,7 +333,7 @@ describe.skipIf(!available)("MinIO end-to-end", () => {
 
     const url = await stack.storage.download.presignedUrl(
       "download-check.txt",
-      60
+      60,
     );
     expect(url).toContain(new URL(MINIO_ENDPOINT).host);
 
@@ -375,7 +375,7 @@ describe.skipIf(!available)("Unicode object keys against real storage", () => {
         body: JSON.stringify({
           files: [{ name, size: bytes.length, type: "application/pdf" }],
         }),
-      })
+      }),
     );
 
     const { results } = await response.json();
@@ -416,7 +416,10 @@ describe.skipIf(!available)("Unicode object keys against real storage", () => {
     const stamp = Date.now();
 
     const keys: string[] = [];
-    for (const [index, name] of [`文档-${stamp}.pdf`, `写真-${stamp}.pdf`].entries()) {
+    for (const [index, name] of [
+      `文档-${stamp}.pdf`,
+      `写真-${stamp}.pdf`,
+    ].entries()) {
       const response = await router.handler(
         new Request("http://localhost/api/upload?route=doc", {
           method: "POST",
@@ -424,7 +427,7 @@ describe.skipIf(!available)("Unicode object keys against real storage", () => {
           body: JSON.stringify({
             files: [{ name, size: 1, type: "application/pdf" }],
           }),
-        })
+        }),
       );
       const { results } = await response.json();
       keys.push(results[0].key);
@@ -445,7 +448,7 @@ describe.skipIf(!available)("Unicode object keys against real storage", () => {
       const read = await fetch(url);
       expect(read.status).toBe(200);
       expect(new Uint8Array(await read.arrayBuffer())).toEqual(
-        new Uint8Array([index])
+        new Uint8Array([index]),
       );
     }
   }, 30_000);
@@ -491,14 +494,16 @@ describe.skipIf(!available)("Storage API against real storage", () => {
 
     expect(await storage.download.text(key)).toBe("hello world");
     expect(await storage.download.bytes(key)).toEqual(
-      new TextEncoder().encode("hello world")
+      new TextEncoder().encode("hello world"),
     );
   });
 
   it("throws NOT_FOUND reading a missing object", async () => {
-    await expect(storage.download.get(`${run}/nope.txt`)).rejects.toMatchObject({
-      code: "NOT_FOUND",
-    });
+    await expect(storage.download.get(`${run}/nope.txt`)).rejects.toMatchObject(
+      {
+        code: "NOT_FOUND",
+      },
+    );
   });
 
   it("builds a Response with the object's headers and a download name", async () => {
@@ -514,7 +519,7 @@ describe.skipIf(!available)("Storage API against real storage", () => {
     expect(response.headers.get("etag")).toMatch(/^"[0-9a-f]{32}"$/);
     expect(response.headers.get("cache-control")).toBe("private, max-age=0");
     expect(response.headers.get("content-disposition")).toBe(
-      `attachment; filename="Q3 __.pdf"; filename*=UTF-8''Q3%20%E5%A0%B1%E5%91%8A.pdf`
+      `attachment; filename="Q3 __.pdf"; filename*=UTF-8''Q3%20%E5%A0%B1%E5%91%8A.pdf`,
     );
     expect(await response.text()).toBe("%PDF-1.4");
   });
@@ -535,7 +540,7 @@ describe.skipIf(!available)("Storage API against real storage", () => {
     expect(served.status, await served.clone().text()).toBe(200);
     expect(served.headers.get("content-disposition")).toBe(
       `attachment; filename="Invoice May _ r_sum_.pdf"; ` +
-        `filename*=UTF-8''Invoice%20May%20%E2%80%94%20r%C3%A9sum%C3%A9.pdf`
+        `filename*=UTF-8''Invoice%20May%20%E2%80%94%20r%C3%A9sum%C3%A9.pdf`,
     );
     expect(served.headers.get("content-type")).toBe("application/pdf");
     expect(await served.text()).toBe("data");
@@ -546,9 +551,12 @@ describe.skipIf(!available)("Storage API against real storage", () => {
     await put(key, "x");
 
     const url = new URL(
-      await storage.download.presignedUrl(key, { filename: "a.txt" })
+      await storage.download.presignedUrl(key, { filename: "a.txt" }),
     );
-    url.searchParams.set("response-content-disposition", "attachment; filename=evil.exe");
+    url.searchParams.set(
+      "response-content-disposition",
+      "attachment; filename=evil.exe",
+    );
     expect((await fetch(url)).status).toBe(403);
   });
 
@@ -597,7 +605,7 @@ describe.skipIf(!available)("Storage API against real storage", () => {
 
   it("throws NOT_FOUND copying a missing object", async () => {
     await expect(
-      storage.copy.file(`${run}/missing.txt`, `${run}/never.txt`)
+      storage.copy.file(`${run}/missing.txt`, `${run}/never.txt`),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
@@ -606,7 +614,9 @@ describe.skipIf(!available)("Storage API against real storage", () => {
     await put(key, "x");
     expect(await storage.validation.exists(key)).toBe(true);
     expect(await storage.validation.exists(`${run}/absent.txt`)).toBe(false);
-    expect(await storage.validation.existsWithInfo(`${run}/absent.txt`)).toBeNull();
+    expect(
+      await storage.validation.existsWithInfo(`${run}/absent.txt`),
+    ).toBeNull();
 
     // A credential the server rejects: the 403 must surface, not read as
     // "missing" — the bug that made apps treat every R2 403 as absent.
@@ -621,7 +631,7 @@ describe.skipIf(!available)("Storage API against real storage", () => {
       })
       .build();
     await expect(
-      createStorage(denied).validation.exists(key)
+      createStorage(denied).validation.exists(key),
     ).rejects.toMatchObject({ code: "STORAGE_ACCESS_DENIED" });
   });
 });

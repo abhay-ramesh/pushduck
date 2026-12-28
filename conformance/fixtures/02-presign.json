@@ -4,7 +4,9 @@
     "spec": "1. Presign",
     "request": {
       "query": { "route": "imageUpload" },
-      "body": { "files": [{ "name": "photo.jpg", "size": 1000, "type": "image/jpeg" }] }
+      "body": {
+        "files": [{ "name": "photo.jpg", "size": 1000, "type": "image/jpeg" }]
+      }
     },
     "expect": {
       "status": 200,
@@ -29,9 +31,21 @@
       "query": { "route": "fileUpload" },
       "body": {
         "files": [
-          { "name": "first.bin", "size": 10, "type": "application/octet-stream" },
-          { "name": "second.bin", "size": 20, "type": "application/octet-stream" },
-          { "name": "third.bin", "size": 30, "type": "application/octet-stream" }
+          {
+            "name": "first.bin",
+            "size": 10,
+            "type": "application/octet-stream"
+          },
+          {
+            "name": "second.bin",
+            "size": 20,
+            "type": "application/octet-stream"
+          },
+          {
+            "name": "third.bin",
+            "size": 30,
+            "type": "application/octet-stream"
+          }
         ]
       }
     },

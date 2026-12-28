@@ -68,7 +68,7 @@ export interface UploadStore {
 export function fingerprintFile(
   input: UploadInput,
   meta: { name: string; size: number },
-  route: string
+  route: string,
 ): string {
   const lastModified =
     typeof (input as File)?.lastModified === "number"
@@ -124,16 +124,18 @@ const DEFAULT_MAX_AGE_MS = 6 * 60 * 60 * 1000; // 6 hours
  * });
  * ```
  */
-export function createWebStore(options: {
-  storage?: {
-    getItem(key: string): string | null;
-    setItem(key: string, value: string): void;
-    removeItem(key: string): void;
-  };
-  keyPrefix?: string;
-  maxAgeMs?: number;
-  now?: () => number;
-} = {}): UploadStore {
+export function createWebStore(
+  options: {
+    storage?: {
+      getItem(key: string): string | null;
+      setItem(key: string, value: string): void;
+      removeItem(key: string): void;
+    };
+    keyPrefix?: string;
+    maxAgeMs?: number;
+    now?: () => number;
+  } = {},
+): UploadStore {
   const {
     keyPrefix = "pushduck:multipart:",
     maxAgeMs = DEFAULT_MAX_AGE_MS,
@@ -174,7 +176,10 @@ export function createWebStore(options: {
 
     async set(record) {
       try {
-        storage()?.setItem(storageKey(record.fingerprint), JSON.stringify(record));
+        storage()?.setItem(
+          storageKey(record.fingerprint),
+          JSON.stringify(record),
+        );
       } catch {
         // Full or unavailable storage costs a resume, not an upload.
       }

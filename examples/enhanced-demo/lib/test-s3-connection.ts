@@ -52,7 +52,7 @@ async function testS3Connection() {
     ];
 
     const missingVars = requiredEnvVars.filter(
-      (varName) => !process.env[varName]
+      (varName) => !process.env[varName],
     );
 
     if (missingVars.length > 0) {

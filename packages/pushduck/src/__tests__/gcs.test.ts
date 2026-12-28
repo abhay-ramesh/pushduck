@@ -18,10 +18,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
-import {
-  createProvider,
-  toStorageTarget,
-} from "../core/providers/providers";
+import { createProvider, toStorageTarget } from "../core/providers/providers";
 import {
   generatePresignedUploadUrl,
   resetS3Client,
@@ -43,7 +40,7 @@ function build(options: Record<string, unknown> = {}) {
 describe("gcs target", () => {
   it("defaults to the XML API, region auto, path-style, no ACLs", () => {
     expect(
-      toStorageTarget(createProvider("gcs", { bucket: "b", ...HMAC }))
+      toStorageTarget(createProvider("gcs", { bucket: "b", ...HMAC })),
     ).toMatchObject({
       endpoint: "https://storage.googleapis.com",
       region: "us-east-1",
@@ -55,8 +52,8 @@ describe("gcs target", () => {
   it("signs with the bucket's location when given one", () => {
     expect(
       toStorageTarget(
-        createProvider("gcs", { bucket: "b", ...HMAC, region: "us-central1" })
-      ).region
+        createProvider("gcs", { bucket: "b", ...HMAC, region: "us-central1" }),
+      ).region,
     ).toBe("us-central1");
   });
 });
@@ -65,20 +62,28 @@ describe("gcs presigned upload", () => {
   it("never signs x-amz-acl, even with acl: 'private' configured", async () => {
     // The exact request uniform-access buckets rejected with a 400.
     const url = new URL(
-      (await generatePresignedUploadUrl(build({ acl: "private" }), { key: "a.png" })).url
+      (
+        await generatePresignedUploadUrl(build({ acl: "private" }), {
+          key: "a.png",
+        })
+      ).url,
     );
 
     expect(url.host).toBe("storage.googleapis.com");
     expect(url.pathname).toBe("/my-bucket/a.png");
     expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe("host");
     expect(url.searchParams.get("X-Amz-Credential")).toMatch(
-      /^GOOG1EXAMPLE.*\/us-east-1\/s3\/aws4_request$/
+      /^GOOG1EXAMPLE.*\/us-east-1\/s3\/aws4_request$/,
     );
   });
 
   it("addresses the bucket by hostname with forcePathStyle: false", async () => {
     const url = new URL(
-      (await generatePresignedUploadUrl(build({ forcePathStyle: false }), { key: "a.png" })).url
+      (
+        await generatePresignedUploadUrl(build({ forcePathStyle: false }), {
+          key: "a.png",
+        })
+      ).url,
     );
 
     expect(url.host).toBe("my-bucket.storage.googleapis.com");
@@ -95,7 +100,7 @@ describe("gcs credentials", () => {
         bucket: "b",
         projectId: "p",
         keyFilename: "./key.json",
-      } as never)
+      } as never),
     ).toThrow(/needs an HMAC key .* not a service-account key/);
 
     // The old options are named as ignored, so the reason is visible.

@@ -73,13 +73,16 @@ describe("storage failures are typed, not bare Errors", () => {
     [502, "STORAGE_UNAVAILABLE", true],
     [503, "STORAGE_UNAVAILABLE", true],
     [504, "TIMEOUT", true],
-  ] as const)("maps %i to %s (retryable: %s)", async (status, code, retryable) => {
-    const error = await transferWithStatus(status);
+  ] as const)(
+    "maps %i to %s (retryable: %s)",
+    async (status, code, retryable) => {
+      const error = await transferWithStatus(status);
 
-    expect(error).toBeInstanceOf(UploadError);
-    expect((error as UploadError).code).toBe(code);
-    expect((error as UploadError).retryable).toBe(retryable);
-  });
+      expect(error).toBeInstanceOf(UploadError);
+      expect((error as UploadError).code).toBe(code);
+      expect((error as UploadError).retryable).toBe(retryable);
+    },
+  );
 
   it("keeps the status on the error for diagnosis", async () => {
     const error = (await transferWithStatus(403)) as UploadError;
@@ -124,7 +127,8 @@ describe("storage failures are typed, not bare Errors", () => {
 function createServer() {
   return vi.fn(async (input: RequestInfo, init?: RequestInit) => {
     const action =
-      new URL(String(input), "http://x").searchParams.get("action") ?? "presign";
+      new URL(String(input), "http://x").searchParams.get("action") ??
+      "presign";
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     const reply = (payload: unknown) =>
       new Response(JSON.stringify(payload), {
@@ -148,7 +152,7 @@ function createServer() {
           body.partNumbers.map((partNumber: number) => ({
             partNumber,
             url: `https://storage.example/part/${partNumber}`,
-          }))
+          })),
         );
       case "multipart-complete":
         return reply({

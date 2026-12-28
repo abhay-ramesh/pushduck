@@ -50,7 +50,7 @@ export interface GoogleCloudStorageConfig extends BaseProviderConfig {
  */
 function gcloudCorsInstructions(
   rules: readonly CorsRule[],
-  bucket: string
+  bucket: string,
 ): string {
   const json = rules.map((rule) => ({
     origin: rule.allowedOrigins,
@@ -97,7 +97,7 @@ export const gcs = defineProvider<GoogleCloudStorageConfig>({
   derive: (config) => ({
     endpoint: (config.endpoint || "https://storage.googleapis.com").replace(
       /\/+$/,
-      ""
+      "",
     ),
   }),
   required: [],

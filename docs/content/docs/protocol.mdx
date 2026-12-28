@@ -15,8 +15,8 @@ The key words **MUST**, **MUST NOT**, **SHOULD** and **MAY** are used as in
 [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
 <Callout type="info">
-  **Version 1.** Reported as `protocolVersion` by the introspection endpoint
-  and as the `X-Pushduck-Protocol` header on every response.
+  **Version 1.** Reported as `protocolVersion` by the introspection endpoint and
+  as the `X-Pushduck-Protocol` header on every response.
 </Callout>
 
 ## Why there is a protocol at all
@@ -85,20 +85,18 @@ Asks the server to validate a batch and mint upload URLs.
 
 ```jsonc
 {
-  "files": [
-    { "name": "photo.jpg", "size": 1048576, "type": "image/jpeg" }
-  ],
-  "metadata": { "albumId": "summer-2026" }   // optional, UNTRUSTED
+  "files": [{ "name": "photo.jpg", "size": 1048576, "type": "image/jpeg" }],
+  "metadata": { "albumId": "summer-2026" }, // optional, UNTRUSTED
 }
 ```
 
-| Field | Type | Required | Notes |
-| --- | --- | --- | --- |
-| `files` | array | yes | **MUST** be an array; `400` otherwise |
-| `files[].name` | string | yes | Original filename |
-| `files[].size` | number | yes | Bytes. A server **MUST NOT** trust this as the authoritative size |
-| `files[].type` | string | yes | MIME type |
-| `metadata` | any | no | Client context, passed to middleware |
+| Field          | Type   | Required | Notes                                                             |
+| -------------- | ------ | -------- | ----------------------------------------------------------------- |
+| `files`        | array  | yes      | **MUST** be an array; `400` otherwise                             |
+| `files[].name` | string | yes      | Original filename                                                 |
+| `files[].size` | number | yes      | Bytes. A server **MUST NOT** trust this as the authoritative size |
+| `files[].type` | string | yes      | MIME type                                                         |
+| `metadata`     | any    | no       | Client context, passed to middleware                              |
 
 <Callout type="warn">
   `metadata` is **untrusted input**. A server **MUST** validate it before use
@@ -119,23 +117,23 @@ Asks the server to validate a batch and mint upload URLs.
       "key": "uploads/2026/photo.jpg",
       "requiredHeaders": { "Content-Type": "image/jpeg" },
       "metadata": { "userId": "u_1" },
-      "completionToken": "eyJrZXkiOiJ1cGxvYWRzLzIwMjYvcGhvdG8uanBnIiwicm91dGUiOiJpbWFnZVVwbG9hZCJ9.…"
-    }
-  ]
+      "completionToken": "eyJrZXkiOiJ1cGxvYWRzLzIwMjYvcGhvdG8uanBnIiwicm91dGUiOiJpbWFnZVVwbG9hZCJ9.…",
+    },
+  ],
 }
 ```
 
 `results` **MUST** be positionally aligned with the request's `files`.
 
-| Field | Required | Notes |
-| --- | --- | --- |
-| `success` | yes | Per-file outcome |
-| `presignedUrl` | when `success` | Absolute URL for the `PUT` |
-| `key` | when `success` | Object key, echoed back at `complete` |
-| `requiredHeaders` | no | Headers the `PUT` **MUST** carry for the signature to validate |
-| `metadata` | no | Server middleware output, returned to the client |
-| `completionToken` | no | Opaque token binding this `key` to this route; see [Completion tokens](#completion-tokens-optional) |
-| `error` | when not `success` | Human-readable reason |
+| Field             | Required           | Notes                                                                                               |
+| ----------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
+| `success`         | yes                | Per-file outcome                                                                                    |
+| `presignedUrl`    | when `success`     | Absolute URL for the `PUT`                                                                          |
+| `key`             | when `success`     | Object key, echoed back at `complete`                                                               |
+| `requiredHeaders` | no                 | Headers the `PUT` **MUST** carry for the signature to validate                                      |
+| `metadata`        | no                 | Server middleware output, returned to the client                                                    |
+| `completionToken` | no                 | Opaque token binding this `key` to this route; see [Completion tokens](#completion-tokens-optional) |
+| `error`           | when not `success` | Human-readable reason                                                                               |
 
 ### Per-file versus whole-request failure
 
@@ -182,9 +180,9 @@ Tells the server which objects landed, so it can run post-processing.
       "key": "uploads/2026/photo.jpg",
       "file": { "name": "photo.jpg", "size": 1048576, "type": "image/jpeg" },
       "metadata": { "userId": "u_1" },
-      "completionToken": "eyJrZXkiOiJ1cGxvYWRzLzIwMjYvcGhvdG8uanBnIiwicm91dGUiOiJpbWFnZVVwbG9hZCJ9.…"
-    }
-  ]
+      "completionToken": "eyJrZXkiOiJ1cGxvYWRzLzIwMjYvcGhvdG8uanBnIiwicm91dGUiOiJpbWFnZVVwbG9hZCJ9.…",
+    },
+  ],
 }
 ```
 
@@ -195,10 +193,11 @@ Tells the server which objects landed, so it can run post-processing.
   middleware here exactly as it does at `presign`, and **MUST NOT** treat
   client `metadata` as authoritative — the middleware's output is.
 
-  A rejection is a whole-request failure with the middleware's status, not a
-  per-file result, and a server **MUST** authorise every entry before invoking
-  any completion hook, so one unauthorised entry cannot fire the hook for its
-  siblings.
+A rejection is a whole-request failure with the middleware's status, not a
+per-file result, and a server **MUST** authorise every entry before invoking
+any completion hook, so one unauthorised entry cannot fire the hook for its
+siblings.
+
 </Callout>
 
 **Response** — `200`
@@ -211,9 +210,9 @@ Tells the server which objects landed, so it can run post-processing.
       "success": true,
       "key": "uploads/2026/photo.jpg",
       "url": "https://cdn.example.com/uploads/2026/photo.jpg",
-      "presignedUrl": "https://…"        // optional, time-limited read URL
-    }
-  ]
+      "presignedUrl": "https://…", // optional, time-limited read URL
+    },
+  ],
 }
 ```
 
@@ -228,7 +227,7 @@ response or no answer at all leaves the file failed, whatever storage holds.
 
 ### Completion tokens (OPTIONAL)
 
-Middleware authenticates the *caller*. It does not establish that the caller is
+Middleware authenticates the _caller_. It does not establish that the caller is
 finishing an upload they themselves started, because `key` travels in the
 request body — so an authenticated user can complete against a key belonging to
 someone else. Default keys are frequently the sanitised filename, which makes
@@ -365,10 +364,9 @@ declared file. The reference TypeScript server does.
   providers reject an unordered list.
 
 <Callout type="warn">
-  A browser can only read the `ETag` response header if the bucket's CORS
-  policy lists it in `ExposeHeaders`. Without that, every part uploads
-  successfully and assembly fails — the single most common multipart
-  misconfiguration.
+  A browser can only read the `ETag` response header if the bucket's CORS policy
+  lists it in `ExposeHeaders`. Without that, every part uploads successfully and
+  assembly fails — the single most common multipart misconfiguration.
 </Callout>
 
 ### 4d. `multipart-abort`
@@ -407,11 +405,11 @@ client re-upload parts the provider already has.
 
 Constraints are the intersection of what every supported provider accepts:
 
-| Rule | Value |
-| --- | --- |
-| Minimum part size (all but the last) | 5 MiB |
-| Maximum part size | 5 GiB |
-| Maximum parts per object | 10,000 |
+| Rule                                 | Value  |
+| ------------------------------------ | ------ |
+| Minimum part size (all but the last) | 5 MiB  |
+| Maximum part size                    | 5 GiB  |
+| Maximum parts per object             | 10,000 |
 
 Every part except the last **MUST** be the same size. That is stricter than S3
 requires, and deliberate: Cloudflare R2 rejects an upload whose non-final parts
@@ -428,7 +426,7 @@ A server **MUST** raise the part size when the requested one would exceed the
 {
   "success": true,
   "protocolVersion": 1,
-  "routes": [{ "name": "imageUpload", "type": "s3-upload" }]
+  "routes": [{ "name": "imageUpload", "type": "s3-upload" }],
 }
 ```
 
@@ -444,8 +442,8 @@ protocol it implements:
 {
   "success": true,
   "protocolVersion": 1,
-  "routes": [ { "name": "imageUpload", "type": "s3-upload" } ],
-  "features": ["multipart"]            // optional
+  "routes": [{ "name": "imageUpload", "type": "s3-upload" }],
+  "features": ["multipart"], // optional
 }
 ```
 
@@ -473,7 +471,7 @@ documents with `Content-Type: application/problem+json`, and the HTTP status
   "code": "FILE_TOO_LARGE",
   "retryable": false,
   "meta": { "limit": 5242880, "actual": 9437184 },
-  "error": "photo.jpg is 9.0 MB; the limit is 5.0 MB"
+  "error": "photo.jpg is 9.0 MB; the limit is 5.0 MB",
 }
 ```
 
@@ -484,27 +482,27 @@ be omitted by a new implementation.
 
 ### Codes
 
-| Code | Status | Retryable | Meaning |
-| --- | --- | --- | --- |
-| `UNAUTHORIZED` | 401 | no | Caller is not authenticated |
-| `FORBIDDEN` | 403 | no | Authenticated but not allowed |
-| `NOT_FOUND` | 404 | no | Unknown route or object |
-| `BAD_REQUEST` | 400 | no | Malformed request |
-| `VALIDATION_FAILED` | 400 | no | File failed the route's constraints |
-| `FILE_TOO_LARGE` | 413 | no | Exceeds the route's size limit |
-| `FILE_TYPE_NOT_ALLOWED` | 415 | no | MIME type not accepted |
-| `TOO_MANY_FILES` | 400 | no | Batch exceeds the route's file count |
-| `PAYLOAD_TOO_LARGE` | 413 | no | Request body too large |
-| `RATE_LIMITED` | 429 | **yes** | Caller is being throttled |
-| `QUOTA_EXCEEDED` | 429 | **yes** | Quota exhausted |
-| `STORAGE_UNAVAILABLE` | 502 | **yes** | Storage unreachable |
-| `STORAGE_ACCESS_DENIED` | 502 | no | Storage rejected *our* credentials |
-| `NETWORK_ERROR` | 502 | **yes** | Network failure reaching storage |
-| `TIMEOUT` | 504 | **yes** | Operation timed out |
-| `CONFIG_INVALID` | 500 | no | Server misconfiguration |
-| `INTERNAL_ERROR` | 500 | no | Unhandled failure |
+| Code                    | Status | Retryable | Meaning                              |
+| ----------------------- | ------ | --------- | ------------------------------------ |
+| `UNAUTHORIZED`          | 401    | no        | Caller is not authenticated          |
+| `FORBIDDEN`             | 403    | no        | Authenticated but not allowed        |
+| `NOT_FOUND`             | 404    | no        | Unknown route or object              |
+| `BAD_REQUEST`           | 400    | no        | Malformed request                    |
+| `VALIDATION_FAILED`     | 400    | no        | File failed the route's constraints  |
+| `FILE_TOO_LARGE`        | 413    | no        | Exceeds the route's size limit       |
+| `FILE_TYPE_NOT_ALLOWED` | 415    | no        | MIME type not accepted               |
+| `TOO_MANY_FILES`        | 400    | no        | Batch exceeds the route's file count |
+| `PAYLOAD_TOO_LARGE`     | 413    | no        | Request body too large               |
+| `RATE_LIMITED`          | 429    | **yes**   | Caller is being throttled            |
+| `QUOTA_EXCEEDED`        | 429    | **yes**   | Quota exhausted                      |
+| `STORAGE_UNAVAILABLE`   | 502    | **yes**   | Storage unreachable                  |
+| `STORAGE_ACCESS_DENIED` | 502    | no        | Storage rejected _our_ credentials   |
+| `NETWORK_ERROR`         | 502    | **yes**   | Network failure reaching storage     |
+| `TIMEOUT`               | 504    | **yes**   | Operation timed out                  |
+| `CONFIG_INVALID`        | 500    | no        | Server misconfiguration              |
+| `INTERNAL_ERROR`        | 500    | no        | Unhandled failure                    |
 
-`STORAGE_ACCESS_DENIED` is `502`, not `403`: the *caller* is authorised — the
+`STORAGE_ACCESS_DENIED` is `502`, not `403`: the _caller_ is authorised — the
 server's own storage credentials are not. A `403` would wrongly tell the client
 to re-authenticate.
 
@@ -520,11 +518,11 @@ code as `INTERNAL_ERROR` and fall back to the HTTP status.
 
 ## Response headers
 
-| Header | Presence | Meaning |
-| --- | --- | --- |
-| `X-Pushduck-Protocol` | **MUST** | Protocol version, e.g. `1` |
-| `X-Pushduck-Action` | **SHOULD** | `presign`, `complete`, or `introspect` |
-| `X-Pushduck-Route` | **SHOULD**, when known | Route name |
+| Header                | Presence               | Meaning                                |
+| --------------------- | ---------------------- | -------------------------------------- |
+| `X-Pushduck-Protocol` | **MUST**               | Protocol version, e.g. `1`             |
+| `X-Pushduck-Action`   | **SHOULD**             | `presign`, `complete`, or `introspect` |
+| `X-Pushduck-Route`    | **SHOULD**, when known | Route name                             |
 
 These exist so infrastructure can distinguish operations. Query strings are
 legitimately dropped or ignored by CDNs, gateways and APM tools, which would
@@ -545,13 +543,13 @@ otherwise collapse every upload request into one indistinguishable line.
 All additive, so none bumped the version. An implementation may omit any of
 them and still conform; a client **MUST** tolerate their absence.
 
-| Extension | Where | Notes |
-| --- | --- | --- |
-| `X-Pushduck-*` response headers | every response | Observability only |
-| `completionToken` | `presign` response, `complete` request | Binds a key to its route |
-| `multipart-*` actions | dispatch | Five actions; `400` when unimplemented |
-| Per-file `code` | `presign` and `complete` results | Absent means `VALIDATION_FAILED` |
-| Per-file refusal at `complete` | `complete` response | Stored-object check; see [Complete](#3-complete) |
+| Extension                       | Where                                  | Notes                                            |
+| ------------------------------- | -------------------------------------- | ------------------------------------------------ |
+| `X-Pushduck-*` response headers | every response                         | Observability only                               |
+| `completionToken`               | `presign` response, `complete` request | Binds a key to its route                         |
+| `multipart-*` actions           | dispatch                               | Five actions; `400` when unimplemented           |
+| Per-file `code`                 | `presign` and `complete` results       | Absent means `VALIDATION_FAILED`                 |
+| Per-file refusal at `complete`  | `complete` response                    | Stored-object check; see [Complete](#3-complete) |
 
 <Callout type="info">
   **If the URL shape ever changes** — for example moving dispatch into path

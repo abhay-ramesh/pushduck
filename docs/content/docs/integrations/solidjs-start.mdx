@@ -14,7 +14,9 @@ import { Steps, Step } from "fumadocs-ui/components/steps";
 SolidJS Start is a full-stack SolidJS framework with built-in Web Standards support. Since SolidJS Start provides `event.request` as a Web Standard `Request` object, pushduck handlers work directly without any adapters!
 
 <Callout type="info">
-  **Web Standards Native**: SolidJS Start's API handlers receive `event.request` as a Web Standard `Request` object, making pushduck integration straightforward with zero overhead.
+  **Web Standards Native**: SolidJS Start's API handlers receive `event.request`
+  as a Web Standard `Request` object, making pushduck integration
+  straightforward with zero overhead.
 </Callout>
 
 ## Quick Setup
@@ -70,6 +72,7 @@ SolidJS Start is a full-stack SolidJS framework with built-in Web Standards supp
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -87,6 +90,7 @@ SolidJS Start is a full-stack SolidJS framework with built-in Web Standards supp
       return uploadRouter.handler(event.request);
     }
     ```
+
   </Step>
 </Steps>
 
@@ -95,8 +99,8 @@ SolidJS Start is a full-stack SolidJS framework with built-in Web Standards supp
 ### API Route Handler
 
 ```typescript title="src/routes/api/upload/[...path].ts"
-import { APIEvent } from '@solidjs/start/server';
-import { uploadRouter } from '~/lib/upload';
+import { APIEvent } from "@solidjs/start/server";
+import { uploadRouter } from "~/lib/upload";
 
 // Method 1: Individual handlers
 export async function GET(event: APIEvent) {
@@ -116,13 +120,16 @@ export async function POST(event: APIEvent) {
 ### With CORS Middleware
 
 ```typescript title="src/routes/api/upload/[...path].ts"
-import { APIEvent } from '@solidjs/start/server';
-import { uploadRouter } from '~/lib/upload';
+import { APIEvent } from "@solidjs/start/server";
+import { uploadRouter } from "~/lib/upload";
 
 function addCORSHeaders(response: Response) {
-  response.headers.set('Access-Control-Allow-Origin', '*');
-  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  response.headers.set("Access-Control-Allow-Origin", "*");
+  response.headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  response.headers.set(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization",
+  );
   return response;
 }
 
@@ -140,10 +147,10 @@ export async function OPTIONS() {
   return new Response(null, {
     status: 200,
     headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    }
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    },
   });
 }
 ```
@@ -153,17 +160,17 @@ export async function OPTIONS() {
 ### Authentication with SolidJS Start
 
 ```typescript title="src/lib/upload.ts"
-import { createUploadConfig, UploadError } from 'pushduck/server';
+import { createUploadConfig, UploadError } from "pushduck/server";
 
 const { upload } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -172,36 +179,39 @@ export const uploadRouter = upload.createRouter({
     .image()
     .maxSize("5MB")
     .middleware(async ({ req }) => {
-      const authHeader = req.headers.get('authorization');
-      if (!authHeader?.startsWith('Bearer ')) {
-        throw new UploadError('UNAUTHORIZED', 'Authorization required');
+      const authHeader = req.headers.get("authorization");
+      if (!authHeader?.startsWith("Bearer ")) {
+        throw new UploadError("UNAUTHORIZED", "Authorization required");
       }
 
       const token = authHeader.substring(7);
-      
+
       try {
         const user = await verifyJWT(token);
         return {
           userId: user.id,
-          userRole: user.role
+          userRole: user.role,
         };
       } catch (error) {
-        throw new UploadError('UNAUTHORIZED', 'Invalid token');
+        throw new UploadError("UNAUTHORIZED", "Invalid token");
       }
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Public uploads (no auth)
   publicUpload: upload
     .image()
     .maxSize("2MB")
     // No middleware = public access
-    .paths({ prefix: "public", name: "unique" })
+    .paths({ prefix: "public", name: "unique" }),
 });
 
 async function verifyJWT(token: string) {
   // Your JWT verification logic here
-  return { id: 'user-123', role: 'user' };
+  return { id: "user-123", role: "user" };
 }
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -210,21 +220,21 @@ export type AppUploadRouter = typeof uploadRouter;
 ### Protected API Routes
 
 ```typescript title="src/routes/api/upload/[...path].ts"
-import { APIEvent } from '@solidjs/start/server';
-import { uploadRouter } from '~/lib/upload';
+import { APIEvent } from "@solidjs/start/server";
+import { uploadRouter } from "~/lib/upload";
 
 async function requireAuth(request: Request) {
-  const authHeader = request.headers.get('authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
-    throw new Response(JSON.stringify({ error: 'Authorization required' }), {
+  const authHeader = request.headers.get("authorization");
+  if (!authHeader?.startsWith("Bearer ")) {
+    throw new Response(JSON.stringify({ error: "Authorization required" }), {
       status: 401,
-      headers: { 'Content-Type': 'application/json' }
+      headers: { "Content-Type": "application/json" },
     });
   }
-  
+
   const token = authHeader.substring(7);
   // Verify token logic here
-  return { userId: 'user-123' };
+  return { userId: "user-123" };
 }
 
 export async function GET(event: APIEvent) {
@@ -248,12 +258,12 @@ without destructuring it, so it stays reactive.
 
 ```tsx title="src/components/UploadDemo.tsx"
 /** @jsxImportSource solid-js */
-import { For, Show } from 'solid-js';
-import { createUploadClient } from 'pushduck/solid';
-import type { AppUploadRouter } from '~/lib/upload';
+import { For, Show } from "solid-js";
+import { createUploadClient } from "pushduck/solid";
+import type { AppUploadRouter } from "~/lib/upload";
 
 const uploadClient = createUploadClient<AppUploadRouter>({
-  endpoint: '/api/upload'
+  endpoint: "/api/upload",
 });
 
 export function UploadDemo() {
@@ -277,11 +287,15 @@ export function UploadDemo() {
         {(file) => (
           <div class="p-2 bg-gray-50 rounded text-sm">
             {file.name}: {file.status} ({file.progress}%)
-            <Show when={file.status === 'uploading'}>
+            <Show when={file.status === "uploading"}>
               <button onClick={() => cancel(file.id)}>Cancel</button>
             </Show>
             <Show when={file.presignedUrl}>
-              <a href={file.presignedUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                href={file.presignedUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 Download (link expires in 1 hour)
               </a>
             </Show>
@@ -407,17 +421,19 @@ export default function Home() {
 
 <Cards>
   <Card title="Zero Overhead" description="Direct Web Standards integration">
-    No adapter layer means zero performance overhead - pushduck handlers run directly in SolidJS Start.
+    No adapter layer means zero performance overhead - pushduck handlers run
+    directly in SolidJS Start.
   </Card>
-  
-  <Card title="SolidJS Performance" description="Fastest reactive framework">
-    SolidJS provides exceptional performance with fine-grained reactivity and no virtual DOM.
-  </Card>
-  
-  <Card title="Full-Stack TypeScript" description="End-to-end type safety">
-    Complete type safety from server to client with shared types.
-  </Card>
-  
+
+<Card title="SolidJS Performance" description="Fastest reactive framework">
+  SolidJS provides exceptional performance with fine-grained reactivity and no
+  virtual DOM.
+</Card>
+
+<Card title="Full-Stack TypeScript" description="End-to-end type safety">
+  Complete type safety from server to client with shared types.
+</Card>
+
   <Card title="File-Based Routing" description="Intuitive API structure">
     Clean, organized API routes with SolidJS Start's file-based routing system.
   </Card>
@@ -428,36 +444,36 @@ export default function Home() {
 ### Vercel Deployment
 
 ```typescript title="app.config.ts"
-import { defineConfig } from '@solidjs/start/config';
+import { defineConfig } from "@solidjs/start/config";
 
 export default defineConfig({
   server: {
-    preset: 'vercel'
-  }
+    preset: "vercel",
+  },
 });
 ```
 
 ### Netlify Deployment
 
 ```typescript title="app.config.ts"
-import { defineConfig } from '@solidjs/start/config';
+import { defineConfig } from "@solidjs/start/config";
 
 export default defineConfig({
   server: {
-    preset: 'netlify'
-  }
+    preset: "netlify",
+  },
 });
 ```
 
 ### Node.js Deployment
 
 ```typescript title="app.config.ts"
-import { defineConfig } from '@solidjs/start/config';
+import { defineConfig } from "@solidjs/start/config";
 
 export default defineConfig({
   server: {
-    preset: 'node-server'
-  }
+    preset: "node-server",
+  },
 });
 ```
 
@@ -487,5 +503,7 @@ CMD ["npm", "start"]
 ---
 
 <Callout type="success">
-  **SolidJS + Pushduck**: The perfect combination of SolidJS's exceptional performance and pushduck's universal design for lightning-fast file upload experiences.
-</Callout> 
+  **SolidJS + Pushduck**: The perfect combination of SolidJS's exceptional
+  performance and pushduck's universal design for lightning-fast file upload
+  experiences.
+</Callout>

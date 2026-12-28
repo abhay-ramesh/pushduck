@@ -47,7 +47,7 @@ describe("accept", () => {
       file("a.txt", "text/plain"),
     ]) {
       expect(await accepts(viaConstraint, input)).toBe(
-        await accepts(viaMethod, input)
+        await accepts(viaMethod, input),
       );
     }
   });
@@ -68,7 +68,9 @@ describe("accept", () => {
 
     for (const schema of [viaMethod, viaConstraint, viaImageMethod]) {
       expect(await accepts(schema, file("logo.png", "image/png"))).toBe(true);
-      expect(await accepts(schema, file("logo.svg", "image/svg+xml"))).toBe(true);
+      expect(await accepts(schema, file("logo.svg", "image/svg+xml"))).toBe(
+        true,
+      );
       expect(await accepts(schema, file("logo.svg", ""))).toBe(true);
       expect(await accepts(schema, file("logo.gif", "image/gif"))).toBe(false);
     }
@@ -78,8 +80,12 @@ describe("accept", () => {
     const schema = new S3FileSchema().accept(["image/*", ".pdf"]);
 
     expect(await accepts(schema, file("photo.webp", "image/webp"))).toBe(true);
-    expect(await accepts(schema, file("doc.pdf", "application/pdf"))).toBe(true);
-    expect(await accepts(schema, file("doc.pdf", "application/octet-stream"))).toBe(true);
+    expect(await accepts(schema, file("doc.pdf", "application/pdf"))).toBe(
+      true,
+    );
+    expect(
+      await accepts(schema, file("doc.pdf", "application/octet-stream")),
+    ).toBe(true);
     expect(await accepts(schema, file("notes.txt", "text/plain"))).toBe(false);
   });
 

@@ -19,7 +19,11 @@
  *       --storage http://minioadmin:minioadmin@127.0.0.1:9010/conformance
  */
 
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import { createUploadConfig } from "../packages/pushduck/src/core/config/upload-config";
 import { UploadError } from "../packages/pushduck/src/core/errors";
 
@@ -97,5 +101,7 @@ async function respond(req: IncomingMessage, res: ServerResponse) {
 const server = createServer((req, res) => void respond(req, res));
 
 server.listen(PORT, () => {
-  console.log(`Conformance reference server on http://localhost:${PORT}/api/upload`);
+  console.log(
+    `Conformance reference server on http://localhost:${PORT}/api/upload`,
+  );
 });

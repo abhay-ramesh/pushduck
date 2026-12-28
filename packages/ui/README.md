@@ -56,28 +56,28 @@ npx @pushduck/cli@latest add upload-demo
 After installing components with the CLI, use them in your React app:
 
 ```tsx
-import { UploadDropzone } from "@/components/ui/upload-dropzone"
-import { FileList } from "@/components/ui/file-list"
-import { useUploadRoute } from "pushduck/client"
+import { UploadDropzone } from "@/components/ui/upload-dropzone";
+import { FileList } from "@/components/ui/file-list";
+import { useUploadRoute } from "pushduck/client";
 
 export function MyUploader() {
-  const { files, upload } = useUploadRoute("documentUpload")
-  
+  const { files, upload } = useUploadRoute("documentUpload");
+
   return (
     <div className="space-y-4">
       <UploadDropzone
         route="documentUpload"
         accept="application/pdf"
         maxSize={10 * 1024 * 1024} // 10MB
-        onFilesAdded={(files) => console.log('Files added:', files)}
+        onFilesAdded={(files) => console.log("Files added:", files)}
       />
-      
+
       <FileList
         files={files}
-        onRemove={(fileId) => console.log('Remove:', fileId)}
+        onRemove={(fileId) => console.log("Remove:", fileId)}
       />
     </div>
-  )
+  );
 }
 ```
 
@@ -203,12 +203,12 @@ Edit the component files directly to change behavior:
 // In your copied upload-dropzone.tsx
 const handleDrop = React.useCallback((e: React.DragEvent) => {
   // Add your custom logic here
-  console.log('Custom drop behavior')
-  
+  console.log("Custom drop behavior");
+
   // Original logic...
-  e.preventDefault()
+  e.preventDefault();
   // ...
-}, [])
+}, []);
 ```
 
 ### Add New Props
@@ -218,10 +218,10 @@ Extend component interfaces to add new functionality:
 ```tsx
 export interface UploadDropzoneProps {
   // ... existing props
-  
+
   // Your custom props
-  onCustomEvent?: () => void
-  customOption?: boolean
+  onCustomEvent?: () => void;
+  customOption?: boolean;
 }
 ```
 
@@ -230,7 +230,7 @@ export interface UploadDropzoneProps {
 Components require these peer dependencies:
 
 - `react` >= 18.0.0
-- `react-dom` >= 18.0.0  
+- `react-dom` >= 18.0.0
 - `tailwindcss` >= 3.0.0
 - `pushduck` (for upload functionality)
 - `lucide-react` (for icons)

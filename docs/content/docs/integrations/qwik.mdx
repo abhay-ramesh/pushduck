@@ -15,7 +15,9 @@ import { File, Folder, Files } from "fumadocs-ui/components/files";
 Qwik is a web framework focused on resumability and edge optimization. It uses Web Standards APIs and provides instant loading with minimal JavaScript. Since Qwik uses standard `Request`/`Response` objects, pushduck handlers work directly without any adapters!
 
 <Callout type="info">
-  **Web Standards Native**: Qwik server endpoints use Web Standard `Request`/`Response` objects, making pushduck integration straightforward with zero overhead and perfect for edge deployment.
+  **Web Standards Native**: Qwik server endpoints use Web Standard
+  `Request`/`Response` objects, making pushduck integration straightforward with
+  zero overhead and perfect for edge deployment.
 </Callout>
 
 ## Quick Setup
@@ -52,6 +54,7 @@ Qwik is a web framework focused on resumability and edge optimization. It uses W
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -70,6 +73,7 @@ Qwik is a web framework focused on resumability and edge optimization. It uses W
       send(await uploadRouter.handler(request));
     };
     ```
+
   </Step>
 </Steps>
 
@@ -80,8 +84,8 @@ Qwik City ignores a handler's return value, so pass the `Response` to `send`.
 ### Simple Upload Route
 
 ```typescript title="src/routes/api/upload/[...path]/index.ts"
-import type { RequestHandler } from '@builder.io/qwik-city';
-import { uploadRouter } from '~/lib/upload';
+import type { RequestHandler } from "@builder.io/qwik-city";
+import { uploadRouter } from "~/lib/upload";
 
 // Method 1: Combined handler (recommended)
 export const onRequest: RequestHandler = async ({ request, send }) => {
@@ -101,28 +105,30 @@ export const onPost: RequestHandler = async ({ request, send }) => {
 ### With CORS Support
 
 ```typescript title="src/routes/api/upload/[...path]/index.ts"
-import type { RequestHandler } from '@builder.io/qwik-city';
-import { uploadRouter } from '~/lib/upload';
+import type { RequestHandler } from "@builder.io/qwik-city";
+import { uploadRouter } from "~/lib/upload";
 
 export const onRequest: RequestHandler = async ({ request, send }) => {
   // Handle CORS preflight
-  if (request.method === 'OPTIONS') {
-    send(new Response(null, {
-      status: 200,
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
-      },
-    }));
+  if (request.method === "OPTIONS") {
+    send(
+      new Response(null, {
+        status: 200,
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type",
+        },
+      }),
+    );
     return;
   }
 
   const response = await uploadRouter.handler(request);
-  
+
   // Add CORS headers to actual response
-  response.headers.set('Access-Control-Allow-Origin', '*');
-  
+  response.headers.set("Access-Control-Allow-Origin", "*");
+
   send(response);
 };
 ```
@@ -132,17 +138,17 @@ export const onRequest: RequestHandler = async ({ request, send }) => {
 ### Authentication with Qwik
 
 ```typescript title="src/lib/upload.ts"
-import { createUploadConfig, UploadError } from 'pushduck/server';
+import { createUploadConfig, UploadError } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -151,31 +157,34 @@ export const uploadRouter = upload.createRouter({
     .image()
     .maxSize("5MB")
     .middleware(async ({ req }) => {
-      const cookies = req.headers.get('Cookie');
+      const cookies = req.headers.get("Cookie");
       const sessionId = parseCookie(cookies)?.sessionId;
-      
+
       if (!sessionId) {
-        throw new UploadError('UNAUTHORIZED', 'Authentication required');
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
-      
+
       const user = await getUserFromSession(sessionId);
       if (!user) {
-        throw new UploadError('UNAUTHORIZED', 'Invalid session');
+        throw new UploadError("UNAUTHORIZED", "Invalid session");
       }
-      
+
       return {
         userId: user.id,
         username: user.username,
       };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Public uploads (no auth)
   publicUpload: upload
     .image()
     .maxSize("2MB")
     // No middleware = public access
-    .paths({ prefix: "public", name: "unique" })
+    .paths({ prefix: "public", name: "unique" }),
 });
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -184,16 +193,16 @@ export type AppUploadRouter = typeof uploadRouter;
 function parseCookie(cookieString: string | null) {
   if (!cookieString) return {};
   return Object.fromEntries(
-    cookieString.split('; ').map(c => {
-      const [key, ...v] = c.split('=');
-      return [key, v.join('=')];
-    })
+    cookieString.split("; ").map((c) => {
+      const [key, ...v] = c.split("=");
+      return [key, v.join("=")];
+    }),
   );
 }
 
 async function getUserFromSession(sessionId: string) {
   // Implement your session validation logic
-  return { id: 'user-123', username: 'demo-user' };
+  return { id: "user-123", username: "demo-user" };
 }
 ```
 
@@ -256,7 +265,7 @@ export const FileUpload = component$(() => {
     cleanup(
       engine.subscribe(() => {
         Object.assign(state, engine.getSnapshot());
-      })
+      }),
     );
   });
 
@@ -336,9 +345,7 @@ export function useUpload(route: string, endpoint = "/api/upload") {
   useVisibleTask$(({ cleanup }) => {
     const engine = createUploadEngine({ endpoint, route });
     ref.engine = noSerialize(engine);
-    cleanup(
-      engine.subscribe(() => Object.assign(state, engine.getSnapshot()))
-    );
+    cleanup(engine.subscribe(() => Object.assign(state, engine.getSnapshot())));
   });
 
   return { state, ref };
@@ -359,7 +366,6 @@ ref.engine?.upload([...(input.files ?? [])], {
   server middleware, and never trust client-provided identity claims such as
   `userId` or `role` — derive those from the authenticated session instead.
 </Callout>
-
 
 ## File Management
 
@@ -482,6 +488,7 @@ async function getFilesForUser(userId: string): Promise<StoredFile[]> {
       };
     });
     ```
+
   </Tab>
   
   <Tab value="Vercel">
@@ -502,6 +509,7 @@ async function getFilesForUser(userId: string): Promise<StoredFile[]> {
       };
     });
     ```
+
   </Tab>
   
   <Tab value="Netlify">
@@ -522,6 +530,7 @@ async function getFilesForUser(userId: string): Promise<StoredFile[]> {
       };
     });
     ```
+
   </Tab>
   
   <Tab value="Deno Deploy">
@@ -542,6 +551,7 @@ async function getFilesForUser(userId: string): Promise<StoredFile[]> {
       };
     });
     ```
+
   </Tab>
 </Tabs>
 
@@ -562,31 +572,46 @@ VITE_PUBLIC_UPLOAD_ENDPOINT=http://localhost:5173/api/upload
 ## Performance Benefits
 
 <Cards>
-  <Card title="Resumability" description="Zero hydration - apps resume from server state" />
-  <Card title="Web Standards" description="No adapter overhead - direct Request/Response usage" />
-  <Card title="Edge Optimized" description="Perfect for edge deployment and CDNs" />
-  <Card title="Instant Loading" description="O(1) JavaScript loading regardless of app size" />
+  <Card
+    title="Resumability"
+    description="Zero hydration - apps resume from server state"
+  />
+  <Card
+    title="Web Standards"
+    description="No adapter overhead - direct Request/Response usage"
+  />
+  <Card
+    title="Edge Optimized"
+    description="Perfect for edge deployment and CDNs"
+  />
+  <Card
+    title="Instant Loading"
+    description="O(1) JavaScript loading regardless of app size"
+  />
 </Cards>
 
 ## Qwik City Form Integration
 
 ```tsx title="src/routes/upload-form/index.tsx"
-import { component$ } from '@builder.io/qwik';
-import type { DocumentHead } from '@builder.io/qwik-city';
-import { routeAction$, Form, zod$, z } from '@builder.io/qwik-city';
-import { FileUpload } from '~/components/file-upload';
+import { component$ } from "@builder.io/qwik";
+import type { DocumentHead } from "@builder.io/qwik-city";
+import { routeAction$, Form, zod$, z } from "@builder.io/qwik-city";
+import { FileUpload } from "~/components/file-upload";
 
-export const useUploadAction = routeAction$(async (data, requestEvent) => {
-  // Handle form submission
-  // Files are already uploaded via pushduck, just save metadata
-  console.log('Form data:', data);
-  
-  // Redirect to files page
-  throw requestEvent.redirect(302, '/files');
-}, zod$({
-  title: z.string().min(1),
-  description: z.string().optional(),
-}));
+export const useUploadAction = routeAction$(
+  async (data, requestEvent) => {
+    // Handle form submission
+    // Files are already uploaded via pushduck, just save metadata
+    console.log("Form data:", data);
+
+    // Redirect to files page
+    throw requestEvent.redirect(302, "/files");
+  },
+  zod$({
+    title: z.string().min(1),
+    description: z.string().optional(),
+  }),
+);
 
 export default component$(() => {
   const uploadAction = useUploadAction();
@@ -594,7 +619,7 @@ export default component$(() => {
   return (
     <main class="max-w-2xl mx-auto p-6">
       <h1 class="text-2xl font-bold mb-6">Upload Files</h1>
-      
+
       <Form action={uploadAction} class="space-y-6">
         <div>
           <label for="title" class="block text-sm font-medium mb-2">
@@ -608,7 +633,7 @@ export default component$(() => {
             class="w-full p-3 border border-gray-300 rounded-lg"
           />
         </div>
-        
+
         <div>
           <label for="description" class="block text-sm font-medium mb-2">
             Description
@@ -620,14 +645,12 @@ export default component$(() => {
             class="w-full p-3 border border-gray-300 rounded-lg"
           />
         </div>
-        
+
         <div>
-          <label class="block text-sm font-medium mb-2">
-            Files
-          </label>
+          <label class="block text-sm font-medium mb-2">Files</label>
           <FileUpload />
         </div>
-        
+
         <button
           type="submit"
           disabled={uploadAction.isRunning}
@@ -641,19 +664,19 @@ export default component$(() => {
 });
 
 export const head: DocumentHead = {
-  title: 'Upload Form',
+  title: "Upload Form",
 };
 ```
 
 ## Troubleshooting
 
 <Callout type="warn">
-  **Common Issues**
-  
-  1. **Route not found**: Ensure your route is `src/routes/api/upload/[...path]/index.ts`
-  2. **Build errors**: Check that pushduck is properly installed and configured
-  3. **Environment variables**: Read storage credentials from `process.env` on the server. Never give them a `VITE_` prefix, which exposes them to the client bundle
-  4. **Resumability**: Remember to use `$` suffix for event handlers and functions
+  **Common Issues** 1. **Route not found**: Ensure your route is
+  `src/routes/api/upload/[...path]/index.ts` 2. **Build errors**: Check that
+  pushduck is properly installed and configured 3. **Environment variables**:
+  Read storage credentials from `process.env` on the server. Never give them a
+  `VITE_` prefix, which exposes them to the client bundle 4. **Resumability**:
+  Remember to use `$` suffix for event handlers and functions
 </Callout>
 
 ### Debug Mode
@@ -676,20 +699,20 @@ which receives `req` and `file`.
 ### Qwik Configuration
 
 ```typescript title="vite.config.ts"
-import { defineConfig } from 'vite';
-import { qwikVite } from '@builder.io/qwik/optimizer';
-import { qwikCity } from '@builder.io/qwik-city/vite';
+import { defineConfig } from "vite";
+import { qwikVite } from "@builder.io/qwik/optimizer";
+import { qwikCity } from "@builder.io/qwik-city/vite";
 
 export default defineConfig(() => {
   return {
     plugins: [qwikCity(), qwikVite()],
     preview: {
       headers: {
-        'Cache-Control': 'public, max-age=600',
+        "Cache-Control": "public, max-age=600",
       },
     },
   };
 });
 ```
 
-Qwik provides a modern approach to web development with pushduck, offering instant loading and resumability while maintaining full compatibility with Web Standards APIs for optimal edge performance. 
+Qwik provides a modern approach to web development with pushduck, offering instant loading and resumability while maintaining full compatibility with Web Standards APIs for optimal edge performance.

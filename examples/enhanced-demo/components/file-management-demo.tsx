@@ -68,12 +68,12 @@ export function FileManagementDemo({ userId = "demo-user" }: FileGalleryProps) {
     try {
       const response = await fetch(
         `/api/files?operation=list&userId=${userId}&noPrefix=true`,
-        { method: "GET" }
+        { method: "GET" },
       );
 
       if (!response.ok) {
         throw new Error(
-          `API call failed: ${response.status} ${response.statusText}`
+          `API call failed: ${response.status} ${response.statusText}`,
         );
       }
 
@@ -159,7 +159,7 @@ export function FileManagementDemo({ userId = "demo-user" }: FileGalleryProps) {
     setSelectedFiles((prev) =>
       prev.includes(fileKey)
         ? prev.filter((key) => key !== fileKey)
-        : [...prev, fileKey]
+        : [...prev, fileKey],
     );
   };
 
@@ -167,7 +167,7 @@ export function FileManagementDemo({ userId = "demo-user" }: FileGalleryProps) {
     setSelectedFiles(
       selectedFiles.length === filteredFiles.length
         ? []
-        : filteredFiles.map((file) => file.key)
+        : filteredFiles.map((file) => file.key),
     );
   };
 
@@ -175,7 +175,7 @@ export function FileManagementDemo({ userId = "demo-user" }: FileGalleryProps) {
     if (selectedFiles.length === 0) return;
 
     const confirmed = confirm(
-      `Are you sure you want to delete ${selectedFiles.length} file(s)? This action cannot be undone.`
+      `Are you sure you want to delete ${selectedFiles.length} file(s)? This action cannot be undone.`,
     );
 
     if (!confirmed) return;
@@ -185,7 +185,7 @@ export function FileManagementDemo({ userId = "demo-user" }: FileGalleryProps) {
 
       const response = await fetch(
         `/api/files?operation=files&keys=${selectedFiles.join(",")}`,
-        { method: "DELETE" }
+        { method: "DELETE" },
       );
 
       const result = await response.json();
@@ -202,7 +202,7 @@ export function FileManagementDemo({ userId = "demo-user" }: FileGalleryProps) {
       alert(
         `Failed to delete files: ${
           error instanceof Error ? error.message : "Unknown error"
-        }`
+        }`,
       );
     } finally {
       setLoading(false);
@@ -211,7 +211,7 @@ export function FileManagementDemo({ userId = "demo-user" }: FileGalleryProps) {
 
   const handleDeleteSingle = async (fileKey: string, fileName: string) => {
     const confirmed = confirm(
-      `Are you sure you want to delete "${fileName}"? This action cannot be undone.`
+      `Are you sure you want to delete "${fileName}"? This action cannot be undone.`,
     );
     if (!confirmed) return;
 
@@ -220,7 +220,7 @@ export function FileManagementDemo({ userId = "demo-user" }: FileGalleryProps) {
 
       const response = await fetch(
         `/api/files?operation=file&key=${encodeURIComponent(fileKey)}`,
-        { method: "DELETE" }
+        { method: "DELETE" },
       );
 
       const result = await response.json();
@@ -237,7 +237,7 @@ export function FileManagementDemo({ userId = "demo-user" }: FileGalleryProps) {
       alert(
         `Failed to delete "${fileName}": ${
           error instanceof Error ? error.message : "Unknown error"
-        }`
+        }`,
       );
     } finally {
       setLoading(false);
@@ -499,7 +499,7 @@ export function FileManagementDemo({ userId = "demo-user" }: FileGalleryProps) {
                             <div className="flex items-center mt-1">
                               <span
                                 className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${getFileTypeColor(
-                                  file.contentType
+                                  file.contentType,
                                 )}`}
                               >
                                 {file.contentType.split("/")[0]}

@@ -7,7 +7,9 @@
       "query": { "route": "privateUpload" },
       "headers": { "authorization": "Bearer conformance-token" },
       "body": {
-        "files": [{ "name": "a.bin", "size": 10, "type": "application/octet-stream" }],
+        "files": [
+          { "name": "a.bin", "size": 10, "type": "application/octet-stream" }
+        ],
         "metadata": { "userId": "spoofed", "role": "admin" }
       }
     },
@@ -17,7 +19,10 @@
         "results": [
           {
             "success": true,
-            "metadata": { "userId": "conformance-user", "role": { "$absent": true } }
+            "metadata": {
+              "userId": "conformance-user",
+              "role": { "$absent": true }
+            }
           }
         ]
       }

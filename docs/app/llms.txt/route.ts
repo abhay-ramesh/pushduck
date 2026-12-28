@@ -33,14 +33,21 @@ export async function GET() {
     const inSection = pages
       .filter((page) =>
         segment === null
-          ? page.slugs.length <= 1 && !SECTIONS.some(([s]) => s === page.slugs[0])
-          : page.slugs[0] === segment
+          ? page.slugs.length <= 1 &&
+            !SECTIONS.some(([s]) => s === page.slugs[0])
+          : page.slugs[0] === segment,
       )
-      .sort((a, b) => rank(a.slugs) - rank(b.slugs) || a.url.localeCompare(b.url));
+      .sort(
+        (a, b) => rank(a.slugs) - rank(b.slugs) || a.url.localeCompare(b.url),
+      );
 
     const lines = inSection.map((page) => {
-      const markdown = page.slugs.length ? `${page.url}.mdx` : "/docs/index.mdx";
-      const description = page.data.description ? `: ${page.data.description}` : "";
+      const markdown = page.slugs.length
+        ? `${page.url}.mdx`
+        : "/docs/index.mdx";
+      const description = page.data.description
+        ? `: ${page.data.description}`
+        : "";
       return `- [${page.data.title}](${url(markdown)})${description}`;
     });
 
@@ -70,7 +77,8 @@ ${sections.filter(Boolean).join("\n\n")}
 
 function rank(slugs: string[]): number {
   // Within a section, the folder's own index page ("/docs/providers") leads.
-  if (SECTIONS.some(([s]) => s !== null && s === slugs[0])) return slugs.length === 1 ? -1 : 0;
+  if (SECTIONS.some(([s]) => s !== null && s === slugs[0]))
+    return slugs.length === 1 ? -1 : 0;
   const i = LEADING.indexOf(slugs[0] ?? "");
   return i === -1 ? LEADING.length : i;
 }

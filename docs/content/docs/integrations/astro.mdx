@@ -15,7 +15,9 @@ import { File, Folder, Files } from "fumadocs-ui/components/files";
 Astro is a modern web framework for building fast, content-focused websites with islands architecture. It uses Web Standards APIs and provides excellent performance with minimal JavaScript. Since Astro uses standard `Request`/`Response` objects, pushduck handlers work directly without any adapters!
 
 <Callout type="info">
-  **Web Standards Native**: Astro API routes use Web Standard `Request`/`Response` objects, making pushduck integration straightforward with zero overhead.
+  **Web Standards Native**: Astro API routes use Web Standard
+  `Request`/`Response` objects, making pushduck integration straightforward with
+  zero overhead.
 </Callout>
 
 ## Quick Setup
@@ -52,6 +54,7 @@ Astro is a modern web framework for building fast, content-focused websites with
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -66,6 +69,7 @@ Astro is a modern web framework for building fast, content-focused websites with
       return uploadRouter.handler(request);
     };
     ```
+
   </Step>
 </Steps>
 
@@ -74,8 +78,8 @@ Astro is a modern web framework for building fast, content-focused websites with
 ### Simple Upload Route
 
 ```typescript title="src/pages/api/upload/[...path].ts"
-import type { APIRoute } from 'astro';
-import { uploadRouter } from '../../../lib/upload';
+import type { APIRoute } from "astro";
+import { uploadRouter } from "../../../lib/upload";
 
 // Method 1: Combined handler (recommended)
 export const ALL: APIRoute = async ({ request }) => {
@@ -95,27 +99,27 @@ export const POST: APIRoute = async ({ request }) => {
 ### With CORS Support
 
 ```typescript title="src/pages/api/upload/[...path].ts"
-import type { APIRoute } from 'astro';
-import { uploadRouter } from '../../../lib/upload';
+import type { APIRoute } from "astro";
+import { uploadRouter } from "../../../lib/upload";
 
 export const ALL: APIRoute = async ({ request }) => {
   // Handle CORS preflight
-  if (request.method === 'OPTIONS') {
+  if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 200,
       headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
       },
     });
   }
 
   const response = await uploadRouter.handler(request);
-  
+
   // Add CORS headers to actual response
-  response.headers.set('Access-Control-Allow-Origin', '*');
-  
+  response.headers.set("Access-Control-Allow-Origin", "*");
+
   return response;
 };
 ```
@@ -125,17 +129,17 @@ export const ALL: APIRoute = async ({ request }) => {
 ### Authentication with Astro
 
 ```typescript title="src/lib/upload.ts"
-import { createUploadConfig, UploadError } from 'pushduck/server';
+import { createUploadConfig, UploadError } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: import.meta.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: import.meta.env.AWS_SECRET_ACCESS_KEY!,
     endpoint: import.meta.env.AWS_ENDPOINT_URL!,
     bucket: import.meta.env.S3_BUCKET_NAME!,
     accountId: import.meta.env.R2_ACCOUNT_ID!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -144,31 +148,34 @@ export const uploadRouter = upload.createRouter({
     .image()
     .maxSize("5MB")
     .middleware(async ({ req }) => {
-      const cookies = req.headers.get('Cookie');
+      const cookies = req.headers.get("Cookie");
       const sessionId = parseCookie(cookies)?.sessionId;
-      
+
       if (!sessionId) {
-        throw new UploadError('UNAUTHORIZED', 'Authentication required');
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
-      
+
       const user = await getUserFromSession(sessionId);
       if (!user) {
-        throw new UploadError('UNAUTHORIZED', 'Invalid session');
+        throw new UploadError("UNAUTHORIZED", "Invalid session");
       }
-      
+
       return {
         userId: user.id,
         username: user.username,
       };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Public uploads (no auth)
   publicUpload: upload
     .image()
     .maxSize("2MB")
     // No middleware = public access
-    .paths({ prefix: "public", name: "unique" })
+    .paths({ prefix: "public", name: "unique" }),
 });
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -177,17 +184,17 @@ export type AppUploadRouter = typeof uploadRouter;
 function parseCookie(cookieString: string | null) {
   if (!cookieString) return {};
   return Object.fromEntries(
-    cookieString.split('; ').map(c => {
-      const [key, ...v] = c.split('=');
-      return [key, v.join('=')];
-    })
+    cookieString.split("; ").map((c) => {
+      const [key, ...v] = c.split("=");
+      return [key, v.join("=")];
+    }),
   );
 }
 
 async function getUserFromSession(sessionId: string) {
   // Implement your session validation logic
   // This could connect to a database, Redis, etc.
-  return { id: 'user-123', username: 'demo-user' };
+  return { id: "user-123", username: "demo-user" };
 }
 ```
 
@@ -198,10 +205,9 @@ island. With a React island, use `pushduck/client`; the `client:load`
 directive hydrates it in the browser.
 
 <Callout type="info">
-  Using a Vue, Svelte, or Solid island instead? Import from
-  `pushduck/vue`, `pushduck/svelte`, or `pushduck/solid` — the same upload
-  engine, in each framework's idiom. For a framework-free island, use
-  `pushduck/core` directly.
+  Using a Vue, Svelte, or Solid island instead? Import from `pushduck/vue`,
+  `pushduck/svelte`, or `pushduck/solid` — the same upload engine, in each
+  framework's idiom. For a framework-free island, use `pushduck/core` directly.
 </Callout>
 
 ### Upload Component
@@ -294,42 +300,46 @@ await uploadFiles(selectedFiles, {
   `userId` or `role` — derive those from the authenticated session instead.
 </Callout>
 
-
 ## File Management
 
 ### Server-Side File API
 
 ```typescript title="src/pages/api/files.ts"
-import type { APIRoute } from 'astro';
-import { storage } from '../../lib/upload';
+import type { APIRoute } from "astro";
+import { storage } from "../../lib/upload";
 
 export const GET: APIRoute = async ({ url }) => {
   const searchParams = url.searchParams;
   // In a real app, take the user from the session, not the query string
-  const userId = searchParams.get('userId');
-  
+  const userId = searchParams.get("userId");
+
   if (!userId) {
-    return new Response(JSON.stringify({ error: 'User ID required' }), {
+    return new Response(JSON.stringify({ error: "User ID required" }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' }
+      headers: { "Content-Type": "application/json" },
     });
   }
-  
+
   // Fetch files from database
   const files = await getFilesForUser(userId);
-  
-  return new Response(JSON.stringify({
-    files: await Promise.all(files.map(async (file) => ({
-      id: file.id,
-      name: file.name,
-      // Store `storagePath` and sign on read: a presigned URL expires
-      url: await storage.download.presignedUrl(file.storagePath, 3600),
-      size: file.size,
-      uploadedAt: file.createdAt,
-    }))),
-  }), {
-    headers: { 'Content-Type': 'application/json' }
-  });
+
+  return new Response(
+    JSON.stringify({
+      files: await Promise.all(
+        files.map(async (file) => ({
+          id: file.id,
+          name: file.name,
+          // Store `storagePath` and sign on read: a presigned URL expires
+          url: await storage.download.presignedUrl(file.storagePath, 3600),
+          size: file.size,
+          uploadedAt: file.createdAt,
+        })),
+      ),
+    }),
+    {
+      headers: { "Content-Type": "application/json" },
+    },
+  );
 };
 
 interface StoredFile {
@@ -431,6 +441,7 @@ function formatFileSize(bytes: number): string {
       }),
     });
     ```
+
   </Tab>
   
   <Tab value="Netlify">
@@ -443,6 +454,7 @@ function formatFileSize(bytes: number): string {
       adapter: netlify(),
     });
     ```
+
   </Tab>
   
   <Tab value="Node.js">
@@ -457,6 +469,7 @@ function formatFileSize(bytes: number): string {
       }),
     });
     ```
+
   </Tab>
   
   <Tab value="Cloudflare Pages">
@@ -469,6 +482,7 @@ function formatFileSize(bytes: number): string {
       adapter: cloudflare(),
     });
     ```
+
   </Tab>
 </Tabs>
 
@@ -489,9 +503,18 @@ PUBLIC_UPLOAD_ENDPOINT=http://localhost:3000/api/upload
 ## Performance Benefits
 
 <Cards>
-  <Card title="Islands Architecture" description="Only hydrate interactive components, minimal JavaScript" />
-  <Card title="Web Standards" description="No adapter overhead - direct Request/Response usage" />
-  <Card title="Fast Builds" description="Optimized build process with content focus" />
+  <Card
+    title="Islands Architecture"
+    description="Only hydrate interactive components, minimal JavaScript"
+  />
+  <Card
+    title="Web Standards"
+    description="No adapter overhead - direct Request/Response usage"
+  />
+  <Card
+    title="Fast Builds"
+    description="Optimized build process with content focus"
+  />
   <Card title="Edge Ready" description="Works on edge runtimes and CDNs" />
 </Cards>
 
@@ -522,8 +545,8 @@ export function AdvancedUpload() {
         <div className="mt-4">
           <progress value={progress ?? 0} max={100} className="w-full" />
           <p className="text-sm text-gray-600">
-            {Math.round(progress ?? 0)}% at {formatUploadSpeed(uploadSpeed ?? 0)},{" "}
-            {formatETA(eta ?? 0)} left
+            {Math.round(progress ?? 0)}% at{" "}
+            {formatUploadSpeed(uploadSpeed ?? 0)}, {formatETA(eta ?? 0)} left
           </p>
         </div>
       )}
@@ -535,12 +558,12 @@ export function AdvancedUpload() {
 ## Troubleshooting
 
 <Callout type="warn">
-  **Common Issues**
-  
-  1. **Route not found**: Ensure your route is `src/pages/api/upload/[...path].ts`
-  2. **Build errors**: Check that pushduck is properly installed and configured
-  3. **Environment variables**: Read them with `import.meta.env` in server code, and never give storage credentials a `PUBLIC_` prefix
-  4. **Client components**: Remember to add `client:load` directive for interactive components
+  **Common Issues** 1. **Route not found**: Ensure your route is
+  `src/pages/api/upload/[...path].ts` 2. **Build errors**: Check that pushduck
+  is properly installed and configured 3. **Environment variables**: Read them
+  with `import.meta.env` in server code, and never give storage credentials a
+  `PUBLIC_` prefix 4. **Client components**: Remember to add `client:load`
+  directive for interactive components
 </Callout>
 
 ### Debug Mode
@@ -563,17 +586,17 @@ which receives `req` and `file`.
 ### Astro Configuration
 
 ```javascript title="astro.config.mjs"
-import { defineConfig } from 'astro/config';
-import react from '@astrojs/react';
-import vue from '@astrojs/vue';
+import { defineConfig } from "astro/config";
+import react from "@astrojs/react";
+import vue from "@astrojs/vue";
 
 export default defineConfig({
   integrations: [
     react(), // For React components
-    vue(),   // For Vue components
+    vue(), // For Vue components
   ],
-  output: 'server', // Required for API routes
+  output: "server", // Required for API routes
 });
 ```
 
-Astro provides an excellent foundation for building fast, content-focused websites with pushduck, combining the power of islands architecture with Web Standards APIs for optimal performance and developer experience. 
+Astro provides an excellent foundation for building fast, content-focused websites with pushduck, combining the power of islands architecture with Web Standards APIs for optimal performance and developer experience.

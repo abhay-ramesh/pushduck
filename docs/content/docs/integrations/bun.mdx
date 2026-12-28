@@ -14,7 +14,9 @@ import { Steps, Step } from "fumadocs-ui/components/steps";
 Bun is an ultra-fast JavaScript runtime with native Web Standards support. Since Bun uses Web Standard `Request` and `Response` objects natively, pushduck handlers work directly without any adapters!
 
 <Callout type="info">
-  **Web Standards Native**: Bun's `Bun.serve()` uses Web Standard `Request` objects directly, making pushduck integration straightforward with zero overhead.
+  **Web Standards Native**: Bun's `Bun.serve()` uses Web Standard `Request`
+  objects directly, making pushduck integration straightforward with zero
+  overhead.
 </Callout>
 
 ## Quick Setup
@@ -70,6 +72,7 @@ Bun is an ultra-fast JavaScript runtime with native Web Standards support. Since
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -94,6 +97,7 @@ Bun is an ultra-fast JavaScript runtime with native Web Standards support. Since
 
     console.log('Bun server running on http://localhost:3000');
     ```
+
   </Step>
 </Steps>
 
@@ -102,48 +106,48 @@ Bun is an ultra-fast JavaScript runtime with native Web Standards support. Since
 ### Simple Upload Server
 
 ```typescript title="server.ts"
-import { uploadRouter } from './lib/upload';
+import { uploadRouter } from "./lib/upload";
 
 Bun.serve({
   port: 3000,
   fetch(request) {
     const url = new URL(request.url);
-    
+
     // Method 1: Combined handler (recommended)
-    if (url.pathname === '/api/upload') {
+    if (url.pathname === "/api/upload") {
       return uploadRouter.handler(request);
     }
-    
+
     // Health check
-    if (url.pathname === '/health') {
-      return new Response(JSON.stringify({ status: 'ok' }), {
-        headers: { 'Content-Type': 'application/json' }
+    if (url.pathname === "/health") {
+      return new Response(JSON.stringify({ status: "ok" }), {
+        headers: { "Content-Type": "application/json" },
       });
     }
-    
-    return new Response('Not found', { status: 404 });
+
+    return new Response("Not found", { status: 404 });
   },
 });
 
-console.log('Bun server running on http://localhost:3000');
+console.log("Bun server running on http://localhost:3000");
 ```
 
 ### With CORS and Routing
 
 ```typescript title="server.ts"
-import { uploadRouter } from './lib/upload';
+import { uploadRouter } from "./lib/upload";
 
 function handleCORS(request: Request) {
-  const origin = request.headers.get('origin');
-  const allowedOrigins = ['http://localhost:3000', 'https://your-domain.com'];
-  
+  const origin = request.headers.get("origin");
+  const allowedOrigins = ["http://localhost:3000", "https://your-domain.com"];
+
   const headers = new Headers();
   if (origin && allowedOrigins.includes(origin)) {
-    headers.set('Access-Control-Allow-Origin', origin);
+    headers.set("Access-Control-Allow-Origin", origin);
   }
-  headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  
+  headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
   return headers;
 }
 
@@ -152,15 +156,15 @@ Bun.serve({
   fetch(request) {
     const url = new URL(request.url);
     const corsHeaders = handleCORS(request);
-    
+
     // Handle preflight requests
-    if (request.method === 'OPTIONS') {
+    if (request.method === "OPTIONS") {
       return new Response(null, { status: 200, headers: corsHeaders });
     }
-    
+
     // Upload routes
-    if (url.pathname === '/api/upload') {
-      return uploadRouter.handler(request).then(response => {
+    if (url.pathname === "/api/upload") {
+      return uploadRouter.handler(request).then((response) => {
         // Add CORS headers to response
         corsHeaders.forEach((value, key) => {
           response.headers.set(key, value);
@@ -168,26 +172,29 @@ Bun.serve({
         return response;
       });
     }
-    
+
     // Health check
-    if (url.pathname === '/health') {
-      return new Response(JSON.stringify({ 
-        status: 'ok', 
-        runtime: 'Bun',
-        timestamp: new Date().toISOString()
-      }), {
-        headers: { 
-          'Content-Type': 'application/json',
-          ...Object.fromEntries(corsHeaders)
-        }
-      });
+    if (url.pathname === "/health") {
+      return new Response(
+        JSON.stringify({
+          status: "ok",
+          runtime: "Bun",
+          timestamp: new Date().toISOString(),
+        }),
+        {
+          headers: {
+            "Content-Type": "application/json",
+            ...Object.fromEntries(corsHeaders),
+          },
+        },
+      );
     }
-    
-    return new Response('Not found', { status: 404 });
+
+    return new Response("Not found", { status: 404 });
   },
 });
 
-console.log('Bun server running on http://localhost:3000');
+console.log("Bun server running on http://localhost:3000");
 ```
 
 ## Advanced Configuration
@@ -195,17 +202,17 @@ console.log('Bun server running on http://localhost:3000');
 ### Authentication and Rate Limiting
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig, UploadError } from 'pushduck/server';
+import { createUploadConfig, UploadError } from "pushduck/server";
 
 const { upload } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -214,37 +221,40 @@ export const uploadRouter = upload.createRouter({
     .image()
     .maxSize("5MB")
     .middleware(async ({ req }) => {
-      const authHeader = req.headers.get('authorization');
-      if (!authHeader?.startsWith('Bearer ')) {
-        throw new UploadError('UNAUTHORIZED', 'Authorization required');
+      const authHeader = req.headers.get("authorization");
+      if (!authHeader?.startsWith("Bearer ")) {
+        throw new UploadError("UNAUTHORIZED", "Authorization required");
       }
 
       const token = authHeader.substring(7);
-      
+
       try {
         const payload = await verifyJWT(token);
         return {
           userId: payload.sub as string,
-          userRole: payload.role as string
+          userRole: payload.role as string,
         };
       } catch (error) {
-        throw new UploadError('UNAUTHORIZED', 'Invalid token');
+        throw new UploadError("UNAUTHORIZED", "Invalid token");
       }
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Public uploads (no auth)
   publicUpload: upload
     .image()
     .maxSize("2MB")
     // No middleware = public access
-    .paths({ prefix: "public", name: "unique" })
+    .paths({ prefix: "public", name: "unique" }),
 });
 
 async function verifyJWT(token: string) {
   // Your JWT verification logic here
   // Using Bun's built-in crypto or a JWT library
-  return { sub: 'user-123', role: 'user' };
+  return { sub: "user-123", role: "user" };
 }
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -253,7 +263,7 @@ export type AppUploadRouter = typeof uploadRouter;
 ### Production Server with Full Features
 
 ```typescript title="server.ts"
-import { uploadRouter } from './lib/upload';
+import { uploadRouter } from "./lib/upload";
 
 // Simple rate limiting store
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
@@ -262,25 +272,27 @@ function rateLimit(ip: string, maxRequests = 100, windowMs = 15 * 60 * 1000) {
   const now = Date.now();
   const key = ip;
   const record = rateLimitStore.get(key);
-  
+
   if (!record || now > record.resetTime) {
     rateLimitStore.set(key, { count: 1, resetTime: now + windowMs });
     return true;
   }
-  
+
   if (record.count >= maxRequests) {
     return false;
   }
-  
+
   record.count++;
   return true;
 }
 
 function getClientIP(request: Request): string {
   // In production, you might get this from headers like X-Forwarded-For
-  return request.headers.get('x-forwarded-for') || 
-         request.headers.get('x-real-ip') || 
-         'unknown';
+  return (
+    request.headers.get("x-forwarded-for") ||
+    request.headers.get("x-real-ip") ||
+    "unknown"
+  );
 }
 
 Bun.serve({
@@ -288,93 +300,112 @@ Bun.serve({
   fetch(request) {
     const url = new URL(request.url);
     const clientIP = getClientIP(request);
-    
+
     // Rate limiting
     if (!rateLimit(clientIP)) {
-      return new Response(JSON.stringify({ 
-        error: 'Too many requests' 
-      }), {
-        status: 429,
-        headers: { 'Content-Type': 'application/json' }
-      });
+      return new Response(
+        JSON.stringify({
+          error: "Too many requests",
+        }),
+        {
+          status: 429,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     }
-    
+
     // CORS
     const corsHeaders = {
-      'Access-Control-Allow-Origin': process.env.NODE_ENV === 'production' 
-        ? 'https://your-domain.com' 
-        : '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      "Access-Control-Allow-Origin":
+        process.env.NODE_ENV === "production" ? "https://your-domain.com" : "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
     };
-    
+
     // Handle preflight
-    if (request.method === 'OPTIONS') {
+    if (request.method === "OPTIONS") {
       return new Response(null, { status: 200, headers: corsHeaders });
     }
-    
+
     // Upload routes
-    if (url.pathname === '/api/upload') {
-      return uploadRouter.handler(request).then(response => {
-        Object.entries(corsHeaders).forEach(([key, value]) => {
-          response.headers.set(key, value);
+    if (url.pathname === "/api/upload") {
+      return uploadRouter
+        .handler(request)
+        .then((response) => {
+          Object.entries(corsHeaders).forEach(([key, value]) => {
+            response.headers.set(key, value);
+          });
+          return response;
+        })
+        .catch((error) => {
+          console.error("Upload error:", error);
+          return new Response(
+            JSON.stringify({
+              error: "Upload failed",
+              message:
+                process.env.NODE_ENV === "development"
+                  ? error.message
+                  : "Internal server error",
+            }),
+            {
+              status: 500,
+              headers: {
+                "Content-Type": "application/json",
+                ...corsHeaders,
+              },
+            },
+          );
         });
-        return response;
-      }).catch(error => {
-        console.error('Upload error:', error);
-        return new Response(JSON.stringify({ 
-          error: 'Upload failed',
-          message: process.env.NODE_ENV === 'development' ? error.message : 'Internal server error'
-        }), {
-          status: 500,
-          headers: { 
-            'Content-Type': 'application/json',
-            ...corsHeaders
-          }
-        });
-      });
     }
-    
+
     // API info
-    if (url.pathname === '/api') {
-      return new Response(JSON.stringify({
-        name: 'Bun Upload API',
-        version: '1.0.0',
-        runtime: 'Bun',
-        endpoints: {
-          health: '/health',
-          upload: '/api/upload'
-        }
-      }), {
-        headers: { 
-          'Content-Type': 'application/json',
-          ...corsHeaders
-        }
-      });
+    if (url.pathname === "/api") {
+      return new Response(
+        JSON.stringify({
+          name: "Bun Upload API",
+          version: "1.0.0",
+          runtime: "Bun",
+          endpoints: {
+            health: "/health",
+            upload: "/api/upload",
+          },
+        }),
+        {
+          headers: {
+            "Content-Type": "application/json",
+            ...corsHeaders,
+          },
+        },
+      );
     }
-    
+
     // Health check
-    if (url.pathname === '/health') {
-      return new Response(JSON.stringify({
-        status: 'ok',
-        runtime: 'Bun',
-        version: Bun.version,
-        timestamp: new Date().toISOString(),
-        uptime: process.uptime()
-      }), {
-        headers: { 
-          'Content-Type': 'application/json',
-          ...corsHeaders
-        }
-      });
+    if (url.pathname === "/health") {
+      return new Response(
+        JSON.stringify({
+          status: "ok",
+          runtime: "Bun",
+          version: Bun.version,
+          timestamp: new Date().toISOString(),
+          uptime: process.uptime(),
+        }),
+        {
+          headers: {
+            "Content-Type": "application/json",
+            ...corsHeaders,
+          },
+        },
+      );
     }
-    
-    return new Response('Not found', { status: 404, headers: corsHeaders });
+
+    return new Response("Not found", { status: 404, headers: corsHeaders });
   },
 });
 
-console.log(`Bun server running on http://localhost:${process.env.PORT || 3000}`);
-console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+console.log(
+  `Bun server running on http://localhost:${process.env.PORT || 3000}`,
+);
+console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
 ```
 
 ## File-based Routing
@@ -382,7 +413,7 @@ console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
 ### Structured Application
 
 ```typescript title="routes/upload.ts"
-import { uploadRouter } from '../lib/upload';
+import { uploadRouter } from "../lib/upload";
 
 export function handleUpload(request: Request) {
   return uploadRouter.handler(request);
@@ -391,40 +422,44 @@ export function handleUpload(request: Request) {
 
 ```typescript title="routes/api.ts"
 export function handleAPI(request: Request) {
-  return new Response(JSON.stringify({
-    name: 'Bun Upload API',
-    version: '1.0.0',
-    runtime: 'Bun'
-  }), {
-    headers: { 'Content-Type': 'application/json' }
-  });
+  return new Response(
+    JSON.stringify({
+      name: "Bun Upload API",
+      version: "1.0.0",
+      runtime: "Bun",
+    }),
+    {
+      headers: { "Content-Type": "application/json" },
+    },
+  );
 }
 ```
 
 ```typescript title="server.ts"
-import { handleUpload } from './routes/upload';
-import { handleAPI } from './routes/api';
+import { handleUpload } from "./routes/upload";
+import { handleAPI } from "./routes/api";
 
 const routes = {
-  '/api/upload': handleUpload,
-  '/api': handleAPI,
-  '/health': () => new Response(JSON.stringify({ status: 'ok' }), {
-    headers: { 'Content-Type': 'application/json' }
-  })
+  "/api/upload": handleUpload,
+  "/api": handleAPI,
+  "/health": () =>
+    new Response(JSON.stringify({ status: "ok" }), {
+      headers: { "Content-Type": "application/json" },
+    }),
 };
 
 Bun.serve({
   port: 3000,
   fetch(request) {
     const url = new URL(request.url);
-    
+
     for (const [path, handler] of Object.entries(routes)) {
       if (url.pathname.startsWith(path)) {
         return handler(request);
       }
     }
-    
-    return new Response('Not found', { status: 404 });
+
+    return new Response("Not found", { status: 404 });
   },
 });
 ```
@@ -433,17 +468,20 @@ Bun.serve({
 
 <Cards>
   <Card title="Ultra-Fast Runtime" description="Bun's exceptional performance">
-    Bun is 3x faster than Node.js, providing incredible performance for file upload operations.
+    Bun is 3x faster than Node.js, providing incredible performance for file
+    upload operations.
   </Card>
-  
-  <Card title="Zero Overhead" description="Direct Web Standards integration">
-    No adapter layer means zero performance overhead - pushduck handlers run directly in Bun.
-  </Card>
-  
-  <Card title="Built-in Features" description="Batteries included">
-    Built-in bundler, test runner, package manager, and more - no extra tooling needed.
-  </Card>
-  
+
+<Card title="Zero Overhead" description="Direct Web Standards integration">
+  No adapter layer means zero performance overhead - pushduck handlers run
+  directly in Bun.
+</Card>
+
+<Card title="Built-in Features" description="Batteries included">
+  Built-in bundler, test runner, package manager, and more - no extra tooling
+  needed.
+</Card>
+
   <Card title="Native TypeScript" description="First-class TypeScript support">
     Run TypeScript directly without compilation, perfect for rapid development.
   </Card>
@@ -495,5 +533,6 @@ CMD ["bun", "run", "server.ts"]
 ---
 
 <Callout type="success">
-  **Bun + Pushduck**: The perfect combination for ultra-fast file uploads with zero configuration overhead and exceptional developer experience.
-</Callout> 
+  **Bun + Pushduck**: The perfect combination for ultra-fast file uploads with
+  zero configuration overhead and exceptional developer experience.
+</Callout>

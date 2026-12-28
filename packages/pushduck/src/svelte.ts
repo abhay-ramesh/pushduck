@@ -78,11 +78,7 @@ import {
   type UploadFilesResult,
   type UploadEngineState,
 } from "./core/upload";
-import type {
-  RouterRouteNames,
-  S3Router,
-  UploadInput,
-} from "./types";
+import type { RouterRouteNames, S3Router, UploadInput } from "./types";
 
 /**
  * The subset of Svelte's store contract this binding implements.
@@ -126,7 +122,7 @@ export interface SvelteUpload extends Readable<UploadEngineState> {
    */
   uploadFilesAsync(
     files: UploadInput[],
-    metadata?: unknown
+    metadata?: unknown,
   ): Promise<UploadFilesResult>;
 
   /** Aborts one in-flight file. */
@@ -157,17 +153,17 @@ export interface SvelteUpload extends Readable<UploadEngineState> {
  */
 export function createUploadRoute<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter>,
-  config?: UploadClientConfig
+  config?: UploadClientConfig,
 ): SvelteUpload;
 
 export function createUploadRoute(
   routeName: string,
-  config?: UploadClientConfig
+  config?: UploadClientConfig,
 ): SvelteUpload;
 
 export function createUploadRoute<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter> | string,
-  config: UploadClientConfig = {}
+  config: UploadClientConfig = {},
 ): SvelteUpload {
   const engine = createUploadEngine<TRouter>({
     route: String(routeName) as RouterRouteNames<TRouter> & string,
@@ -190,7 +186,6 @@ export function createUploadRoute<TRouter extends S3Router<any>>(
   };
 }
 
-
 /**
  * Type-safe client with one property per route.
  *
@@ -205,7 +200,7 @@ export function createUploadRoute<TRouter extends S3Router<any>>(
  * ```
  */
 export function createUploadClient<TRouter extends S3Router<any>>(
-  config: UploadClientProxyConfig
+  config: UploadClientProxyConfig,
 ): Record<
   RouterRouteNames<TRouter> & string,
   (options?: UploadClientConfig) => SvelteUpload

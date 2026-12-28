@@ -79,7 +79,7 @@ export interface UploadTransportResult {
  * or predates multipart — may resolve with nothing.
  */
 export type UploadTransport = (
-  request: UploadTransportRequest
+  request: UploadTransportRequest,
 ) => Promise<UploadTransportResult | void>;
 
 /** Error thrown when a transfer is cancelled via its abort signal. */
@@ -134,38 +134,76 @@ function classifyStatus(status: number, url: string): UploadError {
 
   switch (status) {
     case 400:
-      return new UploadError("BAD_REQUEST", `Storage rejected the upload (400)`, { meta });
+      return new UploadError(
+        "BAD_REQUEST",
+        `Storage rejected the upload (400)`,
+        { meta },
+      );
     case 401:
-      return new UploadError("UNAUTHORIZED", `Storage rejected the credentials (401)`, { meta });
+      return new UploadError(
+        "UNAUTHORIZED",
+        `Storage rejected the credentials (401)`,
+        { meta },
+      );
     case 403:
       // Overwhelmingly an expired or mis-signed URL, which never becomes valid
       // by waiting.
-      return new UploadError("FORBIDDEN", `Storage denied the upload (403) — the signed URL may have expired`, { meta });
+      return new UploadError(
+        "FORBIDDEN",
+        `Storage denied the upload (403) — the signed URL may have expired`,
+        { meta },
+      );
     case 404:
-      return new UploadError("NOT_FOUND", `Storage returned 404 — the bucket or key does not exist`, { meta });
+      return new UploadError(
+        "NOT_FOUND",
+        `Storage returned 404 — the bucket or key does not exist`,
+        { meta },
+      );
     case 408:
       return new UploadError("TIMEOUT", `Storage timed out (408)`, { meta });
     case 413:
-      return new UploadError("PAYLOAD_TOO_LARGE", `Storage rejected the body as too large (413)`, { meta });
+      return new UploadError(
+        "PAYLOAD_TOO_LARGE",
+        `Storage rejected the body as too large (413)`,
+        { meta },
+      );
     case 429:
-      return new UploadError("RATE_LIMITED", `Storage is rate limiting this upload (429)`, { meta });
+      return new UploadError(
+        "RATE_LIMITED",
+        `Storage is rate limiting this upload (429)`,
+        { meta },
+      );
     case 504:
-      return new UploadError("TIMEOUT", `Storage gateway timed out (504)`, { meta });
+      return new UploadError("TIMEOUT", `Storage gateway timed out (504)`, {
+        meta,
+      });
     default:
       break;
   }
 
   if (status >= 500) {
-    return new UploadError("STORAGE_UNAVAILABLE", `Storage is unavailable (${status})`, { meta });
+    return new UploadError(
+      "STORAGE_UNAVAILABLE",
+      `Storage is unavailable (${status})`,
+      { meta },
+    );
   }
 
   if (status >= 400) {
     // An unlisted 4xx is still the caller's problem, so it must not be retried
     // merely because it was not enumerated above.
-    return new UploadError("BAD_REQUEST", `Storage rejected the upload (${status})`, { meta });
+    return new UploadError(
+      "BAD_REQUEST",
+      `Storage rejected the upload (${status})`,
+      { meta },
+    );
   }
 
-  return new UploadError("INTERNAL_ERROR", `Unexpected storage response (${status})`, { meta });
+  return new UploadError(
+    "INTERNAL_ERROR",
+    `Unexpected storage response (${status})`,
+    { meta },
+  );
 }
 
 export const xhrTransport: UploadTransport = ({
@@ -186,8 +224,8 @@ export const xhrTransport: UploadTransport = ({
       reject(
         new Error(
           "[pushduck] XMLHttpRequest is unavailable in this runtime. Pass a " +
-            "custom `transport` (for example `fetchTransport`) to createUploadEngine."
-        )
+            "custom `transport` (for example `fetchTransport`) to createUploadEngine.",
+        ),
       );
       return;
     }
@@ -254,9 +292,13 @@ export const xhrTransport: UploadTransport = ({
       // No status at all: DNS failure, refused connection, CORS rejection.
       // Genuinely transient often enough to be worth another attempt.
       reject(
-        new UploadError("NETWORK_ERROR", "Upload failed: the request could not be completed", {
-          meta: { url },
-        })
+        new UploadError(
+          "NETWORK_ERROR",
+          "Upload failed: the request could not be completed",
+          {
+            meta: { url },
+          },
+        ),
       );
     };
 
@@ -272,8 +314,8 @@ export const xhrTransport: UploadTransport = ({
           new UploadError(
             "TIMEOUT",
             `Upload stalled: no data transferred for ${stallTimeoutMs}ms`,
-            { meta: { stallTimeoutMs, url } }
-          )
+            { meta: { stallTimeoutMs, url } },
+          ),
         );
         return;
       }
@@ -305,7 +347,7 @@ export const xhrTransport: UploadTransport = ({
  * @param fetchImpl - Fetch implementation to use. Defaults to the global.
  */
 export function createFetchTransport(
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
 ): UploadTransport {
   return async ({ url, body, headers, signal }) => {
     const response = await fetchImpl(url, {

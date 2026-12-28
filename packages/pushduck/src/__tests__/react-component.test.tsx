@@ -27,7 +27,7 @@ function makeFile(name = "photo.jpg", size = 1000, type = "image/jpeg"): File {
 }
 
 function createFetcher(
-  options: { fail?: boolean } = {}
+  options: { fail?: boolean } = {},
 ): NonNullable<UploadRouteConfig["fetcher"]> {
   return vi.fn(async (input: RequestInfo) => {
     if (options.fail) {
@@ -39,7 +39,10 @@ function createFetcher(
           code: "FORBIDDEN",
           detail: "Not allowed",
         }),
-        { status: 403, headers: { "Content-Type": "application/problem+json" } }
+        {
+          status: 403,
+          headers: { "Content-Type": "application/problem+json" },
+        },
       );
     }
 
@@ -182,7 +185,7 @@ describe("React binding in a rendered component", () => {
     });
 
     render(
-      <BlockingUploader fetcher={createFetcher()} transport={() => blocked} />
+      <BlockingUploader fetcher={createFetcher()} transport={() => blocked} />,
     );
 
     let settle!: Promise<unknown>;

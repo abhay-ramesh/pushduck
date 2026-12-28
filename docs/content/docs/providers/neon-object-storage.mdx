@@ -35,7 +35,9 @@ neon buckets create public-assets --access-level public_read
 You can also create buckets from the **Object storage** tab in the Neon Console, or with the Neon API. See [Buckets](https://neon.com/docs/storage/buckets).
 
 <Callout type="info">
-  **Access is set per bucket, not per file.** Neon does not support S3 ACLs, so pushduck never sends `x-amz-acl` to Neon, even when `acl` is configured. Choose `private` or `public_read` when you create the bucket.
+  **Access is set per bucket, not per file.** Neon does not support S3 ACLs, so
+  pushduck never sends `x-amz-acl` to Neon, even when `acl` is configured.
+  Choose `private` or `public_read` when you create the bucket.
 </Callout>
 
 ## 2. Create a Credential
@@ -83,7 +85,12 @@ Inside [Neon Functions](https://neon.com/docs/compute/functions/environment-vari
 The names are AWS-standard because Neon's tooling writes and injects them that way, so AWS SDKs pick them up with no extra setup. Pushduck does not read the environment: it uses only the values you pass to `.provider("neonStorage", {...})`, so you can store them under any names. `NEON_STORAGE_BUCKET` is a name these docs suggest, not one Neon sets; you add it yourself.
 
 <Callout type="warn">
-  **If your app also uses AWS**, Neon's `AWS_*` values replace your real AWS credentials, and `AWS_ENDPOINT_URL_S3` sends every AWS SDK S3 client in the process to Neon instead of AWS. Store Neon's values under your own names and pass them to pushduck explicitly, as shown below. Inside Neon Functions the injected `AWS_*` names stay the defaults; this applies only when the same app also talks to AWS.
+  **If your app also uses AWS**, Neon's `AWS_*` values replace your real AWS
+  credentials, and `AWS_ENDPOINT_URL_S3` sends every AWS SDK S3 client in the
+  process to Neon instead of AWS. Store Neon's values under your own names and
+  pass them to pushduck explicitly, as shown below. Inside Neon Functions the
+  injected `AWS_*` names stay the defaults; this applies only when the same app
+  also talks to AWS.
 </Callout>
 
 ```bash
@@ -104,7 +111,8 @@ NEON_STORAGE_BUCKET=user-uploads
 ```
 
 <Callout type="warn">
-  Never expose these variables to the browser. Do not prefix them with `NEXT_PUBLIC_`, `VITE_` or `PUBLIC_`.
+  Never expose these variables to the browser. Do not prefix them with
+  `NEXT_PUBLIC_`, `VITE_` or `PUBLIC_`.
 </Callout>
 
 ### Upload Configuration
@@ -124,17 +132,19 @@ export const { upload, storage } = createUploadConfig()
   .build();
 ```
 
-| Option            | Required | Description                                                                                   |
-| ----------------- | -------- | --------------------------------------------------------------------------------------------- |
-| `endpoint`        | Yes      | The branch storage endpoint. Must be `https://`.                                              |
-| `bucket`          | Yes      | A bucket on that branch.                                                                      |
-| `accessKeyId`     | Yes      | The credential `token_id` (`nak_live_...`).                                                   |
-| `secretAccessKey` | Yes      | The credential `s3_secret_access_key` (`nsk_live_...`).                                       |
+| Option            | Required | Description                                                                                            |
+| ----------------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| `endpoint`        | Yes      | The branch storage endpoint. Must be `https://`.                                                       |
+| `bucket`          | Yes      | A bucket on that branch.                                                                               |
+| `accessKeyId`     | Yes      | The credential `token_id` (`nak_live_...`).                                                            |
+| `secretAccessKey` | Yes      | The credential `s3_secret_access_key` (`nsk_live_...`).                                                |
 | `region`          | No       | Signing region. Read from the endpoint hostname, so `...us-east-2.aws.neon.tech` signs as `us-east-2`. |
-| `customDomain`    | No       | A CDN or proxy in front of a `public_read` bucket, used for public file URLs only.           |
+| `customDomain`    | No       | A CDN or proxy in front of a `public_read` bucket, used for public file URLs only.                     |
 
 <Callout type="info">
-  **Path-style only.** Neon does not serve virtual-hosted URLs (`bucket.br-....neon.tech`). The provider always addresses `{endpoint}/{bucket}/{key}`, so there is no `forcePathStyle` option to set.
+  **Path-style only.** Neon does not serve virtual-hosted URLs
+  (`bucket.br-....neon.tech`). The provider always addresses `{endpoint}/
+  {bucket}/{key}`, so there is no `forcePathStyle` option to set.
 </Callout>
 
 Set size limits on each route with `.maxSize()`. Your routes, client hooks and components need no Neon-specific changes. See [Quick Start](/docs/quick-start) for the rest of the setup.
@@ -235,7 +245,10 @@ Because objects branch with your database, a key stored in a branch's Postgres t
 Neon supports multipart uploads, and pushduck uses them automatically above the multipart threshold. See [Large Files](/docs/guides/large-files) for the client options.
 
 <Callout type="warn">
-  Neon Object Storage currently caps objects at **5 GiB**, whether they are uploaded in one request or in parts. A larger multipart upload transfers every part and is then rejected at completion, so keep `.maxSize()` at or below `"5GB"` on Neon routes.
+  Neon Object Storage currently caps objects at **5 GiB**, whether they are
+  uploaded in one request or in parts. A larger multipart upload transfers every
+  part and is then rejected at completion, so keep `.maxSize()` at or below
+  `"5GB"` on Neon routes.
 </Callout>
 
 ## Storage API

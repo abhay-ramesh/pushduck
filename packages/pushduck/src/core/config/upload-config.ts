@@ -93,7 +93,7 @@ import { metrics } from "../utils/metrics";
  */
 function smartCreateRouter<TRoutes extends Record<string, any>>(
   routes: TRoutes,
-  config: UploadConfig
+  config: UploadConfig,
 ): S3Router<RoutesOf<TRoutes>> {
   // Convert any schema objects to route objects
   const convertedRoutes: Record<string, S3Route<any, any>> = {};
@@ -146,7 +146,7 @@ export interface UploadBuilder {
   object<T extends Record<string, any>>(shape: T): S3ObjectSchema<T>;
   /** A router bound to this config, from schemas or routes. */
   createRouter<TRoutes extends Record<string, any>>(
-    routes: TRoutes
+    routes: TRoutes,
   ): S3Router<RoutesOf<TRoutes>>;
 }
 
@@ -422,7 +422,7 @@ export interface UploadConfig {
      */
     generateKey?: (
       file: { name: string; type: string },
-      metadata: any
+      metadata: any,
     ) => string;
   };
 
@@ -461,11 +461,11 @@ export interface UploadConfig {
     onUploadStart?: S3LifecycleHook<any>;
     /** Called when the stored object has been verified. */
     onUploadComplete?: (
-      ctx: S3LifecycleContext<any> & { url: string }
+      ctx: S3LifecycleContext<any> & { url: string },
     ) => Promise<void> | void;
     /** Called when a file is refused, or its completion fails. */
     onUploadError?: (
-      ctx: S3LifecycleContext<any> & { error: Error }
+      ctx: S3LifecycleContext<any> & { error: Error },
     ) => Promise<void> | void;
   };
 }
@@ -588,11 +588,11 @@ export class UploadConfigBuilder {
   provider(providerConfig: ProviderConfig): UploadConfigBuilder;
   provider<T extends ProviderType>(
     type: T,
-    options: ProviderConfigMap[T] | (() => ProviderConfigMap[T])
+    options: ProviderConfigMap[T] | (() => ProviderConfigMap[T]),
   ): UploadConfigBuilder;
   provider<T extends ProviderType>(
     providerOrType: ProviderConfig | T,
-    options?: ProviderConfigMap[T] | (() => ProviderConfigMap[T])
+    options?: ProviderConfigMap[T] | (() => ProviderConfigMap[T]),
   ): UploadConfigBuilder {
     this.resolveProvider = undefined;
     delete this.config.provider;
@@ -607,7 +607,7 @@ export class UploadConfigBuilder {
       // Eager: provider("aws", { bucket: "...", region: "..." })
       this.config.provider = createProvider(
         providerOrType,
-        options as ProviderConfigMap[T]
+        options as ProviderConfigMap[T],
       );
     }
     return this;
@@ -688,7 +688,7 @@ export class UploadConfigBuilder {
   security(security: UploadConfig["security"]): UploadConfigBuilder {
     if (security?.rateLimiting) {
       console.warn(
-        "⚠️ pushduck: security.rateLimiting is not enforced: pushduck keeps no state between requests. Limit in .middleware() instead."
+        "⚠️ pushduck: security.rateLimiting is not enforced: pushduck keeps no state between requests. Limit in .middleware() instead.",
       );
     }
     this.config.security = { ...this.config.security, ...security };
@@ -763,7 +763,7 @@ export class UploadConfigBuilder {
    * ```
    */
   errorFormatter(
-    formatter: NonNullable<UploadConfig["errorFormatter"]>
+    formatter: NonNullable<UploadConfig["errorFormatter"]>,
   ): UploadConfigBuilder {
     this.config.errorFormatter = formatter;
     return this;
@@ -823,7 +823,10 @@ export class UploadConfigBuilder {
           const provider = resolve();
           if (!warned) {
             warned = true;
-            warnIfAclIgnored(provider, finalConfig.defaults?.acl ?? provider.acl);
+            warnIfAclIgnored(
+              provider,
+              finalConfig.defaults?.acl ?? provider.acl,
+            );
           }
           return provider;
         },
@@ -835,13 +838,13 @@ export class UploadConfigBuilder {
       const validation = validateProviderConfig(finalConfig.provider);
       if (!validation.valid) {
         throw new Error(
-          `Invalid provider configuration: ${validation.errors.join(", ")}`
+          `Invalid provider configuration: ${validation.errors.join(", ")}`,
         );
       }
       // Same precedence the storage client uses when it sends x-amz-acl.
       warnIfAclIgnored(
         finalConfig.provider,
-        finalConfig.defaults?.acl ?? finalConfig.provider.acl
+        finalConfig.defaults?.acl ?? finalConfig.provider.acl,
       );
     }
 
@@ -881,7 +884,7 @@ export class UploadConfigBuilder {
       /** @deprecated Use `upload` instead. The `s3` name is misleading when using R2, MinIO, or other providers. */
       get s3() {
         console.warn(
-          '⚠️ pushduck: Destructuring `s3` from build() is deprecated. Use `upload` instead: const { upload } = createUploadConfig()...build()'
+          "⚠️ pushduck: Destructuring `s3` from build() is deprecated. Use `upload` instead: const { upload } = createUploadConfig()...build()",
         );
         return upload;
       },
@@ -907,7 +910,7 @@ export class UploadConfigBuilder {
  */
 function lazyProvider<T extends ProviderType>(
   type: T,
-  options: () => ProviderConfigMap[T]
+  options: () => ProviderConfigMap[T],
 ): () => ProviderConfig {
   // The provider name is in the code, not the environment, so a typo is
   // reported when the config is written rather than at the first upload.
@@ -928,7 +931,7 @@ function lazyProvider<T extends ProviderType>(
         `The ${type} provider is not configured. ${
           error instanceof Error ? error.message : String(error)
         }`,
-        { cause: error }
+        { cause: error },
       );
     }
 

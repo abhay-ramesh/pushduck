@@ -52,12 +52,16 @@ function exportedNames(entryFile: string): Set<string> {
 
   for (const match of source.matchAll(/export\s+(?:type\s+)?\{([^}]+)\}/g)) {
     for (const raw of match[1].split(",")) {
-      const name = raw.trim().split(/\s+as\s+/).pop()?.replace(/^type\s+/, "");
+      const name = raw
+        .trim()
+        .split(/\s+as\s+/)
+        .pop()
+        ?.replace(/^type\s+/, "");
       if (name) names.add(name.trim());
     }
   }
   for (const match of source.matchAll(
-    /export\s+(?:async\s+)?(?:function|const|class|interface|type)\s+(\w+)/g
+    /export\s+(?:async\s+)?(?:function|const|class|interface|type)\s+(\w+)/g,
   )) {
     names.add(match[1]);
   }
@@ -67,16 +71,23 @@ function exportedNames(entryFile: string): Set<string> {
 
 /** Every `import { … } from "pushduck/…"` appearing in a docs file. */
 function pushduckImports(
-  file: string
+  file: string,
 ): Array<{ entry: string; symbols: string[] }> {
   const source = readFileSync(file, "utf8");
   const found: Array<{ entry: string; symbols: string[] }> = [];
 
-  const pattern = /import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+["'](pushduck(?:\/[\w-]+)?)["']/g;
+  const pattern =
+    /import\s+(?:type\s+)?\{([^}]+)\}\s+from\s+["'](pushduck(?:\/[\w-]+)?)["']/g;
   for (const match of source.matchAll(pattern)) {
     const symbols = match[1]
       .split(",")
-      .map((s) => s.trim().split(/\s+as\s+/)[0].replace(/^type\s+/, "").trim())
+      .map((s) =>
+        s
+          .trim()
+          .split(/\s+as\s+/)[0]
+          .replace(/^type\s+/, "")
+          .trim(),
+      )
       .filter(Boolean);
     found.push({ entry: match[2], symbols });
   }
@@ -104,7 +115,7 @@ describe("docs reference only real pushduck APIs", () => {
         for (const symbol of symbols) {
           if (!available.has(symbol)) {
             violations.push(
-              `${relative(DOCS, file)}: "${symbol}" is not exported by ${entry}`
+              `${relative(DOCS, file)}: "${symbol}" is not exported by ${entry}`,
             );
           }
         }
@@ -113,7 +124,7 @@ describe("docs reference only real pushduck APIs", () => {
 
     expect(
       violations,
-      `Documentation references APIs that do not exist:\n  ${violations.join("\n  ")}`
+      `Documentation references APIs that do not exist:\n  ${violations.join("\n  ")}`,
     ).toEqual([]);
   });
 
@@ -126,14 +137,16 @@ describe("docs reference only real pushduck APIs", () => {
       const source = readFileSync(file, "utf8");
       source.split("\n").forEach((line, index) => {
         if (/\.handlers\s*\(/.test(line)) {
-          violations.push(`${relative(DOCS, file)}:${index + 1}: ${line.trim()}`);
+          violations.push(
+            `${relative(DOCS, file)}:${index + 1}: ${line.trim()}`,
+          );
         }
       });
     }
 
     expect(
       violations,
-      `Use \`.handler(request)\` (callable) or \`.handlers.GET\` / \`.handlers.POST\`:\n  ${violations.join("\n  ")}`
+      `Use \`.handler(request)\` (callable) or \`.handlers.GET\` / \`.handlers.POST\`:\n  ${violations.join("\n  ")}`,
     ).toEqual([]);
   });
 
@@ -145,7 +158,8 @@ describe("docs reference only real pushduck APIs", () => {
     for (const file of docFiles) {
       const source = readFileSync(file, "utf8");
       // Only flag them when presented as pushduck exports.
-      const pattern = /\}\s*=\s*(?:pushduck\.)?useUpload[<(]|from\s+["']pushduck[^"']*["'][^\n]*Upload(?:Button|Dropzone)/;
+      const pattern =
+        /\}\s*=\s*(?:pushduck\.)?useUpload[<(]|from\s+["']pushduck[^"']*["'][^\n]*Upload(?:Button|Dropzone)/;
       if (pattern.test(source)) {
         violations.push(relative(DOCS, file));
       }
@@ -171,7 +185,7 @@ describe("the protocol spec matches the implementation", () => {
 
       expect(row, `${code} is missing from the protocol spec`).toBeDefined();
       expect(row, `${code} has the wrong status in the spec`).toContain(
-        String(def.status)
+        String(def.status),
       );
     }
   });
@@ -184,9 +198,8 @@ describe("the protocol spec matches the implementation", () => {
   });
 
   it("documents the response headers the handler actually sets", async () => {
-    const { HEADER_ROUTE, HEADER_ACTION, HEADER_PROTOCOL } = await import(
-      "../core/protocol"
-    );
+    const { HEADER_ROUTE, HEADER_ACTION, HEADER_PROTOCOL } =
+      await import("../core/protocol");
     const spec = readFileSync(join(DOCS, "protocol.mdx"), "utf8");
 
     for (const header of [HEADER_ROUTE, HEADER_ACTION, HEADER_PROTOCOL]) {

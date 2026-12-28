@@ -311,7 +311,7 @@ describe("Integration Tests: End-to-End Multi-Configuration", () => {
       // Verify service isolation
       expect(userServiceConfig.provider.bucket).toBe("microservice-users");
       expect(productServiceConfig.provider.bucket).toBe(
-        "microservice-products"
+        "microservice-products",
       );
       expect(orderServiceConfig.provider.bucket).toBe("microservice-orders");
 

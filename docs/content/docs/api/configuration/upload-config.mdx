@@ -12,20 +12,21 @@ The `createUploadConfig()` builder provides a fluent API for connecting your sto
 ## Basic Setup
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server'
+import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage, isConfigured } = createUploadConfig()
-  .provider("cloudflareR2", () => ({ // [!code highlight]
+  .provider("cloudflareR2", () => ({
+    // [!code highlight]
     accountId: process.env.R2_ACCOUNT_ID,
     accessKeyId: process.env.R2_ACCESS_KEY_ID,
     secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
     bucket: process.env.R2_BUCKET,
   }))
-  .build()
+  .build();
 
 export const router = upload.createRouter({
-  avatar: upload.image().maxSize('5MB'),
-})
+  avatar: upload.image().maxSize("5MB"),
+});
 ```
 
 Build **one** config and export what it returns. The same object backs your upload routes (`upload.createRouter(...)`) and your server-side file operations (`storage.list.files()`, `storage.delete.file()`, ...), so environment variables are read in exactly one place. There is no need for a second config for `storage`.
@@ -39,13 +40,16 @@ Build **one** config and export what it returns. The same object backs your uplo
 If an option is missing when a request needs it, that request fails with a `500` and code `CONFIG_INVALID` ("Upload is misconfigured"); the error names the missing option in your server log, and in the response when `.debug()` is on. To check up front without throwing — to return your own `503`, or to report it from a health endpoint — call `isConfigured()`:
 
 ```typescript title="app/api/upload/[...all]/route.ts"
-import { isConfigured, router } from '@/lib/upload'
+import { isConfigured, router } from "@/lib/upload";
 
 export async function POST(request: Request) {
   if (!isConfigured()) {
-    return Response.json({ error: 'Uploads are not configured' }, { status: 503 })
+    return Response.json(
+      { error: "Uploads are not configured" },
+      { status: 503 },
+    );
   }
-  return router.handlers.POST(request)
+  return router.handlers.POST(request);
 }
 ```
 
@@ -68,7 +72,8 @@ Every provider below accepts the same options in either form: wrap the object in
 ### Cloudflare R2
 
 ```typescript title="Cloudflare R2 Configuration"
-createUploadConfig().provider("cloudflareR2",{ // [!code highlight]
+createUploadConfig().provider("cloudflareR2", {
+  // [!code highlight]
   accountId: process.env.R2_ACCOUNT_ID, // Required for R2 // [!code highlight]
   accessKeyId: process.env.R2_ACCESS_KEY_ID,
   secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
@@ -76,47 +81,48 @@ createUploadConfig().provider("cloudflareR2",{ // [!code highlight]
   // endpoint is built from accountId; region is always "auto" and is not an option
   // Optional: Custom domain for public files
   customDomain: process.env.R2_CUSTOM_DOMAIN,
-})
+});
 ```
 
 ### AWS S3
 
 ```typescript title="AWS S3 Configuration"
-createUploadConfig().provider("aws",{ // [!code highlight]
-  region: 'us-east-1',
-  bucket: 'your-bucket', // [!code highlight]
+createUploadConfig().provider("aws", {
+  // [!code highlight]
+  region: "us-east-1",
+  bucket: "your-bucket", // [!code highlight]
   accessKeyId: process.env.AWS_ACCESS_KEY_ID,
   secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
   // Optional: Custom domain for public files (CDN, CloudFront, etc.)
   customDomain: process.env.S3_CUSTOM_DOMAIN,
-})
+});
 ```
 
 ### DigitalOcean Spaces
 
 ```typescript
-createUploadConfig().provider("digitalOceanSpaces",{
-  region: 'nyc3',
-  bucket: 'your-space',
+createUploadConfig().provider("digitalOceanSpaces", {
+  region: "nyc3",
+  bucket: "your-space",
   accessKeyId: process.env.DO_SPACES_ACCESS_KEY_ID,
   secretAccessKey: process.env.DO_SPACES_SECRET_ACCESS_KEY,
   // Optional: Custom domain for public files (CDN endpoint)
   customDomain: process.env.DO_SPACES_CUSTOM_DOMAIN,
-})
+});
 ```
 
 ### MinIO
 
 ```typescript
-createUploadConfig().provider("minio",{
-  endpoint: 'localhost:9000',
-  bucket: 'your-bucket',
+createUploadConfig().provider("minio", {
+  endpoint: "localhost:9000",
+  bucket: "your-bucket",
   accessKeyId: process.env.MINIO_ACCESS_KEY_ID,
   secretAccessKey: process.env.MINIO_SECRET_ACCESS_KEY,
   useSSL: false,
   // Optional: Custom domain for public files
   customDomain: process.env.MINIO_CUSTOM_DOMAIN,
-})
+});
 ```
 
 ### Neon Object Storage
@@ -128,7 +134,7 @@ createUploadConfig().provider("neonStorage", {
   accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
   secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
   // region is read from the endpoint hostname
-})
+});
 ```
 
 Neon only supports path-style addressing and bucket-level access, so `forcePathStyle` and `acl` do not apply. See [Neon Object Storage](/docs/providers/neon-object-storage).
@@ -138,16 +144,16 @@ Neon only supports path-style addressing and bucket-level access, so `forcePathS
 For any S3-compatible storage service not explicitly supported:
 
 ```typescript
-createUploadConfig().provider("s3Compatible",{
-  endpoint: 'https://your-s3-compatible-service.com',
-  bucket: 'your-bucket',
+createUploadConfig().provider("s3Compatible", {
+  endpoint: "https://your-s3-compatible-service.com",
+  bucket: "your-bucket",
   accessKeyId: process.env.S3_ACCESS_KEY_ID,
   secretAccessKey: process.env.S3_SECRET_ACCESS_KEY,
-  region: 'us-east-1', // Optional, defaults to us-east-1
+  region: "us-east-1", // Optional, defaults to us-east-1
   forcePathStyle: true, // Optional, defaults to true for compatibility
   // Optional: Custom domain for public files
   customDomain: process.env.S3_CUSTOM_DOMAIN,
-})
+});
 ```
 
 ## Configuration Methods
@@ -158,13 +164,13 @@ Settings for every route, unless the route sets its own:
 
 ```typescript
 createUploadConfig()
-  .provider("aws", () => ({ /* options */ }))
+  .provider("aws", () => ({/* options */}))
   .defaults({
-    maxFileSize: '10MB',                              // routes without .maxSize()
-    allowedFileTypes: ['image/*', 'application/pdf'], // routes without .accept()
-    metadata: { app: 'crm' },                         // middleware's result wins
-    acl: 'private',                                   // overrides the provider's acl
-  })
+    maxFileSize: "10MB", // routes without .maxSize()
+    allowedFileTypes: ["image/*", "application/pdf"], // routes without .accept()
+    metadata: { app: "crm" }, // middleware's result wins
+    acl: "private", // overrides the provider's acl
+  });
 ```
 
 The limits are checked when an upload is signed and again on the stored object
@@ -185,17 +191,21 @@ Set the folder every key lives under:
 
 ```typescript
 createUploadConfig()
-  .provider("aws", () => ({ /* options */ }))
-  .paths({ prefix: 'uploads' })
+  .provider("aws", () => ({/* options */}))
+  .paths({ prefix: "uploads" });
 ```
 
 Routes nest below it and choose their own folder and naming, with typed
 metadata:
 
 ```typescript
-upload.image()
+upload
+  .image()
   .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
-  .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: 'unique' })
+  .paths({
+    prefix: ({ metadata }) => `users/${metadata.userId}`,
+    name: "unique",
+  });
 // → uploads/users/42/avatar-k3x9m2a7qp.png
 ```
 
@@ -210,8 +220,8 @@ in production:
 
 ```typescript
 createUploadConfig()
-  .provider("aws", () => ({ /* options */ }))
-  .debug(process.env.NODE_ENV === 'development')
+  .provider("aws", () => ({/* options */}))
+  .debug(process.env.NODE_ENV === "development");
 ```
 
 ### .errorFormatter()
@@ -220,11 +230,11 @@ Change an error response before it is sent, or report it:
 
 ```typescript
 createUploadConfig()
-  .provider("aws", () => ({ /* options */ }))
+  .provider("aws", () => ({/* options */}))
   .errorFormatter(({ error, problem }) => {
-    if (!error.isClientError) reportError(error)
-    return problem
-  })
+    if (!error.isClientError) reportError(error);
+    return problem;
+  });
 ```
 
 ### .maxRequestBodyBytes()
@@ -239,26 +249,29 @@ Run code for every route. Each hook runs before the route's own `.onStart()`,
 
 ```typescript
 createUploadConfig()
-  .provider("aws", () => ({ /* options */ }))
+  .provider("aws", () => ({/* options */}))
   .hooks({
     onUploadComplete: async ({ file, storagePath }) => {
-      console.log(`Stored ${file.name} at ${storagePath}`)
+      console.log(`Stored ${file.name} at ${storagePath}`);
     },
     onUploadError: async ({ file, error }) => {
-      console.error(`${file.name} failed:`, error)
+      console.error(`${file.name} failed:`, error);
     },
-  })
+  });
 ```
 
 ### .security()
 
 ```typescript
 createUploadConfig()
-  .provider("aws", () => ({ /* options */ }))
+  .provider("aws", () => ({/* options */}))
   .security({
     requireAuth: true,
-    allowedOrigins: ['https://admin.example.com', 'https://*.preview.example.com'],
-  })
+    allowedOrigins: [
+      "https://admin.example.com",
+      "https://*.preview.example.com",
+    ],
+  });
 ```
 
 - **`requireAuth`** makes `createRouter()` throw if a route has no
@@ -282,7 +295,7 @@ For rate limits, count in `.middleware()` or `.onStart()`: see
 
 ```typescript
 // lib/upload.ts
-import { createUploadConfig } from 'pushduck/server'
+import { createUploadConfig } from "pushduck/server";
 
 export const { storage, upload } = createUploadConfig()
   .provider("aws", () => ({
@@ -291,17 +304,20 @@ export const { storage, upload } = createUploadConfig()
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
   }))
-  .defaults({ acl: 'private' })
-  .paths({ prefix: 'uploads' })
-  .build()
+  .defaults({ acl: "private" })
+  .paths({ prefix: "uploads" })
+  .build();
 
 export const router = upload.createRouter({
   documents: upload
     .file()
-    .maxSize('10MB')
-    .accept(['image/*', 'application/pdf'])
+    .maxSize("10MB")
+    .accept(["image/*", "application/pdf"])
     .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: 'unique' })
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    })
     .onComplete(async ({ file, storagePath, metadata }) => {
       // Save to your database
       await saveFileRecord({
@@ -309,9 +325,9 @@ export const router = upload.createRouter({
         key: storagePath,
         userId: metadata.userId,
         uploadedAt: new Date(),
-      })
+      });
     }),
-})
+});
 ```
 
 ## Environment Variables
@@ -364,10 +380,10 @@ When `customDomain` is configured, public URLs will use your custom domain inste
 
 ```typescript
 // Without custom domain
-file.publicUrl // "https://bucket.s3.region.amazonaws.com/path/file.jpg"
+file.publicUrl; // "https://bucket.s3.region.amazonaws.com/path/file.jpg"
 
 // With custom domain
-file.publicUrl // "https://cdn.yourdomain.com/path/file.jpg"
+file.publicUrl; // "https://cdn.yourdomain.com/path/file.jpg"
 ```
 
 **Note**: Internal operations (upload, delete) still use the storage provider's endpoints. Presigned URLs do too, because a custom domain cannot verify their signature. Only public URLs are affected by the custom domain.
@@ -377,12 +393,12 @@ file.publicUrl // "https://cdn.yourdomain.com/path/file.jpg"
 Public URLs are `<customDomain>/<key>`, so the value is normalised when the
 config is created:
 
-| You pass | Stored as |
-| --- | --- |
-| `https://cdn.yourdomain.com` | `https://cdn.yourdomain.com` |
-| `cdn.yourdomain.com` | `https://cdn.yourdomain.com` (a bare host gets `https://`) |
-| `http://localhost:9000` | `http://localhost:9000` (an explicit scheme is kept) |
-| `https://cdn.yourdomain.com/` | `https://cdn.yourdomain.com` (trailing slashes removed) |
+| You pass                           | Stored as                                                   |
+| ---------------------------------- | ----------------------------------------------------------- |
+| `https://cdn.yourdomain.com`       | `https://cdn.yourdomain.com`                                |
+| `cdn.yourdomain.com`               | `https://cdn.yourdomain.com` (a bare host gets `https://`)  |
+| `http://localhost:9000`            | `http://localhost:9000` (an explicit scheme is kept)        |
+| `https://cdn.yourdomain.com/`      | `https://cdn.yourdomain.com` (trailing slashes removed)     |
 | `https://cdn.yourdomain.com/media` | `https://cdn.yourdomain.com/media` (keys go below the path) |
 
 A value with a query string or fragment (`?v=1`, `#x`), credentials, or a
@@ -398,15 +414,15 @@ After successful upload completion, clients receive file objects with both perma
 
 ```typescript
 // Client-side usage
-const { uploadFiles } = useUploadRoute('fileUpload', {
+const { uploadFiles } = useUploadRoute("fileUpload", {
   onComplete: (results) => {
-    results.forEach(file => {
-      console.log('File:', file.name);
-      console.log('Storage path:', file.storagePath);  // Key in the bucket
-      console.log('Public URL:', file.publicUrl);      // Permanent, if the bucket is public
-      console.log('Download URL:', file.presignedUrl); // Temporary access (1 hour)
+    results.forEach((file) => {
+      console.log("File:", file.name);
+      console.log("Storage path:", file.storagePath); // Key in the bucket
+      console.log("Public URL:", file.publicUrl); // Permanent, if the bucket is public
+      console.log("Download URL:", file.presignedUrl); // Temporary access (1 hour)
     });
-  }
+  },
 });
 ```
 
@@ -422,23 +438,23 @@ const { uploadFiles } = useUploadRoute('fileUpload', {
 
 ```typescript
 interface UploadConfig {
-  provider: ProviderConfig
+  provider: ProviderConfig;
   defaults?: {
-    acl?: S3AclValue // 'private', 'public-read', ...
-  }
+    acl?: S3AclValue; // 'private', 'public-read', ...
+  };
   paths?: {
-    prefix?: string
+    prefix?: string;
     generateKey?: (
       file: { name: string; type: string },
-      metadata: any
-    ) => string
-  }
-  debug?: boolean
-  maxRequestBodyBytes?: number // default 102400
+      metadata: any,
+    ) => string;
+  };
+  debug?: boolean;
+  maxRequestBodyBytes?: number; // default 102400
   errorFormatter?: (context: {
-    error: UploadError
-    problem: ProblemDetails
-    request: Request
-  }) => ProblemDetails | undefined
+    error: UploadError;
+    problem: ProblemDetails;
+    request: Request;
+  }) => ProblemDetails | undefined;
 }
 ```

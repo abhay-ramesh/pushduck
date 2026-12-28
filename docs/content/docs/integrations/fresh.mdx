@@ -15,7 +15,9 @@ import { File, Folder, Files } from "fumadocs-ui/components/files";
 Fresh is a modern web framework for Deno that uses islands architecture for optimal performance. It uses Web Standards APIs and provides server-side rendering with minimal client-side JavaScript. Since Fresh uses standard `Request`/`Response` objects, pushduck handlers work directly without any adapters!
 
 <Callout type="info">
-  **Web Standards Native**: Fresh API routes use Web Standard `Request`/`Response` objects, making pushduck integration straightforward with zero overhead.
+  **Web Standards Native**: Fresh API routes use Web Standard
+  `Request`/`Response` objects, making pushduck integration straightforward with
+  zero overhead.
 </Callout>
 
 ## Quick Setup
@@ -112,6 +114,7 @@ Fresh is a modern web framework for Deno that uses islands architecture for opti
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -131,6 +134,7 @@ Fresh is a modern web framework for Deno that uses islands architecture for opti
       },
     };
     ```
+
   </Step>
 </Steps>
 
@@ -164,9 +168,9 @@ export const handler: Handlers = {
     return new Response(null, {
       status: 200,
       headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
       },
     });
   },
@@ -178,10 +182,7 @@ export const handler: Handlers = {
 ```typescript title="routes/_middleware.ts"
 import { MiddlewareHandlerContext } from "$fresh/server.ts";
 
-export async function handler(
-  req: Request,
-  ctx: MiddlewareHandlerContext,
-) {
+export async function handler(req: Request, ctx: MiddlewareHandlerContext) {
   // Add CORS headers for upload routes
   if (ctx.destination === "route" && req.url.includes("/api/upload")) {
     const response = await ctx.next();
@@ -190,7 +191,7 @@ export async function handler(
     response.headers.set("Access-Control-Allow-Headers", "Content-Type");
     return response;
   }
-  
+
   return ctx.next();
 }
 ```
@@ -200,18 +201,18 @@ export async function handler(
 ### Authentication with Fresh
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig, UploadError } from 'pushduck/server';
+import { createUploadConfig, UploadError } from "pushduck/server";
 import { getCookies } from "https://deno.land/std@0.208.0/http/cookie.ts";
 
 export const { upload, storage } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: Deno.env.get("AWS_ACCESS_KEY_ID")!,
     secretAccessKey: Deno.env.get("AWS_SECRET_ACCESS_KEY")!,
     endpoint: Deno.env.get("AWS_ENDPOINT_URL")!,
     bucket: Deno.env.get("S3_BUCKET_NAME")!,
     accountId: Deno.env.get("R2_ACCOUNT_ID")!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -222,29 +223,32 @@ export const uploadRouter = upload.createRouter({
     .middleware(async ({ req }) => {
       const cookies = getCookies(req.headers);
       const sessionId = cookies.sessionId;
-      
+
       if (!sessionId) {
-        throw new UploadError('UNAUTHORIZED', 'Authentication required');
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
-      
+
       const user = await getUserFromSession(sessionId);
       if (!user) {
-        throw new UploadError('UNAUTHORIZED', 'Invalid session');
+        throw new UploadError("UNAUTHORIZED", "Invalid session");
       }
-      
+
       return {
         userId: user.id,
         username: user.username,
       };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Public uploads (no auth)
   publicUpload: upload
     .image()
     .maxSize("2MB")
     // No middleware = public access
-    .paths({ prefix: "public", name: "unique" })
+    .paths({ prefix: "public", name: "unique" }),
 });
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -253,7 +257,7 @@ export type AppUploadRouter = typeof uploadRouter;
 async function getUserFromSession(sessionId: string) {
   // Implement your session validation logic
   // This could connect to a database, Deno KV, etc.
-  return { id: 'user-123', username: 'demo-user' };
+  return { id: "user-123", username: "demo-user" };
 }
 ```
 
@@ -287,14 +291,14 @@ engine.subscribe(() => {
 await engine.upload([...fileInput.files]);
 ```
 
-| Member | Purpose |
-| --- | --- |
-| `upload(files, metadata?)` | Start a batch; resolves when it settles |
-| `getSnapshot()` | Current state — stable reference between changes |
-| `subscribe(listener)` | Register a change listener; returns unsubscribe |
-| `cancel(fileId)` | Abort one in-flight file |
-| `cancelAll()` | Abort every in-flight file |
-| `reset()` | Abort everything and clear state |
+| Member                     | Purpose                                          |
+| -------------------------- | ------------------------------------------------ |
+| `upload(files, metadata?)` | Start a batch; resolves when it settles          |
+| `getSnapshot()`            | Current state — stable reference between changes |
+| `subscribe(listener)`      | Register a change listener; returns unsubscribe  |
+| `cancel(fileId)`           | Abort one in-flight file                         |
+| `cancelAll()`              | Abort every in-flight file                       |
+| `reset()`                  | Abort everything and clear state                 |
 
 ### Upload Island
 
@@ -372,7 +376,6 @@ await engine.upload(files, { albumId: "vacation-2026", visibility: "private" });
   `userId` or `role` — derive those from the authenticated session instead.
 </Callout>
 
-
 ## File Management
 
 ### Server-Side File API
@@ -386,30 +389,35 @@ export const handler: Handlers = {
   async GET(req) {
     const url = new URL(req.url);
     // In a real app, take the user from the session, not the query string
-    const userId = url.searchParams.get('userId');
-    
+    const userId = url.searchParams.get("userId");
+
     if (!userId) {
-      return new Response(JSON.stringify({ error: 'User ID required' }), {
+      return new Response(JSON.stringify({ error: "User ID required" }), {
         status: 400,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
-    
+
     // Saved by the Deno KV class below
     const files = await fileStorage.getFilesForUser(userId);
-    
-    return new Response(JSON.stringify({
-      files: await Promise.all(files.map(async (file) => ({
-        id: file.id,
-        name: file.name,
-        // Store `storagePath` and sign on read: a presigned URL expires
-        url: await storage.download.presignedUrl(file.storagePath, 3600),
-        size: file.size,
-        uploadedAt: file.createdAt,
-      }))),
-    }), {
-      headers: { 'Content-Type': 'application/json' }
-    });
+
+    return new Response(
+      JSON.stringify({
+        files: await Promise.all(
+          files.map(async (file) => ({
+            id: file.id,
+            name: file.name,
+            // Store `storagePath` and sign on read: a presigned URL expires
+            url: await storage.download.presignedUrl(file.storagePath, 3600),
+            size: file.size,
+            uploadedAt: file.createdAt,
+          })),
+        ),
+      }),
+      {
+        headers: { "Content-Type": "application/json" },
+      },
+    );
   },
 };
 ```
@@ -439,25 +447,27 @@ export const handler: Handlers<PageData> = {
   async GET(req, ctx) {
     // Fetch files for current user
     const stored = await fileStorage.getFilesForUser("current-user");
-    
-    const files = await Promise.all(stored.map(async (file) => ({
-      id: file.id,
-      name: file.name,
-      url: await storage.download.presignedUrl(file.storagePath, 3600),
-      size: file.size,
-      uploadedAt: file.createdAt,
-    })));
-    
+
+    const files = await Promise.all(
+      stored.map(async (file) => ({
+        id: file.id,
+        name: file.name,
+        url: await storage.download.presignedUrl(file.storagePath, 3600),
+        size: file.size,
+        uploadedAt: file.createdAt,
+      })),
+    );
+
     return ctx.render({ files });
   },
 };
 
 export default function FilesPage({ data }: PageProps<PageData>) {
   function formatFileSize(bytes: number): string {
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    if (bytes === 0) return '0 Bytes';
+    const sizes = ["Bytes", "KB", "MB", "GB"];
+    if (bytes === 0) return "0 Bytes";
     const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+    return Math.round((bytes / Math.pow(1024, i)) * 100) / 100 + " " + sizes[i];
   }
 
   return (
@@ -467,20 +477,23 @@ export default function FilesPage({ data }: PageProps<PageData>) {
       </Head>
       <main class="container mx-auto px-4 py-8">
         <h1 class="text-3xl font-bold mb-8">My Files</h1>
-        
+
         <div class="mb-8">
           <FileUpload />
         </div>
-        
+
         <div>
           <h2 class="text-2xl font-semibold mb-4">Uploaded Files</h2>
-          
+
           {data.files.length === 0 ? (
             <p class="text-gray-500">No files uploaded yet.</p>
           ) : (
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {data.files.map((file) => (
-                <div key={file.id} class="border rounded-lg p-4 hover:shadow-md transition-shadow">
+                <div
+                  key={file.id}
+                  class="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                >
                   <h3 class="font-medium truncate" title={file.name}>
                     {file.name}
                   </h3>
@@ -553,6 +566,7 @@ export default function FilesPage({ data }: PageProps<PageData>) {
 
     CMD ["deno", "run", "-A", "main.ts"]
     ```
+
   </Tab>
   
   <Tab value="Self-hosted">
@@ -565,7 +579,7 @@ export default function FilesPage({ data }: PageProps<PageData>) {
     cd <your-app>
     deno task start
     ```
-    
+
     ```systemd title="/etc/systemd/system/fresh-app.service"
     [Unit]
     Description=Fresh App
@@ -581,6 +595,7 @@ export default function FilesPage({ data }: PageProps<PageData>) {
     [Install]
     WantedBy=multi-user.target
     ```
+
   </Tab>
 </Tabs>
 
@@ -601,9 +616,18 @@ PORT=8000
 ## Performance Benefits
 
 <Cards>
-  <Card title="Islands Architecture" description="Only hydrate interactive components, minimal JavaScript" />
-  <Card title="Web Standards" description="No adapter overhead - direct Request/Response usage" />
-  <Card title="Deno Runtime" description="Modern runtime with built-in TypeScript and security" />
+  <Card
+    title="Islands Architecture"
+    description="Only hydrate interactive components, minimal JavaScript"
+  />
+  <Card
+    title="Web Standards"
+    description="No adapter overhead - direct Request/Response usage"
+  />
+  <Card
+    title="Deno Runtime"
+    description="Modern runtime with built-in TypeScript and security"
+  />
   <Card title="Edge Ready" description="Works on edge runtimes and CDNs" />
 </Cards>
 
@@ -632,7 +656,9 @@ export class FileStorage {
 
   async getFilesForUser(userId: string) {
     const files: StoredFile[] = [];
-    for await (const entry of this.kv.list<StoredFile>({ prefix: ["files", userId] })) {
+    for await (const entry of this.kv.list<StoredFile>({
+      prefix: ["files", userId],
+    })) {
       files.push(entry.value);
     }
     return files;
@@ -652,12 +678,11 @@ Call `saveFileMetadata` from a route's `.onComplete()`, whose context has
 ## Troubleshooting
 
 <Callout type="warn">
-  **Common Issues**
-  
-  1. **Route not found**: Ensure your route is `routes/api/upload/[...path].ts`
-  2. **Import errors**: Check your `import_map.json` configuration
-  3. **Permissions**: Deno requires explicit permissions (`-A` flag for all permissions)
-  4. **Environment variables**: Use `Deno.env.get()` instead of `process.env`
+  **Common Issues** 1. **Route not found**: Ensure your route is
+  `routes/api/upload/[...path].ts` 2. **Import errors**: Check your
+  `import_map.json` configuration 3. **Permissions**: Deno requires explicit
+  permissions (`-A` flag for all permissions) 4. **Environment variables**: Use
+  `Deno.env.get()` instead of `process.env`
 </Callout>
 
 ### Debug Mode
@@ -693,4 +718,4 @@ export default defineConfig({
 });
 ```
 
-Fresh provides an excellent foundation for building modern web applications with Deno and pushduck, combining the power of islands architecture with Web Standards APIs and Deno's secure runtime environment. 
+Fresh provides an excellent foundation for building modern web applications with Deno and pushduck, combining the power of islands architecture with Web Standards APIs and Deno's secure runtime environment.

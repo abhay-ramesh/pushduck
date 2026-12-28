@@ -45,7 +45,7 @@ When reporting a vulnerability, please provide:
 We take security seriously and will respond as quickly as possible:
 
 - **Initial Response**: Within 48 hours of report
-- **Investigation**: 1-7 days for initial assessment  
+- **Investigation**: 1-7 days for initial assessment
 - **Fix Development**: 1-14 days depending on complexity
 - **Release**: Security fixes are prioritized and released ASAP
 
@@ -110,4 +110,4 @@ For security-related questions or concerns:
 
 ---
 
-*This security policy is inspired by industry best practices and is regularly updated to reflect current threats and mitigation strategies.*
+_This security policy is inspired by industry best practices and is regularly updated to reflect current threats and mitigation strategies._

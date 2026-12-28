@@ -39,7 +39,10 @@ function build(secretAccessKey: string) {
 
   const onUploadComplete = vi.fn();
   const router = s3.createRouter({
-    imageUpload: s3.image().maxFileSize("5MB").onUploadComplete(onUploadComplete),
+    imageUpload: s3
+      .image()
+      .maxFileSize("5MB")
+      .onUploadComplete(onUploadComplete),
   });
   return { router, onUploadComplete };
 }
@@ -47,14 +50,17 @@ function build(secretAccessKey: string) {
 function post(
   router: { handler: (request: Request) => Promise<Response> },
   action: string,
-  body: unknown
+  body: unknown,
 ) {
   return router.handler(
-    new Request(`http://localhost/api/upload?route=imageUpload&action=${action}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    })
+    new Request(
+      `http://localhost/api/upload?route=imageUpload&action=${action}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
+    ),
   );
 }
 

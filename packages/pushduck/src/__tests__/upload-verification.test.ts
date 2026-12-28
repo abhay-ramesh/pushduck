@@ -51,13 +51,17 @@ function build() {
   return { router, onComplete, onError };
 }
 
-function call(router: ReturnType<typeof build>["router"], action: string, body: unknown) {
+function call(
+  router: ReturnType<typeof build>["router"],
+  action: string,
+  body: unknown,
+) {
   return router.handler(
     new Request(`http://localhost/api/upload?route=avatar&action=${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    })
+    }),
   );
 }
 
@@ -69,7 +73,7 @@ async function upload(
     bytes?: number;
     contentType?: string;
     skipPut?: boolean;
-  }
+  },
 ) {
   const presigned = await (
     await call(router, "presign", { files: [options.declared] })
@@ -110,7 +114,11 @@ describe("completion verifies the stored object", () => {
 
     expect(body.results[0].success).toBe(true);
     const ctx = onComplete.mock.calls[0][0];
-    expect(ctx.file).toEqual({ name: "me.jpg", size: 1500, type: "image/jpeg" });
+    expect(ctx.file).toEqual({
+      name: "me.jpg",
+      size: 1500,
+      type: "image/jpeg",
+    });
     expect(ctx.object).toMatchObject({ size: 1500, contentType: "image/jpeg" });
     expect(ctx.object.etag).toMatch(/^[0-9a-f]+$/);
   });
@@ -120,7 +128,10 @@ describe("completion verifies the stored object", () => {
 
     const { body } = await upload(router, { declared: PHOTO, skipPut: true });
 
-    expect(body.results[0]).toMatchObject({ success: false, code: "NOT_FOUND" });
+    expect(body.results[0]).toMatchObject({
+      success: false,
+      code: "NOT_FOUND",
+    });
     expect(body.results[0].error).toMatch(/no object/i);
     expect(onComplete).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledTimes(1);
@@ -130,9 +141,15 @@ describe("completion verifies the stored object", () => {
     const { router, onComplete } = build();
 
     // Declared within the 2KB limit, so presign agreed; then 5KB arrived.
-    const { body, key } = await upload(router, { declared: PHOTO, bytes: 5000 });
+    const { body, key } = await upload(router, {
+      declared: PHOTO,
+      bytes: 5000,
+    });
 
-    expect(body.results[0]).toMatchObject({ success: false, code: "VALIDATION_FAILED" });
+    expect(body.results[0]).toMatchObject({
+      success: false,
+      code: "VALIDATION_FAILED",
+    });
     expect(onComplete).not.toHaveBeenCalled();
     expect(storage.objects.has(key)).toBe(false);
   });
@@ -155,6 +172,10 @@ describe("completion verifies the stored object", () => {
 
     const { body } = await upload(router, { declared: PHOTO, bytes: 1200 });
 
-    expect(body.results[0].file).toEqual({ name: "me.jpg", size: 1200, type: "image/jpeg" });
+    expect(body.results[0].file).toEqual({
+      name: "me.jpg",
+      size: 1200,
+      type: "image/jpeg",
+    });
   });
 });

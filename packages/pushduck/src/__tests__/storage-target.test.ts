@@ -21,7 +21,7 @@ const KEYS = { accessKeyId: "key", secretAccessKey: "secret", bucket: "b" };
 describe("storage targets", () => {
   it("AWS: no endpoint, region as given, path style as given, ACLs allowed", () => {
     const target = toStorageTarget(
-      createProvider("aws", { ...KEYS, region: "eu-west-1" })
+      createProvider("aws", { ...KEYS, region: "eu-west-1" }),
     );
     expect(target.endpoint).toBeUndefined();
     expect(target).toMatchObject({ region: "eu-west-1", supportsAcl: true });
@@ -29,13 +29,15 @@ describe("storage targets", () => {
 
     expect(
       toStorageTarget(createProvider("aws", { ...KEYS, forcePathStyle: true }))
-        .forcePathStyle
+        .forcePathStyle,
     ).toBe(true);
   });
 
   it("Cloudflare R2: endpoint from the account ID, signs as auto, path-style, no ACLs", () => {
     expect(
-      toStorageTarget(createProvider("cloudflareR2", { ...KEYS, accountId: "acct" }))
+      toStorageTarget(
+        createProvider("cloudflareR2", { ...KEYS, accountId: "acct" }),
+      ),
     ).toMatchObject({
       endpoint: "https://acct.r2.cloudflarestorage.com",
       region: "auto",
@@ -52,14 +54,18 @@ describe("storage targets", () => {
       // jurisdiction's endpoint; the default one answers 403.
       expect(
         toStorageTarget(
-          createProvider("cloudflareR2", { ...KEYS, accountId: "acct", jurisdiction })
-        )
+          createProvider("cloudflareR2", {
+            ...KEYS,
+            accountId: "acct",
+            jurisdiction,
+          }),
+        ),
       ).toMatchObject({
         endpoint: `https://acct.${jurisdiction}.r2.cloudflarestorage.com`,
         region: "auto",
         forcePathStyle: true,
       });
-    }
+    },
   );
 
   it("Cloudflare R2: an explicit endpoint is used as written", () => {
@@ -70,8 +76,8 @@ describe("storage targets", () => {
           accountId: "acct",
           jurisdiction: "eu",
           endpoint: "https://proxy.example.com",
-        })
-      ).endpoint
+        }),
+      ).endpoint,
     ).toBe("https://proxy.example.com");
   });
 
@@ -81,15 +87,15 @@ describe("storage targets", () => {
         ...KEYS,
         accountId: "acct",
         jurisdiction: "EU" as never,
-      })
+      }),
     ).toThrow(/jurisdiction must be one of "eu", "fedramp", "us", got "EU"/);
   });
 
   it("DigitalOcean Spaces: endpoint from the region, virtual-hosted, ACLs allowed", () => {
     expect(
       toStorageTarget(
-        createProvider("digitalOceanSpaces", { ...KEYS, region: "fra1" })
-      )
+        createProvider("digitalOceanSpaces", { ...KEYS, region: "fra1" }),
+      ),
     ).toMatchObject({
       endpoint: "https://fra1.digitaloceanspaces.com",
       region: "fra1",
@@ -101,8 +107,8 @@ describe("storage targets", () => {
   it("MinIO: endpoint as given, path-style, no ACLs", () => {
     expect(
       toStorageTarget(
-        createProvider("minio", { ...KEYS, endpoint: "http://localhost:9000" })
-      )
+        createProvider("minio", { ...KEYS, endpoint: "http://localhost:9000" }),
+      ),
     ).toMatchObject({
       endpoint: "http://localhost:9000",
       region: "us-east-1",
@@ -115,9 +121,15 @@ describe("storage targets", () => {
     // The documented default and the shape `mc alias` users write.
     [{ endpoint: "localhost:9000" }, "http://localhost:9000"],
     [{ endpoint: "minio.internal", port: 9010 }, "http://minio.internal:9010"],
-    [{ endpoint: "minio.example.com", useSSL: true }, "https://minio.example.com"],
+    [
+      { endpoint: "minio.example.com", useSSL: true },
+      "https://minio.example.com",
+    ],
     // A full URL is used as written; useSSL and port do not second-guess it.
-    [{ endpoint: "https://minio.example.com:9443", useSSL: false }, "https://minio.example.com:9443"],
+    [
+      { endpoint: "https://minio.example.com:9443", useSSL: false },
+      "https://minio.example.com:9443",
+    ],
     [{ endpoint: "http://127.0.0.1:9010/" }, "http://127.0.0.1:9010"],
   ])("MinIO: %o resolves to %s", (options, endpoint) => {
     const config = createProvider("minio", { ...KEYS, ...options });
@@ -130,8 +142,8 @@ describe("storage targets", () => {
         createProvider("neonStorage", {
           ...KEYS,
           endpoint: "https://br-a.storage.c-1.eu-central-1.aws.neon.tech/",
-        })
-      )
+        }),
+      ),
     ).toMatchObject({
       endpoint: "https://br-a.storage.c-1.eu-central-1.aws.neon.tech",
       region: "eu-central-1",
@@ -147,8 +159,8 @@ describe("storage targets", () => {
           ...KEYS,
           endpoint: "https://storage.googleapis.com",
           region: "auto",
-        })
-      )
+        }),
+      ),
     ).toMatchObject({
       endpoint: "https://storage.googleapis.com",
       region: "us-east-1",
@@ -173,11 +185,11 @@ describe("storage targets", () => {
   it("carries a session token, and treats an empty one as absent", () => {
     expect(
       toStorageTarget(createProvider("aws", { ...KEYS, sessionToken: "tok" }))
-        .sessionToken
+        .sessionToken,
     ).toBe("tok");
     expect(
       toStorageTarget(createProvider("aws", { ...KEYS, sessionToken: "" }))
-        .sessionToken
+        .sessionToken,
     ).toBeUndefined();
   });
 });
@@ -190,8 +202,8 @@ describe("the registry", () => {
 
   it("reports an unregistered provider instead of passing it", () => {
     expect(
-      validateProviderConfig({ provider: "azure-blob", bucket: "b" } as never).errors
+      validateProviderConfig({ provider: "azure-blob", bucket: "b" } as never)
+        .errors,
     ).toEqual(["Unknown provider: azure-blob"]);
   });
 });
-

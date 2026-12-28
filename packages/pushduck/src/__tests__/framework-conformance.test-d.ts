@@ -132,7 +132,7 @@ describe("Cloudflare Workers", () => {
     fetch(
       request: Request,
       env?: unknown,
-      ctx?: unknown
+      ctx?: unknown,
     ): Response | Promise<Response>;
   }
 

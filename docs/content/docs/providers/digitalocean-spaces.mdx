@@ -56,7 +56,9 @@ Set up your own domain for branded URLs:
 ## 4. Configure CORS
 
 <Callout type="info">
-**Comprehensive CORS Guide**: For detailed CORS configuration, testing, and troubleshooting, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).
+  **Comprehensive CORS Guide**: For detailed CORS configuration, testing, and
+  troubleshooting, see the [CORS & ACL Configuration
+  Guide](/docs/guides/security/cors-and-acl).
 </Callout>
 
 Run these commands to check and fix CORS with the credentials in `.env.local`:
@@ -255,7 +257,10 @@ const router = upload.createRouter({
       const user = await authenticate(req);
       return { userId: user.id };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 });
 ```
 

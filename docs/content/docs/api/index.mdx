@@ -12,84 +12,71 @@ import { Callout } from "fumadocs-ui/components/callout";
 Complete reference documentation for all pushduck APIs, from client-side hooks to server configuration and storage operations.
 
 <Callout type="info">
-  **Type-Safe by Design**: All pushduck APIs are built with TypeScript-first design, providing excellent developer experience with full type inference and autocompletion.
+  **Type-Safe by Design**: All pushduck APIs are built with TypeScript-first
+  design, providing excellent developer experience with full type inference and
+  autocompletion.
 </Callout>
 
 ## Client APIs
 
 <Cards>
-  <Card 
-    title="React Hooks" 
+  <Card
+    title="React Hooks"
     description="Reactive hooks for file uploads with built-in state management"
     href="/docs/api/client"
   >
-    - `useUploadRoute` - Upload to a route with progress tracking
-    - `formatETA`, `formatUploadSpeed` - Format progress values
-    
-    **Perfect for**: React applications, reactive UIs
+    - `useUploadRoute` - Upload to a route with progress tracking - `formatETA`,
+    `formatUploadSpeed` - Format progress values **Perfect for**: React
+    applications, reactive UIs
   </Card>
-  
-  <Card 
-    title="Upload Client" 
+
+  <Card
+    title="Upload Client"
     description="Property-based client for structured upload access"
     href="/docs/api/client/create-upload-client"
   >
-    - `createUploadClient` - Type-safe upload client
-    - Property-based route access
-    - Enhanced type inference
-    
-    **Perfect for**: Complex applications, better DX
+    - `createUploadClient` - Type-safe upload client - Property-based route
+    access - Enhanced type inference **Perfect for**: Complex applications,
+    better DX
   </Card>
 </Cards>
 
 ## Server Configuration
 
 <Cards>
-  <Card 
-    title="Upload Configuration" 
+  <Card
+    title="Upload Configuration"
     description="Configure upload behavior, validation, and storage"
     href="/docs/api/configuration/upload-config"
   >
-    - Storage provider and credentials
-    - Key prefix and ACL
-    - Error formatting and debug output
-    
-    **Essential for**: Connecting your storage
+    - Storage provider and credentials - Key prefix and ACL - Error formatting
+    and debug output **Essential for**: Connecting your storage
   </Card>
-  
-  <Card 
-    title="Server Router" 
-    description="Configure the server-side upload router"
-    href="/docs/api/configuration/server-router"
-  >
-    - Router configuration options
-    - Middleware integration
-    - Advanced routing patterns
-    
-    **Essential for**: Server setup and customization
-  </Card>
-  
-  <Card 
-    title="Client Options" 
-    description="Configure client-side behavior and defaults"
-    href="/docs/api/configuration/client-options"
-  >
-    - Default upload options
-    - Error handling configuration
-    - Progress tracking settings
-    
-    **Essential for**: Client-side configuration
-  </Card>
-  
-  <Card 
-    title="Path Configuration" 
+
+<Card
+  title="Server Router"
+  description="Configure the server-side upload router"
+  href="/docs/api/configuration/server-router"
+>
+  - Router configuration options - Middleware integration - Advanced routing
+  patterns **Essential for**: Server setup and customization
+</Card>
+
+<Card
+  title="Client Options"
+  description="Configure client-side behavior and defaults"
+  href="/docs/api/configuration/client-options"
+>
+  - Default upload options - Error handling configuration - Progress tracking
+  settings **Essential for**: Client-side configuration
+</Card>
+
+  <Card
+    title="Path Configuration"
     description="Configure file paths and naming patterns"
     href="/docs/api/configuration/path-configuration"
   >
-    - Dynamic path generation
-    - Custom naming strategies
-    - Folder organization
-    
+    - Dynamic path generation - Custom naming strategies - Folder organization
     **Essential for**: File organization
   </Card>
 </Cards>
@@ -97,27 +84,21 @@ Complete reference documentation for all pushduck APIs, from client-side hooks t
 ## Server APIs
 
 <Cards>
-  <Card 
-    title="S3 Router" 
+  <Card
+    title="S3 Router"
     description="Create type-safe upload routes with validation"
     href="/docs/api/s3-router"
   >
-    - Route definition and configuration
-    - Built-in validation and middleware
-    - Type-safe request/response handling
-    
-    **Core API**: The heart of pushduck
+    - Route definition and configuration - Built-in validation and middleware -
+    Type-safe request/response handling **Core API**: The heart of pushduck
   </Card>
-  
-  <Card 
-    title="Storage Operations" 
+
+  <Card
+    title="Storage Operations"
     description="Direct storage API for file management"
     href="/docs/api/storage"
   >
-    - File listing and metadata
-    - Delete operations
-    - Presigned URL generation
-    
+    - File listing and metadata - Delete operations - Presigned URL generation
     **Perfect for**: File management features
   </Card>
 </Cards>
@@ -125,28 +106,22 @@ Complete reference documentation for all pushduck APIs, from client-side hooks t
 ## Developer Tools
 
 <Cards>
-  <Card 
-    title="CLI Reference" 
+  <Card
+    title="CLI Reference"
     description="Command-line tools for setup and development"
     href="/docs/api/cli"
   >
-    - Project initialization
-    - Component generation
-    - Development utilities
-    
+    - Project initialization - Component generation - Development utilities
     **Perfect for**: Quick setup and scaffolding
   </Card>
-  
-  <Card 
-    title="Troubleshooting" 
+
+  <Card
+    title="Troubleshooting"
     description="Common issues and debugging guides"
     href="/docs/api/troubleshooting"
   >
-    - Error diagnosis and solutions
-    - Performance optimization
-    - Common gotchas and fixes
-    
-    **Essential for**: Problem solving
+    - Error diagnosis and solutions - Performance optimization - Common gotchas
+    and fixes **Essential for**: Problem solving
   </Card>
 </Cards>
 
@@ -156,10 +131,10 @@ Complete reference documentation for all pushduck APIs, from client-side hooks t
 
 ```typescript
 // lib/upload.ts
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
-  .provider('aws', () => ({
+  .provider("aws", () => ({
     region: process.env.AWS_REGION,
     bucket: process.env.S3_BUCKET_NAME,
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
@@ -170,11 +145,11 @@ export const { upload, storage } = createUploadConfig()
 
 ```typescript
 // app/api/upload/route.ts
-import { upload } from '@/lib/upload';
+import { upload } from "@/lib/upload";
 
 const uploadRouter = upload.createRouter({
-  imageUpload: upload.image().maxSize('5MB'),
-  documentUpload: upload.file().maxSize('10MB'),
+  imageUpload: upload.image().maxSize("5MB"),
+  documentUpload: upload.file().maxSize("10MB"),
 });
 
 export const { GET, POST } = uploadRouter.handlers;
@@ -210,7 +185,7 @@ function UploadComponent() {
 ## Architecture Overview
 
 <Mermaid
-diagram="
+  diagram="
 graph TD
     A[Client Component] --> B[Upload Hook/Client]
     B --> C[HTTP Request]
@@ -226,18 +201,20 @@ graph TD
 />
 
 <Callout type="tip">
-  **Getting Started**: New to pushduck? Start with the [Quick Start](/docs/quick-start) guide, then explore the specific APIs you need for your use case.
+  **Getting Started**: New to pushduck? Start with the [Quick
+  Start](/docs/quick-start) guide, then explore the specific APIs you need for
+  your use case.
 </Callout>
 
 ## API Categories
 
-| Category | Purpose | Best For |
-|----------|---------|----------|
-| **Client APIs** | Frontend file uploads | React components, user interactions |
-| **Server APIs** | Backend upload handling | Route definitions, validation |
-| **Storage APIs** | File management | Listing, deleting, URL generation |
-| **Configuration** | Setup and customization | Project configuration, advanced features |
-| **Developer Tools** | Development workflow | Setup, debugging, optimization |
+| Category            | Purpose                 | Best For                                 |
+| ------------------- | ----------------------- | ---------------------------------------- |
+| **Client APIs**     | Frontend file uploads   | React components, user interactions      |
+| **Server APIs**     | Backend upload handling | Route definitions, validation            |
+| **Storage APIs**    | File management         | Listing, deleting, URL generation        |
+| **Configuration**   | Setup and customization | Project configuration, advanced features |
+| **Developer Tools** | Development workflow    | Setup, debugging, optimization           |
 
 ## Next Steps
 
@@ -245,4 +222,4 @@ graph TD
 2. **Setting up uploads?** → Check [S3 Router](/docs/api/s3-router)
 3. **Building UI?** → Explore [React Hooks](/docs/api/client)
 4. **Managing files?** → Use [Storage API](/docs/api/storage)
-5. **Need help?** → Visit [Troubleshooting](/docs/api/troubleshooting) 
+5. **Need help?** → Visit [Troubleshooting](/docs/api/troubleshooting)

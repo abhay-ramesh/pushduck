@@ -233,11 +233,11 @@ bun run test:coverage
 
 ```typescript
 // packages/pushduck/src/__tests__/client.test.ts
-import { describe, it, expect, vi } from 'bun:test';
-import { createS3Client } from '../client';
+import { describe, it, expect, vi } from "bun:test";
+import { createS3Client } from "../client";
 
-describe('createS3Client', () => {
-  it('should create S3 client with correct configuration', () => {
+describe("createS3Client", () => {
+  it("should create S3 client with correct configuration", () => {
     // Test implementation
   });
 });

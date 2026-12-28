@@ -23,7 +23,7 @@ export type ContentDispositionType = "inline" | "attachment";
  */
 export function contentDisposition(
   type: ContentDispositionType,
-  filename?: string
+  filename?: string,
 ): string {
   // eslint-disable-next-line no-control-regex -- control characters are what it strips
   const name = (filename ?? "").replace(/["\\\u0000-\u001f\u007f]/g, "");
@@ -40,6 +40,6 @@ export function contentDisposition(
 function encodeRfc5987(value: string): string {
   return encodeURIComponent(value).replace(
     /['()*]/g,
-    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 }

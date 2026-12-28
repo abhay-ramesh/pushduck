@@ -61,7 +61,9 @@ Region: us-east-1 (or closest to your users)
 ## Configure CORS for Web Access
 
 <Callout type="info">
-**Comprehensive CORS Guide**: For detailed CORS configuration, testing, and troubleshooting, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).
+  **Comprehensive CORS Guide**: For detailed CORS configuration, testing, and
+  troubleshooting, see the [CORS & ACL Configuration
+  Guide](/docs/guides/security/cors-and-acl).
 </Callout>
 
 Run these commands to check and fix CORS with the credentials in `.env.local`:
@@ -210,6 +212,7 @@ AWS_REGION=us-east-1
 S3_BUCKET=your-app-uploads-prod
 
 # Optional: Custom domain for public files (CDN, CloudFront, etc.)
+
 S3_CUSTOM_DOMAIN=https://cdn.yourdomain.com
 
 ````
@@ -261,6 +264,7 @@ For better performance and branding, you can use a custom domain for your files.
    - SSL Certificate: Request or import your certificate
 
 2. **Add DNS Record**:
+
    ```bash
    # Add CNAME record in your DNS
    cdn.yourdomain.com -> your-cloudfront-distribution.cloudfront.net
@@ -283,6 +287,7 @@ If your bucket is public (not recommended for production):
    - Note the website endpoint
 
 2. **Add DNS Record**:
+
    ```bash
    # Add CNAME record in your DNS
    uploads.yourdomain.com -> your-bucket.s3-website-region.amazonaws.com
@@ -295,7 +300,8 @@ If your bucket is public (not recommended for production):
    ```
 
 <Callout type="warn">
-  **Security Note**: Public buckets are not recommended for production. Use CloudFront with proper access controls instead.
+  **Security Note**: Public buckets are not recommended for production. Use
+  CloudFront with proper access controls instead.
 </Callout>
 
 </Step>
@@ -330,7 +336,9 @@ Set size and type limits on each route, for example
 rest of the setup.
 
 <Callout type="info">
-  **Custom Domain**: When `customDomain` is configured, public URLs will use your custom domain instead of the S3 URL. Internal operations (upload, delete) still use S3 endpoints.
+  **Custom Domain**: When `customDomain` is configured, public URLs will use
+  your custom domain instead of the S3 URL. Internal operations (upload, delete)
+  still use S3 endpoints.
 </Callout>
 
 </Step>
@@ -411,7 +419,10 @@ const router = upload.createRouter({
       const user = await authenticate(req); // your own auth helper
       return { userId: user.id };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 });
 ```
 
@@ -448,31 +459,31 @@ Now that AWS S3 is configured, explore these advanced features:
     </a>
   </div>
 
-  <div className="p-4 border rounded-lg">
-    <h3 className="font-semibold mb-2">🔐 Authentication</h3>
-    <p className="text-sm text-gray-600 mb-3">
-      Secure your uploads with proper authentication
-    </p>
-    <a
-      href="/docs/guides/security/authentication"
-      className="text-blue-600 text-sm hover:underline"
-    >
-      Security Guide →
-    </a>
-  </div>
+<div className="p-4 border rounded-lg">
+  <h3 className="font-semibold mb-2">🔐 Authentication</h3>
+  <p className="text-sm text-gray-600 mb-3">
+    Secure your uploads with proper authentication
+  </p>
+  <a
+    href="/docs/guides/security/authentication"
+    className="text-blue-600 text-sm hover:underline"
+  >
+    Security Guide →
+  </a>
+</div>
 
-  <div className="p-4 border rounded-lg">
-    <h3 className="font-semibold mb-2">🚀 Production Deploy</h3>
-    <p className="text-sm text-gray-600 mb-3">
-      Essential checklist for production deployment
-    </p>
-    <a
-      href="/docs/guides/production-checklist"
-      className="text-blue-600 text-sm hover:underline"
-    >
-      Production Guide →
-    </a>
-  </div>
+<div className="p-4 border rounded-lg">
+  <h3 className="font-semibold mb-2">🚀 Production Deploy</h3>
+  <p className="text-sm text-gray-600 mb-3">
+    Essential checklist for production deployment
+  </p>
+  <a
+    href="/docs/guides/production-checklist"
+    className="text-blue-600 text-sm hover:underline"
+  >
+    Production Guide →
+  </a>
+</div>
 
   <div className="p-4 border rounded-lg">
     <h3 className="font-semibold mb-2">🛠️ API Reference</h3>

@@ -21,7 +21,8 @@ const DANGEROUS = /[\p{Cc}\p{Cf}]/u;
 const DANGEROUS_GLOBAL = /[\p{Cc}\p{Cf}]/gu;
 
 /** A lone UTF-16 surrogate: a string that has no UTF-8 encoding. */
-const LONE_SURROGATE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+const LONE_SURROGATE =
+  /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 const LONE_SURROGATE_GLOBAL = new RegExp(LONE_SURROGATE.source, "g");
 
 /**
@@ -101,7 +102,7 @@ function utf8Head(bytes: Uint8Array, max: number): string {
  */
 export function sanitizeFilename(
   originalName: string,
-  { preserveExtension = true }: { preserveExtension?: boolean } = {}
+  { preserveExtension = true }: { preserveExtension?: boolean } = {},
 ): string {
   // Nothing to keep, and nothing to fingerprint: the same placeholder Go and
   // Python use.
@@ -182,13 +183,15 @@ const BASE32 = "0123456789abcdefghjkmnpqrstvwxyz";
 export function uniqueName(originalName: string): string {
   const id = Array.from(
     crypto.getRandomValues(new Uint8Array(10)),
-    (byte) => BASE32[byte & 31]
+    (byte) => BASE32[byte & 31],
   ).join("");
 
   const safe = sanitizeFilename(originalName);
   const dot = safe.lastIndexOf(".");
   // A dot at 0 is a dotfile (`.env`), not an extension.
-  return dot > 0 ? `${safe.slice(0, dot)}-${id}${safe.slice(dot)}` : `${safe}-${id}`;
+  return dot > 0
+    ? `${safe.slice(0, dot)}-${id}${safe.slice(dot)}`
+    : `${safe}-${id}`;
 }
 
 /**
@@ -255,13 +258,13 @@ export function resolveKey(fragment: string): string {
       "VALIDATION_FAILED",
       `Object key ${JSON.stringify(fragment)} ${why}. ` +
         "Keys are relative paths; pushduck sanitises each segment.",
-      { meta: { key: fragment } }
+      { meta: { key: fragment } },
     );
 
   if (typeof fragment !== "string") {
     throw new UploadError(
       "VALIDATION_FAILED",
-      `Object key must be a string, got ${fragment === null ? "null" : typeof fragment}`
+      `Object key must be a string, got ${fragment === null ? "null" : typeof fragment}`,
     );
   }
 
@@ -275,10 +278,16 @@ export function resolveKey(fragment: string): string {
 
   for (const char of fragment) {
     if (char === "?" || char === "#" || char === "%") {
-      throw reject(`contains "${char}", which changes how the key parses in a URL`);
+      throw reject(
+        `contains "${char}", which changes how the key parses in a URL`,
+      );
     }
     if (DANGEROUS.test(char)) {
-      const code = char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0");
+      const code = char
+        .codePointAt(0)!
+        .toString(16)
+        .toUpperCase()
+        .padStart(4, "0");
       throw reject(`contains U+${code}, a control or format character`);
     }
   }

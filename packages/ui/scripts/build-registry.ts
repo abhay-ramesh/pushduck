@@ -94,7 +94,7 @@ async function buildRegistry() {
       await fs.writeFile(
         outputPath,
         JSON.stringify(builtItem, null, 2),
-        "utf-8"
+        "utf-8",
       );
 
       console.log(`    Built ${item.name}.json`);

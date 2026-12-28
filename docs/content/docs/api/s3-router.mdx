@@ -11,30 +11,31 @@ The S3 router provides a type-safe way to define upload endpoints with schema va
 
 ```typescript title="app/api/upload/route.ts"
 // app/api/upload/route.ts
-import { upload } from '@/lib/upload'
+import { upload } from "@/lib/upload";
 
 const s3Router = upload.createRouter({
   imageUpload: upload
     .image()
-    .maxSize('5MB')
-    .accept(['image/jpeg', 'image/png', 'image/webp'])
-    .middleware(async ({ file, metadata }) => { // [!code highlight]
+    .maxSize("5MB")
+    .accept(["image/jpeg", "image/png", "image/webp"])
+    .middleware(async ({ file, metadata }) => {
+      // [!code highlight]
       // Add authentication and user context
       return {
         ...metadata,
-        userId: 'user-123',
+        userId: "user-123",
         uploadedAt: new Date().toISOString(),
-      }
+      };
     }),
 
   documentUpload: upload
     .file()
-    .maxSize('10MB')
-    .accept(['application/pdf', 'text/plain'])
+    .maxSize("10MB")
+    .accept(["application/pdf", "text/plain"])
     .paths({
-      prefix: 'documents',
+      prefix: "documents",
     }),
-})
+});
 
 // Export the handler
 export const { GET, POST } = s3Router.handlers; // [!code highlight]
@@ -45,9 +46,10 @@ export const { GET, POST } = s3Router.handlers; // [!code highlight]
 ### Image Schema
 
 ```typescript title="Image Schema Configuration"
-upload.image()
-  .maxSize('5MB') // [!code highlight]
-  .accept(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+upload
+  .image()
+  .maxSize("5MB") // [!code highlight]
+  .accept(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 ```
 
 pushduck sees a file's name, size and type, not its pixels, so there is no
@@ -58,9 +60,10 @@ dimensions.
 ### File Schema
 
 ```typescript title="File Schema Configuration"
-upload.file()
-  .maxSize('10MB') // [!code highlight]
-  .accept(['application/pdf', 'text/plain', 'application/json'])
+upload
+  .file()
+  .maxSize("10MB") // [!code highlight]
+  .accept(["application/pdf", "text/plain", "application/json"]);
 ```
 
 `accept` takes MIME types, wildcards such as `image/*`, and dot-prefixed extensions. If a list has both types and extensions, a file must match one of each, unlike HTML `<input accept>`. It takes a readonly list, so one `as const` array can drive both the route and the file input:
@@ -80,10 +83,10 @@ Give each kind its own route, so each has its own limits:
 
 ```typescript title="One route per kind"
 const s3Router = upload.createRouter({
-  images: upload.image().maxSize('5MB'), // [!code highlight]
-  documents: upload.file().maxSize('10MB'),
-  thumbnail: upload.image().maxSize('1MB'),
-})
+  images: upload.image().maxSize("5MB"), // [!code highlight]
+  documents: upload.file().maxSize("10MB"),
+  thumbnail: upload.image().maxSize("1MB"),
+});
 ```
 
 The client uses one hook per route. Each hook takes an array, so several files
@@ -120,7 +123,10 @@ Add authentication, validation, and metadata:
 ```
 
 <Callout type="info">
-**Client Metadata Support:** The `metadata` parameter contains data sent from the client via `uploadFiles(files, metadata)`. This allows passing UI context like album selections, tags, or form data. The middleware can then enrich this client metadata with server-side data like authenticated user information.
+  **Client Metadata Support:** The `metadata` parameter contains data sent from
+  the client via `uploadFiles(files, metadata)`. This allows passing UI context
+  like album selections, tags, or form data. The middleware can then enrich this
+  client metadata with server-side data like authenticated user information.
 </Callout>
 
 **Example with Client Metadata:**
@@ -165,7 +171,9 @@ uploadFiles(files, {
 ```
 
 <Callout type="warn">
-**Security Warning:** Client metadata is UNTRUSTED user input. Always validate and never trust client-provided identity claims (userId, role, permissions, etc.). Extract identity from authenticated sessions on the server.
+  **Security Warning:** Client metadata is UNTRUSTED user input. Always validate
+  and never trust client-provided identity claims (userId, role, permissions,
+  etc.). Extract identity from authenticated sessions on the server.
 </Callout>
 
 ### Path Configuration
@@ -249,45 +257,35 @@ Passing a number sets the **upload** window only:
 
 ```typescript
 // Short-lived upload window — 5 minutes. The download URL stays at 1 hour.
-secureUpload: upload
-  .file()
-  .maxSize('10MB')
-  .expiresIn(300) // [!code highlight]
+secureUpload: upload.file().maxSize("10MB").expiresIn(300); // [!code highlight]
 
 // Extended window for large files — 2 hours
-largeFileUpload: upload
-  .file()
-  .maxSize('500MB')
-  .expiresIn(7200) // [!code highlight]
+largeFileUpload: upload.file().maxSize("500MB").expiresIn(7200); // [!code highlight]
 ```
 
 Pass an object to set either side explicitly:
 
 ```typescript
 // Tight upload window, long-lived download link
-sharedAsset: upload
-  .file()
-  .expiresIn({ upload: 300, download: 86400 }) // [!code highlight]
+sharedAsset: upload.file().expiresIn({ upload: 300, download: 86400 }); // [!code highlight]
 
 // Only lengthen the download link
-report: upload
-  .file()
-  .expiresIn({ download: 604800 }) // [!code highlight]
+report: upload.file().expiresIn({ download: 604800 }); // [!code highlight]
 ```
 
 <Callout type="warn">
   The `presignedUrl` returned on completion is meant for **immediate use**.
-  Persist the `storagePath`, not the URL — a stored URL expires while your record
-  still points at it. Mint a fresh one on demand with
+  Persist the `storagePath`, not the URL — a stored URL expires while your
+  record still points at it. Mint a fresh one on demand with
   `storage.download.presignedUrl(storagePath, ttl)`.
 </Callout>
 
-| Value | Duration |
-|-------|----------|
-| `300` | 5 minutes |
-| `3600` | 1 hour (default) |
-| `7200` | 2 hours |
-| `86400` | 24 hours |
+| Value   | Duration         |
+| ------- | ---------------- |
+| `300`   | 5 minutes        |
+| `3600`  | 1 hour (default) |
+| `7200`  | 2 hours          |
+| `86400` | 24 hours         |
 
 > **Note:** This controls the upload window — how long the client has to start the `PUT` to S3 after receiving the URL. Setting it too low may cause failures for large files or slow connections. Maximum is `604800` (7 days), enforced by AWS S3.
 
@@ -299,31 +297,31 @@ report: upload
 const productRouter = upload.createRouter({
   productImages: upload
     .image()
-    .maxSize('5MB')
-    .accept(['image/jpeg', 'image/png', 'image/webp'])
+    .maxSize("5MB")
+    .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ metadata, req }) => {
-      const user = await authenticateUser(req)
-      const productId = metadata.productId
-      
+      const user = await authenticateUser(req);
+      const productId = metadata.productId;
+
       // Verify user owns the product
       const product = await db.products.findFirst({
-        where: { id: productId, ownerId: user.id }
-      })
-      
+        where: { id: productId, ownerId: user.id },
+      });
+
       if (!product) {
-        throw new Error('Product not found or access denied')
+        throw new Error("Product not found or access denied");
       }
-      
+
       return {
         ...metadata,
         userId: user.id,
         productId,
         productName: product.name,
-      }
+      };
     })
     .paths({
       prefix: ({ metadata }) => `products/${metadata.productId}/images`,
-      name: 'unique',
+      name: "unique",
     })
     .onComplete(async ({ publicUrl, metadata }) => {
       // Update product with new image
@@ -331,28 +329,28 @@ const productRouter = upload.createRouter({
         where: { id: metadata.productId },
         data: {
           images: {
-            push: publicUrl
-          }
-        }
-      })
+            push: publicUrl,
+          },
+        },
+      });
     }),
 
   productDocuments: upload
     .file()
-    .maxSize('10MB')
-    .accept(['application/pdf'])
+    .maxSize("10MB")
+    .accept(["application/pdf"])
     .paths({
-      prefix: 'product-docs',
-      name: 'unique',
+      prefix: "product-docs",
+      name: "unique",
     })
     .onComplete(async ({ publicUrl, metadata }) => {
       await db.productDocuments.create({
         productId: metadata.productId,
         documentUrl: publicUrl,
-        type: 'specification',
-      })
+        type: "specification",
+      });
     }),
-})
+});
 ```
 
 ### User Profile System
@@ -361,41 +359,41 @@ const productRouter = upload.createRouter({
 const profileRouter = upload.createRouter({
   avatar: upload
     .image()
-    .maxSize('2MB')
-    .accept(['image/jpeg', 'image/png'])
+    .maxSize("2MB")
+    .accept(["image/jpeg", "image/png"])
     .middleware(async ({ req }) => {
-      const user = await authenticateUser(req)
-      return { userId: user.id, type: 'avatar' }
+      const user = await authenticateUser(req);
+      return { userId: user.id, type: "avatar" };
     })
     .paths({
       // One avatar per user: a fixed name, so a new upload replaces the old
       prefix: ({ metadata }) => `users/${metadata.userId}`,
-      name: () => 'avatar.jpg',
+      name: () => "avatar.jpg",
     })
     .onComplete(async ({ publicUrl, metadata }) => {
       // Update user profile
       await db.users.update({
         where: { id: metadata.userId },
-        data: { avatarUrl: publicUrl }
-      })
-      
+        data: { avatarUrl: publicUrl },
+      });
+
       // Invalidate cache
-      await cache.del(`user:${metadata.userId}`)
+      await cache.del(`user:${metadata.userId}`);
     }),
 
   resume: upload
     .file()
-    .maxSize('5MB')
-    .accept(['application/pdf'])
+    .maxSize("5MB")
+    .accept(["application/pdf"])
     .middleware(async ({ req }) => {
-      const user = await authenticateUser(req)
-      return { userId: user.id }
+      const user = await authenticateUser(req);
+      return { userId: user.id };
     })
     .paths({
       prefix: ({ metadata }) => `user-documents/${metadata.userId}`,
-      name: 'unique',
+      name: "unique",
     }),
-})
+});
 ```
 
 ## Client-Side Usage
@@ -441,13 +439,15 @@ export function FileUploader() {
 The router's type carries its route names and each route's metadata:
 
 ```typescript
-import type { GetRoute, InferRouteMetadata, RouteNames } from 'pushduck/server'
+import type { GetRoute, InferRouteMetadata, RouteNames } from "pushduck/server";
 
-type AppRouter = typeof s3Router
+type AppRouter = typeof s3Router;
 
 // Get route names
-type AppRouteNames = RouteNames<AppRouter> // 'imageUpload' | 'documentUpload'
+type AppRouteNames = RouteNames<AppRouter>; // 'imageUpload' | 'documentUpload'
 
 // Get what a route's middleware returns
-type ImageUploadMetadata = InferRouteMetadata<GetRoute<AppRouter, 'imageUpload'>>
+type ImageUploadMetadata = InferRouteMetadata<
+  GetRoute<AppRouter, "imageUpload">
+>;
 ```

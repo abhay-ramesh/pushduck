@@ -30,7 +30,7 @@ function presignOk(key = "uploads/photo.jpg") {
 }
 
 function createFetcher(
-  over: { presign?: unknown; presignStatus?: number; complete?: unknown } = {}
+  over: { presign?: unknown; presignStatus?: number; complete?: unknown } = {},
 ): NonNullable<UploadClientConfig["fetcher"]> {
   return vi.fn(async (input: RequestInfo) => {
     const isPresign = String(input).includes("action=presign");
@@ -71,7 +71,7 @@ describe("uploadFiles — resolution", () => {
     expect(result.files).toHaveLength(1);
     expect(result.files[0].status).toBe("success");
     expect(result.files[0].url).toBe(
-      "https://cdn.example.com/uploads/photo.jpg"
+      "https://cdn.example.com/uploads/photo.jpg",
     );
     expect(result.failedFiles).toEqual([]);
   });
@@ -125,7 +125,7 @@ describe("uploadFiles — resolution", () => {
     });
 
     const presign = (fetcher as any).mock.calls.find((c: any[]) =>
-      String(c[0]).includes("action=presign")
+      String(c[0]).includes("action=presign"),
     );
     expect(JSON.parse(presign[1].body).metadata).toEqual({ albumId: "abc" });
   });
@@ -144,7 +144,7 @@ describe("uploadFiles — rejection", () => {
           presign: { error: "Unauthorized" },
           presignStatus: 401,
         }),
-      })
+      }),
     ).rejects.toThrow(UploadBatchError);
   });
 
@@ -183,7 +183,7 @@ describe("uploadFiles — rejection", () => {
         route: "imageUpload",
         endpoint: "/api/upload",
         fetcher,
-      })
+      }),
     ).rejects.toThrow("Network down");
   });
 });
@@ -208,10 +208,10 @@ describe("uploadFiles — per-file state", () => {
     });
 
     expect(seen.some((s) => s.name === "a.jpg" && s.status === "success")).toBe(
-      true
+      true,
     );
     expect(seen.some((s) => s.name === "b.jpg" && s.status === "success")).toBe(
-      true
+      true,
     );
   });
 
@@ -249,7 +249,7 @@ describe("uploadFiles — cancellation", () => {
       () =>
         new Promise<void>((_, reject) => {
           release = () => reject(new Error("Upload aborted"));
-        })
+        }),
     );
 
     const pending = uploadFiles({
@@ -315,7 +315,7 @@ describe("uploadFile", () => {
             results: [{ success: false, error: "File too large" }],
           },
         }),
-      })
+      }),
     ).rejects.toThrow("File too large");
   });
 });

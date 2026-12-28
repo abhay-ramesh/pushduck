@@ -68,12 +68,12 @@ class MetricsCollector {
       provider?: string;
       errorCode?: string;
       metadata?: Record<string, any>;
-    }
+    },
   ): void {
     if (!this.isEnabled || !operationId) return;
 
     const metric = this.metrics.find(
-      (m) => m.metadata?.operationId === operationId
+      (m) => m.metadata?.operationId === operationId,
     );
     if (!metric) return;
 
@@ -102,7 +102,7 @@ class MetricsCollector {
       provider?: string;
       errorCode?: string;
       metadata?: Record<string, any>;
-    }
+    },
   ): void {
     if (!this.isEnabled) return;
 
@@ -128,12 +128,12 @@ class MetricsCollector {
   getAggregatedMetrics(timeWindow?: number): AggregatedMetrics {
     const cutoffTime = timeWindow ? Date.now() - timeWindow : 0;
     const relevantMetrics = this.metrics.filter(
-      (m) => m.endTime && m.startTime >= cutoffTime
+      (m) => m.endTime && m.startTime >= cutoffTime,
     );
 
     const totalOperations = relevantMetrics.length;
     const successfulOperations = relevantMetrics.filter(
-      (m) => m.success
+      (m) => m.success,
     ).length;
     const failedOperations = totalOperations - successfulOperations;
     const successRate =
@@ -156,7 +156,7 @@ class MetricsCollector {
         acc[m.operation] = (acc[m.operation] || 0) + 1;
         return acc;
       },
-      {} as Record<string, number>
+      {} as Record<string, number>,
     );
 
     const errorsByCode = relevantMetrics
@@ -166,7 +166,7 @@ class MetricsCollector {
           acc[m.errorCode!] = (acc[m.errorCode!] || 0) + 1;
           return acc;
         },
-        {} as Record<string, number>
+        {} as Record<string, number>,
       );
 
     const providerUsage = relevantMetrics
@@ -176,7 +176,7 @@ class MetricsCollector {
           acc[m.provider!] = (acc[m.provider!] || 0) + 1;
           return acc;
         },
-        {} as Record<string, number>
+        {} as Record<string, number>,
       );
 
     return {
@@ -278,20 +278,20 @@ export const metrics = new MetricsCollector();
 // Convenience functions
 export const startOperation = (
   operation: string,
-  metadata?: Record<string, any>
+  metadata?: Record<string, any>,
 ) => metrics.startOperation(operation, metadata);
 
 export const endOperation = (
   operationId: string,
   success: boolean,
-  options?: Parameters<typeof metrics.endOperation>[2]
+  options?: Parameters<typeof metrics.endOperation>[2],
 ) => metrics.endOperation(operationId, success, options);
 
 export const recordOperation = (
   operation: string,
   duration: number,
   success: boolean,
-  options?: Parameters<typeof metrics.recordOperation>[3]
+  options?: Parameters<typeof metrics.recordOperation>[3],
 ) => metrics.recordOperation(operation, duration, success, options);
 
 // Decorator for automatic operation tracking
@@ -299,7 +299,7 @@ export function trackOperation(operationName: string) {
   return function <T extends (...args: any[]) => Promise<any>>(
     target: any,
     propertyKey: string,
-    descriptor: TypedPropertyDescriptor<T>
+    descriptor: TypedPropertyDescriptor<T>,
   ) {
     const originalMethod = descriptor.value!;
 

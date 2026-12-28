@@ -56,16 +56,16 @@ router.add("documentUpload", Route(
 
 ### The channels
 
-| Channel | Runs | What it does |
-| --- | --- | --- |
-| `authorize` | once per request | Raise to reject the request. The return value is **ignored**. |
-| `user` | once per request | Its return value **is** `ctx.user`. |
-| `around` | once per request | `async def f(ctx): ... yield ...` — wraps everything below. |
-| `validate` | per file | Raise to fail **that file**; the rest of the batch continues. |
-| `storage_path` | per file | Returns a path *fragment*. pushduck sanitises it. |
-| `metadata` | per file | Its return value **is** the upload's metadata. |
-| `on_complete` | per file | After an upload is confirmed. |
-| `on_error` | on failure | Observational. |
+| Channel        | Runs             | What it does                                                  |
+| -------------- | ---------------- | ------------------------------------------------------------- |
+| `authorize`    | once per request | Raise to reject the request. The return value is **ignored**. |
+| `user`         | once per request | Its return value **is** `ctx.user`.                           |
+| `around`       | once per request | `async def f(ctx): ... yield ...` — wraps everything below.   |
+| `validate`     | per file         | Raise to fail **that file**; the rest of the batch continues. |
+| `storage_path` | per file         | Returns a path _fragment_. pushduck sanitises it.             |
+| `metadata`     | per file         | Its return value **is** the upload's metadata.                |
+| `on_complete`  | per file         | After an upload is confirmed.                                 |
+| `on_error`     | on failure       | Observational.                                                |
 
 Channels that produce a value take one callable. Channels that veto, wrap or
 observe take a list, applied in order. Sync and async are both accepted
@@ -79,9 +79,9 @@ express by returning nothing.
 <Callout type="warn">
   **`ctx.metadata` starts empty, and the client's payload is never merged into
   it.** What the caller sent is available as `ctx.client_metadata`, under a name
-  that reads as a warning. A route with no `metadata` channel publishes `{}`.
-  To forward what the client sent, say so:
-  `metadata=lambda ctx, f: dict(ctx.client_metadata)`.
+  that reads as a warning. A route with no `metadata` channel publishes `{}`. To
+  forward what the client sent, say so: `metadata=lambda ctx, f:
+  dict(ctx.client_metadata)`.
 </Callout>
 
 ### Keys are sanitised, always
@@ -263,10 +263,11 @@ def upload():
   A snippet nobody runs is a claim, not documentation — and this project has
   shipped incorrect ones before.
 
-  **Any other ASGI framework** — Litestar, Quart, Sanic — mounts
-  `router.asgi()` the same way FastAPI does, and any other WSGI framework takes
-  `router.wsgi()`. Those are not listed above only because they are not covered
-  by a test here.
+**Any other ASGI framework** — Litestar, Quart, Sanic — mounts
+`router.asgi()` the same way FastAPI does, and any other WSGI framework takes
+`router.wsgi()`. Those are not listed above only because they are not covered
+by a test here.
+
 </Callout>
 
 ## The frontend is unchanged
@@ -282,15 +283,15 @@ against the TypeScript server, because the client only speaks the protocol.
 
 ## What is supported
 
-| | |
-| --- | --- |
-| Presign, complete, introspection | yes |
-| Multipart uploads | yes — init, sign, complete, abort, list |
-| Resume after interruption | yes, verified against real storage |
-| Completion tokens | yes |
-| Temporary credentials (STS) | yes |
-| S3-compatible providers | yes — R2, MinIO, Spaces, path-style addressing |
-| Resume across server restarts | no server-side session store yet |
+|                                  |                                                |
+| -------------------------------- | ---------------------------------------------- |
+| Presign, complete, introspection | yes                                            |
+| Multipart uploads                | yes — init, sign, complete, abort, list        |
+| Resume after interruption        | yes, verified against real storage             |
+| Completion tokens                | yes                                            |
+| Temporary credentials (STS)      | yes                                            |
+| S3-compatible providers          | yes — R2, MinIO, Spaces, path-style addressing |
+| Resume across server restarts    | no server-side session store yet               |
 
 Behaviour is pinned by the shared [conformance suite](/docs/protocol#conformance),
 which this server passes in full — the same 23 cases the TypeScript and Go

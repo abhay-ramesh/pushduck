@@ -26,7 +26,7 @@ async function uploadUrl(options: Record<string, unknown>) {
     .provider("s3Compatible", { ...BASE, ...options } as never)
     .build();
   return new URL(
-    (await generatePresignedUploadUrl(config, { key: "a.png" })).url
+    (await generatePresignedUploadUrl(config, { key: "a.png" })).url,
   );
 }
 
@@ -49,9 +49,9 @@ describe("s3Compatible addressing", () => {
       expect(() =>
         createUploadConfig()
           .provider("s3Compatible", { ...BASE, forcePathStyle: value } as never)
-          .build()
+          .build(),
       ).toThrow(/forcePathStyle must be true or false/);
-    }
+    },
   );
 
   it("stays path-style by default", async () => {

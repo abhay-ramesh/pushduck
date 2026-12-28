@@ -6,7 +6,10 @@
     "why": "The session is the only thing tying a caller to an object. If a forged one were accepted, anyone could sign parts for — or abort — another user's upload.",
     "request": {
       "query": { "route": "fileUpload", "action": "multipart-sign" },
-      "body": { "session": "bm90LWEtc2Vzc2lvbg.ZmFrZXNpZ25hdHVyZQ", "partNumbers": [1] }
+      "body": {
+        "session": "bm90LWEtc2Vzc2lvbg.ZmFrZXNpZ25hdHVyZQ",
+        "partNumbers": [1]
+      }
     },
     "expect": {
       "status": 403,

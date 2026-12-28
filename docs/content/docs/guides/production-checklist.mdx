@@ -13,7 +13,9 @@ import { Steps, Step } from "fumadocs-ui/components/steps";
 Get your file uploads production-ready. Start with the 8 essentials below—most apps don't need more than this.
 
 <Callout type="success">
-**Quick Path to Production:** Complete the essential checklist below (8 items) and you're ready to deploy. Advanced optimizations can be added later as you scale.
+  **Quick Path to Production:** Complete the essential checklist below (8 items)
+  and you're ready to deploy. Advanced optimizations can be added later as you
+  scale.
 </Callout>
 
 ## Essential Checklist (Required)
@@ -39,42 +41,23 @@ These 8 items are critical for safe production deployment:
     ```
   </Step>
 
-  <Step>
-    **2. Environment Variables**
-    
-    - [ ] S3 credentials in `.env` (not in code)
-    - [ ] Secrets are strong and unique
-    
-    ```bash
-    AWS_ACCESS_KEY_ID=xxx
-    AWS_SECRET_ACCESS_KEY=xxx
-    AWS_REGION=us-east-1
-    S3_BUCKET_NAME=your-bucket
-    ```
-  </Step>
+<Step>
+  **2. Environment Variables** - [ ] S3 credentials in `.env` (not in code) - [
+  ] Secrets are strong and unique ```bash AWS_ACCESS_KEY_ID=xxx
+  AWS_SECRET_ACCESS_KEY=xxx AWS_REGION=us-east-1 S3_BUCKET_NAME=your-bucket ```
+</Step>
 
-  <Step>
-    **3. File Validation**
-    
-    - [ ] File type restrictions (`.accept()`)
-    - [ ] File size limits (`.maxSize()`)
-    
-    ```typescript
-    userPhotos: upload.image()
-      .maxSize("10MB")
-      .maxFiles(5)
-      .accept(["image/jpeg", "image/png", "image/webp"])
-    ```
-  </Step>
+<Step>
+  **3. File Validation** - [ ] File type restrictions (`.accept()`) - [ ] File
+  size limits (`.maxSize()`) ```typescript userPhotos: upload.image()
+  .maxSize("10MB") .maxFiles(5) .accept(["image/jpeg", "image/png",
+  "image/webp"]) ```
+</Step>
 
-  <Step>
-    **4. CORS Configuration**
-    
-    - [ ] CORS set up on S3 bucket
-    - [ ] Only your domain is allowed
-    
-    See [CORS Setup Guide](/docs/guides/security/cors-and-acl)
-  </Step>
+<Step>
+  **4. CORS Configuration** - [ ] CORS set up on S3 bucket - [ ] Only your
+  domain is allowed See [CORS Setup Guide](/docs/guides/security/cors-and-acl)
+</Step>
 
   <Step>
     **5. Error Monitoring**
@@ -90,21 +73,15 @@ These 8 items are critical for safe production deployment:
     ```
   </Step>
 
-  <Step>
-    **6. Basic Rate Limiting** (Optional but recommended)
-    
-    - [ ] Prevent abuse with upload limits
-    
-    Use Upstash or Vercel KV for simple rate limiting.
-  </Step>
+<Step>
+  **6. Basic Rate Limiting** (Optional but recommended) - [ ] Prevent abuse with
+  upload limits Use Upstash or Vercel KV for simple rate limiting.
+</Step>
 
-  <Step>
-    **7. Test Uploads**
-    
-    - [ ] Upload works in production environment
-    - [ ] Files appear in S3 bucket correctly
-    - [ ] URLs are accessible
-  </Step>
+<Step>
+  **7. Test Uploads** - [ ] Upload works in production environment - [ ] Files
+  appear in S3 bucket correctly - [ ] URLs are accessible
+</Step>
 
   <Step>
     **8. Backup Strategy**
@@ -115,7 +92,8 @@ These 8 items are critical for safe production deployment:
 </Steps>
 
 <Callout type="success">
-**✅ Done!** If you've completed these 8 items, your upload system is production-ready.
+  **✅ Done!** If you've completed these 8 items, your upload system is
+  production-ready.
 </Callout>
 
 ---
@@ -137,11 +115,11 @@ These 8 items are critical for safe production deployment:
   <Card title="Security Details" href="/docs/guides/security/authentication">
     Deep dive into authentication patterns
   </Card>
-  
-  <Card title="CORS Setup" href="/docs/guides/security/cors-and-acl">
-    Configure CORS for your provider
-  </Card>
-  
+
+<Card title="CORS Setup" href="/docs/guides/security/cors-and-acl">
+  Configure CORS for your provider
+</Card>
+
   <Card title="Get Help" href="/docs/api/troubleshooting">
     Common issues and solutions
   </Card>

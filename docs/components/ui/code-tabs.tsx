@@ -72,19 +72,37 @@ export function CodeTabsSection({
         <div className="flex gap-1 flex-1 overflow-x-auto overflow-y-hidden">
           <CodeTab
             active={activeTab === "server"}
-            onClick={() => { setActiveTab("server"); posthog.capture("code_tab_switched", { tab: "server", file: "route.ts" }); }}
+            onClick={() => {
+              setActiveTab("server");
+              posthog.capture("code_tab_switched", {
+                tab: "server",
+                file: "route.ts",
+              });
+            }}
           >
             route.ts
           </CodeTab>
           <CodeTab
             active={activeTab === "upload-client"}
-            onClick={() => { setActiveTab("upload-client"); posthog.capture("code_tab_switched", { tab: "upload-client", file: "upload-client.ts" }); }}
+            onClick={() => {
+              setActiveTab("upload-client");
+              posthog.capture("code_tab_switched", {
+                tab: "upload-client",
+                file: "upload-client.ts",
+              });
+            }}
           >
             upload-client.ts
           </CodeTab>
           <CodeTab
             active={activeTab === "client"}
-            onClick={() => { setActiveTab("client"); posthog.capture("code_tab_switched", { tab: "client", file: "uploader.tsx" }); }}
+            onClick={() => {
+              setActiveTab("client");
+              posthog.capture("code_tab_switched", {
+                tab: "client",
+                file: "uploader.tsx",
+              });
+            }}
           >
             uploader.tsx
           </CodeTab>

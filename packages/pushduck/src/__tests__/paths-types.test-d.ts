@@ -24,7 +24,10 @@ describe(".paths() context", () => {
       .middleware(async () => ({ userId: "u1", orgId: 7 }))
       .paths({
         prefix: ({ metadata }) => {
-          expectTypeOf(metadata).toEqualTypeOf<{ userId: string; orgId: number }>();
+          expectTypeOf(metadata).toEqualTypeOf<{
+            userId: string;
+            orgId: number;
+          }>();
           // @ts-expect-error — not a field the middleware returns
           void metadata.tenantId;
           return `orgs/${metadata.orgId}/users/${metadata.userId}`;
@@ -36,7 +39,10 @@ describe(".paths() context", () => {
       })
       .paths({
         generateKey: ({ metadata }) => {
-          expectTypeOf(metadata).toEqualTypeOf<{ userId: string; orgId: number }>();
+          expectTypeOf(metadata).toEqualTypeOf<{
+            userId: string;
+            orgId: number;
+          }>();
           return `x/${metadata.userId}`;
         },
       });
@@ -45,10 +51,16 @@ describe(".paths() context", () => {
   it("follows the last middleware in the chain", () => {
     s3.file()
       .middleware(async () => ({ userId: "u1" }))
-      .middleware(async ({ metadata }) => ({ ...metadata, role: "admin" as const }))
+      .middleware(async ({ metadata }) => ({
+        ...metadata,
+        role: "admin" as const,
+      }))
       .paths({
         prefix: ({ metadata }) => {
-          expectTypeOf(metadata).toEqualTypeOf<{ userId: string; role: "admin" }>();
+          expectTypeOf(metadata).toEqualTypeOf<{
+            userId: string;
+            role: "admin";
+          }>();
           return metadata.role;
         },
       });

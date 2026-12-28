@@ -45,7 +45,12 @@ async function project(over: Partial<ProjectInfo>) {
       ...over,
     },
     provider: "aws",
-    credentials: { accessKeyId: "k", secretAccessKey: "s", region: "us-east-1", bucket: "b" },
+    credentials: {
+      accessKeyId: "k",
+      secretAccessKey: "s",
+      region: "us-east-1",
+      bucket: "b",
+    },
     apiPath: "/api/upload",
     generateExamples: true,
   });
@@ -60,8 +65,8 @@ const LAYOUTS = (["app", "pages"] as const).flatMap((router) =>
       useSrcDir,
       alias,
       name: `${router} router, ${useSrcDir ? "src/" : "root"}, ${alias ? `@/* → ${alias}` : "no alias"}`,
-    }))
-  )
+    })),
+  ),
 );
 
 describe("generated TypeScript compiles", () => {
@@ -74,7 +79,7 @@ describe("generated TypeScript compiles", () => {
     // react-dropzone is installed by init, not here.
     await writeFile(
       path.join(rootDir, "env.d.ts"),
-      `declare module "react-dropzone" { export const useDropzone: (options: object) => any; }`
+      `declare module "react-dropzone" { export const useDropzone: (options: object) => any; }`,
     );
     await writeFile(
       path.join(rootDir, "tsconfig.json"),
@@ -92,13 +97,16 @@ describe("generated TypeScript compiles", () => {
           },
         },
         include: ["**/*.ts", "**/*.tsx"],
-      })
+      }),
     );
 
-    const check = Bun.spawn(["bun", "check", "--no-script", "--no-pretty", "-p", rootDir], {
-      stdout: "pipe",
-      stderr: "pipe",
-    });
+    const check = Bun.spawn(
+      ["bun", "check", "--no-script", "--no-pretty", "-p", rootDir],
+      {
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
     const [out, err, code] = await Promise.all([
       new Response(check.stdout).text(),
       new Response(check.stderr).text(),
@@ -111,36 +119,61 @@ describe("generated TypeScript compiles", () => {
 describe("generated JavaScript is JavaScript, and its imports exist", () => {
   const parser = new Bun.Transpiler({ loader: "jsx" });
 
-  it.each(LAYOUTS.filter(({ alias }) => !alias))("$name", async ({ router, useSrcDir }) => {
-    const { rootDir, files } = await project({ router, useSrcDir, typescript: false });
-    expect(files.filter((file) => /\.tsx?$/.test(file))).toEqual([]);
+  it.each(LAYOUTS.filter(({ alias }) => !alias))(
+    "$name",
+    async ({ router, useSrcDir }) => {
+      const { rootDir, files } = await project({
+        router,
+        useSrcDir,
+        typescript: false,
+      });
+      expect(files.filter((file) => /\.tsx?$/.test(file))).toEqual([]);
 
-    for (const file of files) {
-      const { imports } = parser.scan(await readFile(path.join(rootDir, file), "utf8"));
-      for (const { path: specifier } of imports) {
-        if (!specifier.startsWith(".")) continue;
-        const target = path.join(rootDir, path.dirname(file), specifier);
-        expect(
-          existsSync(`${target}.js`) || existsSync(`${target}.jsx`),
-          `${file} imports ${specifier}`
-        ).toBe(true);
+      for (const file of files) {
+        const { imports } = parser.scan(
+          await readFile(path.join(rootDir, file), "utf8"),
+        );
+        for (const { path: specifier } of imports) {
+          if (!specifier.startsWith(".")) continue;
+          const target = path.join(rootDir, path.dirname(file), specifier);
+          expect(
+            existsSync(`${target}.js`) || existsSync(`${target}.jsx`),
+            `${file} imports ${specifier}`,
+          ).toBe(true);
+        }
       }
-    }
-  });
+    },
+  );
 });
 
 it("mounts a handler the Pages Router calls", async () => {
   const { rootDir } = await project({ router: "pages" });
-  const route = await readFile(path.join(rootDir, "pages/api/upload.ts"), "utf8");
-  expect(route).toContain("export default toNextJsPagesHandler(uploadRouter.handlers)");
+  const route = await readFile(
+    path.join(rootDir, "pages/api/upload.ts"),
+    "utf8",
+  );
+  expect(route).toContain(
+    "export default toNextJsPagesHandler(uploadRouter.handlers)",
+  );
 });
 
-it.each(["image", "document", "file", "custom"])("add-route's %s snippet builds a route", async (type) => {
-  const { createUploadConfig } = await import("../../../pushduck/src/server");
-  const { upload } = createUploadConfig()
-    .provider("aws", { bucket: "b", region: "us-east-1", accessKeyId: "k", secretAccessKey: "s" })
-    .build();
-  // eslint-disable-next-line @typescript-eslint/no-implied-eval -- running the snippet is the test
-  const build = new Function("upload", `return upload.createRouter({\n${generateRouteConfig("avatar", type)}\n});`);
-  expect(build(upload).getRouteNames()).toEqual(["avatar"]);
-});
+it.each(["image", "document", "file", "custom"])(
+  "add-route's %s snippet builds a route",
+  async (type) => {
+    const { createUploadConfig } = await import("../../../pushduck/src/server");
+    const { upload } = createUploadConfig()
+      .provider("aws", {
+        bucket: "b",
+        region: "us-east-1",
+        accessKeyId: "k",
+        secretAccessKey: "s",
+      })
+      .build();
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval -- running the snippet is the test
+    const build = new Function(
+      "upload",
+      `return upload.createRouter({\n${generateRouteConfig("avatar", type)}\n});`,
+    );
+    expect(build(upload).getRouteNames()).toEqual(["avatar"]);
+  },
+);

@@ -36,7 +36,7 @@ function parseArgs(argv: string[]): {
       "Usage: conformance --url <base-url> [--storage <bucket-url>] [--receipt-secret <secret>]\n" +
         "  e.g. conformance --url http://localhost:3000/api/upload\n" +
         "  --storage http://KEY:SECRET@127.0.0.1:9000/bucket  the bucket the server writes to;\n" +
-        "      runs the cases that check what completion does with the stored object"
+        "      runs the cases that check what completion does with the stored object",
     );
   }
 
@@ -57,7 +57,7 @@ function loadFixtures(): Fixture[] {
     .sort()
     .flatMap(
       (name) =>
-        JSON.parse(readFileSync(join(FIXTURE_DIR, name), "utf8")) as Fixture[]
+        JSON.parse(readFileSync(join(FIXTURE_DIR, name), "utf8")) as Fixture[],
     );
 }
 
@@ -65,9 +65,7 @@ async function main(): Promise<void> {
   const { url, storage, receiptSecret } = parseArgs(process.argv.slice(2));
   const fixtures = loadFixtures();
 
-  console.log(
-    `Running ${fixtures.length} conformance cases against ${url}\n`
-  );
+  console.log(`Running ${fixtures.length} conformance cases against ${url}\n`);
 
   const results = await runAll(fixtures, {
     url,

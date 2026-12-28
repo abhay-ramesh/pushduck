@@ -33,7 +33,8 @@ function makeFile(name = "photo.jpg", size = 1000, type = "image/jpeg"): File {
 function createFetcher() {
   return vi.fn(async (input: RequestInfo, init?: RequestInit) => {
     const url = String(input);
-    const action = new URL(url, "http://x").searchParams.get("action") ?? "presign";
+    const action =
+      new URL(url, "http://x").searchParams.get("action") ?? "presign";
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     const reply = (payload: unknown) =>
       new Response(JSON.stringify(payload), {
@@ -57,7 +58,7 @@ function createFetcher() {
           body.partNumbers.map((partNumber: number) => ({
             partNumber,
             url: `https://storage.example/part/${partNumber}`,
-          }))
+          })),
         );
       case "multipart-complete":
         return reply({
@@ -146,7 +147,9 @@ describe("route access", () => {
       const upload = createUploadClient<any>({ endpoint: "/api/upload" });
       // Reading a symbol would otherwise produce a factory named `Symbol(...)`
       // and fail much later against the server.
-      expect(() => (upload as any)[Symbol.iterator]).toThrow(/must be strings/i);
+      expect(() => (upload as any)[Symbol.iterator]).toThrow(
+        /must be strings/i,
+      );
       return null;
     }
     render(<Harness />);
@@ -159,7 +162,7 @@ describe("configuration reaches the engine", () => {
     const seen = renderRoute(
       { endpoint: "/api/upload", fetcher },
       "imageUpload",
-      { transport: okTransport }
+      { transport: okTransport },
     );
 
     await act(async () => {
@@ -192,7 +195,7 @@ describe("configuration reaches the engine", () => {
         defaultOptions: { endpoint: "/api/from-default", fetcher: fromDefault },
       },
       "imageUpload",
-      { transport: okTransport }
+      { transport: okTransport },
     );
 
     await act(async () => {
@@ -208,7 +211,7 @@ describe("configuration reaches the engine", () => {
     const seen = renderRoute(
       { endpoint: "/api/upload", fetcher: createFetcher() },
       "imageUpload",
-      { transport: okTransport, onComplete, onSuccess }
+      { transport: okTransport, onComplete, onSuccess },
     );
 
     await act(async () => {
@@ -229,7 +232,7 @@ describe("configuration reaches the engine", () => {
         defaultOptions: { onSuccess },
       },
       "imageUpload",
-      { transport: okTransport }
+      { transport: okTransport },
     );
 
     await act(async () => {
@@ -250,7 +253,7 @@ describe("configuration reaches the engine", () => {
         defaultOptions: { onSuccess: fromDefault },
       },
       "imageUpload",
-      { onSuccess: fromRoute, transport: okTransport }
+      { onSuccess: fromRoute, transport: okTransport },
     );
 
     await act(async () => {
@@ -269,7 +272,7 @@ describe("configuration reaches the engine", () => {
     const seen = renderRoute(
       { endpoint: "/api/upload", fetcher: createFetcher() },
       "imageUpload",
-      { transport }
+      { transport },
     );
 
     await act(async () => {
@@ -292,7 +295,7 @@ describe("configuration reaches the engine", () => {
       {
         transport,
         multipart: { threshold: 6 * MIB, partSize: 5 * MIB, concurrency: 1 },
-      }
+      },
     );
 
     await act(async () => {
@@ -300,7 +303,7 @@ describe("configuration reaches the engine", () => {
     });
 
     const actions = fetcher.mock.calls.map((call) =>
-      new URL(String(call[0]), "http://x").searchParams.get("action")
+      new URL(String(call[0]), "http://x").searchParams.get("action"),
     );
     expect(actions).toContain("multipart-init");
   });
@@ -310,7 +313,7 @@ describe("configuration reaches the engine", () => {
     const seen = renderRoute(
       { endpoint: "/api/upload", fetcher },
       "videoUpload",
-      { transport: okTransport, multipart: { enabled: false } }
+      { transport: okTransport, multipart: { enabled: false } },
     );
 
     await act(async () => {
@@ -318,7 +321,7 @@ describe("configuration reaches the engine", () => {
     });
 
     const actions = fetcher.mock.calls.map((call) =>
-      new URL(String(call[0]), "http://x").searchParams.get("action")
+      new URL(String(call[0]), "http://x").searchParams.get("action"),
     );
     expect(actions).not.toContain("multipart-init");
   });
@@ -329,7 +332,7 @@ describe("uploading", () => {
     const seen = renderRoute(
       { endpoint: "/api/upload", fetcher: createFetcher() },
       "imageUpload",
-      { transport: okTransport }
+      { transport: okTransport },
     );
 
     await act(async () => {
@@ -347,7 +350,7 @@ describe("uploading", () => {
     const seen = renderRoute(
       { endpoint: "/api/upload", fetcher },
       "imageUpload",
-      { transport: okTransport }
+      { transport: okTransport },
     );
 
     await act(async () => {
@@ -358,7 +361,7 @@ describe("uploading", () => {
     });
 
     const presign = fetcher.mock.calls.find((call) =>
-      String(call[0]).includes("action=presign")
+      String(call[0]).includes("action=presign"),
     );
     const body = JSON.parse(String((presign?.[1] as RequestInit).body));
     expect(body.metadata).toEqual({ albumId: "album-1", tags: ["vacation"] });
@@ -370,7 +373,7 @@ describe("uploading", () => {
     const seen = renderRoute(
       { endpoint: "/api/upload", fetcher: createFetcher() },
       "imageUpload",
-      { transport: okTransport }
+      { transport: okTransport },
     );
 
     let resolved: any;
@@ -388,7 +391,7 @@ describe("uploading", () => {
     const seen = renderRoute(
       { endpoint: "/api/upload", fetcher: createFetcher() },
       "imageUpload",
-      { transport: okTransport }
+      { transport: okTransport },
     );
 
     await act(async () => {

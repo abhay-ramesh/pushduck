@@ -49,7 +49,7 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
 function recordAgentFetch(
   request: NextRequest,
   event: NextFetchEvent,
-  { format }: { format: string }
+  { format }: { format: string },
 ) {
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   if (!key) return;
@@ -58,11 +58,13 @@ function recordAgentFetch(
   const agent = classifyAgent(userAgent);
   if (format === "html" && !agent) return;
 
-  const host = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
+  const host =
+    process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
   // A browser asking for markdown is usually the docs' own "Copy Markdown"
   // button, so name it rather than lumping it in with unknown clients.
   const name =
-    agent?.name ?? (/Mozilla\//.test(userAgent ?? "") ? "Browser" : "unrecognised");
+    agent?.name ??
+    (/Mozilla\//.test(userAgent ?? "") ? "Browser" : "unrecognised");
 
   event.waitUntil(
     fetch(`${host}/capture/`, {
@@ -86,7 +88,7 @@ function recordAgentFetch(
           $geoip_disable: true,
         },
       }),
-    }).catch(() => undefined)
+    }).catch(() => undefined),
   );
 }
 

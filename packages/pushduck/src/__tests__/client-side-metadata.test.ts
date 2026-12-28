@@ -28,7 +28,6 @@ describe("Client-Side Metadata Support", () => {
       })
       .build();
 
-
     // Create router with middleware that uses metadata
     mockRouter = s3.createRouter({
       testUpload: s3
@@ -57,7 +56,7 @@ describe("Client-Side Metadata Support", () => {
 
       // Should work without metadata
       await expect(
-        mockRouter.generatePresignedUrls("testUpload", mockRequest, files)
+        mockRouter.generatePresignedUrls("testUpload", mockRequest, files),
       ).resolves.toBeDefined();
 
       // Should work with metadata
@@ -65,7 +64,7 @@ describe("Client-Side Metadata Support", () => {
         mockRouter.generatePresignedUrls("testUpload", mockRequest, files, {
           albumId: "123",
           tags: ["test"],
-        })
+        }),
       ).resolves.toBeDefined();
     });
 
@@ -88,7 +87,7 @@ describe("Client-Side Metadata Support", () => {
         "testUpload",
         mockRequest,
         files,
-        clientMetadata
+        clientMetadata,
       );
 
       // Verify metadata was processed
@@ -111,7 +110,7 @@ describe("Client-Side Metadata Support", () => {
       const results = await mockRouter.generatePresignedUrls(
         "testUpload",
         mockRequest,
-        files
+        files,
         // No metadata parameter
       );
 
@@ -159,7 +158,7 @@ describe("Client-Side Metadata Support", () => {
         "secureUpload",
         mockRequest,
         files,
-        maliciousMetadata
+        maliciousMetadata,
       );
 
       // Verify server overrode malicious metadata
@@ -205,7 +204,7 @@ describe("Client-Side Metadata Support", () => {
         "testUpload",
         mockRequest,
         files,
-        clientMetadata
+        clientMetadata,
       );
 
       expect(onUploadStartSpy).toHaveBeenCalledWith(
@@ -216,7 +215,7 @@ describe("Client-Side Metadata Support", () => {
             tags: ["test"],
             processed: true,
           }),
-        })
+        }),
       );
     });
 
@@ -258,7 +257,7 @@ describe("Client-Side Metadata Support", () => {
         "testUpload",
         mockRequest,
         files,
-        { original: "client-data" }
+        { original: "client-data" },
       );
 
       expect(results[0].metadata).toEqual({
@@ -283,7 +282,7 @@ describe("Client-Side Metadata Support", () => {
         "testUpload",
         mockRequest,
         files,
-        null
+        null,
       );
 
       expect(results[0].metadata).toBeDefined();
@@ -301,7 +300,7 @@ describe("Client-Side Metadata Support", () => {
         "testUpload",
         mockRequest,
         files,
-        {}
+        {},
       );
 
       expect(results[0].metadata).toBeDefined();
@@ -340,7 +339,7 @@ describe("Client-Side Metadata Support", () => {
         "testUpload",
         mockRequest,
         files,
-        complexMetadata
+        complexMetadata,
       );
 
       expect(results[0].metadata.user).toBeDefined();
@@ -369,7 +368,7 @@ describe("Client-Side Metadata Support", () => {
         "testUpload",
         mockRequest,
         files,
-        metadataWithArrays
+        metadataWithArrays,
       );
 
       expect(results[0].metadata.tags).toEqual(["tag1", "tag2", "tag3"]);
@@ -402,7 +401,7 @@ describe("Client-Side Metadata Support", () => {
         "testUpload",
         mockRequest,
         files,
-        typedMetadata
+        typedMetadata,
       );
 
       expect(results[0].metadata.albumId).toBe("album-123");
@@ -430,7 +429,7 @@ describe("Client-Side Metadata Support", () => {
         "testUpload",
         mockRequest,
         files,
-        multiTenantMetadata
+        multiTenantMetadata,
       );
 
       expect(results[0].metadata.workspaceId).toBe("workspace-abc");
@@ -457,7 +456,7 @@ describe("Client-Side Metadata Support", () => {
         "testUpload",
         mockRequest,
         files,
-        productMetadata
+        productMetadata,
       );
 
       expect(results[0].metadata.productId).toBe("prod-12345");
@@ -488,7 +487,7 @@ describe("Client-Side Metadata Support", () => {
         "testUpload",
         mockRequest,
         files,
-        cmsMetadata
+        cmsMetadata,
       );
 
       expect(results[0].metadata.category).toBe("technology");
@@ -510,7 +509,7 @@ describe("Client-Side Metadata Support", () => {
       const results = await mockRouter.generatePresignedUrls(
         "testUpload",
         mockRequest,
-        files
+        files,
       );
 
       expect(results).toBeDefined();
@@ -543,7 +542,7 @@ describe("Client-Side Metadata Support", () => {
         "simpleUpload",
         mockRequest,
         files,
-        { someData: "test" }
+        { someData: "test" },
       );
 
       expect(results).toBeDefined();

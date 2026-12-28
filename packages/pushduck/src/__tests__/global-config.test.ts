@@ -25,7 +25,9 @@ afterEach(() => {
 
 const MB = 1024 * 1024;
 
-function builder(config: Pick<UploadConfig, "defaults" | "hooks" | "security"> = {}) {
+function builder(
+  config: Pick<UploadConfig, "defaults" | "hooks" | "security"> = {},
+) {
   const base = createUploadConfig().provider("aws", {
     bucket: "test-bucket",
     region: "us-east-1",
@@ -46,19 +48,24 @@ async function call(
   router: Router,
   action: string,
   body: unknown,
-  headers: Record<string, string> = {}
+  headers: Record<string, string> = {},
 ) {
   const response = await router.handlers.POST(
-    new Request(`https://app.example.com/api/upload?route=files&action=${action}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...headers },
-      body: JSON.stringify(body),
-    })
+    new Request(
+      `https://app.example.com/api/upload?route=files&action=${action}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: JSON.stringify(body),
+      },
+    ),
   );
   return { status: response.status, body: await response.json() };
 }
 
-const file = (over: Partial<{ name: string; size: number; type: string }> = {}) => ({
+const file = (
+  over: Partial<{ name: string; size: number; type: string }> = {},
+) => ({
   name: "report.pdf",
   size: 1000,
   type: "application/pdf",
@@ -75,7 +82,10 @@ describe(".defaults()", () => {
     });
 
     expect(body.results[0].success).toBe(true);
-    expect(body.results[1]).toMatchObject({ success: false, code: "VALIDATION_FAILED" });
+    expect(body.results[1]).toMatchObject({
+      success: false,
+      code: "VALIDATION_FAILED",
+    });
   });
 
   it("limits a multipart upload the same way", async () => {
@@ -111,23 +121,38 @@ describe(".defaults()", () => {
     const { body } = await call(router, "presign", {
       files: [file({ size: 4 * MB }), file({ size: 6 * MB })],
     });
-    expect(body.results.map((r: { success: boolean }) => r.success)).toEqual([true, false]);
+    expect(body.results.map((r: { success: boolean }) => r.success)).toEqual([
+      true,
+      false,
+    ]);
   });
 
   it("restricts types only where the route doesn't", async () => {
-    const upload = builder({ defaults: { allowedFileTypes: ["application/pdf"] } });
+    const upload = builder({
+      defaults: { allowedFileTypes: ["application/pdf"] },
+    });
     const png = { files: [file({ name: "a.png", type: "image/png" })] };
 
-    const open = await call(upload.createRouter({ files: upload.file() }), "presign", png);
+    const open = await call(
+      upload.createRouter({ files: upload.file() }),
+      "presign",
+      png,
+    );
     expect(open.body.results[0].success).toBe(false);
 
-    const images = await call(upload.createRouter({ files: upload.image() }), "presign", png);
+    const images = await call(
+      upload.createRouter({ files: upload.image() }),
+      "presign",
+      png,
+    );
     expect(images.body.results[0].success).toBe(true);
   });
 
   it("adds metadata under what middleware returns", async () => {
     const seen = vi.fn();
-    const upload = builder({ defaults: { metadata: { app: "crm", tier: "free" } } });
+    const upload = builder({
+      defaults: { metadata: { app: "crm", tier: "free" } },
+    });
     const router = upload.createRouter({
       files: upload
         .file()
@@ -135,7 +160,10 @@ describe(".defaults()", () => {
         .onStart(({ metadata }) => void seen(metadata)),
     });
 
-    await call(router, "presign", { files: [file()], metadata: { tier: "forged" } });
+    await call(router, "presign", {
+      files: [file()],
+      metadata: { tier: "forged" },
+    });
     expect(seen).toHaveBeenCalledWith({ app: "crm", tier: "pro" });
   });
 });
@@ -147,22 +175,32 @@ describe(".hooks()", () => {
     const upload = builder({
       hooks: {
         onUploadStart: () => void order.push("global start"),
-        onUploadComplete: ({ storagePath }) => void order.push(`global ${storagePath}`),
+        onUploadComplete: ({ storagePath }) =>
+          void order.push(`global ${storagePath}`),
       },
     });
     const router = upload.createRouter({
       files: upload
         .file()
         .onStart(() => void order.push("route start"))
-        .onComplete(({ storagePath }) => void order.push(`route ${storagePath}`)),
+        .onComplete(
+          ({ storagePath }) => void order.push(`route ${storagePath}`),
+        ),
     });
 
     const { body } = await call(router, "presign", { files: [file()] });
     const { key, completionToken } = body.results[0];
     await storage.upload(key, new Uint8Array(1000), "application/pdf");
-    await call(router, "complete", { completions: [{ key, file: file(), completionToken }] });
+    await call(router, "complete", {
+      completions: [{ key, file: file(), completionToken }],
+    });
 
-    expect(order).toEqual(["global start", "route start", `global ${key}`, `route ${key}`]);
+    expect(order).toEqual([
+      "global start",
+      "route start",
+      `global ${key}`,
+      `route ${key}`,
+    ]);
   });
 
   it("reports failures", async () => {
@@ -184,10 +222,10 @@ describe(".security()", () => {
       upload.createRouter({
         safe: upload.file().middleware(async () => ({})),
         open: upload.file(),
-      })
+      }),
     ).toThrow(/no middleware.*: open\./);
     expect(() =>
-      upload.createRouter({ safe: upload.file().middleware(async () => ({})) })
+      upload.createRouter({ safe: upload.file().middleware(async () => ({})) }),
     ).not.toThrow();
   });
 
@@ -197,11 +235,17 @@ describe(".security()", () => {
     ["a wildcard match", "https://pr-1.preview.dev", 200],
     ["no Origin header", undefined, 200],
     ["another site", "https://evil.example", 403],
-    ["a lookalike of a listed one", "https://admin.example.org.evil.example", 403],
+    [
+      "a lookalike of a listed one",
+      "https://admin.example.org.evil.example",
+      403,
+    ],
     ["an opaque origin", "null", 403],
   ])("allowedOrigins: %s", async (_, origin, status) => {
     const upload = builder({
-      security: { allowedOrigins: ["https://admin.example.org", "https://*.preview.dev"] },
+      security: {
+        allowedOrigins: ["https://admin.example.org", "https://*.preview.dev"],
+      },
     });
     const router = upload.createRouter({ files: upload.file() });
 
@@ -209,7 +253,7 @@ describe(".security()", () => {
       router,
       "presign",
       { files: [file()] },
-      origin === undefined ? {} : { Origin: origin }
+      origin === undefined ? {} : { Origin: origin },
     );
     expect(response.status).toBe(status);
   });
@@ -217,7 +261,9 @@ describe(".security()", () => {
   it("says that rateLimiting does nothing", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     builder({ security: { rateLimiting: { maxUploads: 10 } } });
-    expect(warn.mock.calls.flat().join()).toContain("rateLimiting is not enforced");
+    expect(warn.mock.calls.flat().join()).toContain(
+      "rateLimiting is not enforced",
+    );
     warn.mockRestore();
   });
 });

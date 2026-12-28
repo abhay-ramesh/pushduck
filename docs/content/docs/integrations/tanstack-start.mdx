@@ -14,7 +14,9 @@ import { Steps, Step } from "fumadocs-ui/components/steps";
 TanStack Start is a full-stack React framework with built-in Web Standards support. Since TanStack Start's handlers receive `request` as a Web Standard `Request` object, pushduck handlers work directly without any adapters!
 
 <Callout type="info">
-  **Web Standards Native**: TanStack Start's API handlers receive `{ request }` as a Web Standard `Request` object, making pushduck integration straightforward with zero overhead.
+  **Web Standards Native**: TanStack Start's API handlers receive `{request}` as
+  a Web Standard `Request` object, making pushduck integration straightforward
+  with zero overhead.
 </Callout>
 
 ## Quick Setup
@@ -70,6 +72,7 @@ TanStack Start is a full-stack React framework with built-in Web Standards suppo
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -84,6 +87,7 @@ TanStack Start is a full-stack React framework with built-in Web Standards suppo
       POST: ({ request }) => uploadRouter.handler(request),
     });
     ```
+
   </Step>
 </Steps>
 
@@ -92,10 +96,10 @@ TanStack Start is a full-stack React framework with built-in Web Standards suppo
 ### API Route Handler
 
 ```typescript title="app/routes/api.upload.ts"
-import { createAPIFileRoute } from '@tanstack/start/api';
-import { uploadRouter } from '../lib/upload';
+import { createAPIFileRoute } from "@tanstack/start/api";
+import { uploadRouter } from "../lib/upload";
 
-export const Route = createAPIFileRoute('/api/upload')({
+export const Route = createAPIFileRoute("/api/upload")({
   // `uploadRouter.handler(request)` also works for both methods
   GET: ({ request }) => uploadRouter.handlers.GET(request),
   POST: ({ request }) => uploadRouter.handlers.POST(request),
@@ -105,33 +109,37 @@ export const Route = createAPIFileRoute('/api/upload')({
 ### With Middleware
 
 ```typescript title="app/routes/api.upload.ts"
-import { createAPIFileRoute } from '@tanstack/start/api';
-import { uploadRouter } from '../lib/upload';
+import { createAPIFileRoute } from "@tanstack/start/api";
+import { uploadRouter } from "../lib/upload";
 
 // Simple CORS middleware
 function withCORS(handler: (ctx: any) => Promise<Response>) {
   return async (ctx: any) => {
     const response = await handler(ctx);
-    
-    response.headers.set('Access-Control-Allow-Origin', '*');
-    response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    
+
+    response.headers.set("Access-Control-Allow-Origin", "*");
+    response.headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    response.headers.set(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Authorization",
+    );
+
     return response;
   };
 }
 
-export const Route = createAPIFileRoute('/api/upload')({
+export const Route = createAPIFileRoute("/api/upload")({
   GET: withCORS(({ request }) => uploadRouter.handlers.GET(request)),
   POST: withCORS(({ request }) => uploadRouter.handlers.POST(request)),
-  OPTIONS: () => new Response(null, { 
-    status: 200,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    }
-  }),
+  OPTIONS: () =>
+    new Response(null, {
+      status: 200,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      },
+    }),
 });
 ```
 
@@ -140,17 +148,17 @@ export const Route = createAPIFileRoute('/api/upload')({
 ### Authentication with TanStack Start
 
 ```typescript title="app/lib/upload.ts"
-import { createUploadConfig, UploadError } from 'pushduck/server';
+import { createUploadConfig, UploadError } from "pushduck/server";
 
 const { upload } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -159,36 +167,39 @@ export const uploadRouter = upload.createRouter({
     .image()
     .maxSize("5MB")
     .middleware(async ({ req }) => {
-      const authHeader = req.headers.get('authorization');
-      if (!authHeader?.startsWith('Bearer ')) {
-        throw new UploadError('UNAUTHORIZED', 'Authorization required');
+      const authHeader = req.headers.get("authorization");
+      if (!authHeader?.startsWith("Bearer ")) {
+        throw new UploadError("UNAUTHORIZED", "Authorization required");
       }
 
       const token = authHeader.substring(7);
-      
+
       try {
         const user = await verifyJWT(token);
         return {
           userId: user.id,
-          userRole: user.role
+          userRole: user.role,
         };
       } catch (error) {
-        throw new UploadError('UNAUTHORIZED', 'Invalid token');
+        throw new UploadError("UNAUTHORIZED", "Invalid token");
       }
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Public uploads (no auth)
   publicUpload: upload
     .image()
     .maxSize("2MB")
     // No middleware = public access
-    .paths({ prefix: "public", name: "unique" })
+    .paths({ prefix: "public", name: "unique" }),
 });
 
 async function verifyJWT(token: string) {
   // Your JWT verification logic here
-  return { id: 'user-123', role: 'user' };
+  return { id: "user-123", role: "user" };
 }
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -197,25 +208,25 @@ export type AppUploadRouter = typeof uploadRouter;
 ### Protected API Routes
 
 ```typescript title="app/routes/api.upload.ts"
-import { createAPIFileRoute } from '@tanstack/start/api';
-import { uploadRouter } from '../lib/upload';
+import { createAPIFileRoute } from "@tanstack/start/api";
+import { uploadRouter } from "../lib/upload";
 
 // Authentication middleware
 async function requireAuth(request: Request) {
-  const authHeader = request.headers.get('authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
-    throw new Response(JSON.stringify({ error: 'Authorization required' }), {
+  const authHeader = request.headers.get("authorization");
+  if (!authHeader?.startsWith("Bearer ")) {
+    throw new Response(JSON.stringify({ error: "Authorization required" }), {
       status: 401,
-      headers: { 'Content-Type': 'application/json' }
+      headers: { "Content-Type": "application/json" },
     });
   }
-  
+
   const token = authHeader.substring(7);
   // Verify token logic here
-  return { userId: 'user-123' };
+  return { userId: "user-123" };
 }
 
-export const Route = createAPIFileRoute('/api/upload')({
+export const Route = createAPIFileRoute("/api/upload")({
   GET: async ({ request }) => {
     await requireAuth(request);
     return uploadRouter.handlers.GET(request);
@@ -232,11 +243,11 @@ export const Route = createAPIFileRoute('/api/upload')({
 ### Upload Component
 
 ```tsx title="app/components/UploadDemo.tsx"
-import { createUploadClient } from 'pushduck/client';
-import type { AppUploadRouter } from '../lib/upload';
+import { createUploadClient } from "pushduck/client";
+import type { AppUploadRouter } from "../lib/upload";
 
 const uploadClient = createUploadClient<AppUploadRouter>({
-  endpoint: '/api/upload'
+  endpoint: "/api/upload",
 });
 
 export function UploadDemo() {
@@ -258,11 +269,15 @@ export function UploadDemo() {
       {files.map((file) => (
         <div key={file.id} className="p-2 bg-gray-50 rounded text-sm">
           {file.name}: {file.status} ({file.progress}%)
-          {file.status === 'uploading' && (
+          {file.status === "uploading" && (
             <button onClick={() => cancel(file.id)}>Cancel</button>
           )}
           {file.presignedUrl && (
-            <a href={file.presignedUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              href={file.presignedUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Download (link expires in 1 hour)
             </a>
           )}
@@ -361,17 +376,18 @@ function RootComponent() {
 
 <Cards>
   <Card title="Zero Overhead" description="Direct Web Standards integration">
-    No adapter layer means zero performance overhead - pushduck handlers run directly in TanStack Start.
+    No adapter layer means zero performance overhead - pushduck handlers run
+    directly in TanStack Start.
   </Card>
-  
-  <Card title="React Server Components" description="Modern React architecture">
-    Built on the latest React features with streaming and concurrent rendering.
-  </Card>
-  
-  <Card title="Full-Stack TypeScript" description="End-to-end type safety">
-    Complete type safety from server to client with shared types.
-  </Card>
-  
+
+<Card title="React Server Components" description="Modern React architecture">
+  Built on the latest React features with streaming and concurrent rendering.
+</Card>
+
+<Card title="Full-Stack TypeScript" description="End-to-end type safety">
+  Complete type safety from server to client with shared types.
+</Card>
+
   <Card title="File-Based Routing" description="Intuitive API structure">
     Organized API routes with TanStack Start's file-based routing system.
   </Card>
@@ -382,24 +398,24 @@ function RootComponent() {
 ### Vercel Deployment
 
 ```typescript title="app.config.ts"
-import { defineConfig } from '@tanstack/start/config';
+import { defineConfig } from "@tanstack/start/config";
 
 export default defineConfig({
   server: {
-    preset: 'vercel'
-  }
+    preset: "vercel",
+  },
 });
 ```
 
 ### Netlify Deployment
 
 ```typescript title="app.config.ts"
-import { defineConfig } from '@tanstack/start/config';
+import { defineConfig } from "@tanstack/start/config";
 
 export default defineConfig({
   server: {
-    preset: 'netlify'
-  }
+    preset: "netlify",
+  },
 });
 ```
 
@@ -429,5 +445,7 @@ CMD ["npm", "start"]
 ---
 
 <Callout type="success">
-  **Modern React + Pushduck**: TanStack Start's modern React architecture combined with pushduck's universal design creates a type-safe file upload solution.
-</Callout> 
+  **Modern React + Pushduck**: TanStack Start's modern React architecture
+  combined with pushduck's universal design creates a type-safe file upload
+  solution.
+</Callout>

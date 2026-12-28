@@ -43,7 +43,7 @@ type AclSupport = Pick<StorageTarget, "supportsAcl">;
  */
 export function normalizeOrigin(
   input: string,
-  { allowPattern }: { allowPattern: boolean }
+  { allowPattern }: { allowPattern: boolean },
 ): string {
   const value = input.trim().replace(/\/+$/, "");
 
@@ -52,18 +52,20 @@ export function normalizeOrigin(
   const match = /^(https?):\/\/([^/?#\s]+)$/i.exec(value);
   if (!match) {
     throw new Error(
-      `"${input}" is not an origin — use scheme://host[:port] with no path, e.g. http://localhost:3000`
+      `"${input}" is not an origin — use scheme://host[:port] with no path, e.g. http://localhost:3000`,
     );
   }
 
   const wildcards = value.split("*").length - 1;
   if (wildcards > 0 && !allowPattern) {
     throw new Error(
-      `"${input}" is a pattern — check needs the exact origin a browser sends, e.g. https://app.example.com`
+      `"${input}" is a pattern — check needs the exact origin a browser sends, e.g. https://app.example.com`,
     );
   }
   if (wildcards > 1) {
-    throw new Error(`"${input}" has more than one "*" — bucket rules allow one`);
+    throw new Error(
+      `"${input}" has more than one "*" — bucket rules allow one`,
+    );
   }
 
   return value.toLowerCase();
@@ -110,27 +112,29 @@ export interface RuleVerdict {
 export function evaluateRules(
   rules: readonly CorsRule[],
   origin: string,
-  requirements: readonly CorsRequirement[]
+  requirements: readonly CorsRequirement[],
 ): RuleVerdict[] {
   return requirements.map((requirement) => {
     const forOrigin = rules.filter((rule) =>
-      rule.allowedOrigins.some((pattern) => originMatches(pattern, origin))
+      rule.allowedOrigins.some((pattern) => originMatches(pattern, origin)),
     );
     const withMethod = forOrigin.filter((rule) =>
-      rule.allowedMethods.includes(requirement.method)
+      rule.allowedMethods.includes(requirement.method),
     );
     const serving = withMethod.find((rule) =>
       requirement.headers.every((header) =>
-        rule.allowedHeaders.some((pattern) => headerMatches(pattern, header))
-      )
+        rule.allowedHeaders.some((pattern) => headerMatches(pattern, header)),
+      ),
     );
 
     if (!serving) {
       const blockedHeader = requirement.headers.find(
         (header) =>
           !withMethod.some((rule) =>
-            rule.allowedHeaders.some((pattern) => headerMatches(pattern, header))
-          )
+            rule.allowedHeaders.some((pattern) =>
+              headerMatches(pattern, header),
+            ),
+          ),
       );
       const reason =
         forOrigin.length === 0
@@ -138,7 +142,12 @@ export function evaluateRules(
           : withMethod.length === 0
             ? `no rule for this origin allows ${requirement.method}`
             : `no rule for this origin allows the ${blockedHeader} header`;
-      return { requirement, ruleIndex: -1, reason, hidden: requirement.exposes };
+      return {
+        requirement,
+        ruleIndex: -1,
+        reason,
+        hidden: requirement.exposes,
+      };
     }
 
     return {
@@ -146,7 +155,7 @@ export function evaluateRules(
       ruleIndex: rules.indexOf(serving),
       reason: "",
       hidden: requirement.exposes.filter(
-        (name) => !exposes(serving.exposeHeaders, name)
+        (name) => !exposes(serving.exposeHeaders, name),
       ),
     };
   });
@@ -156,10 +165,10 @@ export function evaluateRules(
 export function rulesAllow(
   rules: readonly CorsRule[],
   origin: string,
-  target: AclSupport
+  target: AclSupport,
 ): boolean {
   return evaluateRules(rules, origin, corsRequirements(target)).every(
-    (verdict) => verdict.ruleIndex >= 0 && verdict.hidden.length === 0
+    (verdict) => verdict.ruleIndex >= 0 && verdict.hidden.length === 0,
   );
 }
 
@@ -182,10 +191,10 @@ export function rulesAllow(
 export function mergeOrigins(
   rules: readonly CorsRule[],
   origins: readonly string[],
-  target: AclSupport
+  target: AclSupport,
 ): { rules: CorsRule[]; added: string[] } {
   const added = [...new Set(origins)].filter(
-    (origin) => !rulesAllow(rules, origin, target)
+    (origin) => !rulesAllow(rules, origin, target),
   );
   if (added.length === 0) return { rules: [...rules], added };
 
@@ -197,7 +206,10 @@ export function mergeOrigins(
     ...own,
     allowedOrigins: union(own.allowedOrigins, added),
     allowedMethods: union(own.allowedMethods, required.allowedMethods),
-    allowedHeaders: unionIgnoringCase(own.allowedHeaders, required.allowedHeaders),
+    allowedHeaders: unionIgnoringCase(
+      own.allowedHeaders,
+      required.allowedHeaders,
+    ),
     exposeHeaders: unionIgnoringCase(own.exposeHeaders, required.exposeHeaders),
     maxAgeSeconds: own.maxAgeSeconds ?? required.maxAgeSeconds,
   };
@@ -212,7 +224,10 @@ function union(a: readonly string[], b: readonly string[]): string[] {
   return [...new Set([...a, ...b])];
 }
 
-function unionIgnoringCase(a: readonly string[], b: readonly string[]): string[] {
+function unionIgnoringCase(
+  a: readonly string[],
+  b: readonly string[],
+): string[] {
   const seen = new Set(a.map((h) => h.toLowerCase()));
   return [...a, ...b.filter((h) => !seen.has(h.toLowerCase()))];
 }
@@ -229,7 +244,9 @@ export function fromS3Rule(rule: S3CorsRule): CorsRule {
     allowedMethods: rule.AllowedMethods ?? [],
     allowedHeaders: rule.AllowedHeaders ?? [],
     exposeHeaders: rule.ExposeHeaders ?? [],
-    ...(rule.MaxAgeSeconds !== undefined ? { maxAgeSeconds: rule.MaxAgeSeconds } : {}),
+    ...(rule.MaxAgeSeconds !== undefined
+      ? { maxAgeSeconds: rule.MaxAgeSeconds }
+      : {}),
   };
 }
 
@@ -242,9 +259,13 @@ export function toS3Rule(rule: CorsRule): S3CorsRule {
     ...(rule.id ? { ID: rule.id } : {}),
     AllowedOrigins: rule.allowedOrigins,
     AllowedMethods: rule.allowedMethods,
-    ...(rule.allowedHeaders.length ? { AllowedHeaders: rule.allowedHeaders } : {}),
+    ...(rule.allowedHeaders.length
+      ? { AllowedHeaders: rule.allowedHeaders }
+      : {}),
     ...(rule.exposeHeaders.length ? { ExposeHeaders: rule.exposeHeaders } : {}),
-    ...(rule.maxAgeSeconds !== undefined ? { MaxAgeSeconds: rule.maxAgeSeconds } : {}),
+    ...(rule.maxAgeSeconds !== undefined
+      ? { MaxAgeSeconds: rule.maxAgeSeconds }
+      : {}),
   };
 }
 
@@ -255,7 +276,7 @@ export function toS3Rule(rule: CorsRule): S3CorsRule {
  */
 export function putBucketCors(
   bucket: string,
-  rules: readonly CorsRule[]
+  rules: readonly CorsRule[],
 ): PutBucketCorsCommand {
   const command = new PutBucketCorsCommand({
     Bucket: bucket,
@@ -274,7 +295,7 @@ export function putBucketCors(
       }
       return next(args);
     },
-    { step: "build", name: "pushduckContentMd5" }
+    { step: "build", name: "pushduckContentMd5" },
   );
   return command;
 }
@@ -285,7 +306,7 @@ export function putBucketCors(
  */
 export function diffRules(
   before: readonly CorsRule[],
-  after: readonly CorsRule[]
+  after: readonly CorsRule[],
 ): string[] {
   const render = (rules: readonly CorsRule[]) =>
     JSON.stringify({ CORSRules: rules.map(toS3Rule) }, null, 2).split("\n");
@@ -294,12 +315,14 @@ export function diffRules(
 
   // Longest common subsequence, then walk it. Rule sets are a few dozen lines.
   const lcs = Array.from({ length: a.length + 1 }, () =>
-    new Array<number>(b.length + 1).fill(0)
+    new Array<number>(b.length + 1).fill(0),
   );
   for (let i = a.length - 1; i >= 0; i--) {
     for (let j = b.length - 1; j >= 0; j--) {
       lcs[i][j] =
-        a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+        a[i] === b[j]
+          ? lcs[i + 1][j + 1] + 1
+          : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
     }
   }
 
@@ -310,7 +333,10 @@ export function diffRules(
     if (i < a.length && j < b.length && a[i] === b[j]) {
       lines.push(`  ${a[i++]}`);
       j++;
-    } else if (j < b.length && (i === a.length || lcs[i][j + 1] >= lcs[i + 1][j])) {
+    } else if (
+      j < b.length &&
+      (i === a.length || lcs[i][j + 1] >= lcs[i + 1][j])
+    ) {
       lines.push(`+ ${b[j++]}`);
     } else {
       lines.push(`- ${a[i++]}`);
@@ -332,7 +358,7 @@ export interface HttpAnswer {
 /** The headers a browser sends on the preflight for this request. */
 export function preflightHeaders(
   origin: string,
-  requirement: CorsRequirement
+  requirement: CorsRequirement,
 ): Record<string, string> {
   return {
     Origin: origin,
@@ -360,32 +386,47 @@ function listHeader(value: string | undefined): string[] {
 export function readPreflight(
   answer: HttpAnswer,
   origin: string,
-  requirement: CorsRequirement
+  requirement: CorsRequirement,
 ): { allowed: boolean; detail: string } {
   const allowOrigin = answer.headers["access-control-allow-origin"];
 
   if (answer.status < 200 || answer.status >= 300) {
-    return { allowed: false, detail: `preflight rejected (HTTP ${answer.status})` };
+    return {
+      allowed: false,
+      detail: `preflight rejected (HTTP ${answer.status})`,
+    };
   }
   // MinIO refuses an origin it does not list this way: 204, no CORS headers.
   if (!allowOrigin) {
     return { allowed: false, detail: "preflight does not allow this origin" };
   }
   if (allowOrigin !== "*" && allowOrigin !== origin) {
-    return { allowed: false, detail: `preflight allows ${allowOrigin}, not this origin` };
+    return {
+      allowed: false,
+      detail: `preflight allows ${allowOrigin}, not this origin`,
+    };
   }
 
   const methods = listHeader(answer.headers["access-control-allow-methods"]);
-  if (!methods.includes("*") && !methods.includes(requirement.method.toLowerCase())) {
-    return { allowed: false, detail: `preflight does not allow ${requirement.method}` };
+  if (
+    !methods.includes("*") &&
+    !methods.includes(requirement.method.toLowerCase())
+  ) {
+    return {
+      allowed: false,
+      detail: `preflight does not allow ${requirement.method}`,
+    };
   }
 
   const headers = listHeader(answer.headers["access-control-allow-headers"]);
   const blocked = requirement.headers.find(
-    (header) => !headers.includes("*") && !headers.includes(header)
+    (header) => !headers.includes("*") && !headers.includes(header),
   );
   if (blocked) {
-    return { allowed: false, detail: `preflight does not allow the ${blocked} header` };
+    return {
+      allowed: false,
+      detail: `preflight does not allow the ${blocked} header`,
+    };
   }
 
   return { allowed: true, detail: "preflight allowed" };
@@ -400,7 +441,7 @@ export function readPreflight(
 export function readExposed(
   answer: HttpAnswer,
   origin: string,
-  names: readonly string[]
+  names: readonly string[],
 ): string[] | undefined {
   const allowOrigin = answer.headers["access-control-allow-origin"];
   if (allowOrigin !== "*" && allowOrigin !== origin) return undefined;
@@ -447,7 +488,7 @@ export interface OriginEvidence {
 export function reportOrigin(
   origin: string,
   requirements: readonly CorsRequirement[],
-  evidence: OriginEvidence
+  evidence: OriginEvidence,
 ): CheckLine[] {
   const verdicts = evidence.rules
     ? evaluateRules(evidence.rules, origin, requirements)
@@ -467,7 +508,11 @@ export function reportOrigin(
           : verdict && !allowed && verdict.ruleIndex < 0
             ? ` — ${verdict.reason}`
             : "";
-      lines.push({ label, status: allowed ? "pass" : "fail", detail: detail + note });
+      lines.push({
+        label,
+        status: allowed ? "pass" : "fail",
+        detail: detail + note,
+      });
     } else if (verdict) {
       lines.push({
         label,
@@ -478,7 +523,11 @@ export function reportOrigin(
             : verdict.reason,
       });
     } else {
-      lines.push({ label, status: "unknown", detail: "could not send a preflight or read the rules" });
+      lines.push({
+        label,
+        status: "unknown",
+        detail: "could not send a preflight or read the rules",
+      });
     }
 
     for (const name of requirement.exposes) {
@@ -488,17 +537,23 @@ export function reportOrigin(
         ? readExposed(evidence.actual, origin, [name])
         : undefined;
       const hiddenByRule =
-        verdict && verdict.ruleIndex >= 0 ? verdict.hidden.includes(name) : undefined;
+        verdict && verdict.ruleIndex >= 0
+          ? verdict.hidden.includes(name)
+          : undefined;
 
       if (fromResponse !== undefined) {
         lines.push(
           fromResponse.length === 0
-            ? { label: exposeLabel, status: "pass", detail: "exposed by the bucket's response" }
+            ? {
+                label: exposeLabel,
+                status: "pass",
+                detail: "exposed by the bucket's response",
+              }
             : {
                 label: exposeLabel,
                 status: "fail",
                 detail: `not exposed — multipart uploads fail; add ${header} to ExposeHeaders`,
-              }
+              },
         );
       } else if (hiddenByRule !== undefined) {
         lines.push(
@@ -508,7 +563,11 @@ export function reportOrigin(
                 status: "fail",
                 detail: `rule ${verdict!.ruleIndex + 1} serves this origin but does not expose ${header} — multipart uploads fail`,
               }
-            : { label: exposeLabel, status: "pass", detail: `exposed by rule ${verdict!.ruleIndex + 1}` }
+            : {
+                label: exposeLabel,
+                status: "pass",
+                detail: `exposed by rule ${verdict!.ruleIndex + 1}`,
+              },
         );
       } else {
         lines.push({

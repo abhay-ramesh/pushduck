@@ -89,7 +89,7 @@ type ClientTarget = StorageTarget & { debug: boolean };
  */
 function resolveTarget(
   config: ProviderConfig,
-  options: { debug?: boolean } = {}
+  options: { debug?: boolean } = {},
 ): ClientTarget {
   return { ...toStorageTarget(config), debug: options.debug ?? false };
 }
@@ -152,7 +152,7 @@ export function createS3Client(uploadConfig?: UploadConfig): AwsClient {
         operation: "create-s3-client",
         provider: uploadConfig.provider.provider,
         bucket: config.bucket,
-      }
+      },
     );
   }
 
@@ -239,7 +239,7 @@ export async function presignApiRequest(
     expiresIn: number;
     query?: Record<string, string>;
     headers?: Record<string, string>;
-  }
+  },
 ): Promise<string> {
   const awsClient = createS3Client(uploadConfig);
   const config = resolveTarget(uploadConfig.provider);
@@ -261,7 +261,7 @@ export async function presignApiRequest(
     // Every header passed here is one the caller means to bind. aws4fetch
     // otherwise drops `content-length` and `content-type` from the signature
     // without a word.
-    { aws: { signQuery: true, allHeaders: true } }
+    { aws: { signQuery: true, allHeaders: true } },
   );
 
   // aws4fetch signs the RFC 3986 encoding of the query but returns it
@@ -432,7 +432,7 @@ function dispositionFor(options: {
   if (!options.disposition && !options.filename) return undefined;
   return contentDisposition(
     options.disposition ?? "attachment",
-    options.filename
+    options.filename,
   );
 }
 
@@ -460,11 +460,14 @@ function dispositionFor(options: {
 export async function generatePresignedDownloadUrl(
   uploadConfig: UploadConfig,
   key: string,
-  options: number | PresignedDownloadOptions = {}
+  options: number | PresignedDownloadOptions = {},
 ): Promise<string> {
   const config = resolveTarget(uploadConfig.provider);
-  const { expiresIn = 3600, contentType, ...disposition } =
-    typeof options === "number" ? { expiresIn: options } : options;
+  const {
+    expiresIn = 3600,
+    contentType,
+    ...disposition
+  } = typeof options === "number" ? { expiresIn: options } : options;
 
   // Response overrides are query parameters, so they are signed with the URL:
   // nobody can swap the filename or type on a URL you hand out.
@@ -506,7 +509,7 @@ export async function generatePresignedDownloadUrl(
         operation: "generate-presigned-download-url",
         key,
         originalError: error instanceof Error ? error : undefined,
-      }
+      },
     );
   }
 }
@@ -561,11 +564,11 @@ export async function generatePresignedDownloadUrl(
  */
 function prepareS3UploadHeaders(
   uploadConfig: UploadConfig,
-  options: Omit<UploadFileOptions, "onProgress">
+  options: Omit<UploadFileOptions, "onProgress">,
 ): Record<string, string> {
   const headers: Record<string, string> = {};
   const { supportsAcl, acl: providerAcl } = toStorageTarget(
-    uploadConfig.provider
+    uploadConfig.provider,
   );
 
   if (options.contentType) {
@@ -611,10 +614,10 @@ function preparePresignHeaders(
   options: {
     contentType?: string;
     metadata?: Record<string, string>;
-  }
+  },
 ): { signed: Record<string, string>; unsigned: Record<string, string> } {
   const { supportsAcl, acl: providerAcl } = toStorageTarget(
-    uploadConfig.provider
+    uploadConfig.provider,
   );
   const signed: Record<string, string> = {};
   const unsigned: Record<string, string> = {};
@@ -646,13 +649,16 @@ function preparePresignHeaders(
  *
  * @internal
  */
-export function buildApiUrlFor(key: string, uploadConfig: UploadConfig): string {
+export function buildApiUrlFor(
+  key: string,
+  uploadConfig: UploadConfig,
+): string {
   return buildApiUrl(key, resolveTarget(uploadConfig.provider));
 }
 
 export async function generatePresignedUploadUrl(
   uploadConfig: UploadConfig,
-  options: PresignedUrlOptions
+  options: PresignedUrlOptions,
 ): Promise<PresignedUrlResult> {
   const config = resolveTarget(uploadConfig.provider);
   const expiresIn = options.expiresIn ?? 3600; // 1 hour default
@@ -695,7 +701,8 @@ export async function generatePresignedUploadUrl(
     return {
       url: signedUrl,
       key: options.key,
-      requiredHeaders: Object.keys(requiredHeaders).length > 0 ? requiredHeaders : undefined,
+      requiredHeaders:
+        Object.keys(requiredHeaders).length > 0 ? requiredHeaders : undefined,
     };
   } catch (error) {
     logger.error("Failed to generate presigned URL", error, {
@@ -710,7 +717,7 @@ export async function generatePresignedUploadUrl(
         operation: "generate-presigned-upload-url",
         key: options.key,
         originalError: error instanceof Error ? error : undefined,
-      }
+      },
     );
   }
 }
@@ -720,10 +727,12 @@ export async function generatePresignedUploadUrl(
  */
 export async function generatePresignedUploadUrls(
   uploadConfig: UploadConfig,
-  requests: PresignedUrlOptions[]
+  requests: PresignedUrlOptions[],
 ): Promise<PresignedUrlResult[]> {
   const results = await Promise.allSettled(
-    requests.map((options) => generatePresignedUploadUrl(uploadConfig, options))
+    requests.map((options) =>
+      generatePresignedUploadUrl(uploadConfig, options),
+    ),
   );
 
   const successfulResults: PresignedUrlResult[] = [];
@@ -739,7 +748,7 @@ export async function generatePresignedUploadUrls(
 
   if (errors.length > 0) {
     throw new Error(
-      `Failed to generate some presigned URLs: ${errors.join(", ")}`
+      `Failed to generate some presigned URLs: ${errors.join(", ")}`,
     );
   }
 
@@ -763,7 +772,7 @@ export async function generatePresignedUploadUrls(
 async function storageError(
   response: Response,
   operation: string,
-  key: string
+  key: string,
 ): Promise<UploadError> {
   // HEAD responses have no body; others carry the provider's XML <Code>.
   const body = await response.text().catch(() => "");
@@ -783,14 +792,14 @@ async function storageError(
       `Storage denied ${operation} "${key}" (403). If the object may not exist: ` +
         `S3 and R2 answer 403 instead of 404 for a missing object when the ` +
         `credential lacks s3:ListBucket on the bucket — grant it to get a 404.`,
-      { meta }
+      { meta },
     );
   }
   return new UploadError(
     "STORAGE_UNAVAILABLE",
     `Storage ${operation} "${key}" failed: ${response.status} ${response.statusText}`,
     // A 4xx will fail the same way again; only server-side failures are retried.
-    { meta, retryable: response.status >= 500 || response.status === 429 }
+    { meta, retryable: response.status >= 500 || response.status === 429 },
   );
 }
 
@@ -804,7 +813,7 @@ async function storageError(
  */
 async function headObject(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<Response | null> {
   const awsClient = createS3Client(uploadConfig);
   const config = resolveTarget(uploadConfig.provider);
@@ -837,7 +846,7 @@ function readObjectHeaders(headers: Headers) {
  */
 export async function checkFileExists(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<boolean> {
   return (await headObject(uploadConfig, key)) !== null;
 }
@@ -879,7 +888,7 @@ export interface DownloadResponseOptions {
 /** Signed GET of an object; a typed error unless the provider answers 2xx. */
 async function fetchObject(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<Response> {
   const awsClient = createS3Client(uploadConfig);
   const config = resolveTarget(uploadConfig.provider);
@@ -898,7 +907,7 @@ async function fetchObject(
  */
 export async function getObject(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<StoredObject> {
   const response = await fetchObject(uploadConfig, key);
   return {
@@ -911,7 +920,7 @@ export async function getObject(
 /** Reads a whole object into memory. */
 export async function getObjectBytes(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<Uint8Array> {
   const response = await fetchObject(uploadConfig, key);
   return new Uint8Array(await response.arrayBuffer());
@@ -920,7 +929,7 @@ export async function getObjectBytes(
 /** Reads a whole object as UTF-8 text. */
 export async function getObjectText(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<string> {
   const response = await fetchObject(uploadConfig, key);
   return response.text();
@@ -937,7 +946,7 @@ export async function getObjectText(
 export async function getObjectResponse(
   uploadConfig: UploadConfig,
   key: string,
-  options: DownloadResponseOptions = {}
+  options: DownloadResponseOptions = {},
 ): Promise<Response> {
   const upstream = await fetchObject(uploadConfig, key);
   const headers = new Headers();
@@ -994,7 +1003,7 @@ export async function copyFile(
   uploadConfig: UploadConfig,
   from: string,
   to: string,
-  options: CopyFileOptions = {}
+  options: CopyFileOptions = {},
 ): Promise<void> {
   const awsClient = createS3Client(uploadConfig);
   const config = resolveTarget(uploadConfig.provider);
@@ -1049,7 +1058,7 @@ export async function copyFile(
           operation: "COPY",
           providerCode: extractXmlValue(body, "Code") ?? undefined,
         },
-      }
+      },
     );
   }
 
@@ -1067,7 +1076,7 @@ export async function copyFile(
 export async function moveFile(
   uploadConfig: UploadConfig,
   from: string,
-  to: string
+  to: string,
 ): Promise<void> {
   await copyFile(uploadConfig, from, to);
   await deleteFile(uploadConfig, from);
@@ -1085,19 +1094,19 @@ export interface FileKeyOptions {
 
 /**
  * Generates a simple file key for S3 storage
- * 
+ *
  * By default, returns just the sanitized filename with no automatic paths.
  * Only adds a prefix if explicitly provided.
- * 
+ *
  * For custom path structures (timestamps, random IDs, metadata-based paths),
  * use the `generateKey` function in your upload configuration instead.
- * 
+ *
  * @example Basic usage (just filename)
  * ```typescript
  * generateFileKey(config, { originalName: "photo.jpg" })
  * // Returns: "photo.jpg"
  * ```
- * 
+ *
  * @example With prefix
  * ```typescript
  * generateFileKey(config, { originalName: "photo.jpg", prefix: "images" })
@@ -1106,17 +1115,13 @@ export interface FileKeyOptions {
  */
 export function generateFileKey(
   uploadConfig: UploadConfig,
-  options: FileKeyOptions
+  options: FileKeyOptions,
 ): string {
-  const {
-    originalName,
-    prefix,
-    preserveExtension = true,
-  } = options;
+  const { originalName, prefix, preserveExtension = true } = options;
 
   // Validate input
-  if (!originalName || typeof originalName !== 'string') {
-    throw new Error('originalName must be a non-empty string');
+  if (!originalName || typeof originalName !== "string") {
+    throw new Error("originalName must be a non-empty string");
   }
 
   const filename = sanitizeFilename(originalName, { preserveExtension });
@@ -1162,7 +1167,7 @@ export async function uploadFileToS3(
   uploadConfig: UploadConfig,
   file: File | Buffer,
   key: string,
-  options: UploadFileOptions = {}
+  options: UploadFileOptions = {},
 ): Promise<string> {
   const awsClient = createS3Client(uploadConfig);
   const config = resolveTarget(uploadConfig.provider);
@@ -1189,7 +1194,7 @@ export async function uploadFileToS3(
       const uint8 = new Uint8Array(file);
       body = uint8.buffer.slice(
         uint8.byteOffset,
-        uint8.byteOffset + uint8.byteLength
+        uint8.byteOffset + uint8.byteLength,
       );
       totalBytes = file.byteLength;
     }
@@ -1216,7 +1221,7 @@ export async function uploadFileToS3(
 
     if (!response.ok) {
       throw new Error(
-        `Upload failed: ${response.status} ${response.statusText}`
+        `Upload failed: ${response.status} ${response.statusText}`,
       );
     }
 
@@ -1246,7 +1251,7 @@ export async function uploadFileToS3(
       `Failed to upload file: ${
         error instanceof Error ? error.message : "Unknown error"
       }`,
-      { cause: error }
+      { cause: error },
     );
   }
 }
@@ -1259,7 +1264,7 @@ export async function uploadFileToS3(
  * Validates S3 connection and configuration
  */
 export async function validateS3Connection(
-  uploadConfig: UploadConfig
+  uploadConfig: UploadConfig,
 ): Promise<{
   success: boolean;
   error?: string;
@@ -1324,7 +1329,7 @@ export interface ListFilesResult {
  */
 export async function listFiles(
   uploadConfig: UploadConfig,
-  options: ListFilesOptions = {}
+  options: ListFilesOptions = {},
 ): Promise<FileInfo[]> {
   const result = await listFilesPaginated(uploadConfig, {
     ...options,
@@ -1338,7 +1343,7 @@ export async function listFiles(
  */
 export async function listFilesPaginated(
   uploadConfig: UploadConfig,
-  options: PaginatedListOptions = {}
+  options: PaginatedListOptions = {},
 ): Promise<ListFilesResult> {
   const awsClient = createS3Client(uploadConfig);
   const config = resolveTarget(uploadConfig.provider);
@@ -1379,7 +1384,7 @@ export async function listFilesPaginated(
 
     if (!response.ok) {
       throw new Error(
-        `Failed to list files: ${response.status} ${response.statusText}`
+        `Failed to list files: ${response.status} ${response.statusText}`,
       );
     }
 
@@ -1388,14 +1393,14 @@ export async function listFilesPaginated(
       xmlText,
       config,
       uploadConfig,
-      includeMetadata
+      includeMetadata,
     );
 
     // Parse pagination info
     const isTruncated = xmlText.includes("<IsTruncated>true</IsTruncated>");
     const nextContinuationToken = extractXmlValue(
       xmlText,
-      "NextContinuationToken"
+      "NextContinuationToken",
     );
 
     // Sort files if requested
@@ -1419,7 +1424,7 @@ export async function listFilesPaginated(
       `Failed to list files: ${
         error instanceof Error ? error.message : "Unknown error"
       }`,
-      { cause: error }
+      { cause: error },
     );
   }
 }
@@ -1430,7 +1435,7 @@ export async function listFilesPaginated(
 export async function listFilesWithPrefix(
   uploadConfig: UploadConfig,
   prefix: string,
-  options: ListFilesOptions = {}
+  options: ListFilesOptions = {},
 ): Promise<FileInfo[]> {
   return listFiles(uploadConfig, { ...options, prefix });
 }
@@ -1441,7 +1446,7 @@ export async function listFilesWithPrefix(
 export async function listFilesByExtension(
   uploadConfig: UploadConfig,
   extension: string,
-  prefix?: string
+  prefix?: string,
 ): Promise<FileInfo[]> {
   const files = await listFiles(uploadConfig, { prefix, maxFiles: 10000 });
   const ext = extension.startsWith(".") ? extension : `.${extension}`;
@@ -1455,7 +1460,7 @@ export async function listFilesBySize(
   uploadConfig: UploadConfig,
   minSize?: number,
   maxSize?: number,
-  prefix?: string
+  prefix?: string,
 ): Promise<FileInfo[]> {
   const files = await listFiles(uploadConfig, { prefix, maxFiles: 10000 });
   return files.filter((file) => {
@@ -1472,7 +1477,7 @@ export async function listFilesByDate(
   uploadConfig: UploadConfig,
   fromDate?: Date,
   toDate?: Date,
-  prefix?: string
+  prefix?: string,
 ): Promise<FileInfo[]> {
   const files = await listFiles(uploadConfig, { prefix, maxFiles: 10000 });
   return files.filter((file) => {
@@ -1487,7 +1492,7 @@ export async function listFilesByDate(
  */
 export async function listDirectories(
   uploadConfig: UploadConfig,
-  prefix: string = ""
+  prefix: string = "",
 ): Promise<string[]> {
   const awsClient = createS3Client(uploadConfig);
   const config = resolveTarget(uploadConfig.provider);
@@ -1505,7 +1510,7 @@ export async function listDirectories(
     if (prefix) {
       url.searchParams.set(
         "prefix",
-        prefix.endsWith("/") ? prefix : `${prefix}/`
+        prefix.endsWith("/") ? prefix : `${prefix}/`,
       );
     }
 
@@ -1515,7 +1520,7 @@ export async function listDirectories(
 
     if (!response.ok) {
       throw new Error(
-        `Failed to list directories: ${response.status} ${response.statusText}`
+        `Failed to list directories: ${response.status} ${response.statusText}`,
       );
     }
 
@@ -1527,7 +1532,7 @@ export async function listDirectories(
       `Failed to list directories: ${
         error instanceof Error ? error.message : "Unknown error"
       }`,
-      { cause: error }
+      { cause: error },
     );
   }
 }
@@ -1537,7 +1542,7 @@ export async function listDirectories(
  */
 export async function* listFilesPaginatedGenerator(
   uploadConfig: UploadConfig,
-  options: PaginatedListOptions = {}
+  options: PaginatedListOptions = {},
 ): AsyncGenerator<FileInfo[]> {
   let continuationToken: string | undefined = options.continuationToken;
   let hasMore = true;
@@ -1587,7 +1592,7 @@ export interface ValidationRules {
  */
 export async function getFileInfo(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<FileInfo> {
   const response = await headObject(uploadConfig, key);
   if (!response) {
@@ -1601,7 +1606,7 @@ export async function getFileInfo(
 function toFileInfo(
   uploadConfig: UploadConfig,
   key: string,
-  headers: Headers
+  headers: Headers,
 ): FileInfo {
   // Custom metadata arrives as x-amz-meta-* headers.
   const metadata: Record<string, string> = {};
@@ -1624,7 +1629,7 @@ function toFileInfo(
  */
 export async function getFilesInfo(
   uploadConfig: UploadConfig,
-  keys: string[]
+  keys: string[],
 ): Promise<FileInfoResult[]> {
   const results = await Promise.allSettled(
     keys.map(async (key) => {
@@ -1638,7 +1643,7 @@ export async function getFilesInfo(
           error: error instanceof Error ? error.message : "Unknown error",
         };
       }
-    })
+    }),
   );
 
   return results.map((result, index) => {
@@ -1662,7 +1667,7 @@ export async function getFilesInfo(
  */
 export async function getFileSize(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<number> {
   const info = await getFileInfo(uploadConfig, key);
   return info.size;
@@ -1673,7 +1678,7 @@ export async function getFileSize(
  */
 export async function getFileContentType(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<string> {
   const info = await getFileInfo(uploadConfig, key);
   return info.contentType;
@@ -1684,7 +1689,7 @@ export async function getFileContentType(
  */
 export async function getFileLastModified(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<Date> {
   const info = await getFileInfo(uploadConfig, key);
   return info.lastModified;
@@ -1695,7 +1700,7 @@ export async function getFileLastModified(
  */
 export async function getFileMetadata(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<Record<string, string>> {
   const info = await getFileInfo(uploadConfig, key);
   return info.metadata || {};
@@ -1708,7 +1713,7 @@ export async function getFileMetadata(
 export async function setFileMetadata(
   uploadConfig: UploadConfig,
   key: string,
-  metadata: Record<string, string>
+  metadata: Record<string, string>,
 ): Promise<void> {
   await copyFile(uploadConfig, key, key, { metadata });
 }
@@ -1720,7 +1725,7 @@ export async function setFileMetadata(
  */
 export async function fileExistsWithInfo(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<FileInfo | null> {
   const response = await headObject(uploadConfig, key);
   return response ? toFileInfo(uploadConfig, key, response.headers) : null;
@@ -1732,7 +1737,7 @@ export async function fileExistsWithInfo(
 export async function validateFile(
   uploadConfig: UploadConfig,
   key: string,
-  rules: ValidationRules
+  rules: ValidationRules,
 ): Promise<FileValidationResult> {
   try {
     const info = await getFileInfo(uploadConfig, key);
@@ -1751,7 +1756,7 @@ export async function validateFile(
     // Content type validation
     if (rules.allowedTypes && !rules.allowedTypes.includes(info.contentType)) {
       errors.push(
-        `Content type ${info.contentType} not in allowed types: ${rules.allowedTypes.join(", ")}`
+        `Content type ${info.contentType} not in allowed types: ${rules.allowedTypes.join(", ")}`,
       );
     }
 
@@ -1760,7 +1765,7 @@ export async function validateFile(
       const extension = info.key.split(".").pop()?.toLowerCase();
       if (!extension || !rules.requiredExtensions.includes(extension)) {
         errors.push(
-          `File extension .${extension} not in required extensions: ${rules.requiredExtensions.join(", ")}`
+          `File extension .${extension} not in required extensions: ${rules.requiredExtensions.join(", ")}`,
         );
       }
     }
@@ -1810,10 +1815,10 @@ export async function validateFile(
 export async function validateFiles(
   uploadConfig: UploadConfig,
   keys: string[],
-  rules: ValidationRules
+  rules: ValidationRules,
 ): Promise<FileValidationResult[]> {
   const results = await Promise.allSettled(
-    keys.map((key) => validateFile(uploadConfig, key, rules))
+    keys.map((key) => validateFile(uploadConfig, key, rules)),
   );
 
   return results.map((result, index) => {
@@ -1854,7 +1859,7 @@ function parseListObjectsResponse(
   xmlText: string,
   config: ClientTarget,
   uploadConfig: UploadConfig,
-  _includeMetadata: boolean
+  _includeMetadata: boolean,
 ): FileInfo[] {
   const files: FileInfo[] = [];
 
@@ -1868,7 +1873,7 @@ function parseListObjectsResponse(
     const key = extractXmlValue(contentXml, "Key");
     const size = parseInt(extractXmlValue(contentXml, "Size") || "0");
     const lastModified = new Date(
-      extractXmlValue(contentXml, "LastModified") || Date.now()
+      extractXmlValue(contentXml, "LastModified") || Date.now(),
     );
     const etag = extractXmlValue(contentXml, "ETag")?.replace(/"/g, "") || "";
 
@@ -1921,7 +1926,7 @@ function extractXmlValue(xml: string, tagName: string): string | null {
 function sortFiles(
   files: FileInfo[],
   sortBy: "key" | "size" | "modified",
-  sortOrder: "asc" | "desc"
+  sortOrder: "asc" | "desc",
 ): FileInfo[] {
   const sorted = [...files].sort((a, b) => {
     let comparison = 0;
@@ -1953,7 +1958,7 @@ function sortFiles(
  */
 export async function deleteFile(
   uploadConfig: UploadConfig,
-  key: string
+  key: string,
 ): Promise<void> {
   const awsClient = createS3Client(uploadConfig);
   const config = uploadConfig.provider;
@@ -1983,7 +1988,7 @@ export async function deleteFile(
           operation: "delete-file",
           key,
           statusCode: response.status,
-        }
+        },
       );
     }
 
@@ -2004,7 +2009,7 @@ export async function deleteFile(
         operation: "delete-file",
         key,
         originalError: error instanceof Error ? error : undefined,
-      }
+      },
     );
   }
 }
@@ -2014,7 +2019,7 @@ export async function deleteFile(
  */
 export async function deleteFiles(
   uploadConfig: UploadConfig,
-  keys: string[]
+  keys: string[],
 ): Promise<DeleteFilesResult> {
   if (keys.length === 0) {
     return { deleted: [], errors: [] };
@@ -2064,7 +2069,7 @@ export async function deleteFiles(
       {
         operation: "delete-files-batch",
         originalError: error instanceof Error ? error : undefined,
-      }
+      },
     );
   }
 }
@@ -2075,7 +2080,7 @@ export async function deleteFiles(
 export async function deleteFilesByPrefix(
   uploadConfig: UploadConfig,
   prefix: string,
-  options: { dryRun?: boolean; maxFiles?: number } = {}
+  options: { dryRun?: boolean; maxFiles?: number } = {},
 ): Promise<DeleteByPrefixResult> {
   const { dryRun = false, maxFiles = 10000 } = options;
 
@@ -2120,7 +2125,7 @@ export async function deleteFilesByPrefix(
       `Failed to delete files by prefix: ${
         error instanceof Error ? error.message : "Unknown error"
       }`,
-      { cause: error }
+      { cause: error },
     );
   }
 }
@@ -2131,7 +2136,7 @@ export async function deleteFilesByPrefix(
 async function deleteBatch(
   awsClient: AwsClient,
   config: ClientTarget,
-  keys: string[]
+  keys: string[],
 ): Promise<DeleteFilesResult> {
   // Create XML payload for batch delete
   const deleteXml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -2156,7 +2161,7 @@ async function deleteBatch(
 
   if (!response.ok) {
     throw new Error(
-      `Batch delete failed: ${response.status} ${response.statusText}`
+      `Batch delete failed: ${response.status} ${response.statusText}`,
     );
   }
 

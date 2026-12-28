@@ -27,7 +27,7 @@ const TEMP_SESSION_TOKEN =
 
 function buildStorage(
   provider: "aws" | "minio" | "digitalOceanSpaces" | "cloudflareR2",
-  overrides: Record<string, unknown> = {}
+  overrides: Record<string, unknown> = {},
 ) {
   const base = {
     bucket: "test-bucket",
@@ -59,14 +59,14 @@ describe("temporary credentials", () => {
     const storage = buildStorage("aws", { sessionToken: TEMP_SESSION_TOKEN });
 
     const url = new URL(
-      (await storage.upload.presignedUrl({ key: "uploads/photo.jpg" })).url
+      (await storage.upload.presignedUrl({ key: "uploads/photo.jpg" })).url,
     );
 
     // The whole point: SigV4 rejects a temporary credential presented without
     // its session token, so this parameter is the difference between a working
     // URL and a guaranteed 403.
     expect(url.searchParams.get("X-Amz-Security-Token")).toBe(
-      TEMP_SESSION_TOKEN
+      TEMP_SESSION_TOKEN,
     );
   });
 
@@ -74,11 +74,11 @@ describe("temporary credentials", () => {
     const storage = buildStorage("aws", { sessionToken: TEMP_SESSION_TOKEN });
 
     const url = new URL(
-      await storage.download.presignedUrl("uploads/photo.jpg", 3600)
+      await storage.download.presignedUrl("uploads/photo.jpg", 3600),
     );
 
     expect(url.searchParams.get("X-Amz-Security-Token")).toBe(
-      TEMP_SESSION_TOKEN
+      TEMP_SESSION_TOKEN,
     );
   });
 
@@ -91,7 +91,7 @@ describe("temporary credentials", () => {
         await buildStorage("aws", {
           sessionToken: TEMP_SESSION_TOKEN,
         }).upload.presignedUrl({ key: "uploads/photo.jpg" })
-      ).url
+      ).url,
     );
 
     const withOtherToken = new URL(
@@ -99,11 +99,11 @@ describe("temporary credentials", () => {
         await buildStorage("aws", {
           sessionToken: `${TEMP_SESSION_TOKEN}DIFFERENT`,
         }).upload.presignedUrl({ key: "uploads/photo.jpg" })
-      ).url
+      ).url,
     );
 
     expect(withToken.searchParams.get("X-Amz-Signature")).not.toBe(
-      withOtherToken.searchParams.get("X-Amz-Signature")
+      withOtherToken.searchParams.get("X-Amz-Signature"),
     );
   });
 
@@ -111,9 +111,11 @@ describe("temporary credentials", () => {
     // An empty `X-Amz-Security-Token` is not the same as no token: S3 treats
     // the parameter as present and fails the signature.
     const url = new URL(
-      (await buildStorage("aws").upload.presignedUrl({
-        key: "uploads/photo.jpg",
-      })).url
+      (
+        await buildStorage("aws").upload.presignedUrl({
+          key: "uploads/photo.jpg",
+        })
+      ).url,
     );
 
     expect(url.searchParams.has("X-Amz-Security-Token")).toBe(false);
@@ -127,7 +129,7 @@ describe("temporary credentials", () => {
         await buildStorage("aws", { sessionToken: "" }).upload.presignedUrl({
           key: "uploads/photo.jpg",
         })
-      ).url
+      ).url,
     );
 
     expect(url.searchParams.has("X-Amz-Security-Token")).toBe(false);
@@ -146,12 +148,12 @@ describe("temporary credentials across S3-compatible providers", () => {
       });
 
       const url = new URL(
-        (await storage.upload.presignedUrl({ key: "uploads/photo.jpg" })).url
+        (await storage.upload.presignedUrl({ key: "uploads/photo.jpg" })).url,
       );
 
       expect(url.searchParams.get("X-Amz-Security-Token")).toBe(
-        TEMP_SESSION_TOKEN
+        TEMP_SESSION_TOKEN,
       );
-    }
+    },
   );
 });

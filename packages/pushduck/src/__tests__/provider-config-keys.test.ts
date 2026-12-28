@@ -42,7 +42,10 @@ describe("dropped configuration keys are reported", () => {
   it("warns when an unrecognised option is discarded", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
-    createProvider("aws", { ...AWS_BASE, definitelyNotAnOption: true } as never);
+    createProvider("aws", {
+      ...AWS_BASE,
+      definitelyNotAnOption: true,
+    } as never);
 
     expect(warn).toHaveBeenCalled();
     const message = warn.mock.calls.map((call) => String(call[0])).join(" ");
@@ -103,16 +106,24 @@ describe("legitimate configuration stays quiet", () => {
     // is ever dropped from a provider spec again, this fails loudly.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
-    for (const provider of ["aws", "minio", "digitalOceanSpaces", "cloudflareR2"]) {
-      createProvider(provider as never, {
-        bucket: "b",
-        region: "us-east-1",
-        accessKeyId: "k",
-        secretAccessKey: "s",
-        sessionToken: "tok",
-        accountId: provider === "cloudflareR2" ? "acct" : undefined,
-        endpoint: provider === "aws" ? undefined : "https://example.com",
-      } as never);
+    for (const provider of [
+      "aws",
+      "minio",
+      "digitalOceanSpaces",
+      "cloudflareR2",
+    ]) {
+      createProvider(
+        provider as never,
+        {
+          bucket: "b",
+          region: "us-east-1",
+          accessKeyId: "k",
+          secretAccessKey: "s",
+          sessionToken: "tok",
+          accountId: provider === "cloudflareR2" ? "acct" : undefined,
+          endpoint: provider === "aws" ? undefined : "https://example.com",
+        } as never,
+      );
     }
 
     const message = warn.mock.calls.map((call) => String(call[0])).join(" ");
@@ -151,7 +162,7 @@ describe("resolution behaviour is unchanged", () => {
 
   it("still throws for an unknown provider", () => {
     expect(() => createProvider("nope" as never, {} as never)).toThrow(
-      /unknown provider/i
+      /unknown provider/i,
     );
   });
 });

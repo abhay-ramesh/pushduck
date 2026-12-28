@@ -41,7 +41,7 @@ describe("Upload Client Custom Domain Integration", () => {
     const fileUrl = getFileUrl(config, nestedKey);
 
     expect(fileUrl).toBe(
-      "https://cdn.example.com/uploads/user-123/profile/avatar.jpg"
+      "https://cdn.example.com/uploads/user-123/profile/avatar.jpg",
     );
   });
 
@@ -87,7 +87,7 @@ describe("Upload Client Custom Domain Integration", () => {
 
     // Should fall back to standard S3 URL
     expect(fileUrl).toBe(
-      "https://test-bucket.s3.us-east-1.amazonaws.com/uploads/test-image.jpg"
+      "https://test-bucket.s3.us-east-1.amazonaws.com/uploads/test-image.jpg",
     );
   });
 

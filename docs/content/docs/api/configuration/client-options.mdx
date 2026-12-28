@@ -176,7 +176,8 @@ Pass these to a route call, for example `upload.imageUpload({ onComplete })`:
 <TypeTable
   type={{
     onStart: {
-      description: "Called once the server has accepted the request, before any bytes are sent",
+      description:
+        "Called once the server has accepted the request, before any bytes are sent",
       type: "(files: S3FileMetadata[]) => void | Promise<void>",
     },
     onProgress: {
@@ -184,11 +185,13 @@ Pass these to a route call, for example `upload.imageUpload({ onComplete })`:
       type: "(progress: number) => void",
     },
     onComplete: {
-      description: "Called when the batch settles, with the files that uploaded. Not called if none did",
+      description:
+        "Called when the batch settles, with the files that uploaded. Not called if none did",
       type: "(results: S3UploadedFile[]) => void | Promise<void>",
     },
     onError: {
-      description: "Called once per failed file, or once if the whole request is rejected",
+      description:
+        "Called once per failed file, or once if the whole request is rejected",
       type: "(error: UploadError) => void",
     },
     endpoint: {
@@ -311,6 +314,7 @@ See [useUploadRoute](/docs/api/client/use-upload-route) for every option and ret
 
     // upload.nonExistentRoute() is a TypeScript error
     ```
+
   </Card>
   
   <Card title="IntelliSense Support" description="Full autocomplete for all routes">

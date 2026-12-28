@@ -148,10 +148,15 @@ describe.skipIf(!built)("declaration emit in a consumer package", () => {
         expect(await emitDeclarations(tsc, mode, files)).toBe("");
       });
 
-      it.concurrent(`${name}: every build-result type can be written out`, async () => {
-        const options = { isolatedDeclarations: true };
-        expect(await emitDeclarations(tsc, mode, ["annotated.ts"], options)).toBe("");
-      });
+      it.concurrent(
+        `${name}: every build-result type can be written out`,
+        async () => {
+          const options = { isolatedDeclarations: true };
+          expect(
+            await emitDeclarations(tsc, mode, ["annotated.ts"], options),
+          ).toBe("");
+        },
+      );
     }
   }
 });

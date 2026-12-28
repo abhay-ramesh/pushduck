@@ -34,7 +34,7 @@ describe("decodeBase64", () => {
       const encoded = Buffer.from(bytes).toString("base64");
 
       expect(Array.from(decodeBase64(encoded)), `length ${length}`).toEqual(
-        Array.from(bytes)
+        Array.from(bytes),
       );
     }
   });
@@ -73,7 +73,7 @@ describe("createBlobChunkReader", () => {
 
     const chunk = (await reader.read(10, 20)) as Blob;
     expect(new Uint8Array(await chunk.arrayBuffer())).toEqual(
-      bytes.slice(10, 20)
+      bytes.slice(10, 20),
     );
   });
 });
@@ -84,7 +84,7 @@ describe("createRangeChunkReader", () => {
 
   it("reads only the requested range, never the whole file", async () => {
     const readRange = vi.fn(async (start: number, end: number) =>
-      source.slice(start, end)
+      source.slice(start, end),
     );
     const reader = createRangeChunkReader({ size: source.length, readRange });
 
@@ -114,7 +114,7 @@ describe("createRangeChunkReader", () => {
     });
 
     await expect(reader.read(0, 100)).rejects.toThrow(
-      /returned 99 bytes for a 100-byte range/
+      /returned 99 bytes for a 100-byte range/,
     );
   });
 
@@ -144,7 +144,8 @@ describe("createRangeChunkReader", () => {
 function createServer() {
   return vi.fn(async (input: RequestInfo, init?: RequestInit) => {
     const action =
-      new URL(String(input), "http://x").searchParams.get("action") ?? "presign";
+      new URL(String(input), "http://x").searchParams.get("action") ??
+      "presign";
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     const reply = (payload: unknown) =>
       new Response(JSON.stringify(payload), {
@@ -168,7 +169,7 @@ function createServer() {
           body.partNumbers.map((partNumber: number) => ({
             partNumber,
             url: `https://storage.example/part/${partNumber}`,
-          }))
+          })),
         );
       case "multipart-complete":
         return reply({
@@ -324,9 +325,7 @@ describe("the engine's reader seam", () => {
     // supplies a reader for URI assets and lets web `File`s take the free path.
     const engine = buildEngine({ createChunkReader: () => undefined });
 
-    await engine.upload([
-      new File([new Uint8Array(SIZE)], "video.mp4"),
-    ]);
+    await engine.upload([new File([new Uint8Array(SIZE)], "video.mp4")]);
 
     expect(engine.getSnapshot().files[0].status).toBe("success");
   });

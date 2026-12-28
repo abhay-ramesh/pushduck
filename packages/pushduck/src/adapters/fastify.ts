@@ -34,7 +34,7 @@ export function toFastifyHandler(handlers: {
 }) {
   return async (
     request: FastifyRequestLike,
-    reply: FastifyReplyLike
+    reply: FastifyReplyLike,
   ): Promise<void> => {
     try {
       const method = request.method as "GET" | "POST";
@@ -112,7 +112,7 @@ function convertFastifyToWebRequest(request: FastifyRequestLike): Request {
  */
 async function convertWebResponseToFastify(
   response: Response,
-  reply: FastifyReplyLike
+  reply: FastifyReplyLike,
 ): Promise<void> {
   // Set status code
   reply.status(response.status);

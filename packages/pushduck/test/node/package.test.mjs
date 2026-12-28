@@ -21,7 +21,7 @@ import { createUploadConfig } from "pushduck/server";
 
 const require = createRequire(import.meta.url);
 const { exports } = JSON.parse(
-  readFileSync(new URL("../../package.json", import.meta.url), "utf8")
+  readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
 );
 
 describe("every entry point", () => {
@@ -37,7 +37,7 @@ describe("every entry point", () => {
       assert.ok(esm.length > 0, "exports nothing");
       assert.deepEqual(
         esm.filter((key) => key !== "default" && key !== "module.exports"),
-        cjs.filter((key) => key !== "default")
+        cjs.filter((key) => key !== "default"),
       );
     });
   }
@@ -66,7 +66,7 @@ describe("signing an upload over HTTP", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ files: [file] }),
-      }
+      },
     );
     return { status: response.status, body: await response.json() };
   }
@@ -89,7 +89,7 @@ describe("signing an upload over HTTP", () => {
     });
     assert.ok(
       !JSON.stringify(refused.body).includes("X-Amz-Signature"),
-      "an oversized file was signed"
+      "an oversized file was signed",
     );
   }
 

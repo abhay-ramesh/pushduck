@@ -4,7 +4,7 @@ import ora from "ora";
 
 export async function installDependencies(
   packageManager: "npm" | "yarn" | "pnpm",
-  cwd: string
+  cwd: string,
 ): Promise<void> {
   const spinner = ora("Installing dependencies...").start();
 
@@ -33,9 +33,9 @@ export async function installDependencies(
     console.log(
       chalk.gray(
         `  ${packageManager} ${getInstallArgs(packageManager).join(
-          " "
-        )} pushduck react-dropzone`
-      )
+          " ",
+        )} pushduck react-dropzone`,
+      ),
     );
     throw error;
   }

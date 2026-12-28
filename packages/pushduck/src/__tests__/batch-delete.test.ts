@@ -149,7 +149,7 @@ describe("deleteFiles", () => {
     });
 
     await expect(
-      deleteFiles(makeMockConfig() as any, ["uploads/file.jpg"])
+      deleteFiles(makeMockConfig() as any, ["uploads/file.jpg"]),
     ).rejects.toThrow("Failed to delete files");
   });
 

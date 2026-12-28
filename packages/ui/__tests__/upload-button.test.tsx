@@ -51,7 +51,7 @@ describe("UploadButton — rendering", () => {
   it("renders custom children over the default label", () => {
     installFetch();
     const { getByRole } = render(
-      <UploadButton route="imageUpload">Pick a photo</UploadButton>
+      <UploadButton route="imageUpload">Pick a photo</UploadButton>,
     );
     expect(getByRole("button").textContent).toContain("Pick a photo");
   });
@@ -61,7 +61,7 @@ describe("UploadButton — rendering", () => {
     // the user the wrong files.
     installFetch();
     const { container } = render(
-      <UploadButton route="imageUpload" accept="image/png" multiple />
+      <UploadButton route="imageUpload" accept="image/png" multiple />,
     );
 
     const input = inputOf(container);
@@ -78,7 +78,7 @@ describe("UploadButton — rendering", () => {
   it("merges a custom className", () => {
     installFetch();
     const { getByRole } = render(
-      <UploadButton route="imageUpload" className="my-class" />
+      <UploadButton route="imageUpload" className="my-class" />,
     );
     expect(getByRole("button").className).toContain("my-class");
   });
@@ -98,7 +98,7 @@ describe("UploadButton — selecting files", () => {
     installFetch();
     const onFilesSelected = vi.fn();
     const { container } = render(
-      <UploadButton route="imageUpload" onFilesSelected={onFilesSelected} />
+      <UploadButton route="imageUpload" onFilesSelected={onFilesSelected} />,
     );
 
     const file = makeFile("a.jpg");
@@ -135,7 +135,7 @@ describe("UploadButton — selecting files", () => {
     const fetchMock = installFetch();
     const onFilesSelected = vi.fn();
     const { container } = render(
-      <UploadButton route="imageUpload" onFilesSelected={onFilesSelected} />
+      <UploadButton route="imageUpload" onFilesSelected={onFilesSelected} />,
     );
 
     await selectFiles(inputOf(container), []);
@@ -147,7 +147,7 @@ describe("UploadButton — selecting files", () => {
   it("opens the picker when the button is clicked", () => {
     installFetch();
     const { container, getByRole } = render(
-      <UploadButton route="imageUpload" />
+      <UploadButton route="imageUpload" />,
     );
 
     const click = vi.spyOn(inputOf(container), "click");
@@ -161,7 +161,7 @@ describe("UploadButton — disabled", () => {
   it("does not open the picker when disabled", () => {
     installFetch();
     const { container, getByRole } = render(
-      <UploadButton route="imageUpload" disabled />
+      <UploadButton route="imageUpload" disabled />,
     );
 
     const click = vi.spyOn(inputOf(container), "click");
@@ -175,9 +175,7 @@ describe("UploadButton — disabled", () => {
     // Otherwise the input remains reachable by keyboard and by tests, and a
     // "disabled" component still uploads.
     installFetch();
-    const { container } = render(
-      <UploadButton route="imageUpload" disabled />
-    );
+    const { container } = render(<UploadButton route="imageUpload" disabled />);
     expect(inputOf(container).disabled).toBe(true);
   });
 });
@@ -187,7 +185,7 @@ describe("UploadButton — callbacks", () => {
     installFetch();
     const onUploadComplete = vi.fn();
     const { container } = render(
-      <UploadButton route="imageUpload" onUploadComplete={onUploadComplete} />
+      <UploadButton route="imageUpload" onUploadComplete={onUploadComplete} />,
     );
 
     await selectFiles(inputOf(container), [makeFile()]);
@@ -202,7 +200,7 @@ describe("UploadButton — callbacks", () => {
     installFetch({ fail: true });
     const onUploadError = vi.fn();
     const { container } = render(
-      <UploadButton route="imageUpload" onUploadError={onUploadError} />
+      <UploadButton route="imageUpload" onUploadError={onUploadError} />,
     );
 
     await selectFiles(inputOf(container), [makeFile()]);

@@ -8,10 +8,7 @@
  */
 
 import { describe, expect, it, vi } from "bun:test";
-import {
-  type FileInfo,
-  type ListFilesOptions,
-} from "../core/storage/client";
+import { type FileInfo, type ListFilesOptions } from "../core/storage/client";
 
 // Mock the upload config
 vi.mock("../core/config/upload-config", () => ({
@@ -89,7 +86,7 @@ describe("List Operations", () => {
 
       // Sort by date
       const byDate = [...mockFiles].sort(
-        (a, b) => a.lastModified.getTime() - b.lastModified.getTime()
+        (a, b) => a.lastModified.getTime() - b.lastModified.getTime(),
       );
       expect(byDate[0].key).toBe("users/123/avatar.jpg"); // Oldest
       expect(byDate[2].key).toBe("users/456/profile.png"); // Newest
@@ -179,7 +176,7 @@ describe("Metadata Operations", () => {
 
       expect(invalidSizeResult.valid).toBe(false);
       expect(invalidSizeResult.errors).toContain(
-        "File size 10485760 bytes exceeds maximum 5242880 bytes"
+        "File size 10485760 bytes exceeds maximum 5242880 bytes",
       );
     });
 
@@ -199,7 +196,7 @@ describe("Metadata Operations", () => {
 
       expect(result.valid).toBe(false);
       expect(result.errors[0]).toContain(
-        "Content type application/pdf is not allowed"
+        "Content type application/pdf is not allowed",
       );
     });
 
@@ -225,7 +222,7 @@ describe("Developer Use Cases", () => {
     it("should demonstrate user file gallery use case", async () => {
       const userId = "123";
       const userFiles = mockFiles.filter((f) =>
-        f.key.startsWith(`users/${userId}/`)
+        f.key.startsWith(`users/${userId}/`),
       );
 
       const gallery = userFiles.map((file) => ({
@@ -302,7 +299,7 @@ describe("Developer Use Cases", () => {
           }
           return acc;
         },
-        {} as Record<string, FileInfo[]>
+        {} as Record<string, FileInfo[]>,
       );
 
       expect(largeFiles).toHaveLength(2);
@@ -319,7 +316,7 @@ describe("Developer Use Cases", () => {
 
       // Step 1: Find all user files
       const userFiles = mockFiles.filter((f) =>
-        f.key.startsWith(`users/${userId}/`)
+        f.key.startsWith(`users/${userId}/`),
       );
 
       // Step 2: Identify files to delete (mock - e.g., old temp files)
@@ -334,7 +331,7 @@ describe("Developer Use Cases", () => {
       const filesToDelete = [...tempFiles, ...oldFiles];
       const spaceSaved = filesToDelete.reduce(
         (sum, file) => sum + file.size,
-        0
+        0,
       );
 
       expect(userFiles).toHaveLength(2);
@@ -393,13 +390,13 @@ describe("Usage Examples", () => {
     // 1. List user files
     console.log("1. List user files:");
     console.log(
-      '   const userFiles = await listFilesWithPrefix("users/123/");'
+      '   const userFiles = await listFilesWithPrefix("users/123/");',
     );
 
     // 2. Get file information
     console.log("2. Get file details:");
     console.log(
-      '   const fileInfo = await getFileInfo("users/123/avatar.jpg");'
+      '   const fileInfo = await getFileInfo("users/123/avatar.jpg");',
     );
 
     // 3. Validate files
@@ -412,14 +409,14 @@ describe("Usage Examples", () => {
     // 4. Filter and sort
     console.log("4. Filter and sort:");
     console.log(
-      '   const images = await listFilesByExtension("jpg", "users/123/");'
+      '   const images = await listFilesByExtension("jpg", "users/123/");',
     );
     console.log("   const largeFiles = await listFilesBySize(1024 * 1024);");
 
     // 5. Paginated listing
     console.log("5. Handle large datasets:");
     console.log(
-      "   for await (const batch of listFilesPaginatedGenerator()) {"
+      "   for await (const batch of listFilesPaginatedGenerator()) {",
     );
     console.log("     await processBatch(batch);");
     console.log("   }");

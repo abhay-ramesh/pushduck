@@ -14,7 +14,9 @@ import { Steps, Step } from "fumadocs-ui/components/steps";
 Pushduck provides **universal file upload handlers** that work with any web framework through a single, consistent API. Write your upload logic once and deploy it anywhere!
 
 <Callout type="info">
-  **Universal Design**: Pushduck uses Web Standards (Request/Response) at its core, making it compatible with both Web Standards frameworks and those with custom request/response APIs without framework-specific code.
+  **Universal Design**: Pushduck uses Web Standards (Request/Response) at its
+  core, making it compatible with both Web Standards frameworks and those with
+  custom request/response APIs without framework-specific code.
 </Callout>
 
 ## Universal API
@@ -23,12 +25,12 @@ All frameworks use the same core API:
 
 ```typescript
 // `upload` comes from createUploadConfig()...build(), shown below
-import { upload } from './lib/upload';
+import { upload } from "./lib/upload";
 
 const uploadRouter = upload.createRouter({
   imageUpload: upload.image().maxSize("5MB"),
   documentUpload: upload.file().maxSize("10MB"),
-  videoUpload: upload.file().maxSize("100MB").accept(["video/*"])
+  videoUpload: upload.file().maxSize("100MB").accept(["video/*"]),
 });
 
 // Universal handlers - work with ANY framework
@@ -53,6 +55,7 @@ different answers. Read the table for your situation before adopting.
     Next.js App Router · Hono · Elysia · Bun · Deno · Astro · SvelteKit · Nuxt/Nitro · Remix ·
     TanStack Start · SolidStart · Fresh · Qwik · Cloudflare Workers ·
     Vercel & Netlify edge
+
   </Card>
 
   <Card
@@ -63,6 +66,7 @@ different answers. Read the table for your situation before adopting.
     **A small adapter is provided.**
 
     Next.js Pages Router · Express · Fastify
+
   </Card>
 </Cards>
 
@@ -72,14 +76,14 @@ Every binding wraps the **same upload engine**, so behaviour — progress, speed
 ETA, cancellation, metadata, lifecycle hooks — is identical. Only the return
 shape changes, to match each framework's idiom.
 
-| Frontend | Import | Entry point | State comes back as |
-| --- | --- | --- | --- |
-| React, Next.js | `pushduck/client` | `useUploadRoute` | plain values |
-| React Native, Expo | `pushduck/react-native` | `useUploadRoute` | plain values |
-| Vue, Nuxt | `pushduck/vue` | `useUploadRoute` | `ComputedRef`s |
-| Svelte, SvelteKit | `pushduck/svelte` | `createUploadRoute` | a readable store |
-| SolidJS, SolidStart | `pushduck/solid` | `createUploadRoute` | `[state, actions]` |
-| Anything else | `pushduck/core` | `createUploadEngine` | `subscribe` / `getSnapshot` |
+| Frontend            | Import                  | Entry point          | State comes back as         |
+| ------------------- | ----------------------- | -------------------- | --------------------------- |
+| React, Next.js      | `pushduck/client`       | `useUploadRoute`     | plain values                |
+| React Native, Expo  | `pushduck/react-native` | `useUploadRoute`     | plain values                |
+| Vue, Nuxt           | `pushduck/vue`          | `useUploadRoute`     | `ComputedRef`s              |
+| Svelte, SvelteKit   | `pushduck/svelte`       | `createUploadRoute`  | a readable store            |
+| SolidJS, SolidStart | `pushduck/solid`        | `createUploadRoute`  | `[state, actions]`          |
+| Anything else       | `pushduck/core`         | `createUploadEngine` | `subscribe` / `getSnapshot` |
 
 <Callout type="info">
   **No binding for your framework?** `pushduck/core` is the engine with no
@@ -107,6 +111,7 @@ shape changes, to match each framework's idiom.
       return uploadRouter.handler(ctx.request); // or c.req.raw
     });
     ```
+
   </Tab>
   
   <Tab value="Next.js">
@@ -121,6 +126,7 @@ shape changes, to match each framework's idiom.
     import { toNextJsHandler } from 'pushduck/adapters';
     export const { GET, POST } = toNextJsHandler(uploadRouter.handlers);
     ```
+
   </Tab>
   
   <Tab value="Express">
@@ -133,6 +139,7 @@ shape changes, to match each framework's idiom.
     app.use(express.json()); // the adapter reads the parsed body
     app.use('/api/upload', toExpressHandler(uploadRouter.handlers));
     ```
+
   </Tab>
   
   <Tab value="Fastify">
@@ -144,6 +151,7 @@ shape changes, to match each framework's idiom.
     const fastify = Fastify();
     fastify.all('/api/upload', toFastifyHandler(uploadRouter.handlers));
     ```
+
   </Tab>
 </Tabs>
 
@@ -159,18 +167,16 @@ shape changes, to match each framework's idiom.
     // Core handler signature
     type Handler = (request: Request) => Promise<Response>
     ```
+
   </Step>
 
-  <Step>
-    **Framework Compatibility**
-    
-    Modern frameworks expose Web Standard objects directly:
-    - **Hono**: `c.req.raw` is a Web `Request`
-    - **Elysia**: `context.request` is a Web `Request`  
-    - **Bun**: Native Web `Request` support
-    - **TanStack Start**: `{ request }` is a Web `Request`
-    - **SolidJS Start**: `event.request` is a Web `Request`
-  </Step>
+<Step>
+  **Framework Compatibility** Modern frameworks expose Web Standard objects
+  directly: - **Hono**: `c.req.raw` is a Web `Request` - **Elysia**:
+  `context.request` is a Web `Request` - **Bun**: Native Web `Request` support -
+  **TanStack Start**: `{request}` is a Web `Request` - **SolidJS Start**:
+  `event.request` is a Web `Request`
+</Step>
 
   <Step>
     **Framework Adapters**
@@ -185,6 +191,7 @@ shape changes, to match each framework's idiom.
     // 3. Writes the Web Response to Express's res
     app.use('/api/upload', toExpressHandler(uploadRouter.handlers));
     ```
+
   </Step>
 </Steps>
 
@@ -193,17 +200,17 @@ shape changes, to match each framework's idiom.
 Your upload configuration is identical across all frameworks:
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig } from "pushduck/server";
 
 const { upload } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -216,7 +223,10 @@ export const uploadRouter = upload.createRouter({
       const userId = await getUserId(req);
       return { userId, category: "images" };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Document uploads
   documentUpload: upload
@@ -227,7 +237,10 @@ export const uploadRouter = upload.createRouter({
       const userId = await getUserId(req);
       return { userId, category: "documents" };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Video uploads
   videoUpload: upload
@@ -238,7 +251,10 @@ export const uploadRouter = upload.createRouter({
       const userId = await getUserId(req);
       return { userId, category: "videos" };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" })
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 });
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -249,11 +265,11 @@ export type AppUploadRouter = typeof uploadRouter;
 The client-side code is identical regardless of your backend framework:
 
 ```typescript title="lib/upload-client.ts"
-import { createUploadClient } from 'pushduck/client';
-import type { AppUploadRouter } from './upload';
+import { createUploadClient } from "pushduck/client";
+import type { AppUploadRouter } from "./upload";
 
 export const upload = createUploadClient<AppUploadRouter>({
-  endpoint: '/api/upload'
+  endpoint: "/api/upload",
 });
 ```
 
@@ -291,20 +307,29 @@ export function UploadForm() {
 ## Benefits of Universal Design
 
 <Cards>
-  <Card title="Framework Flexibility" description="Switch frameworks without rewriting upload logic">
-    Migrate from Express to Hono or Next.js to Bun without changing your upload implementation.
+  <Card
+    title="Framework Flexibility"
+    description="Switch frameworks without rewriting upload logic"
+  >
+    Migrate from Express to Hono or Next.js to Bun without changing your upload
+    implementation.
   </Card>
-  
-  <Card title="Performance" description="Zero overhead for modern frameworks">
-    Web Standards native frameworks get direct handler access with no adapter overhead.
-  </Card>
-  
-  <Card title="Developer Experience" description="One API to learn, works everywhere">
-    Master pushduck once and use it with any framework in your toolkit.
-  </Card>
-  
+
+<Card title="Performance" description="Zero overhead for modern frameworks">
+  Web Standards native frameworks get direct handler access with no adapter
+  overhead.
+</Card>
+
+<Card
+  title="Developer Experience"
+  description="One API to learn, works everywhere"
+>
+  Master pushduck once and use it with any framework in your toolkit.
+</Card>
+
   <Card title="Future Proof" description="Built on Web Standards">
-    As more frameworks adopt Web Standards, they automatically work with pushduck.
+    As more frameworks adopt Web Standards, they automatically work with
+    pushduck.
   </Card>
 </Cards>
 
@@ -316,15 +341,15 @@ Choose your framework integration guide:
   <Card title="Next.js" href="/docs/integrations/nextjs">
     Complete guide for Next.js App Router and Pages Router
   </Card>
-  
-  <Card title="Hono" href="/docs/integrations/hono">
-    Fast, lightweight, built on Web Standards
-  </Card>
-  
-  <Card title="Elysia" href="/docs/integrations/elysia">
-    TypeScript-first framework with Bun
-  </Card>
-  
+
+<Card title="Hono" href="/docs/integrations/hono">
+  Fast, lightweight, built on Web Standards
+</Card>
+
+<Card title="Elysia" href="/docs/integrations/elysia">
+  TypeScript-first framework with Bun
+</Card>
+
   <Card title="Express" href="/docs/integrations/express">
     Classic Node.js framework integration
   </Card>
@@ -333,5 +358,6 @@ Choose your framework integration guide:
 ---
 
 <Callout type="success">
-  **Universal by Design**: Write once, run anywhere. Pushduck's universal handlers make file uploads work across the entire JavaScript ecosystem.
-</Callout> 
+  **Universal by Design**: Write once, run anywhere. Pushduck's universal
+  handlers make file uploads work across the entire JavaScript ecosystem.
+</Callout>

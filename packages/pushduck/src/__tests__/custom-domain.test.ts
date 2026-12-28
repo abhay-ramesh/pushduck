@@ -37,16 +37,24 @@ describe("customDomain", () => {
     ["https://cdn.example.com/", "https://cdn.example.com/avatars/a.png"],
     ["https://cdn.example.com//", "https://cdn.example.com/avatars/a.png"],
     // A path prefix is a CDN behaviour mapped onto the bucket; keys go below it.
-    ["https://cdn.example.com/media/", "https://cdn.example.com/media/avatars/a.png"],
+    [
+      "https://cdn.example.com/media/",
+      "https://cdn.example.com/media/avatars/a.png",
+    ],
     ["  pub-123.r2.dev  ", "https://pub-123.r2.dev/avatars/a.png"],
   ])("%j makes public URLs like %s", (customDomain, expected) => {
     expect(publicUrl(customDomain)).toBe(expected);
   });
 
   it("is stored normalised, so every reader sees the same value", () => {
-    const config = createProvider("aws", { ...KEYS, customDomain: "cdn.example.com/" });
+    const config = createProvider("aws", {
+      ...KEYS,
+      customDomain: "cdn.example.com/",
+    });
     expect(config.customDomain).toBe("https://cdn.example.com");
-    expect(toStorageTarget(config).customDomain).toBe("https://cdn.example.com");
+    expect(toStorageTarget(config).customDomain).toBe(
+      "https://cdn.example.com",
+    );
   });
 
   it.each(["aws", "digitalOceanSpaces", "gcs"] as const)(
@@ -54,14 +62,14 @@ describe("customDomain", () => {
     (provider) => {
       expect(
         createProvider(provider, { ...KEYS, customDomain: "cdn.example.com" })
-          .customDomain
+          .customDomain,
       ).toBe("https://cdn.example.com");
-    }
+    },
   );
 
   it("leaves an omitted customDomain absent, so URLs fall back to the provider", () => {
     expect(publicUrl("")).toBe(
-      "https://acct.r2.cloudflarestorage.com/b/avatars/a.png"
+      "https://acct.r2.cloudflarestorage.com/b/avatars/a.png",
     );
   });
 
@@ -74,9 +82,9 @@ describe("customDomain", () => {
     expect(validateProviderConfig(handWritten).errors).toEqual([
       'customDomain must include the scheme and no trailing slash: use "https://cdn.example.com" instead of "cdn.example.com/"',
     ]);
-    expect(() =>
-      createUploadConfig().provider(handWritten).build()
-    ).toThrow(/customDomain must include the scheme/);
+    expect(() => createUploadConfig().provider(handWritten).build()).toThrow(
+      /customDomain must include the scheme/,
+    );
   });
 
   it.each([
@@ -87,8 +95,8 @@ describe("customDomain", () => {
     ["https://user:pw@cdn.example.com", /credentials/],
     ["https://cdn example.com", /not a valid URL/],
   ])("rejects %j", (customDomain, message) => {
-    expect(() =>
-      createProvider("aws", { ...KEYS, customDomain })
-    ).toThrow(message);
+    expect(() => createProvider("aws", { ...KEYS, customDomain })).toThrow(
+      message,
+    );
   });
 });

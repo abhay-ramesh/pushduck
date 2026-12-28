@@ -166,7 +166,11 @@ export const UPLOAD_ERROR_CODES: Readonly<
   },
   INTERNAL_ERROR: { status: 500, title: "Internal error", retryable: false },
 
-  UPLOAD_CANCELLED: { status: 499, title: "Upload cancelled", retryable: false },
+  UPLOAD_CANCELLED: {
+    status: 499,
+    title: "Upload cancelled",
+    retryable: false,
+  },
 });
 
 /** Base URI for the `type` member of a problem document. */
@@ -227,9 +231,10 @@ export class UploadError extends Error {
   constructor(
     code: UploadErrorCode,
     message?: string,
-    options: UploadErrorOptions = {}
+    options: UploadErrorOptions = {},
   ) {
-    const definition = UPLOAD_ERROR_CODES[code] ?? UPLOAD_ERROR_CODES.INTERNAL_ERROR;
+    const definition =
+      UPLOAD_ERROR_CODES[code] ?? UPLOAD_ERROR_CODES.INTERNAL_ERROR;
 
     // `cause` is passed through to the ES2022 Error constructor, preserving the
     // underlying failure rather than flattening it into a string.
@@ -247,9 +252,8 @@ export class UploadError extends Error {
 
   /** Short, stable summary for this code. Identical for every occurrence. */
   get title(): string {
-    return (
-      UPLOAD_ERROR_CODES[this.code] ?? UPLOAD_ERROR_CODES.INTERNAL_ERROR
-    ).title;
+    return (UPLOAD_ERROR_CODES[this.code] ?? UPLOAD_ERROR_CODES.INTERNAL_ERROR)
+      .title;
   }
 
   /** Documentation URI identifying this error class. */
@@ -328,7 +332,7 @@ export function isUploadError(value: unknown): value is UploadError {
  */
 export function toUploadError(
   value: unknown,
-  fallbackCode: UploadErrorCode = "INTERNAL_ERROR"
+  fallbackCode: UploadErrorCode = "INTERNAL_ERROR",
 ): UploadError {
   if (isUploadError(value)) return value;
 

@@ -29,7 +29,7 @@ export function Mermaid({ diagram }: { diagram: string }) {
 
         const { svg, bindFunctions } = await mermaid.render(
           id,
-          diagram.replaceAll("\\n", "\n")
+          diagram.replaceAll("\\n", "\n"),
         );
 
         bindFunctions?.(container);
@@ -42,5 +42,11 @@ export function Mermaid({ diagram }: { diagram: string }) {
     void renderDiagram();
   }, [diagram, id, resolvedTheme]);
 
-  return <div ref={containerRef} className="mt-6 [&>svg]:mx-auto" dangerouslySetInnerHTML={{ __html: svg }} />;
+  return (
+    <div
+      ref={containerRef}
+      className="mt-6 [&>svg]:mx-auto"
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
 }

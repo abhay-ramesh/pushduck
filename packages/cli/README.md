@@ -19,7 +19,7 @@ That's it! The CLI will guide you through setting up:
 
 - ✅ Provider configuration (AWS S3, Cloudflare R2, etc.)
 - ✅ API route generation with TypeScript
-- ✅ Example upload components  
+- ✅ Example upload components
 - ✅ Environment variable setup
 - ✅ Bucket creation (optional)
 
@@ -35,7 +35,7 @@ npx @pushduck/cli@latest init [options]
 
 - `--provider <type>` - Skip provider selection (aws|cloudflare-r2|digitalocean|minio|gcs)
 - `--skip-examples` - Don't generate example components
-- `--skip-bucket` - Don't create S3 bucket automatically  
+- `--skip-bucket` - Don't create S3 bucket automatically
 - `--api-path <path>` - Custom API route path (default: `/api/upload`)
 - `--dry-run` - Show what would be created without creating
 - `--verbose` - Show detailed output
@@ -78,7 +78,7 @@ npx @pushduck/cli@latest test [--verbose]
 Validates your current configuration:
 
 - ✅ Environment variables
-- ✅ S3 bucket connectivity  
+- ✅ S3 bucket connectivity
 - ✅ CORS configuration
 - ✅ API route functionality
 - ✅ TypeScript compilation
@@ -104,50 +104,50 @@ your-project/
 
 ```typescript
 // app/api/upload/route.ts
-import { createUploadRouter, uploadSchema } from 'pushduck/server'
+import { createUploadRouter, uploadSchema } from "pushduck/server";
 
 export const router = createUploadRouter({
   imageUpload: uploadSchema({
     image: {
       maxSize: "5MB",
       maxCount: 1,
-      formats: ["jpeg", "png", "webp"]
-    }
+      formats: ["jpeg", "png", "webp"],
+    },
   }).middleware(async ({ req }) => {
     // Add your authentication logic
-    const userId = await getUserId(req)
-    return { userId, folder: `uploads/${userId}` }
+    const userId = await getUserId(req);
+    return { userId, folder: `uploads/${userId}` };
   }),
 
   documentUpload: uploadSchema({
     file: {
-      maxSize: "10MB", 
+      maxSize: "10MB",
       maxCount: 5,
-      allowedTypes: ["application/pdf", "text/plain"]
-    }
+      allowedTypes: ["application/pdf", "text/plain"],
+    },
   }).middleware(async ({ req }) => {
-    const userId = await getUserId(req)
-    return { userId, folder: `documents/${userId}` }
-  })
-})
+    const userId = await getUserId(req);
+    return { userId, folder: `documents/${userId}` };
+  }),
+});
 
-export type AppRouter = typeof router
-export const { GET, POST } = router
+export type AppRouter = typeof router;
+export const { GET, POST } = router;
 ```
 
 ### Generated Upload Client
 
 ```typescript
 // lib/upload-client.ts
-import { createUploadClient } from 'pushduck/client'
-import type { AppRouter } from '@/app/api/upload/route'
+import { createUploadClient } from "pushduck/client";
+import type { AppRouter } from "@/app/api/upload/route";
 
 export const upload = createUploadClient<AppRouter>({
-  endpoint: '/api/upload'
-})
+  endpoint: "/api/upload",
+});
 
 // Property-based access with full type safety
-export const { imageUpload, documentUpload } = upload
+export const { imageUpload, documentUpload } = upload;
 ```
 
 ### Generated Components

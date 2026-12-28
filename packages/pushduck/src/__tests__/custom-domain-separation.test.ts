@@ -1,11 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import {
-    checkFileExists,
-    deleteFile,
-    generatePresignedUploadUrl,
-    getFileInfo,
-    getFileUrl,
+  checkFileExists,
+  deleteFile,
+  generatePresignedUploadUrl,
+  getFileInfo,
+  getFileUrl,
 } from "../core/storage/client";
 
 describe("Custom Domain Separation", () => {
@@ -101,7 +101,7 @@ describe("Custom Domain Separation", () => {
 
     const publicUrl = getFileUrl(config, "uploads/test.jpg");
     expect(publicUrl).toBe(
-      "https://test-bucket.s3.us-east-1.amazonaws.com/uploads/test.jpg"
+      "https://test-bucket.s3.us-east-1.amazonaws.com/uploads/test.jpg",
     );
   });
 });

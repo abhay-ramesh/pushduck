@@ -630,7 +630,10 @@ export type {
 
 // Schema aliases
 export type { S3FileConstraints as FileConstraints } from "./core/schema";
-export type { InferS3Input as InferFileInput, InferS3Output as InferFileOutput } from "./core/schema";
+export type {
+  InferS3Input as InferFileInput,
+  InferS3Output as InferFileOutput,
+} from "./core/schema";
 
 // Router/lifecycle aliases
 export type {

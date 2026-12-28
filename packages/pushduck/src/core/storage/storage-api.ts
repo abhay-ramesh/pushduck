@@ -115,7 +115,7 @@ export class StorageInstance {
     /** Signed GET URL. A number is the lifetime in seconds. */
     presignedUrl: (
       key: string,
-      options?: number | client.PresignedDownloadOptions
+      options?: number | client.PresignedDownloadOptions,
     ) => client.generatePresignedDownloadUrl(this.config, key, options),
 
     /** Unsigned public URL (custom domain when configured). */
@@ -138,7 +138,7 @@ export class StorageInstance {
     file: (
       file: File | Buffer,
       key: string,
-      options?: client.UploadFileOptions
+      options?: client.UploadFileOptions,
     ) => client.uploadFileToS3(this.config, file, key, options),
 
     presignedUrl: (options: client.PresignedUrlOptions) =>
@@ -175,7 +175,7 @@ export class StorageInstance {
 
     byPrefix: (
       prefix: string,
-      options?: { dryRun?: boolean; maxFiles?: number }
+      options?: { dryRun?: boolean; maxFiles?: number },
     ) => client.deleteFilesByPrefix(this.config, prefix, options),
   };
 
@@ -187,8 +187,7 @@ export class StorageInstance {
 
   // Move operations - copy then delete; not atomic (S3 has no rename)
   move = {
-    file: (from: string, to: string) =>
-      client.moveFile(this.config, from, to),
+    file: (from: string, to: string) => client.moveFile(this.config, from, to),
   };
 
   // Key operations - pure, no request to the provider

@@ -35,7 +35,11 @@ export async function addRouteCommand() {
     ]);
 
     console.log(chalk.green("\nRoute configuration generated!\n"));
-    console.log(chalk.cyan("Add this inside upload.createRouter({ ... }) in your upload route:"));
+    console.log(
+      chalk.cyan(
+        "Add this inside upload.createRouter({ ... }) in your upload route:",
+      ),
+    );
     console.log(chalk.gray("----------------------------------------"));
 
     const routeConfig = generateRouteConfig(routeName, fileType);
@@ -47,7 +51,10 @@ export async function addRouteCommand() {
   }
 }
 
-export function generateRouteConfig(routeName: string, fileType: string): string {
+export function generateRouteConfig(
+  routeName: string,
+  fileType: string,
+): string {
   const schema: Record<string, string> = {
     image: `upload.image().maxSize("5MB")`,
     document: `upload

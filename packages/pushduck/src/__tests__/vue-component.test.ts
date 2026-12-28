@@ -69,7 +69,7 @@ function defineUploader(fetcher: NonNullable<UploadClientConfig["fetcher"]>) {
       // individually-destructurable refs is load-bearing, not cosmetic.
       const { files, progress, isUploading, uploadFiles } = useUploadRoute(
         "imageUpload",
-        { endpoint: "/api/upload", fetcher, transport: noopTransport }
+        { endpoint: "/api/upload", fetcher, transport: noopTransport },
       );
       return { files, progress, isUploading, uploadFiles };
     },
@@ -82,8 +82,8 @@ function defineUploader(fetcher: NonNullable<UploadClientConfig["fetcher"]>) {
         h(
           "ul",
           this.files.map((file) =>
-            h("li", { key: file.id }, `${file.name}:${file.status}`)
-          )
+            h("li", { key: file.id }, `${file.name}:${file.status}`),
+          ),
         ),
       ]);
     },

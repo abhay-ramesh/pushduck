@@ -30,7 +30,7 @@ function makeFile(name = "photo.jpg", size = 1000, type = "image/jpeg"): File {
 
 /** A fetcher answering presign and complete with successful fixtures. */
 function createFetcher(
-  over: { presign?: unknown; complete?: unknown } = {}
+  over: { presign?: unknown; complete?: unknown } = {},
 ): NonNullable<UploadRouteConfig["fetcher"]> {
   return vi.fn(async (input: RequestInfo, _init?: RequestInit) => {
     const url = String(input);
@@ -132,7 +132,7 @@ describe("useUploadRoute — public contract", () => {
         "uploadFiles",
         "uploadFilesAsync",
         "uploadSpeed",
-      ].sort()
+      ].sort(),
     );
   });
 
@@ -143,7 +143,7 @@ describe("useUploadRoute — public contract", () => {
     const fetcher = createFetcher();
 
     const { result } = renderHook(() =>
-      useUploadRoute("imageUpload", { endpoint: "/api/upload", fetcher })
+      useUploadRoute("imageUpload", { endpoint: "/api/upload", fetcher }),
     );
 
     let resolved!: Awaited<ReturnType<typeof result.current.uploadFilesAsync>>;
@@ -167,12 +167,12 @@ describe("useUploadRoute — public contract", () => {
     });
 
     const { result } = renderHook(() =>
-      useUploadRoute("imageUpload", { endpoint: "/api/upload", fetcher })
+      useUploadRoute("imageUpload", { endpoint: "/api/upload", fetcher }),
     );
 
     await act(async () => {
       await expect(
-        result.current.uploadFilesAsync([makeFile()])
+        result.current.uploadFilesAsync([makeFile()]),
       ).rejects.toThrow("Unauthorized");
     });
   });
@@ -200,7 +200,7 @@ describe("useUploadRoute — public contract", () => {
 
   it("keeps `reset` and `uploadFiles` identities stable across re-renders", () => {
     const { result, rerender } = renderHook(() =>
-      useUploadRoute("imageUpload")
+      useUploadRoute("imageUpload"),
     );
 
     const first = {
@@ -249,7 +249,7 @@ describe("useUploadRoute — external store constraints", () => {
         // deliberately new function identities each render
         onProgress: (p) => void p,
         onSuccess,
-      })
+      }),
     );
 
     const uploadFiles = result.current.uploadFiles;
@@ -279,7 +279,7 @@ describe("useUploadRoute — external store constraints", () => {
           fetcher,
           onSuccess: cb,
         }),
-      { initialProps: { cb: first } }
+      { initialProps: { cb: first } },
     );
 
     rerender({ cb: second });
@@ -303,7 +303,7 @@ describe("useUploadRoute — upload behaviour", () => {
     const fetcher = createFetcher();
 
     const { result } = renderHook(() =>
-      useUploadRoute("imageUpload", { endpoint: "/api/upload", fetcher })
+      useUploadRoute("imageUpload", { endpoint: "/api/upload", fetcher }),
     );
 
     await act(async () => {
@@ -317,7 +317,7 @@ describe("useUploadRoute — upload behaviour", () => {
     expect(result.current.files[0].status).toBe("success");
     expect(result.current.files[0].progress).toBe(100);
     expect(result.current.files[0].url).toBe(
-      "https://cdn.example.com/uploads/photo.jpg"
+      "https://cdn.example.com/uploads/photo.jpg",
     );
     expect(result.current.isUploading).toBe(false);
     expect(result.current.progress).toBe(100);
@@ -328,7 +328,7 @@ describe("useUploadRoute — upload behaviour", () => {
     const fetcher = createFetcher();
 
     const { result } = renderHook(() =>
-      useUploadRoute("imageUpload", { endpoint: "/api/upload", fetcher })
+      useUploadRoute("imageUpload", { endpoint: "/api/upload", fetcher }),
     );
 
     await act(async () => {
@@ -336,7 +336,7 @@ describe("useUploadRoute — upload behaviour", () => {
     });
 
     const presignCall = (fetcher as any).mock.calls.find((c: any[]) =>
-      String(c[0]).includes("action=presign")
+      String(c[0]).includes("action=presign"),
     );
     expect(JSON.parse(presignCall[1].body).metadata).toEqual({
       albumId: "abc",
@@ -351,7 +351,7 @@ describe("useUploadRoute — upload behaviour", () => {
       useUploadRoute("documentUpload", {
         endpoint: "/custom/upload",
         fetcher,
-      })
+      }),
     );
 
     await act(async () => {
@@ -359,7 +359,7 @@ describe("useUploadRoute — upload behaviour", () => {
     });
 
     expect(String((fetcher as any).mock.calls[0][0])).toContain(
-      "/custom/upload?route=documentUpload&action=presign"
+      "/custom/upload?route=documentUpload&action=presign",
     );
   });
 
@@ -374,7 +374,7 @@ describe("useUploadRoute — upload behaviour", () => {
         endpoint: "/api/upload",
         fetcher,
         onError,
-      })
+      }),
     );
 
     await act(async () => {
@@ -391,7 +391,7 @@ describe("useUploadRoute — upload behaviour", () => {
     const fetcher = createFetcher();
 
     const { result } = renderHook(() =>
-      useUploadRoute("imageUpload", { endpoint: "/api/upload", fetcher })
+      useUploadRoute("imageUpload", { endpoint: "/api/upload", fetcher }),
     );
 
     await act(async () => {
@@ -418,7 +418,7 @@ describe("useUploadRoute — upload behaviour", () => {
         endpoint: "/api/upload",
         fetcher,
         onProgress: (p) => seen.push(p),
-      })
+      }),
     );
 
     await act(async () => {

@@ -88,7 +88,7 @@ const { upload } = createUploadConfig()
   .build();
 
 const router = upload.createRouter({
-  imageUpload: upload.image().maxSize('5MB'),
+  imageUpload: upload.image().maxSize("5MB"),
 });
 
 export const { GET, POST } = router.handlers;
@@ -102,7 +102,7 @@ import { createUploadClient } from "pushduck/client";
 import type { AppRouter } from "@/app/api/upload/route";
 
 export const upload = createUploadClient<AppRouter>({
-  endpoint: "/api/upload"
+  endpoint: "/api/upload",
 });
 ```
 
@@ -128,7 +128,9 @@ export default function Upload() {
       {files.map((file) => (
         <div key={file.id}>
           {file.name} - {file.progress}%
-          {file.status === "success" && <img src={file.presignedUrl} alt={file.name} />}
+          {file.status === "success" && (
+            <img src={file.presignedUrl} alt={file.name} />
+          )}
         </div>
       ))}
     </div>
@@ -155,7 +157,7 @@ const storage = createStorage(config);
 const files = await storage.list.files({
   prefix: "uploads/",
   maxFiles: 50,
-  sortBy: "modified"
+  sortBy: "modified",
 });
 
 // Get file metadata
@@ -168,7 +170,10 @@ await storage.delete.byPrefix("temp/"); // Delete all files with prefix
 await storage.delete.files(["file1.jpg", "file2.pdf"]); // Batch delete
 
 // Generate download URLs
-const downloadUrl = await storage.download.presignedUrl("uploads/document.pdf", 3600);
+const downloadUrl = await storage.download.presignedUrl(
+  "uploads/document.pdf",
+  3600,
+);
 
 // Advanced listing with pagination
 for await (const batch of storage.list.paginatedGenerator({ pageSize: 100 })) {
@@ -199,7 +204,7 @@ const recentFiles = await storage.list.byDate(new Date("2024-01-01"));
 // 200+ lines of boilerplate code
 // Heavy AWS SDK dependencies (2MB+ bundle size)
 // Manual presigned URL generation
-// CORS configuration headaches  
+// CORS configuration headaches
 // Security vulnerabilities
 // Framework-specific implementations
 ```
@@ -381,9 +386,9 @@ Pushduck works with all major frameworks:
 
 ## Packages
 
-| Package | Description | Version |
-|---------|-------------|---------|
-| `pushduck` | Core library | ![NPM Version](https://img.shields.io/npm/v/pushduck) |
+| Package        | Description      | Version                                                   |
+| -------------- | ---------------- | --------------------------------------------------------- |
+| `pushduck`     | Core library     | ![NPM Version](https://img.shields.io/npm/v/pushduck)     |
 | `@pushduck/ui` | React components | ![NPM Version](https://img.shields.io/npm/v/@pushduck/ui) |
 
 ## Contributing

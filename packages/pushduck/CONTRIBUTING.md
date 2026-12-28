@@ -34,7 +34,7 @@ We use **Squash and Merge** for all pull requests to maintain a clean, linear gi
 ### Why Squash and Merge?
 
 - ✅ **Clean history**: Each PR becomes one atomic commit
-- ✅ **Easy reverts**: Simple to rollback problematic changes  
+- ✅ **Easy reverts**: Simple to rollback problematic changes
 - ✅ **Better changelogs**: Clean commits generate better release notes
 - ✅ **Simplified debugging**: `git bisect` works more effectively
 
@@ -137,7 +137,7 @@ bun run dev
 
 ### Code Documentation
 
-```typescript
+````typescript
 /**
  * Uploads a file to S3 with progress tracking
  * @param file - The file to upload
@@ -152,11 +152,11 @@ bun run dev
  */
 export async function uploadFile(
   file: File,
-  options: UploadOptions
+  options: UploadOptions,
 ): Promise<UploadResult> {
   // Implementation
 }
-```
+````
 
 ### Release Notes
 
@@ -231,7 +231,7 @@ Email security concerns to: [security@pushduck.org](mailto:security@pushduck.org
 ### Common Pitfalls to Avoid
 
 - ❌ Large PRs that change many things
-- ❌ Missing tests for new functionality  
+- ❌ Missing tests for new functionality
 - ❌ Breaking changes without major version bump
 - ❌ Inconsistent code style
 - ❌ Missing or unclear commit messages
@@ -298,7 +298,7 @@ By contributing, you agree that your contributions will be licensed under the MI
 All contributors are recognized in our:
 
 - GitHub contributors page
-- Release notes for significant contributions  
+- Release notes for significant contributions
 - Annual contributor appreciation posts
 
 Thank you for making Pushduck better! 🦆

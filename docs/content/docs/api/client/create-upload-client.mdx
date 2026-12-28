@@ -74,11 +74,13 @@ export function UploadForm() {
       required: true,
     },
     defaultOptions: {
-      description: "Default callbacks applied to all routes. A route's own option replaces the default",
+      description:
+        "Default callbacks applied to all routes. A route's own option replaces the default",
       type: "RouteUploadOptions",
     },
     fetcher: {
-      description: "Custom fetch for requests to your server. Not used for the transfer to storage",
+      description:
+        "Custom fetch for requests to your server. Not used for the transfer to storage",
       type: "(input: RequestInfo, init?: RequestInit) => Promise<Response>",
     },
   }}
@@ -95,11 +97,13 @@ Each route method now accepts optional configuration:
       type: "(files: S3FileMetadata[]) => void | Promise<void>",
     },
     onComplete: {
-      description: "Called when the batch settles, with the files that uploaded",
+      description:
+        "Called when the batch settles, with the files that uploaded",
       type: "(results: S3UploadedFile[]) => void | Promise<void>",
     },
     onError: {
-      description: "Called once per failed file, or once if the whole request is rejected",
+      description:
+        "Called once per failed file, or once if the whole request is rejected",
       type: "(error: UploadError) => void",
     },
     onProgress: {
@@ -393,15 +397,15 @@ export function AdvancedUpload() {
 The structured client provides superior TypeScript integration:
 
 ```typescript
-const upload = createUploadClient<AppRouter>({ endpoint: '/api/upload' })
+const upload = createUploadClient<AppRouter>({ endpoint: "/api/upload" });
 
 // ✅ IntelliSense shows available routes
-upload.imageUpload()      // Autocomplete suggests this
-upload.documentUpload()   // And this
-upload.videoUpload()      // And this
+upload.imageUpload(); // Autocomplete suggests this
+upload.documentUpload(); // And this
+upload.videoUpload(); // And this
 
 // ❌ TypeScript error for non-existent routes
-upload.invalidRoute()     // Error: Property 'invalidRoute' does not exist
+upload.invalidRoute(); // Error: Property 'invalidRoute' does not exist
 
 // ✅ Route rename safety
 // If you rename 'imageUpload' to 'photoUpload' in your router,
@@ -411,25 +415,25 @@ upload.invalidRoute()     // Error: Property 'invalidRoute' does not exist
 upload.imageUpload({
   onComplete: (results) => {
     // `results` is S3UploadedFile[]
-    results.forEach(result => {
-      console.log(result.name)          // TypeScript knows this exists
-      console.log(result.presignedUrl)  // And this
-    })
-  }
-})
+    results.forEach((result) => {
+      console.log(result.name); // TypeScript knows this exists
+      console.log(result.presignedUrl); // And this
+    });
+  },
+});
 ```
 
 ## Comparison with Hooks
 
-| Feature | Enhanced Structured Client | Hook-Based |
-|---------|---------------------------|------------|
-| Type Safety | ✅ **Superior** - Property-based | ✅ Good - Generic types |
-| IntelliSense | ✅ **Full route autocomplete** | ⚠️ String-based routes |
-| Refactoring | ✅ **Safe rename across codebase** | ⚠️ Manual find/replace |
-| Callbacks | ✅ **Full support** | ✅ Full support |
-| Per-route Config | ✅ **Full support** | ✅ Full support |
-| Bundle Size | ✅ **Same** | ✅ Same |
-| Performance | ✅ **Identical** | ✅ Identical |
+| Feature          | Enhanced Structured Client         | Hook-Based              |
+| ---------------- | ---------------------------------- | ----------------------- |
+| Type Safety      | ✅ **Superior** - Property-based   | ✅ Good - Generic types |
+| IntelliSense     | ✅ **Full route autocomplete**     | ⚠️ String-based routes  |
+| Refactoring      | ✅ **Safe rename across codebase** | ⚠️ Manual find/replace  |
+| Callbacks        | ✅ **Full support**                | ✅ Full support         |
+| Per-route Config | ✅ **Full support**                | ✅ Full support         |
+| Bundle Size      | ✅ **Same**                        | ✅ Same                 |
+| Performance      | ✅ **Identical**                   | ✅ Identical            |
 
 ## Migration from Hooks
 
@@ -437,23 +441,24 @@ Easy migration from hook-based approach:
 
 ```typescript
 // Before: Hook-based
-import { useUploadRoute } from 'pushduck/client'
+import { useUploadRoute } from "pushduck/client";
 
-const { uploadFiles, files } = useUploadRoute<AppRouter>('imageUpload', {
+const { uploadFiles, files } = useUploadRoute<AppRouter>("imageUpload", {
   onComplete: handleSuccess,
-  onError: handleError
-})
+  onError: handleError,
+});
 
 // After: Enhanced structured client
-import { upload } from '@/lib/upload-client'
+import { upload } from "@/lib/upload-client";
 
 const { uploadFiles, files } = upload.imageUpload({
   onComplete: handleSuccess,
-  onError: handleError
-})
+  onError: handleError,
+});
 ```
 
 Benefits of migration:
+
 - 🎯 **Better type safety** - Route names validated at compile time
 - 🔍 **Enhanced IntelliSense** - Autocomplete for all routes
 - 🏗️ **Centralized config** - Single place for endpoint and defaults
@@ -463,6 +468,6 @@ Benefits of migration:
 ---
 
 <Callout type="success">
-  **Recommended Approach**: Use `createUploadClient` for the best developer experience with full flexibility and type safety.
+  **Recommended Approach**: Use `createUploadClient` for the best developer
+  experience with full flexibility and type safety.
 </Callout>
-

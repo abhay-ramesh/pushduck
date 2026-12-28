@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "File key is required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
         if (!keys || !Array.isArray(keys)) {
           return NextResponse.json(
             { success: false, error: "File keys array is required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
             try {
               const url = await generatePresignedDownloadUrl(
                 fileKey,
-                expiresIn
+                expiresIn,
               );
               return { key: fileKey, url, success: true };
             } catch (error) {
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
                 error: error instanceof Error ? error.message : "Unknown error",
               };
             }
-          })
+          }),
         );
 
         const results = downloadUrls.map((result) => {
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
             error:
               "Unknown operation. Use: get-download-url, get-download-urls",
           },
-          { status: 400 }
+          { status: 400 },
         );
     }
   } catch (error) {
@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
         success: false,
         error: error instanceof Error ? error.message : "Unknown error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -119,7 +119,7 @@ const DEMO_USER = "demo-user";
  */
 async function generatePresignedDownloadUrl(
   key: string,
-  expiresIn: number = 3600
+  expiresIn: number = 3600,
 ): Promise<string> {
   if (!storage.keys.inScope(key, `uploads/users/${DEMO_USER}`)) {
     throw new Error("File not found");

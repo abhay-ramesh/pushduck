@@ -44,7 +44,7 @@ async function bunAvailable(): Promise<boolean> {
 const available = await bunAvailable();
 if (!available) {
   console.warn(
-    "[bun-runtime] `bun` not found on PATH — suite SKIPPED. Install from https://bun.sh"
+    "[bun-runtime] `bun` not found on PATH — suite SKIPPED. Install from https://bun.sh",
   );
 }
 
@@ -73,7 +73,7 @@ async function runFixture(): Promise<Check[]> {
     if (!stdout.includes("__RESULTS__")) {
       throw new Error(
         `Bun fixture did not run: ${failure.stderr?.slice(0, 2000) ?? String(error)}`,
-        { cause: error }
+        { cause: error },
       );
     }
   }
@@ -97,7 +97,7 @@ function check(name: string) {
   const found = results.find((result) => result.name === name);
   if (!found) {
     throw new Error(
-      `No such check: "${name}". Ran: ${results.map((r) => r.name).join(", ")}`
+      `No such check: "${name}". Ran: ${results.map((r) => r.name).join(", ")}`,
     );
   }
   return found;
@@ -134,7 +134,7 @@ describe.skipIf(!available)("Bun runtime", () => {
   it("reports an oversized file per-file rather than failing the request", () => {
     expect(
       check("Bun.serve — oversized file is rejected per-file, not per-request")
-        .ok
+        .ok,
     ).toBe(true);
   });
 });

@@ -77,7 +77,10 @@ describe("release notes", () => {
     const out = generate("v1.0.0", "HEAD");
     const breaking = out.indexOf("### ⚠️ Breaking changes");
     assert.ok(breaking >= 0, "no breaking section");
-    assert.ok(breaking < out.indexOf("### ✨ Added"), "breaking must come first");
+    assert.ok(
+      breaking < out.indexOf("### ✨ Added"),
+      "breaking must come first",
+    );
     assert.match(out, /rename a channel \(#13\)/);
     assert.match(out, /quiet failure/);
   });

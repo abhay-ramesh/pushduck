@@ -34,7 +34,7 @@ function createServer(
     signResponse?: (partNumbers: number[]) => unknown;
     heldParts?: Array<{ partNumber: number; etag: string }>;
     failAction?: string;
-  } = {}
+  } = {},
 ) {
   const actions: string[] = [];
   const signedParts: number[] = [];
@@ -42,7 +42,8 @@ function createServer(
 
   const fetcher = vi.fn(async (input: RequestInfo, init?: RequestInit) => {
     const action =
-      new URL(String(input), "http://x").searchParams.get("action") ?? "presign";
+      new URL(String(input), "http://x").searchParams.get("action") ??
+      "presign";
     actions.push(action);
 
     const body = init?.body ? JSON.parse(String(init.body)) : {};
@@ -55,7 +56,7 @@ function createServer(
     if (action === overrides.failAction) {
       return reply(
         { type: "x", title: "nope", status: 500, code: "INTERNAL_ERROR" },
-        500
+        500,
       );
     }
 
@@ -79,7 +80,7 @@ function createServer(
             body.partNumbers.map((partNumber: number) => ({
               partNumber,
               url: `https://storage.example/part/${partNumber}`,
-            }))
+            })),
         );
 
       case "multipart-complete":
@@ -115,7 +116,7 @@ function recordingTransport() {
 function buildEngine(
   server: ReturnType<typeof createServer>,
   transport: any,
-  multipart: Record<string, unknown> = {}
+  multipart: Record<string, unknown> = {},
 ) {
   return createUploadEngine({
     route: "upload",
@@ -185,7 +186,7 @@ describe("a server that answers wrongly", () => {
     const server = createServer({ failAction: "multipart-sign" });
     server.fetcher.mockImplementation(async (input: RequestInfo) => {
       const action = new URL(String(input), "http://x").searchParams.get(
-        "action"
+        "action",
       );
       if (action === "multipart-init") {
         return new Response(
@@ -196,7 +197,7 @@ describe("a server that answers wrongly", () => {
             partSize: 5 * MIB,
             metadata: {},
           }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
+          { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
       // Everything else, including the abort, fails.
@@ -271,7 +272,9 @@ describe("a stale or hostile resume record", () => {
       ],
     });
 
-    const engine = buildEngine(server, recordingTransport().transport, { store });
+    const engine = buildEngine(server, recordingTransport().transport, {
+      store,
+    });
     await engine.upload([makeFile(12 * MIB)]);
 
     expect(engine.getSnapshot().files[0].progress).toBeLessThanOrEqual(100);
@@ -299,7 +302,9 @@ describe("a stale or hostile resume record", () => {
     const server = createServer({ failAction: "multipart-parts" });
     const { transport, sent } = recordingTransport();
 
-    await buildEngine(server, transport, { store }).upload([makeFile(12 * MIB)]);
+    await buildEngine(server, transport, { store }).upload([
+      makeFile(12 * MIB),
+    ]);
 
     expect(sent.map((p) => p.partNumber).sort()).toEqual([1, 2, 3]);
   });
@@ -335,7 +340,10 @@ describe("cancellation", () => {
       throw new Error("interrupted");
     });
 
-    const engine = buildEngine(server, transport, { concurrency: 1, maxAttempts: 5 });
+    const engine = buildEngine(server, transport, {
+      concurrency: 1,
+      maxAttempts: 5,
+    });
     await engine.upload([makeFile(12 * MIB)]);
 
     expect(attempts).toBe(1);

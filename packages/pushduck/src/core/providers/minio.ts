@@ -74,8 +74,7 @@ function minioEndpoint(config: MinIOConfig): string {
     return endpoint;
   }
 
-  const port =
-    config.port && !/:\d+$/.test(endpoint) ? `:${config.port}` : "";
+  const port = config.port && !/:\d+$/.test(endpoint) ? `:${config.port}` : "";
   return `${config.useSSL ? "https" : "http"}://${endpoint}${port}`;
 }
 

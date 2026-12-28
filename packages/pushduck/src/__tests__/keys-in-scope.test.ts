@@ -80,8 +80,13 @@ describe("storage.keys.inScope", () => {
     const router = s3.createRouter({
       docs: s3
         .file()
-        .middleware(async ({ metadata }) => ({ userId: String(metadata?.userId) }))
-        .paths({ prefix: ({ metadata }) => owner(metadata.userId), name: "unique" }),
+        .middleware(async ({ metadata }) => ({
+          userId: String(metadata?.userId),
+        }))
+        .paths({
+          prefix: ({ metadata }) => owner(metadata.userId),
+          name: "unique",
+        }),
     });
 
     const response = await router.handler(
@@ -92,7 +97,7 @@ describe("storage.keys.inScope", () => {
           files: [{ name: "Q3 report.pdf", size: 10, type: "application/pdf" }],
           metadata: { userId: "1" },
         }),
-      })
+      }),
     );
     const { key } = (await response.json()).results[0];
 

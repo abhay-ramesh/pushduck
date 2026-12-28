@@ -16,14 +16,20 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 
 const PACKAGE_ROOT = resolve(__dirname, "..");
 const pkg = JSON.parse(
-  readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8")
+  readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8"),
 ) as { version: string; bin: Record<string, string> };
 
 const BIN = join(PACKAGE_ROOT, pkg.bin.pushduck);
@@ -31,7 +37,7 @@ const built = existsSync(BIN);
 
 if (!built) {
   console.warn(
-    `[bin] ${pkg.bin.pushduck} not present — built-CLI checks SKIPPED. Run \`bun run build\` first.`
+    `[bin] ${pkg.bin.pushduck} not present — built-CLI checks SKIPPED. Run \`bun run build\` first.`,
   );
 }
 
@@ -58,7 +64,7 @@ function run(...args: string[]) {
   const output = `${result.stdout}${result.stderr}`;
   for (const failure of LOAD_FAILURES) {
     expect(output, `\`pushduck ${args.join(" ")}\` output`).not.toContain(
-      failure
+      failure,
     );
   }
   return { status: result.status, output };
@@ -75,7 +81,7 @@ describe.skipIf(!built)("built CLI", () => {
 
   it("starts with a node shebang", () => {
     expect(readFileSync(BIN, "utf8").startsWith("#!/usr/bin/env node\n")).toBe(
-      true
+      true,
     );
   });
 
@@ -107,7 +113,7 @@ describe.skipIf(!built)("built CLI", () => {
   it("test runs inside a Next.js project", () => {
     writeFileSync(
       join(cwd, "package.json"),
-      JSON.stringify({ name: "app", dependencies: { next: "15.0.0" } })
+      JSON.stringify({ name: "app", dependencies: { next: "15.0.0" } }),
     );
     const { status, output } = run("test");
     expect(status).toBe(0);

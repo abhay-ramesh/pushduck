@@ -8,34 +8,41 @@ import { Callout } from "fumadocs-ui/components/callout";
 import { Tabs, Tab } from "fumadocs-ui/components/tabs";
 
 <Callout type="info">
-**Live Demos:** These are fully functional demos using real Cloudflare R2 storage. Files are uploaded to a demo bucket and may be automatically cleaned up. Don't upload sensitive information.
+  **Live Demos:** These are fully functional demos using real Cloudflare R2
+  storage. Files are uploaded to a demo bucket and may be automatically cleaned
+  up. Don't upload sensitive information.
 </Callout>
 
 <Callout type="warn">
-**Having Issues?** If uploads aren't working (especially with `next dev --turbo`), check our [Troubleshooting Guide](/docs/api/troubleshooting) for common solutions including the known Turbo mode compatibility issue.
+  **Having Issues?** If uploads aren't working (especially with `next dev
+  --turbo`), check our [Troubleshooting Guide](/docs/api/troubleshooting) for
+  common solutions including the known Turbo mode compatibility issue.
 </Callout>
 
 ## Interactive Upload Demo
 
 The full-featured demo showcasing all capabilities:
 
-<UploadDemo 
-  title="Full-Featured Demo" 
+<UploadDemo
+  title="Full-Featured Demo"
   description="Complete upload experience with type-safe client, progress tracking, and error handling"
   showTabs={true}
   compact={false}
 />
 
 <Callout type="info">
-**ETA & Speed Tracking:** Upload speed (MB/s) and estimated time remaining (ETA) appear below the progress bar during active uploads. Try uploading larger files (1MB+) to see these metrics in action! ETA becomes more accurate after the first few seconds of upload.
+  **ETA & Speed Tracking:** Upload speed (MB/s) and estimated time remaining
+  (ETA) appear below the progress bar during active uploads. Try uploading
+  larger files (1MB+) to see these metrics in action! ETA becomes more accurate
+  after the first few seconds of upload.
 </Callout>
 
 ## Image-Only Upload
 
 Focused demo for image uploads with preview capabilities:
 
-<UploadDemo 
-  title="Image Upload Demo" 
+<UploadDemo
+  title="Image Upload Demo"
   description="Optimized for images with instant previews and validation"
   showTabs={false}
   defaultTab="images"
@@ -46,8 +53,8 @@ Focused demo for image uploads with preview capabilities:
 
 Streamlined demo for document uploads:
 
-<UploadDemo 
-  title="Document Upload Demo" 
+<UploadDemo
+  title="Document Upload Demo"
   description="Professional document handling with type validation"
   showTabs={false}
   defaultTab="files"
@@ -57,6 +64,7 @@ Streamlined demo for document uploads:
 ## Key Features Demonstrated
 
 ### **Type-Safe Client**
+
 ```typescript
 // Property-based access with full TypeScript inference
 const imageUpload = upload.imageUpload();
@@ -67,6 +75,7 @@ await imageUpload.uploadFiles(selectedFiles);
 ```
 
 ### **Real-Time Progress**
+
 - Individual file progress tracking with percentage completion
 - Upload speed monitoring (MB/s) with live updates
 - ETA calculations showing estimated time remaining
@@ -74,12 +83,14 @@ await imageUpload.uploadFiles(selectedFiles);
 - Comprehensive error handling with retry mechanisms
 
 ### **Built-in Validation**
+
 - File type validation (MIME types)
 - File size limits with user-friendly errors
 - Custom validation middleware
 - Malicious file detection
 
 ### 🌐 **Provider Agnostic**
+
 - Same code works with any S3-compatible provider
 - Switch between Cloudflare R2, AWS S3, DigitalOcean Spaces
 - Zero vendor lock-in
@@ -283,36 +294,60 @@ await imageUpload.uploadFiles(selectedFiles);
 ## Real-World Use Cases
 
 ### **Profile Picture Upload**
+
 Single image upload with instant preview and crop functionality.
 
 ### **Document Management**
+
 Multi-file document upload with categorization and metadata.
 
 ### **Media Gallery**
+
 Batch image upload with automatic optimization and thumbnail generation.
 
 ### **File Sharing**
+
 Secure file upload with expiration dates and access controls.
 
 ## Next Steps
 
 <div className="not-prose">
   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
-    <a href="/docs/quick-start" className="block p-4 border border-fd-border rounded-lg hover:border-fd-border-hover transition-colors">
+    <a
+      href="/docs/quick-start"
+      className="block p-4 border border-fd-border rounded-lg hover:border-fd-border-hover transition-colors"
+    >
       <div className="font-semibold text-fd-foreground">Quick Start</div>
-      <div className="text-sm text-fd-muted-foreground">Get set up in 2 minutes with our CLI</div>
+      <div className="text-sm text-fd-muted-foreground">
+        Get set up in 2 minutes with our CLI
+      </div>
     </a>
-    <a href="/docs/api" className="block p-4 border border-fd-border rounded-lg hover:border-fd-border-hover transition-colors">
+    <a
+      href="/docs/api"
+      className="block p-4 border border-fd-border rounded-lg hover:border-fd-border-hover transition-colors"
+    >
       <div className="font-semibold text-fd-foreground">API Reference</div>
-      <div className="text-sm text-fd-muted-foreground">Complete API documentation</div>
+      <div className="text-sm text-fd-muted-foreground">
+        Complete API documentation
+      </div>
     </a>
-    <a href="/docs/providers" className="block p-4 border border-fd-border rounded-lg hover:border-fd-border-hover transition-colors">
+    <a
+      href="/docs/providers"
+      className="block p-4 border border-fd-border rounded-lg hover:border-fd-border-hover transition-colors"
+    >
       <div className="font-semibold text-fd-foreground">Providers</div>
-      <div className="text-sm text-fd-muted-foreground">Configure your storage provider</div>
+      <div className="text-sm text-fd-muted-foreground">
+        Configure your storage provider
+      </div>
     </a>
-    <a href="/upload" className="block p-4 border border-fd-border rounded-lg hover:border-fd-border-hover transition-colors">
+    <a
+      href="/upload"
+      className="block p-4 border border-fd-border rounded-lg hover:border-fd-border-hover transition-colors"
+    >
       <div className="font-semibold text-fd-foreground">Full Demo</div>
-      <div className="text-sm text-fd-muted-foreground">Complete upload experience</div>
+      <div className="text-sm text-fd-muted-foreground">
+        Complete upload experience
+      </div>
     </a>
   </div>
 </div>

@@ -65,13 +65,15 @@ describe("provider CORS support", () => {
 
     const text = cors.instructions(
       [corsRule(["https://app.example.com"], { supportsAcl: false })],
-      "uploads"
+      "uploads",
     );
 
     expect(text).toContain(
-      "gcloud storage buckets update gs://uploads --cors-file=cors.json"
+      "gcloud storage buckets update gs://uploads --cors-file=cors.json",
     );
-    const json = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1));
+    const json = JSON.parse(
+      text.slice(text.indexOf("["), text.lastIndexOf("]") + 1),
+    );
     expect(json).toEqual([
       {
         origin: ["https://app.example.com"],
@@ -87,40 +89,60 @@ describe("provider CORS support", () => {
     if (cors.api !== "external") throw new Error("expected external");
 
     const text = cors.instructions(
-      [corsRule(["http://localhost:3000", "https://app.example.com"], { supportsAcl: false })],
-      "uploads"
+      [
+        corsRule(["http://localhost:3000", "https://app.example.com"], {
+          supportsAcl: false,
+        }),
+      ],
+      "uploads",
     );
 
     expect(text).toContain("501 NotImplemented");
     expect(text).toContain(
-      'MINIO_API_CORS_ALLOW_ORIGIN="http://localhost:3000,https://app.example.com"'
+      'MINIO_API_CORS_ALLOW_ORIGIN="http://localhost:3000,https://app.example.com"',
     );
   });
 
   it("R2: explains the token permission bucket CORS needs", () => {
     const { cors } = PROVIDERS.cloudflareR2;
     expect(cors).toMatchObject({ api: "s3" });
-    expect(cors.api === "s3" && cors.permissionHint).toMatch(/Admin Read & Write/);
+    expect(cors.api === "s3" && cors.permissionHint).toMatch(
+      /Admin Read & Write/,
+    );
   });
 });
 
 describe("objectApiUrl", () => {
   it.each([
-    ["aws", { region: "eu-west-1" }, "https://b.s3.eu-west-1.amazonaws.com/k.txt"],
-    ["cloudflareR2", { accountId: "acct" }, "https://acct.r2.cloudflarestorage.com/b/k.txt"],
-    ["digitalOceanSpaces", { region: "nyc3" }, "https://b.nyc3.digitaloceanspaces.com/k.txt"],
+    [
+      "aws",
+      { region: "eu-west-1" },
+      "https://b.s3.eu-west-1.amazonaws.com/k.txt",
+    ],
+    [
+      "cloudflareR2",
+      { accountId: "acct" },
+      "https://acct.r2.cloudflarestorage.com/b/k.txt",
+    ],
+    [
+      "digitalOceanSpaces",
+      { region: "nyc3" },
+      "https://b.nyc3.digitaloceanspaces.com/k.txt",
+    ],
     ["minio", { endpoint: "localhost:9000" }, "http://localhost:9000/b/k.txt"],
   ] as const)("%s", (provider, options, expected) => {
     const target = toStorageTarget(
-      createProvider(provider, { ...KEYS, ...options })
+      createProvider(provider, { ...KEYS, ...options }),
     );
     expect(objectApiUrl(target, "k.txt")).toBe(expected);
   });
 
   it("percent-encodes each key segment, keeping / — a literal + would break signing", () => {
-    const target = toStorageTarget(createProvider("minio", { ...KEYS, endpoint: "localhost:9000" }));
+    const target = toStorageTarget(
+      createProvider("minio", { ...KEYS, endpoint: "localhost:9000" }),
+    );
     expect(objectApiUrl(target, "a b/c+d(1).txt")).toBe(
-      "http://localhost:9000/b/a%20b/c%2Bd%281%29.txt"
+      "http://localhost:9000/b/a%20b/c%2Bd%281%29.txt",
     );
   });
 });

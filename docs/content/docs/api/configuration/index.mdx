@@ -13,73 +13,54 @@ Configure pushduck to match your application's specific needs. From basic upload
 ## Configuration Categories
 
 <Cards>
-  <Card 
-    title="📁 Upload Configuration" 
+  <Card
+    title="📁 Upload Configuration"
     description="Storage provider, credentials, key prefix, and ACL"
     href="/docs/api/configuration/upload-config"
   >
-    **Core upload settings** for your application.
-    
-    - Provider options and when they are read
-    - Key prefix for every route
-    - ACL and custom domain
-    - Error formatting and debug output
-    
-    **Start here** for basic pushduck setup.
+    **Core upload settings** for your application. - Provider options and when
+    they are read - Key prefix for every route - ACL and custom domain - Error
+    formatting and debug output **Start here** for basic pushduck setup.
   </Card>
-  
-  <Card 
-    title="🎯 Client Options" 
-    description="Client-side configuration for upload behavior and UI integration"
-    href="/docs/api/configuration/client-options"
-  >
-    **Enhanced client configuration** with property-based access.
-    
-    - Property-based vs hook-based clients
-    - Upload callbacks and progress tracking
-    - Error handling
-    - TypeScript integration
-    
-    **Perfect for** modern React applications.
-  </Card>
-  
-  <Card 
-    title="🌐 Server Router" 
-    description="Server-side route configuration and API endpoint setup"
-    href="/docs/api/configuration/server-router"
-  >
-    **Server route configuration** for API endpoints.
-    
-    - Router setup and handlers
-    - Middleware integration
-    - Lifecycle hooks (onStart, onComplete, onError)
-    - Multi-route configurations
-    
-    **Essential for** API route setup.
-  </Card>
-  
-  <Card 
-    title="📂 Path Configuration" 
+
+<Card
+  title="🎯 Client Options"
+  description="Client-side configuration for upload behavior and UI integration"
+  href="/docs/api/configuration/client-options"
+>
+  **Enhanced client configuration** with property-based access. - Property-based
+  vs hook-based clients - Upload callbacks and progress tracking - Error
+  handling - TypeScript integration **Perfect for** modern React applications.
+</Card>
+
+<Card
+  title="🌐 Server Router"
+  description="Server-side route configuration and API endpoint setup"
+  href="/docs/api/configuration/server-router"
+>
+  **Server route configuration** for API endpoints. - Router setup and handlers
+  - Middleware integration - Lifecycle hooks (onStart, onComplete, onError) -
+  Multi-route configurations **Essential for** API route setup.
+</Card>
+
+  <Card
+    title="📂 Path Configuration"
     description="Custom file paths, naming patterns, and storage organization"
     href="/docs/api/configuration/path-configuration"
   >
-    **Advanced path management** for organized storage.
-    
-    - Custom path generation
-    - Dynamic naming patterns
-    - Hierarchical organization
-    - User-based separation
-    
-    **Great for** complex applications.
+    **Advanced path management** for organized storage. - Custom path generation
+    - Dynamic naming patterns - Hierarchical organization - User-based
+    separation **Great for** complex applications.
   </Card>
 </Cards>
 
 ## Quick Configuration Examples
 
 ### Basic Setup
+
 ```typescript
 // lib/upload.ts
-import { createUploadConfig } from 'pushduck/server'
+import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2", () => ({
@@ -88,13 +69,14 @@ export const { upload, storage } = createUploadConfig()
     accountId: process.env.R2_ACCOUNT_ID,
     bucket: process.env.S3_BUCKET_NAME,
   }))
-  .build()
+  .build();
 ```
 
 ### Advanced Configuration
+
 ```typescript
 // lib/upload.ts - Advanced setup
-import { createUploadConfig } from 'pushduck/server'
+import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
   .provider("aws", () => ({
@@ -103,22 +85,29 @@ export const { upload, storage } = createUploadConfig()
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
   }))
-  .defaults({ acl: 'private' })
-  .paths({ prefix: 'uploads' })
-  .debug(process.env.NODE_ENV === 'development')
-  .build()
+  .defaults({ acl: "private" })
+  .paths({ prefix: "uploads" })
+  .debug(process.env.NODE_ENV === "development")
+  .build();
 
 // Limits, auth, folders and hooks belong to each route
 export const router = upload.createRouter({
   documents: upload
     .file()
-    .maxSize('100MB')
+    .maxSize("100MB")
     .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: 'unique' })
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    })
     .onComplete(async ({ file, storagePath, metadata }) => {
-      await saveToDatabase({ name: file.name, key: storagePath, userId: metadata.userId })
+      await saveToDatabase({
+        name: file.name,
+        key: storagePath,
+        userId: metadata.userId,
+      });
     }),
-})
+});
 ```
 
 ## Configuration Flow
@@ -132,7 +121,8 @@ The configuration system follows a builder pattern:
 5. **Routes** → Add limits, middleware, folders and hooks with `upload.createRouter()`
 
 <Callout type="tip">
-  **Best Practice**: Start with basic configuration and gradually add advanced features as your application grows.
+  **Best Practice**: Start with basic configuration and gradually add advanced
+  features as your application grows.
 </Callout>
 
 ## Environment Variables
@@ -155,20 +145,20 @@ R2_ACCOUNT_ID=your_account_id
 All configuration options are fully typed:
 
 ```typescript
-import { createUploadConfig } from 'pushduck/server'
-import type { AWSProviderConfig, UploadConfig } from 'pushduck/server'
+import { createUploadConfig } from "pushduck/server";
+import type { AWSProviderConfig, UploadConfig } from "pushduck/server";
 
-const awsOptions: Partial<Omit<AWSProviderConfig, 'provider'>> = {
-  region: 'us-east-1',
-  bucket: 'my-bucket',
+const awsOptions: Partial<Omit<AWSProviderConfig, "provider">> = {
+  region: "us-east-1",
+  bucket: "my-bucket",
   accessKeyId: process.env.AWS_ACCESS_KEY_ID,
   secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-}
+};
 
-const { config } = createUploadConfig().provider('aws', awsOptions).build()
+const { config } = createUploadConfig().provider("aws", awsOptions).build();
 
 // The resolved configuration
-const resolved: UploadConfig = config
+const resolved: UploadConfig = config;
 ```
 
 ---
@@ -176,6 +166,6 @@ const resolved: UploadConfig = config
 ## Next Steps
 
 - **New to pushduck?** Start with [Upload Configuration](/docs/api/configuration/upload-config)
-- **Building a client?** See [Client Options](/docs/api/configuration/client-options)  
+- **Building a client?** See [Client Options](/docs/api/configuration/client-options)
 - **Setting up routes?** Check [Server Router](/docs/api/configuration/server-router)
-- **Need custom paths?** Explore [Path Configuration](/docs/api/configuration/path-configuration) 
+- **Need custom paths?** Explore [Path Configuration](/docs/api/configuration/path-configuration)

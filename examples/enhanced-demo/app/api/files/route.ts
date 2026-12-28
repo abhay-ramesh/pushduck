@@ -81,13 +81,13 @@ export async function GET(request: NextRequest) {
         if (!extension) {
           return NextResponse.json(
             { success: false, error: "Extension parameter required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
         const extensionFiles = await storage.list.byExtension(
           extension,
-          prefix || `users/${userId}/`
+          prefix || `users/${userId}/`,
         );
 
         return NextResponse.json({
@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
         const sizeFiles = await storage.list.bySize(
           minSize ? parseInt(minSize) : undefined,
           maxSize ? parseInt(maxSize) : undefined,
-          prefix || `users/${userId}/`
+          prefix || `users/${userId}/`,
         );
 
         return NextResponse.json({
@@ -120,7 +120,7 @@ export async function GET(request: NextRequest) {
         const dateFiles = await storage.list.byDate(
           fromDate ? new Date(fromDate) : undefined,
           toDate ? new Date(toDate) : undefined,
-          prefix || `users/${userId}/`
+          prefix || `users/${userId}/`,
         );
 
         return NextResponse.json({
@@ -133,7 +133,7 @@ export async function GET(request: NextRequest) {
 
       case "list-directories": {
         const directories = await storage.list.directories(
-          prefix || `users/${userId}/`
+          prefix || `users/${userId}/`,
         );
 
         return NextResponse.json({
@@ -178,7 +178,7 @@ export async function GET(request: NextRequest) {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "Key parameter is required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -191,7 +191,7 @@ export async function GET(request: NextRequest) {
         if (!keysParam) {
           return NextResponse.json(
             { success: false, error: "Keys parameter is required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -205,7 +205,7 @@ export async function GET(request: NextRequest) {
         if (!keyExists) {
           return NextResponse.json(
             { success: false, error: "Key parameter is required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -223,7 +223,7 @@ export async function GET(request: NextRequest) {
         if (!keyValidate) {
           return NextResponse.json(
             { success: false, error: "Key parameter is required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -237,7 +237,7 @@ export async function GET(request: NextRequest) {
       default:
         return NextResponse.json(
           { success: false, error: "Unknown operation" },
-          { status: 400 }
+          { status: 400 },
         );
     }
   } catch (error) {
@@ -247,7 +247,7 @@ export async function GET(request: NextRequest) {
         success: false,
         error: error instanceof Error ? error.message : "Unknown error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -264,7 +264,7 @@ export async function POST(request: NextRequest) {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "Key parameter required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -279,7 +279,7 @@ export async function POST(request: NextRequest) {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "Key parameter required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -297,7 +297,7 @@ export async function POST(request: NextRequest) {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "Key parameter required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -313,7 +313,7 @@ export async function POST(request: NextRequest) {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "Key parameter required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -328,7 +328,7 @@ export async function POST(request: NextRequest) {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "Key parameter required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -343,7 +343,7 @@ export async function POST(request: NextRequest) {
         if (!key || !metadata) {
           return NextResponse.json(
             { success: false, error: "Key and metadata parameters required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -358,7 +358,7 @@ export async function POST(request: NextRequest) {
         if (!keys || !Array.isArray(keys)) {
           return NextResponse.json(
             { success: false, error: "Keys array parameter required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -382,13 +382,13 @@ export async function POST(request: NextRequest) {
               success: false,
               error: "Key and validationRules parameters required",
             },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
         const validationResult = await storage.validation.validateFile(
           key,
-          validationRules
+          validationRules,
         );
         return NextResponse.json({
           success: true,
@@ -403,13 +403,13 @@ export async function POST(request: NextRequest) {
               success: false,
               error: "Keys array and validationRules parameters required",
             },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
         const validationResults = await storage.validation.validateFiles(
           keys,
-          validationRules
+          validationRules,
         );
         return NextResponse.json({
           success: true,
@@ -469,13 +469,13 @@ export async function POST(request: NextRequest) {
         if (userFiles.length > 0) {
           stats.averageFileSize = stats.totalSize / userFiles.length;
           stats.largestFile = userFiles.reduce((largest, file) =>
-            file.size > largest.size ? file : largest
+            file.size > largest.size ? file : largest,
           );
           stats.oldestFile = userFiles.reduce((oldest, file) =>
-            file.lastModified < oldest.lastModified ? file : oldest
+            file.lastModified < oldest.lastModified ? file : oldest,
           );
           stats.newestFile = userFiles.reduce((newest, file) =>
-            file.lastModified > newest.lastModified ? file : newest
+            file.lastModified > newest.lastModified ? file : newest,
           );
         }
 
@@ -493,7 +493,7 @@ export async function POST(request: NextRequest) {
       default:
         return NextResponse.json(
           { success: false, error: "Unknown operation" },
-          { status: 400 }
+          { status: 400 },
         );
     }
   } catch (error) {
@@ -503,7 +503,7 @@ export async function POST(request: NextRequest) {
         success: false,
         error: error instanceof Error ? error.message : "Unknown error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -520,7 +520,7 @@ export async function DELETE(request: NextRequest) {
         if (!key) {
           return NextResponse.json(
             { success: false, error: "Key parameter is required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -536,7 +536,7 @@ export async function DELETE(request: NextRequest) {
         if (!keysParam) {
           return NextResponse.json(
             { success: false, error: "Keys parameter is required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -559,7 +559,7 @@ export async function DELETE(request: NextRequest) {
         if (!prefix) {
           return NextResponse.json(
             { success: false, error: "Prefix parameter is required" },
-            { status: 400 }
+            { status: 400 },
           );
         }
 
@@ -579,7 +579,7 @@ export async function DELETE(request: NextRequest) {
       default:
         return NextResponse.json(
           { success: false, error: `Unknown delete operation: ${operation}` },
-          { status: 400 }
+          { status: 400 },
         );
     }
   } catch (error) {
@@ -589,7 +589,7 @@ export async function DELETE(request: NextRequest) {
         success: false,
         error: error instanceof Error ? error.message : "Unknown error",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

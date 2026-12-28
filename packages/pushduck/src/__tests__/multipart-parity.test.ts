@@ -36,7 +36,8 @@ function createServer(options: { failParts?: Set<number> } = {}) {
 
   const fetcher = vi.fn(async (input: RequestInfo, init?: RequestInit) => {
     const url = String(input);
-    const action = new URL(url, "http://x").searchParams.get("action") ?? "presign";
+    const action =
+      new URL(url, "http://x").searchParams.get("action") ?? "presign";
     actions.push(action);
 
     const body = init?.body ? JSON.parse(String(init.body)) : {};
@@ -91,7 +92,7 @@ function createServer(options: { failParts?: Set<number> } = {}) {
           body.partNumbers.map((partNumber: number) => ({
             partNumber,
             url: `https://storage.example/part/${partNumber}`,
-          }))
+          })),
         );
 
       case "multipart-complete":
@@ -237,7 +238,7 @@ describe("surface parity between single-PUT and multipart", () => {
         onlyMultipart: only(shape(large.uploaded), shape(small.uploaded)),
         onlySinglePut: only(shape(small.uploaded), shape(large.uploaded)),
       },
-      "field sets must match"
+      "field sets must match",
     ).toEqual({ onlyMultipart: [], onlySinglePut: [] });
   });
 

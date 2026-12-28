@@ -103,7 +103,7 @@ export interface ProblemDetailsOptions {
  */
 export function toProblemDetails(
   error: UploadError,
-  options: ProblemDetailsOptions = {}
+  options: ProblemDetailsOptions = {},
 ): ProblemDetails {
   const exposeDetail = error.isClientError || options.debug === true;
 
@@ -133,7 +133,7 @@ export function toProblemDetails(
  */
 export function fromProblemDetails(
   body: unknown,
-  status?: number
+  status?: number,
 ): UploadError {
   // `error` is widened here beyond the ProblemDetails declaration: very old
   // responses used a bare string, and some deployments wrap it in an object.
@@ -174,7 +174,7 @@ type LegacyAwareProblem = Omit<Partial<ProblemDetails>, "error"> & {
  */
 function resolveCode(
   problem: LegacyAwareProblem,
-  status?: number
+  status?: number,
 ): UploadErrorCode {
   const declared =
     problem.code ??
@@ -229,7 +229,7 @@ export function codeForStatus(status: number | undefined): UploadErrorCode {
  */
 export function toProblemResponse(
   error: UploadError,
-  options: ProblemDetailsOptions = {}
+  options: ProblemDetailsOptions = {},
 ): Response {
   const problem = toProblemDetails(error, options);
 

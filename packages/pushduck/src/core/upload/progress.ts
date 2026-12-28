@@ -44,12 +44,12 @@ const IDLE: AggregateProgress = { progress: 0, uploadSpeed: 0, eta: 0 };
  * ```
  */
 export function computeAggregateProgress(
-  files: readonly S3UploadedFile[]
+  files: readonly S3UploadedFile[],
 ): AggregateProgress {
   if (files.length === 0) return IDLE;
 
   const activeFiles = files.filter(
-    (f) => f.status === "uploading" || f.status === "success"
+    (f) => f.status === "uploading" || f.status === "success",
   );
 
   if (activeFiles.length === 0) return IDLE;
@@ -67,7 +67,7 @@ export function computeAggregateProgress(
   // Combined rate is the sum of every in-flight file's current rate.
   const currentTransferRate = activeFiles.reduce(
     (sum, file) => sum + (file.uploadSpeed || 0),
-    0
+    0,
   );
 
   const remainingBytes = totalBytes - totalLoadedBytes;
@@ -91,7 +91,7 @@ export function computeAggregateProgress(
 export function computeFileTelemetry(
   loadedBytes: number,
   totalBytes: number,
-  elapsedSeconds: number
+  elapsedSeconds: number,
 ): { progress: number; uploadSpeed: number; eta: number } {
   const progress =
     totalBytes > 0 ? Math.round((loadedBytes / totalBytes) * 100) : 0;

@@ -15,15 +15,15 @@ The structured client now supports **per-route configuration** while maintaining
 
 ```typescript
 // ✅ Simple usage (unchanged)
-const { uploadFiles, files } = upload.imageUpload()
+const { uploadFiles, files } = upload.imageUpload();
 
 // 🆕 With per-route callbacks and configuration
 const { uploadFiles, files } = upload.imageUpload({
-  onSuccess: (results) => console.log('Success!', results),
-  onError: (error) => console.error('Error:', error),
+  onSuccess: (results) => console.log("Success!", results),
+  onError: (error) => console.error("Error:", error),
   onProgress: (progress) => setProgress(progress),
-  endpoint: '/api/custom-upload',
-})
+  endpoint: "/api/custom-upload",
+});
 ```
 
 ## Features Demonstrated
@@ -99,12 +99,12 @@ import type { AppS3Router } from "./upload";
 
 export const upload = createUploadClient<AppS3Router>({
   endpoint: "/api/s3-upload",
-  
+
   // Global defaults (optional)
   defaultOptions: {
     onProgress: (progress) => console.log(`Global progress: ${progress}%`),
-    onError: (error) => console.error("Global error:", error)
-  }
+    onError: (error) => console.error("Global error:", error),
+  },
 });
 ```
 
@@ -186,16 +186,16 @@ export function MultiUploadDemo() {
 
 ## API Comparison
 
-| Feature | Enhanced Structured Client | Hook-Based Client |
-|---------|---------------------------|-------------------|
-| **Type Safety** | ✅ **Superior** - Property-based | ✅ Good - Generic types |
-| **Per-route Callbacks** | ✅ **NEW!** Full support | ✅ Full support |
-| **IntelliSense** | ✅ **Full route autocomplete** | ⚠️ String-based routes |
-| **Refactoring** | ✅ **Safe rename across codebase** | ⚠️ Manual find/replace |
-| **Multiple Endpoints** | ✅ **NEW!** Per-route endpoints | ✅ Per-route endpoints |
-| **Upload Control** | ✅ **NEW!** Enable/disable per route | ✅ Enable/disable per route |
-| **Bundle Size** | ✅ Same | ✅ Same |
-| **Performance** | ✅ Identical | ✅ Identical |
+| Feature                 | Enhanced Structured Client           | Hook-Based Client           |
+| ----------------------- | ------------------------------------ | --------------------------- |
+| **Type Safety**         | ✅ **Superior** - Property-based     | ✅ Good - Generic types     |
+| **Per-route Callbacks** | ✅ **NEW!** Full support             | ✅ Full support             |
+| **IntelliSense**        | ✅ **Full route autocomplete**       | ⚠️ String-based routes      |
+| **Refactoring**         | ✅ **Safe rename across codebase**   | ⚠️ Manual find/replace      |
+| **Multiple Endpoints**  | ✅ **NEW!** Per-route endpoints      | ✅ Per-route endpoints      |
+| **Upload Control**      | ✅ **NEW!** Enable/disable per route | ✅ Enable/disable per route |
+| **Bundle Size**         | ✅ Same                              | ✅ Same                     |
+| **Performance**         | ✅ Identical                         | ✅ Identical                |
 
 ## Migration Benefits
 
@@ -203,15 +203,15 @@ If you're using the hook-based approach, here's why you should consider migratin
 
 ```typescript
 // Before: Hook-based
-const { uploadFiles, files } = useUploadRoute<AppRouter>('imageUpload', {
+const { uploadFiles, files } = useUploadRoute<AppRouter>("imageUpload", {
   onSuccess: handleSuccess,
-  onError: handleError
+  onError: handleError,
 });
 
-// After: Enhanced structured client  
+// After: Enhanced structured client
 const { uploadFiles, files } = upload.imageUpload({
   onSuccess: handleSuccess,
-  onError: handleError
+  onError: handleError,
 });
 ```
 

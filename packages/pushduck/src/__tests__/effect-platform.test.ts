@@ -39,7 +39,7 @@ function buildEffectApp() {
   const uploadApp = HttpApp.fromWebHandler(uploadRouter.handler);
 
   const app = HttpRouter.empty.pipe(
-    HttpRouter.mountApp("/api/upload", uploadApp)
+    HttpRouter.mountApp("/api/upload", uploadApp),
   );
 
   return HttpApp.toWebHandler(app);
@@ -50,7 +50,7 @@ describe("Effect Platform integration", () => {
     const handler = buildEffectApp();
 
     const response = await handler(
-      new Request("http://localhost/api/upload", { method: "GET" })
+      new Request("http://localhost/api/upload", { method: "GET" }),
     );
 
     expect(response.status).toBe(200);
@@ -72,7 +72,7 @@ describe("Effect Platform integration", () => {
         body: JSON.stringify({
           files: [{ name: "photo.jpg", size: 1000, type: "image/jpeg" }],
         }),
-      })
+      }),
     );
 
     expect(response.status).toBe(200);
@@ -94,7 +94,7 @@ describe("Effect Platform integration", () => {
         body: JSON.stringify({
           files: [{ name: "notes.pdf", size: 2048, type: "application/pdf" }],
         }),
-      })
+      }),
     );
 
     const body = await response.json();
@@ -106,7 +106,7 @@ describe("Effect Platform integration", () => {
     const handler = buildEffectApp();
 
     const response = await handler(
-      new Request("http://localhost/api/upload", { method: "DELETE" })
+      new Request("http://localhost/api/upload", { method: "DELETE" }),
     );
 
     expect(response.status).toBe(405);
@@ -121,7 +121,7 @@ describe("Effect Platform integration", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ files: [] }),
-      })
+      }),
     );
 
     expect(response.status).toBe(404);
@@ -177,7 +177,7 @@ describe("Effect client integration", () => {
       yield* Effect.promise(() =>
         engine.upload([
           new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" }),
-        ])
+        ]),
       );
 
       unsubscribe();

@@ -89,8 +89,12 @@ describe("Schema chaining — actual validation", () => {
     const tooLarge = makeFile("huge.jpg", "image/jpeg", 2_000_000);
 
     expect((await schema.validate(goodFile)).success).toBe(true);
-    expect((await schema.validate(wrongType)).error?.code).toBe("INVALID_FILE_TYPE");
-    expect((await schema.validate(tooLarge)).error?.code).toBe("FILE_TOO_LARGE");
+    expect((await schema.validate(wrongType)).error?.code).toBe(
+      "INVALID_FILE_TYPE",
+    );
+    expect((await schema.validate(tooLarge)).error?.code).toBe(
+      "FILE_TOO_LARGE",
+    );
   });
 
   it("S3ImageSchema defaults reject non-images", async () => {

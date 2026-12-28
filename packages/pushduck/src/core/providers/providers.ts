@@ -139,7 +139,7 @@ const BY_ID = new Map<string, AnyDefinition>(
   Object.values(PROVIDERS).map((definition) => [
     definition.id,
     definition as unknown as AnyDefinition,
-  ])
+  ]),
 );
 
 /**
@@ -148,7 +148,7 @@ const BY_ID = new Map<string, AnyDefinition>(
  * @internal
  */
 export function providerDefinition(
-  config: Pick<ProviderConfig, "provider">
+  config: Pick<ProviderConfig, "provider">,
 ): AnyDefinition | undefined {
   return BY_ID.get(config.provider);
 }
@@ -193,7 +193,7 @@ export function providerDefinition(
  */
 export function createProvider<T extends ProviderType>(
   type: T,
-  config: ProviderConfigMap[T] = {}
+  config: ProviderConfigMap[T] = {},
 ): ProviderConfig {
   if (!Object.hasOwn(PROVIDERS, type)) {
     throw new Error(`Unknown provider type: ${type}`);
@@ -222,7 +222,7 @@ export function createProvider<T extends ProviderType>(
   if (definition.derive) {
     Object.assign(
       resolved,
-      definition.derive(resolved, input as Partial<ProviderConfig>)
+      definition.derive(resolved, input as Partial<ProviderConfig>),
     );
   }
 
@@ -241,20 +241,20 @@ export function createProvider<T extends ProviderType>(
    * produce a warning nobody should act on.
    */
   const dropped = Object.keys(input).filter(
-    (key) => input[key] !== undefined && !(key in result)
+    (key) => input[key] !== undefined && !(key in result),
   );
 
   if (dropped.length > 0) {
     logger.warn(
       `Ignored unrecognised ${definition.id} provider option${dropped.length > 1 ? "s" : ""}: ${dropped.join(", ")}`,
-      { provider: definition.id, ignored: dropped }
+      { provider: definition.id, ignored: dropped },
     );
   }
 
   const validation = validateProviderConfig(resolved);
   if (!validation.valid) {
     throw new Error(
-      `Provider validation failed: ${validation.errors.join(", ")}`
+      `Provider validation failed: ${validation.errors.join(", ")}`,
     );
   }
 
@@ -310,7 +310,7 @@ export function validateProviderConfig(config: ProviderConfig): {
  */
 export function warnIfAclIgnored(
   config: ProviderConfig,
-  acl: string | undefined
+  acl: string | undefined,
 ): void {
   const definition = providerDefinition(config);
   if (!acl || !definition || definition.supportsAcl) return;
@@ -320,7 +320,7 @@ export function warnIfAclIgnored(
       `Remove acl from this config. To serve files publicly, grant public read on the bucket itself ` +
       `(public access setting, bucket policy or IAM) and set customDomain to its public URL; ` +
       `for private files, use presigned download URLs.`,
-    { provider: definition.id, acl }
+    { provider: definition.id, acl },
   );
 }
 
@@ -342,7 +342,7 @@ export function toStorageTarget(config: ProviderConfig): StorageTarget {
     throw new Error(
       `Unsupported provider: ${config.provider}. ` +
         `Supported providers: ${[...BY_ID.keys()].join(", ")}. ` +
-        `For other services, use "s3-compatible" with a custom endpoint.`
+        `For other services, use "s3-compatible" with a custom endpoint.`,
     );
   }
 

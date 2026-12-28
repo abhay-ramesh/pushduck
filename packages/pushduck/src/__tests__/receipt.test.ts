@@ -37,7 +37,9 @@ async function refusal(promise: Promise<unknown>) {
 
 describe("upload receipts", () => {
   it("reads back exactly what was sealed", async () => {
-    const sealed = receipt({ multipart: { uploadId: "mp-1", partSize: 5 * 1024 * 1024 } });
+    const sealed = receipt({
+      multipart: { uploadId: "mp-1", partSize: 5 * 1024 * 1024 },
+    });
     const token = await sealReceipt(SECRET, sealed);
 
     expect(await openReceipt(SECRET, token, NOW)).toEqual(sealed);
@@ -46,7 +48,9 @@ describe("upload receipts", () => {
   it("refuses a receipt whose payload was edited", async () => {
     const token = await sealReceipt(SECRET, receipt());
     const [payload, signature] = token.split(".");
-    const edited = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+    const edited = JSON.parse(
+      atob(payload.replace(/-/g, "+").replace(/_/g, "/")),
+    );
     edited.metadata.userId = "victim";
     const forged = `${btoa(JSON.stringify(edited)).replace(/=+$/, "")}.${signature}`;
 

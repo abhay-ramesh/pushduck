@@ -30,7 +30,7 @@ afterEach(async () => {
 
 async function generatedConfig(
   provider: ProviderType,
-  extra: Partial<ProviderCredentials> = {}
+  extra: Partial<ProviderCredentials> = {},
 ): Promise<string> {
   const projectInfo: ProjectInfo = {
     framework: "nextjs",
@@ -63,24 +63,40 @@ async function generatedConfig(
 }
 
 describe("generated upload config", () => {
-  it.each<ProviderType>(["aws", "cloudflare-r2", "digitalocean", "minio", "neon", "gcs"])(
+  it.each<ProviderType>([
+    "aws",
+    "cloudflare-r2",
+    "digitalocean",
+    "minio",
+    "neon",
+    "gcs",
+  ])(
     "%s: sets no ACL, so uploads work on buckets with ACLs disabled",
     async (provider) => {
       const content = await generatedConfig(provider);
 
       expect(content).toContain('.provider("');
       expect(content).not.toMatch(/\bacl\s*:/);
-    }
+    },
   );
 
   it("cloudflare-r2: keeps the bucket's jurisdiction, so the app reaches the bucket init did", async () => {
-    expect(await generatedConfig("cloudflare-r2", { jurisdiction: "eu" })).toContain(
-      'jurisdiction: "eu",'
+    expect(
+      await generatedConfig("cloudflare-r2", { jurisdiction: "eu" }),
+    ).toContain('jurisdiction: "eu",');
+    expect(await generatedConfig("cloudflare-r2")).not.toContain(
+      "jurisdiction",
     );
-    expect(await generatedConfig("cloudflare-r2")).not.toContain("jurisdiction");
   });
 
-  it.each<ProviderType>(["aws", "cloudflare-r2", "digitalocean", "minio", "neon", "gcs"])(
+  it.each<ProviderType>([
+    "aws",
+    "cloudflare-r2",
+    "digitalocean",
+    "minio",
+    "neon",
+    "gcs",
+  ])(
     "%s: reads the provider options on first use, so a build needs no credentials",
     async (provider) => {
       const content = await generatedConfig(provider);
@@ -90,6 +106,6 @@ describe("generated upload config", () => {
       expect(content).toMatch(/\.provider\("[^"]+", \(\) => \(\{/);
       // Nothing to assert non-null: missing values are reported on first use.
       expect(content).not.toMatch(/process\.env\.\w+!/);
-    }
+    },
   );
 });

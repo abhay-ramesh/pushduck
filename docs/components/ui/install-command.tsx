@@ -17,7 +17,7 @@ export function InstallCommand() {
 
   const handleCopy = async () => {
     const command = packageManagers.find(
-      (pm) => pm.name === activeManager
+      (pm) => pm.name === activeManager,
     )?.command;
     if (command) {
       await navigator.clipboard.writeText(command);

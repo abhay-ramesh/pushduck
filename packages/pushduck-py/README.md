@@ -65,13 +65,13 @@ so never return a secret from `metadata`.
 
 ## Mounting
 
-| Framework | |
-| --- | --- |
-| FastAPI / Starlette | `app.mount("/api/upload", router.asgi())` |
-| Litestar | `Mount("/api/upload", router.asgi())` |
-| Django (async) | `path("api/upload", router.asgi())` via an ASGI adapter |
-| Flask | `app.wsgi_app = DispatcherMiddleware(app.wsgi_app, {"/api/upload": router.wsgi()})` |
-| Anything else | `await router.handle(Request(...))` — a plain function |
+| Framework           |                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| FastAPI / Starlette | `app.mount("/api/upload", router.asgi())`                                           |
+| Litestar            | `Mount("/api/upload", router.asgi())`                                               |
+| Django (async)      | `path("api/upload", router.asgi())` via an ASGI adapter                             |
+| Flask               | `app.wsgi_app = DispatcherMiddleware(app.wsgi_app, {"/api/upload": router.wsgi()})` |
+| Anything else       | `await router.handle(Request(...))` — a plain function                              |
 
 ASGI and WSGI are Python's equivalent of the Web `Request` the JavaScript
 ecosystem converged on. Two interfaces rather than one is the cost of Python's

@@ -170,17 +170,17 @@ import type {
  */
 export function useUploadRoute<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter>,
-  config?: UploadClientConfig
+  config?: UploadClientConfig,
 ): S3RouteUploadResult;
 
 export function useUploadRoute(
   routeName: string,
-  config?: UploadClientConfig
+  config?: UploadClientConfig,
 ): S3RouteUploadResult;
 
 export function useUploadRoute<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter> | string,
-  config: UploadClientConfig = {}
+  config: UploadClientConfig = {},
 ): S3RouteUploadResult {
   /**
    * Latest config, read at call time rather than captured at engine creation.
@@ -212,7 +212,7 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
         // set can change between renders, so that is decided here too.
         onComplete: (results) =>
           (configRef.current.onComplete ?? configRef.current.onSuccess)?.(
-            results
+            results,
           ),
         onError: (error) => configRef.current.onError?.(error),
         onProgress: (progress) => configRef.current.onProgress?.(progress),
@@ -220,7 +220,7 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
     // Callbacks and `fetcher` are deliberately absent from this dependency
     // list — they are read through `configRef` at call time, so including them
     // would rebuild the engine on every render for no behavioural gain.
-    [routeName, config.endpoint]
+    [routeName, config.endpoint],
   );
 
   /**
@@ -233,7 +233,7 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
   const state = useSyncExternalStore(
     engine.subscribe,
     engine.getSnapshot,
-    engine.getSnapshot
+    engine.getSnapshot,
   );
 
   const uploadFiles = useCallback(
@@ -242,11 +242,9 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
       // The beta contract: resolve with the completed files, so callers can
       // await results directly instead of watching `files` state. Errors
       // still report through state — this never rejects.
-      return engine
-        .getSnapshot()
-        .files.filter((f) => f.status === "success");
+      return engine.getSnapshot().files.filter((f) => f.status === "success");
     },
-    [engine]
+    [engine],
   );
 
   /**
@@ -264,7 +262,7 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
   const uploadFilesAsync = useCallback(
     (files: UploadInput[], metadata?: unknown): Promise<UploadFilesResult> =>
       settleUpload(engine, files, { metadata }),
-    [engine]
+    [engine],
   );
 
   return {
@@ -309,17 +307,17 @@ export { formatETA, formatUploadSpeed };
  */
 export function useUpload<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter>,
-  config?: UploadClientConfig
+  config?: UploadClientConfig,
 ): S3RouteUploadResult;
 
 export function useUpload(
   routeName: string,
-  config?: UploadClientConfig
+  config?: UploadClientConfig,
 ): S3RouteUploadResult;
 
 export function useUpload<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter> | string,
-  config?: UploadClientConfig
+  config?: UploadClientConfig,
 ): S3RouteUploadResult {
   return useUploadRoute(routeName as string, config);
 }

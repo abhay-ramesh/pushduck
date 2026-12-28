@@ -16,7 +16,9 @@ import { installFakeStorage, type FakeStorage } from "./fixtures/fake-storage";
 
 describe("uniqueName", () => {
   it("puts a 10-character base32 id before the extension", () => {
-    expect(uniqueName("Q3 report.pdf")).toMatch(/^Q3_report-[0-9a-hjkmnp-tv-z]{10}\.pdf$/);
+    expect(uniqueName("Q3 report.pdf")).toMatch(
+      /^Q3_report-[0-9a-hjkmnp-tv-z]{10}\.pdf$/,
+    );
   });
 
   it("appends the id to a name with no extension, or a dotfile", () => {
@@ -29,7 +31,9 @@ describe("uniqueName", () => {
   });
 
   it("never repeats", () => {
-    const names = new Set(Array.from({ length: 1000 }, () => uniqueName("a.png")));
+    const names = new Set(
+      Array.from({ length: 1000 }, () => uniqueName("a.png")),
+    );
     expect(names.size).toBe(1000);
   });
 });
@@ -63,7 +67,7 @@ describe(".paths({ prefix, name })", () => {
     router: { handler: (req: Request) => Promise<Response> },
     route: string,
     name = "Q3 report.pdf",
-    metadata?: Record<string, unknown>
+    metadata?: Record<string, unknown>,
   ): Promise<string | { refused: string }> {
     const response = await router.handler(
       new Request(`http://localhost/api/upload?route=${route}&action=presign`, {
@@ -73,14 +77,18 @@ describe(".paths({ prefix, name })", () => {
           files: [{ name, size: 10, type: "application/pdf" }],
           metadata,
         }),
-      })
+      }),
     );
     const [result] = (await response.json()).results;
     return result.success ? result.key : { refused: result.error };
   }
 
   // Stands in for auth middleware: the id comes from the request.
-  const user = async ({ metadata }: { metadata: { userId?: unknown } | undefined }) => ({
+  const user = async ({
+    metadata,
+  }: {
+    metadata: { userId?: unknown } | undefined;
+  }) => ({
     userId: String(metadata?.userId ?? ""),
   });
 
@@ -108,12 +116,15 @@ describe(".paths({ prefix, name })", () => {
       docs: s3
         .file()
         .middleware(user)
-        .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+        .paths({
+          prefix: ({ metadata }) => `users/${metadata.userId}`,
+          name: "unique",
+        }),
     });
 
-    expect(await keyFor(router, "docs", "Q3 report.pdf", { userId: "ada lovelace" })).toMatch(
-      /^uploads\/users\/ada_lovelace\/Q3_report-[0-9a-z]{10}\.pdf$/
-    );
+    expect(
+      await keyFor(router, "docs", "Q3 report.pdf", { userId: "ada lovelace" }),
+    ).toMatch(/^uploads\/users\/ada_lovelace\/Q3_report-[0-9a-z]{10}\.pdf$/);
   });
 
   it("refuses a computed prefix that would escape or lose its scope", async () => {
@@ -127,8 +138,12 @@ describe(".paths({ prefix, name })", () => {
 
     // `users/../admin` escapes. `users/` (an empty id) would otherwise
     // collapse to `users/a.pdf`, outside any one user's folder.
-    expect(await keyFor(router, "docs", "a.pdf", { userId: "../admin" })).toHaveProperty("refused");
-    expect(await keyFor(router, "docs", "a.pdf", { userId: "" })).toHaveProperty("refused");
+    expect(
+      await keyFor(router, "docs", "a.pdf", { userId: "../admin" }),
+    ).toHaveProperty("refused");
+    expect(
+      await keyFor(router, "docs", "a.pdf", { userId: "" }),
+    ).toHaveProperty("refused");
   });
 
   it("names with a function, which may add folders", async () => {
@@ -143,14 +158,16 @@ describe(".paths({ prefix, name })", () => {
         }),
     });
 
-    expect(await keyFor(router, "docs", "Q3 report.pdf", { userId: "42" })).toBe(
-      "docs/42/Q3_report.pdf"
-    );
+    expect(
+      await keyFor(router, "docs", "Q3 report.pdf", { userId: "42" }),
+    ).toBe("docs/42/Q3_report.pdf");
   });
 
   it("gives every upload of the same name its own key with name: 'unique'", async () => {
     const s3 = config();
-    const router = s3.createRouter({ docs: s3.file().paths({ name: "unique" }) });
+    const router = s3.createRouter({
+      docs: s3.file().paths({ name: "unique" }),
+    });
 
     expect(await keyFor(router, "docs")).not.toBe(await keyFor(router, "docs"));
   });
@@ -158,20 +175,30 @@ describe(".paths({ prefix, name })", () => {
   it("puts the global generateKey below the prefixes, as returned", async () => {
     // A global generateKey that also returned the global prefix used to have it
     // stripped again. It returns the part of the key below the prefixes.
-    const s3 = config({ prefix: "uploads", generateKey: (file) => `g/${file.name}` });
+    const s3 = config({
+      prefix: "uploads",
+      generateKey: (file) => `g/${file.name}`,
+    });
     const router = s3.createRouter({
       inherits: s3.file().paths({ prefix: "docs" }),
       overrides: s3.file().paths({ prefix: "docs", name: "original" }),
     });
 
-    expect(await keyFor(router, "inherits")).toBe("uploads/docs/g/Q3_report.pdf");
-    expect(await keyFor(router, "overrides")).toBe("uploads/docs/Q3_report.pdf");
+    expect(await keyFor(router, "inherits")).toBe(
+      "uploads/docs/g/Q3_report.pdf",
+    );
+    expect(await keyFor(router, "overrides")).toBe(
+      "uploads/docs/Q3_report.pdf",
+    );
   });
 
   it("lets a route's generateKey own the whole key, still checked", async () => {
     const s3 = config({ prefix: "uploads" });
     const router = s3.createRouter({
-      raw: s3.file().paths({ prefix: "ignored", generateKey: ({ file }) => `raw/${file.name}` }),
+      raw: s3.file().paths({
+        prefix: "ignored",
+        generateKey: ({ file }) => `raw/${file.name}`,
+      }),
     });
 
     expect(await keyFor(router, "raw")).toBe("raw/Q3_report.pdf");

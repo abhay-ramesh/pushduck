@@ -33,8 +33,12 @@ const { upload } = createUploadConfig()
 
 describe("readonly arrays in schema builders", () => {
   it("accept() takes an `as const` list on file and image schemas", () => {
-    expectTypeOf(upload.file().accept(DOCUMENT_EXTENSIONS)).toEqualTypeOf<S3FileSchema>();
-    expectTypeOf(upload.image().accept(IMAGE_TYPES)).toEqualTypeOf<S3ImageSchema>();
+    expectTypeOf(
+      upload.file().accept(DOCUMENT_EXTENSIONS),
+    ).toEqualTypeOf<S3FileSchema>();
+    expectTypeOf(
+      upload.image().accept(IMAGE_TYPES),
+    ).toEqualTypeOf<S3ImageSchema>();
   });
 
   it("the accept constraint takes an `as const` list", () => {

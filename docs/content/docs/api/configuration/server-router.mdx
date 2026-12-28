@@ -137,7 +137,8 @@ Call these first, before `.middleware()`, `.paths()` or a lifecycle hook:
 <TypeTable
   type={{
     ".maxSize()": {
-      description: 'Largest file allowed, as a string ("4MB", "1GB") or bytes. No limit by default',
+      description:
+        'Largest file allowed, as a string ("4MB", "1GB") or bytes. No limit by default',
       type: "string | number",
     },
     ".minSize()": {
@@ -221,7 +222,7 @@ Settings shared by every route are set on `createUploadConfig()`. A route's `pre
 import { createUploadConfig } from "pushduck/server";
 
 const { upload } = createUploadConfig()
-  .provider("cloudflareR2", () => ({ /* config */ }))
+  .provider("cloudflareR2", () => ({/* config */}))
   .paths({ prefix: "uploads" })
   .build();
 
@@ -229,7 +230,7 @@ const s3Router = upload.createRouter({
   // uploads/images/photo-k3x9m2a7qp.jpg
   images: upload.image().paths({ prefix: "images", name: "unique" }),
   // uploads/documents/report-k3x9m2a7qp.pdf
-  documents: upload.file().paths({ prefix: "documents", name: "unique" })
+  documents: upload.file().paths({ prefix: "documents", name: "unique" }),
 });
 ```
 
@@ -279,7 +280,8 @@ Add authentication, logging, and custom validation:
 
 ```typescript
 const s3Router = upload.createRouter({
-  privateUploads: upload.image()
+  privateUploads: upload
+    .image()
     .maxSize("4MB")
     .middleware(async ({ req, metadata }) => {
       const session = await getServerSession(req);
@@ -295,8 +297,7 @@ const s3Router = upload.createRouter({
       };
     }),
 
-  publicUploads: upload.image()
-    .maxSize("1MB"), // No middleware = publicly accessible
+  publicUploads: upload.image().maxSize("1MB"), // No middleware = publicly accessible
 });
 ```
 
@@ -306,7 +307,8 @@ Middleware receives the file's `name`, `size` and `type`, not its contents:
 
 ```typescript
 const s3Router = upload.createRouter({
-  profilePicture: upload.image()
+  profilePicture: upload
+    .image()
     .maxSize("2MB")
     .middleware(async ({ req, file, metadata }) => {
       // Custom validation on the file's name
@@ -324,7 +326,8 @@ const s3Router = upload.createRouter({
 
 ```typescript
 const s3Router = upload.createRouter({
-  documentUpload: upload.file()
+  documentUpload: upload
+    .file()
     .maxSize("10MB")
     .accept(["application/pdf"])
     .middleware(async ({ req, metadata }) => {
@@ -369,7 +372,8 @@ the hook's `progress`, `files` and `errors` there.
 
 ```typescript
 const s3Router = upload.createRouter({
-  imageUpload: upload.image()
+  imageUpload: upload
+    .image()
     .maxSize("4MB")
     .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
     .onComplete(async ({ storagePath, publicUrl, metadata }) => {
@@ -377,7 +381,7 @@ const s3Router = upload.createRouter({
       await updateDatabase({
         key: storagePath,
         publicUrl,
-        userId: metadata.userId
+        userId: metadata.userId,
       });
     })
     .onError(async ({ error, file }) => {
@@ -430,8 +434,9 @@ interface CustomContext {
 }
 
 const s3Router = upload.createRouter({
-  imageUpload: upload.image()
-    .maxSize('4MB')
+  imageUpload: upload
+    .image()
+    .maxSize("4MB")
     .middleware(async ({ req }): Promise<CustomContext> => {
       // Your auth logic here
       return {
@@ -448,14 +453,18 @@ const s3Router = upload.createRouter({
 
 ```typescript
 const ecommerceRouter = upload.createRouter({
-  productImages: upload.image()
-    .maxSize('5MB')
-    .accept(['image/webp', 'image/jpeg'])
+  productImages: upload
+    .image()
+    .maxSize("5MB")
+    .accept(["image/webp", "image/jpeg"])
     .middleware(async ({ req }) => {
       const vendorId = await getVendorId(req);
       return { vendorId, category: "products" };
     })
-    .paths({ prefix: ({ metadata }) => `vendors/${metadata.vendorId}`, name: 'unique' })
+    .paths({
+      prefix: ({ metadata }) => `vendors/${metadata.vendorId}`,
+      name: "unique",
+    })
     .onComplete(async ({ storagePath, metadata }) => {
       // Update product catalog. Runs once per file
       await addProductImage(metadata.vendorId, storagePath);
@@ -467,19 +476,21 @@ const ecommerceRouter = upload.createRouter({
 
 ```typescript
 const docsRouter = upload.createRouter({
-  contracts: upload.file()
-    .maxSize('25MB')
-    .accept(['application/pdf'])
+  contracts: upload
+    .file()
+    .maxSize("25MB")
+    .accept(["application/pdf"])
     .middleware(async ({ req }) => {
       const { userId, companyId } = await validateContractUpload(req);
       return { userId, companyId, confidential: true };
     }),
 
-  proposals: upload.file()
-    .maxSize('50MB')
+  proposals: upload
+    .file()
+    .maxSize("50MB")
     .accept([
-      'application/pdf',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ])
     .middleware(async ({ req }) => {
       const { userId, projectId } = await validateProposalUpload(req);
@@ -492,17 +503,20 @@ const docsRouter = upload.createRouter({
 
 ```typescript
 const socialRouter = upload.createRouter({
-  profilePicture: upload.image()
-    .maxSize('2MB')
+  profilePicture: upload
+    .image()
+    .maxSize("2MB")
     .middleware(async ({ req }) => ({ userId: await authenticateUser(req) })),
 
-  postImages: upload.image()
-    .maxSize('8MB')
+  postImages: upload
+    .image()
+    .maxSize("8MB")
     .middleware(async ({ req }) => ({ userId: await authenticateUser(req) })),
 
-  postVideo: upload.file()
-    .maxSize('100MB')
-    .accept(['video/*'])
+  postVideo: upload
+    .file()
+    .maxSize("100MB")
+    .accept(["video/*"])
     .middleware(async ({ req }) => ({ userId: await authenticateUser(req) })),
 });
 ```
@@ -522,7 +536,8 @@ const socialRouter = upload.createRouter({
 import { storage, upload } from "@/lib/upload";
 
 const s3Router = upload.createRouter({
-  secureUpload: upload.image()
+  secureUpload: upload
+    .image()
     .maxSize("4MB")
     .accept(["image/jpeg", "image/png", "image/webp"]) // Explicit allowlist
     .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
@@ -545,7 +560,8 @@ import { UploadError } from "pushduck/server";
 import { ratelimit } from "@/lib/ratelimit";
 
 const s3Router = upload.createRouter({
-  fileUpload: upload.file()
+  fileUpload: upload
+    .file()
     .maxSize("10MB")
     .middleware(async ({ req }) => {
       const ip = req.headers.get("x-forwarded-for") || "unknown";

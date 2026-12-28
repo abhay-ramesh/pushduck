@@ -91,14 +91,14 @@ export function getInputMeta(input: UploadInput): NormalizedInputMeta {
  */
 export async function toBlob(
   input: UploadInput,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
 ): Promise<Blob> {
   if (isFile(input)) return input;
 
   if (input.uri.startsWith("content://")) {
     throw new Error(
       "[pushduck] Cannot read content:// URIs. Pass copyToCacheDirectory: true (the default) " +
-        "to expo-document-picker so it returns a file:// URI instead."
+        "to expo-document-picker so it returns a file:// URI instead.",
     );
   }
 

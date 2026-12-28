@@ -99,7 +99,7 @@ export function installFakeStorage(options: {
     key: string,
     body: Uint8Array,
     contentType: string,
-    metadata: Record<string, string> = {}
+    metadata: Record<string, string> = {},
   ) => {
     objects.set(key, {
       body,
@@ -117,7 +117,7 @@ export function installFakeStorage(options: {
 
   const handler = async (
     input: RequestInfo | URL,
-    init?: RequestInit
+    init?: RequestInit,
   ): Promise<Response> => {
     const request = new Request(input, init);
     const url = new URL(request.url);
@@ -140,7 +140,7 @@ export function installFakeStorage(options: {
         parts: new Map(),
       });
       return xml(
-        `<InitiateMultipartUploadResult><Key>${key}</Key><UploadId>${id}</UploadId></InitiateMultipartUploadResult>`
+        `<InitiateMultipartUploadResult><Key>${key}</Key><UploadId>${id}</UploadId></InitiateMultipartUploadResult>`,
       );
     }
 
@@ -165,15 +165,18 @@ export function installFakeStorage(options: {
         const listed = await Promise.all(
           parts.map(
             async ([n, body]) =>
-              `<Part><PartNumber>${n}</PartNumber><ETag>"${await etagOf(body)}"</ETag><Size>${body.byteLength}</Size></Part>`
-          )
+              `<Part><PartNumber>${n}</PartNumber><ETag>"${await etagOf(body)}"</ETag><Size>${body.byteLength}</Size></Part>`,
+          ),
         );
         return xml(`<ListPartsResult>${listed.join("")}</ListPartsResult>`);
       }
 
       if (request.method === "POST") {
         const ordered = [...upload.parts.entries()].sort(([a], [b]) => a - b);
-        const total = ordered.reduce((sum, [, body]) => sum + body.byteLength, 0);
+        const total = ordered.reduce(
+          (sum, [, body]) => sum + body.byteLength,
+          0,
+        );
         const assembled = new Uint8Array(total);
         let offset = 0;
         for (const [, body] of ordered) {
@@ -183,7 +186,7 @@ export function installFakeStorage(options: {
         await store(key, assembled, upload.contentType);
         multipart.delete(uploadId);
         return xml(
-          `<CompleteMultipartUploadResult><Key>${key}</Key><ETag>"${objects.get(key)!.etag}-${ordered.length}"</ETag></CompleteMultipartUploadResult>`
+          `<CompleteMultipartUploadResult><Key>${key}</Key><ETag>"${objects.get(key)!.etag}-${ordered.length}"</ETag></CompleteMultipartUploadResult>`,
         );
       }
 
@@ -204,7 +207,7 @@ export function installFakeStorage(options: {
           key,
           new Uint8Array(await request.arrayBuffer()),
           request.headers.get("content-type") ?? "application/octet-stream",
-          metadata
+          metadata,
         );
         return new Response(null, {
           status: 200,
@@ -231,17 +234,23 @@ export function installFakeStorage(options: {
               status: 200,
               headers: objectHeaders(object),
             })
-          : new Response("<Error><Code>NoSuchKey</Code></Error>", { status: 404 });
+          : new Response("<Error><Code>NoSuchKey</Code></Error>", {
+              status: 404,
+            });
       }
       case "DELETE":
         objects.delete(key);
         return new Response(null, { status: 204 });
       default:
-        return new Response("fake storage: unsupported method", { status: 501 });
+        return new Response("fake storage: unsupported method", {
+          status: 501,
+        });
     }
   };
 
-  const spy = vi.spyOn(globalThis, "fetch").mockImplementation(handler as typeof fetch);
+  const spy = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(handler as typeof fetch);
 
   return {
     objects,

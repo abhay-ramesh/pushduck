@@ -58,7 +58,7 @@ describe("Legacy Functionality Tests", () => {
       const handlers = testRouter.handlers;
       const mockGetRequest = new Request(
         "http://localhost:3000/api/upload?route=imageUpload",
-        { method: "GET" }
+        { method: "GET" },
       );
 
       const response = await handlers.GET(mockGetRequest);
@@ -104,7 +104,7 @@ describe("Legacy Functionality Tests", () => {
               },
             ],
           }),
-        }
+        },
       );
 
       const response = await handlers.POST(presignRequest);
@@ -162,8 +162,8 @@ describe("Legacy Functionality Tests", () => {
             body: JSON.stringify({
               files: [{ name: "test.png", size: 1024, type: "image/png" }],
             }),
-          }
-        )
+          },
+        ),
       );
       const [issued] = (await issue.json()).results;
 
@@ -182,7 +182,7 @@ describe("Legacy Functionality Tests", () => {
               },
             ],
           }),
-        }
+        },
       );
 
       const response = await handlers.POST(completionRequest);

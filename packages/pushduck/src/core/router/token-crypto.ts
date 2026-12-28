@@ -13,7 +13,10 @@
 export function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 export function fromBase64Url(value: string): Uint8Array {
@@ -30,13 +33,13 @@ export async function hmac(secret: string, message: string): Promise<string> {
     encoder.encode(`pushduck-multipart:${secret}`),
     { name: "HMAC", hash: "SHA-256" },
     false,
-    ["sign"]
+    ["sign"],
   );
 
   const signature = await crypto.subtle.sign(
     "HMAC",
     cryptoKey,
-    encoder.encode(message)
+    encoder.encode(message),
   );
 
   return toBase64Url(new Uint8Array(signature));

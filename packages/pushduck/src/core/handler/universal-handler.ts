@@ -35,7 +35,7 @@ import { logger } from "../utils/logger";
  */
 export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
   router: S3Router<TRoutes>,
-  uploadConfig: UploadConfig
+  uploadConfig: UploadConfig,
 ): {
   GET: (request: Request) => Promise<Response>;
   POST: (request: Request) => Promise<Response>;
@@ -49,9 +49,10 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
   function fail(
     error: UploadError,
     request: Request,
-    identity: RequestIdentity
+    identity: RequestIdentity,
   ): Response {
-    const instance = new URL(request.url).pathname + new URL(request.url).search;
+    const instance =
+      new URL(request.url).pathname + new URL(request.url).search;
 
     const withInstance = error.instance
       ? error
@@ -79,7 +80,12 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
     });
 
     const shaped = uploadConfig.errorFormatter
-      ? applyFormatter(uploadConfig.errorFormatter, withInstance, problem, request)
+      ? applyFormatter(
+          uploadConfig.errorFormatter,
+          withInstance,
+          problem,
+          request,
+        )
       : problem;
 
     return withTelemetryHeaders(
@@ -88,7 +94,7 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
         headers: { "Content-Type": PROBLEM_JSON_MEDIA_TYPE },
       }),
       identity,
-      PROTOCOL_VERSION
+      PROTOCOL_VERSION,
     );
   }
 
@@ -109,7 +115,7 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
         throw new UploadError(
           "BAD_REQUEST",
           "The `route` query parameter is required",
-          { meta: { parameter: "route" } }
+          { meta: { parameter: "route" } },
         );
       }
 
@@ -137,7 +143,7 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
           throw new UploadError(
             "BAD_REQUEST",
             "`files` must be an array of file descriptors",
-            { meta: { received: typeof files } }
+            { meta: { received: typeof files } },
           );
         }
 
@@ -145,7 +151,7 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
           routeName,
           request,
           files,
-          metadata
+          metadata,
         );
 
         return json({ success: true, results }, 200, identity);
@@ -157,14 +163,14 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
           throw new UploadError(
             "BAD_REQUEST",
             "`completions` must be an array",
-            { meta: { received: typeof completions } }
+            { meta: { received: typeof completions } },
           );
         }
 
         const results = await router.handleUploadComplete(
           routeName,
           request,
-          completions
+          completions,
         );
 
         return json({ success: true, results }, 200, identity);
@@ -182,14 +188,14 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
         if (!file || typeof file.size !== "number") {
           throw new UploadError(
             "BAD_REQUEST",
-            "`file` with name, size and type is required to start a multipart upload"
+            "`file` with name, size and type is required to start a multipart upload",
           );
         }
 
         return json(
           await router.initMultipartUpload(routeName, request, file, metadata),
           200,
-          identity
+          identity,
         );
       }
 
@@ -200,7 +206,10 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
         };
 
         if (!Array.isArray(partNumbers)) {
-          throw new UploadError("BAD_REQUEST", "`partNumbers` must be an array");
+          throw new UploadError(
+            "BAD_REQUEST",
+            "`partNumbers` must be an array",
+          );
         }
 
         return json(
@@ -209,7 +218,7 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
             partNumbers,
           }),
           200,
-          identity
+          identity,
         );
       }
 
@@ -233,7 +242,7 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
             metadata,
           }),
           200,
-          identity
+          identity,
         );
       }
 
@@ -242,7 +251,7 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
         return json(
           await router.abortMultipartUpload(routeName, request, { session }),
           200,
-          identity
+          identity,
         );
       }
 
@@ -256,7 +265,7 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
             }),
           },
           200,
-          identity
+          identity,
         );
       }
 
@@ -302,7 +311,7 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
           features: ["multipart"],
         },
         200,
-        identity
+        identity,
       );
     } catch (error) {
       return fail(normalizeServerError(error), request, identity);
@@ -316,7 +325,7 @@ export function createUniversalHandler<TRoutes extends S3RouterDefinition>(
 function json(
   payload: unknown,
   status = 200,
-  identity: RequestIdentity = { action: "unknown" }
+  identity: RequestIdentity = { action: "unknown" },
 ): Response {
   return withTelemetryHeaders(
     new Response(JSON.stringify(payload), {
@@ -324,7 +333,7 @@ function json(
       headers: { "Content-Type": "application/json" },
     }),
     identity,
-    PROTOCOL_VERSION
+    PROTOCOL_VERSION,
   );
 }
 
@@ -337,7 +346,7 @@ function json(
  */
 async function readJsonBody(
   request: Request,
-  config: UploadConfig
+  config: UploadConfig,
 ): Promise<Record<string, unknown>> {
   const limit = config.maxRequestBodyBytes ?? DEFAULT_BODY_LIMIT_BYTES;
 
@@ -346,7 +355,7 @@ async function readJsonBody(
     throw new UploadError(
       "PAYLOAD_TOO_LARGE",
       "Request body exceeds the maximum size",
-      { meta: { limit, actual: declared } }
+      { meta: { limit, actual: declared } },
     );
   }
 
@@ -355,7 +364,7 @@ async function readJsonBody(
     throw new UploadError(
       "PAYLOAD_TOO_LARGE",
       "Request body exceeds the maximum size",
-      { meta: { limit, actual: text.length } }
+      { meta: { limit, actual: text.length } },
     );
   }
 
@@ -384,7 +393,7 @@ function applyFormatter(
   formatter: NonNullable<UploadConfig["errorFormatter"]>,
   error: UploadError,
   problem: ProblemDetails,
-  request: Request
+  request: Request,
 ): ProblemDetails {
   try {
     return formatter({ error, problem, request }) ?? problem;

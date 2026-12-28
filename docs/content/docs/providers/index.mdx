@@ -12,101 +12,76 @@ import { Callout } from "fumadocs-ui/components/callout";
 Pushduck supports multiple cloud storage providers through a unified S3-compatible API. Choose the provider that best fits your needs, budget, and infrastructure requirements.
 
 <Callout type="info">
-  **Universal S3 API**: All providers use the same configuration pattern, making it easy to switch between them or use multiple providers in the same project.
+  **Universal S3 API**: All providers use the same configuration pattern, making
+  it easy to switch between them or use multiple providers in the same project.
 </Callout>
 
 ## Supported Providers
 
 <Cards>
-  <Card 
-    title="AWS S3" 
+  <Card
+    title="AWS S3"
     description="The original cloud storage service with global availability and advanced features"
     href="/docs/providers/aws-s3"
   >
-    **Best for**: Enterprise applications, complex workflows, global scale
-    
-    • Global edge locations  
-    • Advanced security features  
-    • Comprehensive ecosystem  
+    **Best for**: Enterprise applications, complex workflows, global scale •
+    Global edge locations • Advanced security features • Comprehensive ecosystem
     • Trusted by millions
   </Card>
-  
-  <Card 
-    title="Cloudflare R2" 
-    description="Zero egress fees with global edge network performance"
-    href="/docs/providers/cloudflare-r2"
-  >
-    **Best for**: High-traffic applications, cost optimization
-    
-    • No egress fees  
-    • Global edge network  
-    • Fast performance  
-    • Simple pricing
-  </Card>
-  
-  <Card 
-    title="DigitalOcean Spaces" 
-    description="Simple, predictable pricing with built-in CDN"
-    href="/docs/providers/digitalocean-spaces"
-  >
-    **Best for**: Small to medium applications, predictable costs
-    
-    • Flat-rate pricing  
-    • Built-in CDN  
-    • Simple setup  
-    • Developer-friendly
-  </Card>
-  
-  <Card 
-    title="Google Cloud Storage" 
-    description="Through its S3-compatible XML API, with an HMAC key"
-    href="/docs/providers/google-cloud"
-  >
-    **Best for**: AI/ML workloads, Google ecosystem integration
-    
-    • AI integration  
-    • Global network  
-    • Strong consistency  
-    • Advanced analytics
-  </Card>
-  
-  <Card 
-    title="MinIO" 
-    description="Self-hosted S3-compatible storage for complete control"
-    href="/docs/providers/minio"
-  >
-    **Best for**: Self-hosted deployments, data sovereignty
-    
-    • Self-hosted  
-    • Full control  
-    • High performance  
-    • Open source
-  </Card>
-  
-  <Card 
-    title="Neon Object Storage" 
-    description="S3-compatible storage that branches with your Postgres database"
-    href="/docs/providers/neon-object-storage"
-  >
-    **Best for**: Apps on Neon, preview environments
-    
-    • Branches with your data  
-    • Copy-on-write forks  
-    • One backend and credential  
-    • S3 compatible
-  </Card>
-  
-  <Card 
-    title="S3-Compatible (Generic)" 
+
+<Card
+  title="Cloudflare R2"
+  description="Zero egress fees with global edge network performance"
+  href="/docs/providers/cloudflare-r2"
+>
+  **Best for**: High-traffic applications, cost optimization • No egress fees •
+  Global edge network • Fast performance • Simple pricing
+</Card>
+
+<Card
+  title="DigitalOcean Spaces"
+  description="Simple, predictable pricing with built-in CDN"
+  href="/docs/providers/digitalocean-spaces"
+>
+  **Best for**: Small to medium applications, predictable costs • Flat-rate
+  pricing • Built-in CDN • Simple setup • Developer-friendly
+</Card>
+
+<Card
+  title="Google Cloud Storage"
+  description="Through its S3-compatible XML API, with an HMAC key"
+  href="/docs/providers/google-cloud"
+>
+  **Best for**: AI/ML workloads, Google ecosystem integration • AI integration •
+  Global network • Strong consistency • Advanced analytics
+</Card>
+
+<Card
+  title="MinIO"
+  description="Self-hosted S3-compatible storage for complete control"
+  href="/docs/providers/minio"
+>
+  **Best for**: Self-hosted deployments, data sovereignty • Self-hosted • Full
+  control • High performance • Open source
+</Card>
+
+<Card
+  title="Neon Object Storage"
+  description="S3-compatible storage that branches with your Postgres database"
+  href="/docs/providers/neon-object-storage"
+>
+  **Best for**: Apps on Neon, preview environments • Branches with your data •
+  Copy-on-write forks • One backend and credential • S3 compatible
+</Card>
+
+  <Card
+    title="S3-Compatible (Generic)"
     description="Use any S3-compatible storage service"
     href="/docs/providers/s3-compatible"
   >
-    **Best for**: Custom deployments, other S3-compatible services
-    
-    • Universal compatibility  
-    • Custom endpoints  
-    • Flexible configuration  
-    • Vendor independence
+    **Best for**: Custom deployments, other S3-compatible services • Universal
+    compatibility • Custom endpoints • Flexible configuration • Vendor
+    independence
   </Card>
 </Cards>
 
@@ -115,7 +90,7 @@ Pushduck supports multiple cloud storage providers through a unified S3-compatib
 All providers follow the same configuration pattern:
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
   // or "cloudflareR2", "digitalOceanSpaces", "gcs", "minio", "neonStorage", "s3Compatible"
@@ -138,24 +113,23 @@ options its provider takes.
 
 ## Provider Comparison
 
-| Provider | Pricing Model | Egress Fees | CDN Included | Best For |
-|----------|--------------|-------------|--------------|----------|
-| **AWS S3** | Pay-per-use | Yes | Separate service | Enterprise, global scale |
-| **Cloudflare R2** | Pay-per-use | **No** | Yes | High-traffic, cost-sensitive |
-| **DigitalOcean Spaces** | Flat-rate | Included quota | Yes | Predictable costs |
-| **Google Cloud** | Pay-per-use | Yes | Separate service | AI/ML integration |
-| **MinIO** | Self-hosted | None | Self-managed | Data sovereignty |
-| **Neon Object Storage** | Pay-per-use | Shared project allowance | No | Apps on Neon, per-branch previews |
+| Provider                | Pricing Model | Egress Fees              | CDN Included     | Best For                          |
+| ----------------------- | ------------- | ------------------------ | ---------------- | --------------------------------- |
+| **AWS S3**              | Pay-per-use   | Yes                      | Separate service | Enterprise, global scale          |
+| **Cloudflare R2**       | Pay-per-use   | **No**                   | Yes              | High-traffic, cost-sensitive      |
+| **DigitalOcean Spaces** | Flat-rate     | Included quota           | Yes              | Predictable costs                 |
+| **Google Cloud**        | Pay-per-use   | Yes                      | Separate service | AI/ML integration                 |
+| **MinIO**               | Self-hosted   | None                     | Self-managed     | Data sovereignty                  |
+| **Neon Object Storage** | Pay-per-use   | Shared project allowance | No               | Apps on Neon, per-branch previews |
 
 ## Need Help Choosing?
 
 <Callout type="tip">
-  **Quick Recommendation**:
-  - **Starting out?** → DigitalOcean Spaces (simple, predictable)
-  - **High traffic?** → Cloudflare R2 (no egress fees)
-  - **Enterprise?** → AWS S3 (full ecosystem)
-  - **Self-hosted?** → MinIO (complete control)
-  - **Already on Neon?** → Neon Object Storage (files branch with your database)
+  **Quick Recommendation**: - **Starting out?** → DigitalOcean Spaces (simple,
+  predictable) - **High traffic?** → Cloudflare R2 (no egress fees) -
+  **Enterprise?** → AWS S3 (full ecosystem) - **Self-hosted?** → MinIO (complete
+  control) - **Already on Neon?** → Neon Object Storage (files branch with your
+  database)
 </Callout>
 
 ## Next Steps
@@ -166,7 +140,8 @@ options its provider takes.
 4. Start uploading files!
 
 Each provider guide includes:
+
 - Step-by-step setup instructions
 - Environment variable configuration
 - Production deployment tips
-- Troubleshooting common issues 
+- Troubleshooting common issues

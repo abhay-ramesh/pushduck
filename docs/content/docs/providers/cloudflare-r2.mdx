@@ -98,7 +98,9 @@ Keep public access disabled - files will only be accessible via presigned URLs.
 ## 4. Configure CORS
 
 <Callout type="info">
-**Comprehensive CORS Guide**: For detailed CORS configuration, testing, and troubleshooting, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).
+  **Comprehensive CORS Guide**: For detailed CORS configuration, testing, and
+  troubleshooting, see the [CORS & ACL Configuration
+  Guide](/docs/guides/security/cors-and-acl).
 </Callout>
 
 Run these commands to check and fix CORS with the credentials in `.env.local`:
@@ -153,6 +155,7 @@ For better performance and branding, you can use a custom domain:
    - Cloudflare will provide DNS records to add
 
 2. **Add DNS Records**:
+
    ```bash
    # Add CNAME record in your DNS
    uploads.yourdomain.com -> your-bucket.r2.cloudflarestorage.com
@@ -167,7 +170,8 @@ For better performance and branding, you can use a custom domain:
    ```
 
 <Callout type="info">
-  **Built-in CDN**: Cloudflare R2 custom domains automatically include global CDN acceleration with 250+ locations worldwide.
+  **Built-in CDN**: Cloudflare R2 custom domains automatically include global
+  CDN acceleration with 250+ locations worldwide.
 </Callout>
 
 ## 6. Update Your Upload Configuration
@@ -193,10 +197,10 @@ Set size and type limits on each route, for example
 rest of the setup.
 
 <Callout type="warn">
-**No `acl` on R2.** R2 has no per-object ACLs, so pushduck never sends
-`x-amz-acl` and `acl: "public-read"` does not make files public. Files are
-public when the bucket is (step 2: custom domain or r2.dev). pushduck logs a
-warning when `acl` is set on R2.
+  **No `acl` on R2.** R2 has no per-object ACLs, so pushduck never sends
+  `x-amz-acl` and `acl: "public-read"` does not make files public. Files are
+  public when the bucket is (step 2: custom domain or r2.dev). pushduck logs a
+  warning when `acl` is set on R2.
 </Callout>
 
 ## 7. Test Your Setup

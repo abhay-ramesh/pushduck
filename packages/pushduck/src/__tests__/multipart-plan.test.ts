@@ -50,9 +50,9 @@ describe("shouldUseMultipart", () => {
     // A single PUT cannot exceed the maximum part size. Past that the
     // threshold is irrelevant — the provider would reject the request.
     const huge = UNIVERSAL_LIMITS.maxPartSize + 1;
-    expect(shouldUseMultipart(huge, { threshold: Number.MAX_SAFE_INTEGER })).toBe(
-      true
-    );
+    expect(
+      shouldUseMultipart(huge, { threshold: Number.MAX_SAFE_INTEGER }),
+    ).toBe(true);
   });
 });
 
@@ -70,19 +70,19 @@ describe("choosePartSize", () => {
 
     expect(partSize).toBeGreaterThan(5 * MIB);
     expect(Math.ceil(fileSize / partSize)).toBeLessThanOrEqual(
-      UNIVERSAL_LIMITS.maxParts
+      UNIVERSAL_LIMITS.maxParts,
     );
   });
 
   it("never returns a part size below the provider minimum", () => {
     expect(choosePartSize(1024, { partSize: 1 })).toBe(
-      UNIVERSAL_LIMITS.minPartSize
+      UNIVERSAL_LIMITS.minPartSize,
     );
   });
 
   it("never returns a part size above the provider maximum", () => {
     expect(
-      choosePartSize(10 * GIB, { partSize: Number.MAX_SAFE_INTEGER })
+      choosePartSize(10 * GIB, { partSize: Number.MAX_SAFE_INTEGER }),
     ).toBeLessThanOrEqual(UNIVERSAL_LIMITS.maxPartSize);
   });
 
@@ -103,13 +103,13 @@ describe("choosePartSize", () => {
     // which no provider accepts. Correctness wins over the request.
     const partSize = choosePartSize(100 * GIB, { partSize: 5 * MIB });
     expect(Math.ceil((100 * GIB) / partSize)).toBeLessThanOrEqual(
-      UNIVERSAL_LIMITS.maxParts
+      UNIVERSAL_LIMITS.maxParts,
     );
   });
 
   it("rejects a file larger than any provider accepts", () => {
     expect(() => choosePartSize(MAX_OBJECT_SIZE + MIB)).toThrow(
-      FileTooLargeForMultipartError
+      FileTooLargeForMultipartError,
     );
   });
 });
@@ -156,8 +156,16 @@ describe("planMultipart — the tiling property", () => {
 
   it("tiles hand-picked edge sizes", () => {
     const sizes = [
-      1, 2, 4095, 5 * MIB - 1, 5 * MIB, 5 * MIB + 1,
-      7_654_321, 100 * MIB + 7, 999_999_999, 3 * GIB + 12345,
+      1,
+      2,
+      4095,
+      5 * MIB - 1,
+      5 * MIB,
+      5 * MIB + 1,
+      7_654_321,
+      100 * MIB + 7,
+      999_999_999,
+      3 * GIB + 12345,
     ];
 
     for (const size of sizes) {
@@ -198,10 +206,7 @@ describe("planMultipart — the tiling property", () => {
         if (part.end < part.start) return `inverted range at part ${i + 1}`;
         if (part.size !== part.end - part.start) return `bad size at ${i + 1}`;
         // Only the final part may fall below the provider floor.
-        if (
-          i < plan.parts.length - 1 &&
-          part.size !== plan.partSize
-        ) {
+        if (i < plan.parts.length - 1 && part.size !== plan.partSize) {
           return `non-uniform part ${i + 1} (R2 rejects this)`;
         }
         cursor = part.end;
@@ -285,7 +290,7 @@ describe("planMultipart — the tiling property", () => {
 
   it("rejects a file larger than any provider accepts", () => {
     expect(() => planMultipart(MAX_OBJECT_SIZE + MIB)).toThrow(
-      FileTooLargeForMultipartError
+      FileTooLargeForMultipartError,
     );
   });
 });
@@ -326,7 +331,9 @@ describe("provider compatibility", () => {
       const plan = planMultipart(fileSize, { threshold: 0 });
 
       expect(plan.partCount).toBeLessThanOrEqual(UNIVERSAL_LIMITS.maxParts);
-      expect(plan.partSize).toBeGreaterThanOrEqual(UNIVERSAL_LIMITS.minPartSize);
+      expect(plan.partSize).toBeGreaterThanOrEqual(
+        UNIVERSAL_LIMITS.minPartSize,
+      );
       expect(plan.partSize).toBeLessThanOrEqual(UNIVERSAL_LIMITS.maxPartSize);
 
       // Every part except the last must clear the provider floor.

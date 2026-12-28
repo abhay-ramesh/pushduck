@@ -58,7 +58,7 @@ describe("SigV4 agreement", () => {
     const url = new URL(result.url);
 
     expect(url.searchParams.get("X-Amz-Signature")).toBe(
-      "d5055c164579cc08189f3efa518d271da39979487ca8b8cb49e219349b85ab78"
+      "d5055c164579cc08189f3efa518d271da39979487ca8b8cb49e219349b85ab78",
     );
   });
 
@@ -74,7 +74,7 @@ describe("SigV4 agreement", () => {
     const url = new URL(result.url);
 
     expect(url.searchParams.get("X-Amz-Credential")).toBe(
-      "conformance-key/20260811/us-east-1/s3/aws4_request"
+      "conformance-key/20260811/us-east-1/s3/aws4_request",
     );
     expect(url.searchParams.get("X-Amz-Date")).toBe("20260811T120000Z");
     expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe("host;x-amz-acl");

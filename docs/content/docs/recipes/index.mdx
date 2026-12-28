@@ -25,7 +25,7 @@ first-party feature would.
 
 Almost every recipe is one of these two shapes.
 
-**`middleware`** runs *before* a presigned URL is issued. Use it to reject the
+**`middleware`** runs _before_ a presigned URL is issued. Use it to reject the
 request: authentication, per-user rules. Throwing here means no URL is issued
 and nothing is uploaded. It runs again when the upload completes, so work that
 must happen once per file, such as counting a quota, belongs in `onStart`.
@@ -37,7 +37,7 @@ upload.file().middleware(async ({ req, file }) => {
 });
 ```
 
-**`onComplete`** runs *after* the object exists in your bucket. Use it to
+**`onComplete`** runs _after_ the object exists in your bucket. Use it to
 react: enqueue work, write a database row, scan, notify. `storagePath` and
 `publicUrl` are set here, and `file` carries the stored object's size and type.
 
@@ -48,21 +48,21 @@ upload.file().onComplete(async ({ storagePath, publicUrl, file, metadata }) => {
 ```
 
 <Callout type="warn">
-  `onComplete` runs inline with the client's completion request. Keep it
-  fast — **enqueue** work rather than doing it here. A recipe that transcodes a
-  video inside the hook will hold the request open for minutes and fail on any
+  `onComplete` runs inline with the client's completion request. Keep it fast —
+  **enqueue** work rather than doing it here. A recipe that transcodes a video
+  inside the hook will hold the request open for minutes and fail on any
   serverless timeout.
 </Callout>
 
 ## Available recipes
 
-| Recipe | Hook | What it shows |
-| --- | --- | --- |
-| [Image thumbnails](/docs/recipes/image-thumbnails) | `onComplete` | Generating derivatives with Sharp |
-| [Video transcoding](/docs/recipes/video-transcoding) | client + `onComplete` | Both handoff directions |
-| [Virus scanning](/docs/recipes/virus-scanning) | `onComplete` | Quarantine and delete on failure |
-| [Database record](/docs/recipes/database-record) | `onComplete` | Persisting the key, not the URL |
-| [Rate limiting](/docs/recipes/rate-limiting) | `middleware` + `onStart` | Rejecting before a URL is issued |
+| Recipe                                               | Hook                     | What it shows                     |
+| ---------------------------------------------------- | ------------------------ | --------------------------------- |
+| [Image thumbnails](/docs/recipes/image-thumbnails)   | `onComplete`             | Generating derivatives with Sharp |
+| [Video transcoding](/docs/recipes/video-transcoding) | client + `onComplete`    | Both handoff directions           |
+| [Virus scanning](/docs/recipes/virus-scanning)       | `onComplete`             | Quarantine and delete on failure  |
+| [Database record](/docs/recipes/database-record)     | `onComplete`             | Persisting the key, not the URL   |
+| [Rate limiting](/docs/recipes/rate-limiting)         | `middleware` + `onStart` | Rejecting before a URL is issued  |
 
 ## Contributing a recipe
 
@@ -85,8 +85,8 @@ first — "is this a recipe or a feature?" is a fair question and a fast one to
 answer.
 
 <Callout type="info">
-  A first-party extension mechanism is under consideration, which would let
-  some of these patterns install as packages rather than as copy-paste. Nothing
-  is committed yet, and recipes will keep working regardless — they are just
-  code you own.
+  A first-party extension mechanism is under consideration, which would let some
+  of these patterns install as packages rather than as copy-paste. Nothing is
+  committed yet, and recipes will keep working regardless — they are just code
+  you own.
 </Callout>

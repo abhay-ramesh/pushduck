@@ -58,8 +58,7 @@ export default function Home() {
         {/* Property-Based Upload Components (Enhanced) */}
         <div className="mb-8">
           <h2 className="mb-4 text-2xl font-semibold text-gray-900">
-            Enhanced Type Inference (Property-Based Client) + Overall
-            Progress
+            Enhanced Type Inference (Property-Based Client) + Overall Progress
           </h2>
           <div className="p-4 mb-4 bg-orange-50 rounded-lg border border-orange-200">
             <h3 className="mb-2 text-lg font-medium text-orange-800">

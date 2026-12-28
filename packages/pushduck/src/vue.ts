@@ -133,7 +133,7 @@ export interface VueUploadRoute {
    */
   uploadFilesAsync(
     files: UploadInput[],
-    metadata?: unknown
+    metadata?: unknown,
   ): Promise<UploadFilesResult>;
 
   /** Aborts one in-flight file. */
@@ -167,17 +167,17 @@ export interface VueUploadRoute {
  */
 export function useUploadRoute<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter>,
-  config?: UploadClientConfig
+  config?: UploadClientConfig,
 ): VueUploadRoute;
 
 export function useUploadRoute(
   routeName: string,
-  config?: UploadClientConfig
+  config?: UploadClientConfig,
 ): VueUploadRoute;
 
 export function useUploadRoute<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter> | string,
-  config: UploadClientConfig = {}
+  config: UploadClientConfig = {},
 ): VueUploadRoute {
   const engine = createUploadEngine<TRouter>({
     route: String(routeName) as RouterRouteNames<TRouter> & string,
@@ -215,7 +215,6 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
   };
 }
 
-
 /**
  * Type-safe client with one property per route.
  *
@@ -230,7 +229,7 @@ export function useUploadRoute<TRouter extends S3Router<any>>(
  * ```
  */
 export function createUploadClient<TRouter extends S3Router<any>>(
-  config: UploadClientProxyConfig
+  config: UploadClientProxyConfig,
 ): Record<
   RouterRouteNames<TRouter> & string,
   (options?: UploadClientConfig) => VueUploadRoute

@@ -37,7 +37,7 @@ function createTestTransport(
     failWith?: Error;
     /** Blocks until the returned `release` is invoked. */
     manual?: boolean;
-  } = {}
+  } = {},
 ) {
   const calls: Array<{ url: string; headers: Record<string, string> }> = [];
   let release: (() => void) | undefined;
@@ -53,7 +53,7 @@ function createTestTransport(
       await new Promise<void>((resolve, reject) => {
         release = resolve;
         request.signal?.addEventListener("abort", () =>
-          reject(new UploadAbortedError())
+          reject(new UploadAbortedError()),
         );
       });
     }
@@ -75,7 +75,7 @@ function createTestFetcher(
     presignStatus?: number;
     complete?: unknown;
     completeStatus?: number;
-  } = {}
+  } = {},
 ) {
   const requests: Array<{
     url: string;
@@ -518,9 +518,11 @@ describe("failure handling", () => {
     const { files } = engine.getSnapshot();
     expect(files.every((f) => f.status === "error")).toBe(true);
     expect(files[0].error).toBe("Unauthorized");
-    expect(onError).toHaveBeenCalledWith(expect.objectContaining({
-      message: "Unauthorized",
-    }));
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "Unauthorized",
+      }),
+    );
   });
 
   it("marks every file errored when presign returns success: false", async () => {
@@ -538,10 +540,7 @@ describe("failure handling", () => {
     const { fetcher } = createTestFetcher({
       presign: {
         success: true,
-        results: [
-          presignResult(),
-          { success: false, error: "File too large" },
-        ],
+        results: [presignResult(), { success: false, error: "File too large" }],
       },
     });
     const { transport } = createTestTransport();
@@ -572,7 +571,7 @@ describe("failure handling", () => {
     expect(kit.calls).toHaveLength(0);
     expect(engine.getSnapshot().files[0].status).toBe("error");
     expect(engine.getSnapshot().files[0].error).toContain(
-      "without a presigned URL"
+      "without a presigned URL",
     );
   });
 
@@ -590,7 +589,7 @@ describe("failure handling", () => {
 
     expect(engine.getSnapshot().files[0].status).toBe("error");
     expect(engine.getSnapshot().files[0].error).toBe(
-      "Upload failed with status: 403"
+      "Upload failed with status: 403",
     );
     expect(onError).toHaveBeenCalled();
   });
@@ -600,7 +599,11 @@ describe("failure handling", () => {
     // route's hook; until it answers, nothing has recorded the upload.
     const { fetcher } = createTestFetcher({
       presign: { success: true, results: [presignResult()] },
-      complete: { status: 500, code: "INTERNAL_ERROR", detail: "Database down" },
+      complete: {
+        status: 500,
+        code: "INTERNAL_ERROR",
+        detail: "Database down",
+      },
       completeStatus: 500,
     });
     const { transport } = createTestTransport();
@@ -643,7 +646,10 @@ describe("failure handling", () => {
 
   it("sends each completion as the protocol defines it", async () => {
     const { fetcher, requests } = createTestFetcher({
-      presign: { success: true, results: [presignResult({ completionToken: "t" })] },
+      presign: {
+        success: true,
+        results: [presignResult({ completionToken: "t" })],
+      },
     });
     const { transport } = createTestTransport();
 
@@ -755,7 +761,9 @@ describe("lifecycle callbacks", () => {
       presign: { success: true, results: [presignResult()] },
       complete: {
         success: true,
-        results: [{ success: true, key: "uploads/photo.jpg", url: "https://cdn/x" }],
+        results: [
+          { success: true, key: "uploads/photo.jpg", url: "https://cdn/x" },
+        ],
       },
     });
     const { transport } = createTestTransport();
@@ -801,7 +809,9 @@ describe("lifecycle callbacks", () => {
       presign: { success: true, results: [presignResult()] },
       complete: {
         success: true,
-        results: [{ success: true, key: "uploads/photo.jpg", url: "https://cdn/x" }],
+        results: [
+          { success: true, key: "uploads/photo.jpg", url: "https://cdn/x" },
+        ],
       },
     });
     const { transport } = createTestTransport();
@@ -895,9 +905,9 @@ describe("cancellation and reset", () => {
     engine.cancelAll();
     await pending;
 
-    expect(
-      engine.getSnapshot().files.every((f) => f.status === "error")
-    ).toBe(true);
+    expect(engine.getSnapshot().files.every((f) => f.status === "error")).toBe(
+      true,
+    );
   });
 
   it("reset returns the engine to its initial snapshot and notifies", async () => {

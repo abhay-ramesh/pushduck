@@ -68,7 +68,7 @@ export function FileList({
             onRemove={onRemove}
             onRetry={onRetry}
           />
-        )
+        ),
       )}
     </div>
   );

@@ -18,7 +18,9 @@ Read https://pushduck.org/skill.md and follow it: inspect the framework, package
 
 export function SetupPrompt() {
   const [checked, onClick] = useCopyButton(() => {
-    posthog.capture("setup_prompt_copied", { location: window.location.pathname });
+    posthog.capture("setup_prompt_copied", {
+      location: window.location.pathname,
+    });
     return navigator.clipboard.writeText(SETUP_PROMPT);
   });
 
@@ -37,7 +39,7 @@ export function SetupPrompt() {
               color: "secondary",
               size: "sm",
               className: "gap-2 [&_svg]:size-3.5",
-            })
+            }),
           )}
         >
           {checked ? <Check /> : <Copy />}

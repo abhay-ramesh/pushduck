@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
         const downloadKey = searchParams.get("key") || "users/demo/test.jpg";
         const presignedUrl = await storage.download.presignedUrl(
           downloadKey,
-          3600
+          3600,
         );
 
         return NextResponse.json({
@@ -118,7 +118,7 @@ export async function GET(request: NextRequest) {
         error: error instanceof Error ? error.message : "Unknown error",
         operation,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

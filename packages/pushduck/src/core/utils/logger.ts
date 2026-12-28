@@ -28,7 +28,7 @@ class Logger {
   private formatMessage(
     level: LogLevel,
     message: string,
-    context?: LogContext
+    context?: LogContext,
   ): string {
     const timestamp = new Date().toISOString();
     const prefix = this.getLogPrefix(level);
@@ -88,7 +88,7 @@ class Logger {
   configInit(provider: string, details: LogContext): void {
     this.info(
       `Upload configuration initialized with provider: ${provider}`,
-      details
+      details,
     );
   }
 

@@ -54,12 +54,12 @@ import { getInputMeta, isFile, toBlob } from "./input";
 import { shouldUseMultipart } from "./multipart/plan";
 import type { ChunkReader } from "./multipart/chunk-reader";
 import { fingerprintFile, type UploadStore } from "./multipart/store";
-import { uploadFileMultipart, type StoredFileResult } from "./multipart/uploader";
-import { computeAggregateProgress, computeFileTelemetry } from "./progress";
 import {
-  UploadAbortedError,
-  xhrTransport,
-} from "./transport";
+  uploadFileMultipart,
+  type StoredFileResult,
+} from "./multipart/uploader";
+import { computeAggregateProgress, computeFileTelemetry } from "./progress";
+import { UploadAbortedError, xhrTransport } from "./transport";
 
 // ========================================
 // Public types
@@ -133,7 +133,7 @@ export interface MultipartOptions {
    */
   createChunkReader?: (
     input: UploadInput,
-    meta: { name: string; size: number; type: string }
+    meta: { name: string; size: number; type: string },
   ) => ChunkReader | undefined | Promise<ChunkReader | undefined>;
   /**
    * Where interrupted uploads are remembered, so they can resume.
@@ -154,8 +154,8 @@ export interface MultipartOptions {
  */
 export interface UploadEngineOptions<
   TRouter extends S3Router<any> = S3Router<any>,
-> extends UploadRouteConfig,
-    UploadAdvancedConfig {
+>
+  extends UploadRouteConfig, UploadAdvancedConfig {
   /**
    * Route name as defined in the server router.
    *
@@ -305,9 +305,13 @@ function monotonicTelemetry(
   track: FileTrack,
   loadedBytes: number,
   totalBytes: number,
-  elapsedSeconds: number
+  elapsedSeconds: number,
 ): { progress: number; uploadSpeed: number; eta: number } {
-  const telemetry = computeFileTelemetry(loadedBytes, totalBytes, elapsedSeconds);
+  const telemetry = computeFileTelemetry(
+    loadedBytes,
+    totalBytes,
+    elapsedSeconds,
+  );
 
   const progress = Math.max(telemetry.progress, track.peakProgress);
   track.peakProgress = progress;
@@ -340,8 +344,7 @@ export function createUploadEngine<
   const {
     route,
     endpoint = DEFAULT_ENDPOINT,
-    fetcher = ((input, init) =>
-      fetch(input, init)),
+    fetcher = (input, init) => fetch(input, init),
     transport = xhrTransport,
     now = Date.now,
     blobFetcher,
@@ -415,7 +418,7 @@ export function createUploadEngine<
   function patchFile(
     fileId: string,
     patch: Partial<S3UploadedFile>,
-    opts: { reportProgress?: boolean } = {}
+    opts: { reportProgress?: boolean } = {},
   ): void {
     let changed = false;
     files = files.map((file) => {
@@ -445,7 +448,7 @@ export function createUploadEngine<
             status: "error" as const,
             error: error.message,
             errorCode: error.code,
-          }
+          },
     );
     commit();
   }
@@ -472,7 +475,8 @@ export function createUploadEngine<
     return Promise.all(
       inputs.map(async (input) => {
         const meta = getInputMeta(input);
-        const earlyBlob = meta.size > 0 ? null : await toBlob(input, blobFetcher);
+        const earlyBlob =
+          meta.size > 0 ? null : await toBlob(input, blobFetcher);
         const size = meta.size > 0 ? meta.size : (earlyBlob?.size ?? 0);
 
         return {
@@ -484,7 +488,7 @@ export function createUploadEngine<
           startedAt: 0,
           peakProgress: 0,
         };
-      })
+      }),
     );
   }
 
@@ -501,7 +505,7 @@ export function createUploadEngine<
 
   async function requestPresignedUrls(
     fileMetadata: S3FileMetadata[],
-    metadata: unknown
+    metadata: unknown,
   ): Promise<
     | { ok: true; results: PresignedUrlResult[] }
     | { ok: false; error: UploadError }
@@ -512,7 +516,7 @@ export function createUploadEngine<
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ files: fileMetadata, metadata }),
-      }
+      },
     );
 
     if (!response.ok) {
@@ -537,7 +541,7 @@ export function createUploadEngine<
   /** Transmits one file and returns its completion record, or null on failure. */
   async function transmit(
     track: FileTrack,
-    result: PresignedUrlResult | undefined
+    result: PresignedUrlResult | undefined,
   ): Promise<{
     key: string;
     clientFileId: string;
@@ -555,7 +559,7 @@ export function createUploadEngine<
       const failure = fileFailure(
         result,
         "Failed to get presigned URL",
-        track.meta.name
+        track.meta.name,
       );
       patchFile(track.id, {
         status: "error",
@@ -574,7 +578,7 @@ export function createUploadEngine<
       const failure = new UploadError(
         "INTERNAL_ERROR",
         "Server returned a successful presign result without a presigned URL or key",
-        { meta: { file: track.meta.name } }
+        { meta: { file: track.meta.name } },
       );
       patchFile(track.id, {
         status: "error",
@@ -611,7 +615,7 @@ export function createUploadEngine<
             track,
             loadedBytes,
             totalBytes,
-            elapsedSeconds
+            elapsedSeconds,
           );
           patchFile(track.id, telemetry, { reportProgress: true });
         },
@@ -623,7 +627,7 @@ export function createUploadEngine<
         // Surfacing it here saves the client a round trip to learn what the
         // server decided (record id, resolved path, derived permissions).
         { status: "success", progress: 100, key, metadata: result.metadata },
-        { reportProgress: true }
+        { reportProgress: true },
       );
 
       return {
@@ -665,7 +669,7 @@ export function createUploadEngine<
    */
   async function transmitMultipart(
     track: FileTrack,
-    clientMetadata: unknown
+    clientMetadata: unknown,
   ): Promise<null> {
     try {
       track.startedAt = now();
@@ -679,7 +683,7 @@ export function createUploadEngine<
       // platform where it is not, this is the seam that avoids it.
       const reader = await multipart?.createChunkReader?.(
         track.input,
-        track.meta
+        track.meta,
       );
       const blob = reader
         ? undefined
@@ -712,7 +716,7 @@ export function createUploadEngine<
           patchFile(
             track.id,
             monotonicTelemetry(track, loadedBytes, totalBytes, elapsedSeconds),
-            { reportProgress: true }
+            { reportProgress: true },
           );
         },
       });
@@ -725,7 +729,7 @@ export function createUploadEngine<
           ...storedFile(result),
           metadata: result.metadata,
         },
-        { reportProgress: true }
+        { reportProgress: true },
       );
 
       return null;
@@ -764,7 +768,7 @@ export function createUploadEngine<
       clientFileId: string;
       file: S3FileMetadata;
       completionToken?: string;
-    }>
+    }>,
   ): Promise<void> {
     const fail = (clientFileId: string, failure: UploadError) => {
       patchFile(clientFileId, {
@@ -804,7 +808,8 @@ export function createUploadEngine<
 
     for (const completion of completions) {
       const result = data.results.find(
-        (candidate: { key?: string } | null) => candidate?.key === completion.key
+        (candidate: { key?: string } | null) =>
+          candidate?.key === completion.key,
       );
       // A server that answers without this key has not refused it.
       if (!result) continue;
@@ -812,7 +817,7 @@ export function createUploadEngine<
       if (!result.success) {
         fail(
           completion.clientFileId,
-          fileFailure(result, "Upload completion failed", completion.file.name)
+          fileFailure(result, "Upload completion failed", completion.file.name),
         );
         continue;
       }
@@ -829,7 +834,7 @@ export function createUploadEngine<
 
   async function upload(
     inputs: UploadInput[],
-    metadata?: unknown
+    metadata?: unknown,
   ): Promise<void> {
     if (!inputs.length) {
       isUploading = false;
@@ -900,7 +905,7 @@ export function createUploadEngine<
         singlePart.length > 0
           ? await requestPresignedUrls(
               singlePart.map((t) => t.meta),
-              metadata
+              metadata,
             )
           : ({ ok: true, results: [] } as const);
 
@@ -923,13 +928,13 @@ export function createUploadEngine<
 
       const settled = await Promise.all([
         ...singlePart.map((track, index) =>
-          transmit(track, presign.results[index])
+          transmit(track, presign.results[index]),
         ),
         ...multiPart.map((track) => transmitMultipart(track, metadata)),
       ]);
 
       const completions = settled.filter(
-        (result): result is NonNullable<typeof result> => result !== null
+        (result): result is NonNullable<typeof result> => result !== null,
       );
 
       if (completions.length > 0) {
@@ -1000,13 +1005,15 @@ export function createUploadEngine<
 function fileFailure(
   result: { code?: unknown; error?: unknown } | null | undefined,
   fallbackMessage: string,
-  fileName: string
+  fileName: string,
 ): UploadError {
   const code =
     typeof result?.code === "string" && result.code in UPLOAD_ERROR_CODES
       ? (result.code as UploadErrorCode)
       : "VALIDATION_FAILED";
   const message =
-    typeof result?.error === "string" && result.error ? result.error : fallbackMessage;
+    typeof result?.error === "string" && result.error
+      ? result.error
+      : fallbackMessage;
   return new UploadError(code, message, { meta: { file: fileName } });
 }

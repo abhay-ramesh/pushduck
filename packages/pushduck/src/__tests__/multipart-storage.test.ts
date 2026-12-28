@@ -38,10 +38,12 @@ function config() {
 
 /** Replaces global fetch with a scripted provider, returning the calls made. */
 function stubProvider(
-  responses: Array<{ status?: number; body: string }> | ((url: string) => {
-    status?: number;
-    body: string;
-  })
+  responses:
+    | Array<{ status?: number; body: string }>
+    | ((url: string) => {
+        status?: number;
+        body: string;
+      }),
 ) {
   const calls: Array<{ url: string; method: string; body?: string }> = [];
   let index = 0;
@@ -51,7 +53,8 @@ function stubProvider(
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       // aws4fetch signs by constructing a `Request` and passing it to fetch,
       // so the URL, method and body live on the Request rather than in `init`.
-      const isRequest = typeof Request !== "undefined" && input instanceof Request;
+      const isRequest =
+        typeof Request !== "undefined" && input instanceof Request;
       const url = isRequest ? input.url : String(input);
       const method = isRequest ? input.method : (init?.method ?? "GET");
       const body = isRequest
@@ -76,7 +79,7 @@ function stubProvider(
         status,
         headers: { "Content-Type": "application/xml" },
       });
-    })
+    }),
   );
 
   resetS3Client();
@@ -98,21 +101,22 @@ describe("XML helpers", () => {
 
   it("extracts an element's text", () => {
     expect(__xml.extractTag("<UploadId>abc-123</UploadId>", "UploadId")).toBe(
-      "abc-123"
+      "abc-123",
     );
   });
 
   it("extracts the first match only, not across siblings", () => {
     // A greedy regex would swallow everything between the first open tag and
     // the last close tag, merging every part into one.
-    const xml = "<Part><PartNumber>1</PartNumber></Part><Part><PartNumber>2</PartNumber></Part>";
+    const xml =
+      "<Part><PartNumber>1</PartNumber></Part><Part><PartNumber>2</PartNumber></Part>";
     expect(__xml.extractTag(xml, "PartNumber")).toBe("1");
   });
 
   it("handles an element with attributes", () => {
-    expect(
-      __xml.extractTag('<ETag xmlns="x">"abc"</ETag>', "ETag")
-    ).toBe('"abc"');
+    expect(__xml.extractTag('<ETag xmlns="x">"abc"</ETag>', "ETag")).toBe(
+      '"abc"',
+    );
   });
 
   it("returns undefined for a missing element", () => {
@@ -145,7 +149,7 @@ describe("createMultipartUpload", () => {
     stubProvider([{ body: "<InitiateMultipartUploadResult/>" }]);
 
     await expect(
-      createMultipartUpload(config(), { key: "big.bin" })
+      createMultipartUpload(config(), { key: "big.bin" }),
     ).rejects.toThrow(/did not return an uploadId/);
   });
 
@@ -173,7 +177,9 @@ describe("completeMultipartUpload", () => {
     // Providers reject an unordered part list, and a client racing parts will
     // naturally report them out of order.
     const calls = stubProvider([
-      { body: "<CompleteMultipartUploadResult><ETag>\"final-etag-2\"</ETag></CompleteMultipartUploadResult>" },
+      {
+        body: '<CompleteMultipartUploadResult><ETag>"final-etag-2"</ETag></CompleteMultipartUploadResult>',
+      },
     ]);
 
     await completeMultipartUpload(config(), {
@@ -188,10 +194,10 @@ describe("completeMultipartUpload", () => {
 
     const body = calls[0].body!;
     expect(body.indexOf("<PartNumber>1<")).toBeLessThan(
-      body.indexOf("<PartNumber>2<")
+      body.indexOf("<PartNumber>2<"),
     );
     expect(body.indexOf("<PartNumber>2<")).toBeLessThan(
-      body.indexOf("<PartNumber>3<")
+      body.indexOf("<PartNumber>3<"),
     );
   });
 
@@ -232,7 +238,7 @@ describe("completeMultipartUpload", () => {
         key: "big.bin",
         uploadId: "u1",
         parts: [{ partNumber: 1, etag: '"a"' }],
-      })
+      }),
     ).rejects.toThrow(/try again/);
   });
 
@@ -244,7 +250,7 @@ describe("completeMultipartUpload", () => {
         key: "big.bin",
         uploadId: "u1",
         parts: [],
-      })
+      }),
     ).rejects.toThrow(/no parts/);
   });
 
@@ -281,10 +287,12 @@ describe("abortMultipartUpload", () => {
   it("treats an already-gone session as success", async () => {
     // Abort is called on failure paths and may race a provider-side expiry.
     // Throwing here would mask the original failure with a second one.
-    stubProvider([{ status: 404, body: "<Error><Code>NoSuchUpload</Code></Error>" }]);
+    stubProvider([
+      { status: 404, body: "<Error><Code>NoSuchUpload</Code></Error>" },
+    ]);
 
     await expect(
-      abortMultipartUpload(config(), { key: "big.bin", uploadId: "u1" })
+      abortMultipartUpload(config(), { key: "big.bin", uploadId: "u1" }),
     ).resolves.toBeUndefined();
   });
 });
@@ -344,10 +352,12 @@ describe("listUploadedParts", () => {
   });
 
   it("returns nothing for a session that no longer exists", async () => {
-    stubProvider([{ status: 404, body: "<Error><Code>NoSuchUpload</Code></Error>" }]);
+    stubProvider([
+      { status: 404, body: "<Error><Code>NoSuchUpload</Code></Error>" },
+    ]);
 
     await expect(
-      listUploadedParts(config(), { key: "big.bin", uploadId: "gone" })
+      listUploadedParts(config(), { key: "big.bin", uploadId: "gone" }),
     ).resolves.toEqual([]);
   });
 

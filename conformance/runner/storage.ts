@@ -34,7 +34,7 @@ export function parseStorage(value: string): StorageTarget {
 
   if (!url.username || !url.password || !bucket) {
     throw new Error(
-      `--storage must look like http://ACCESS_KEY:SECRET@host:port/bucket, got ${value}`
+      `--storage must look like http://ACCESS_KEY:SECRET@host:port/bucket, got ${value}`,
     );
   }
 
@@ -49,13 +49,14 @@ export function parseStorage(value: string): StorageTarget {
 
 const hmac = (key: string | Buffer, data: string) =>
   createHmac("sha256", key).update(data).digest();
-const sha256 = (data: string) => createHash("sha256").update(data).digest("hex");
+const sha256 = (data: string) =>
+  createHash("sha256").update(data).digest("hex");
 
 /** S3's URI encoding: RFC 3986 unreserved characters only. */
 function encode(segment: string): string {
   return encodeURIComponent(segment).replace(
     /[!'()*]/g,
-    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 }
 
@@ -64,7 +65,7 @@ export async function storageRequest(
   target: StorageTarget,
   method: "PUT" | "HEAD",
   key: string,
-  options: { body?: BodyInit; contentType?: string } = {}
+  options: { body?: BodyInit; contentType?: string } = {},
 ): Promise<Response> {
   const path = `/${target.bucket}/${key.split("/").map(encode).join("/")}`;
   const url = new URL(path, target.endpoint);
@@ -92,10 +93,18 @@ export async function storageRequest(
     "UNSIGNED-PAYLOAD",
   ].join("\n");
 
-  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, sha256(canonical)].join("\n");
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    scope,
+    sha256(canonical),
+  ].join("\n");
   let key_: Buffer = hmac(`AWS4${target.secretAccessKey}`, day);
-  for (const part of [target.region, "s3", "aws4_request"]) key_ = hmac(key_, part);
-  const signature = createHmac("sha256", key_).update(stringToSign).digest("hex");
+  for (const part of [target.region, "s3", "aws4_request"])
+    key_ = hmac(key_, part);
+  const signature = createHmac("sha256", key_)
+    .update(stringToSign)
+    .digest("hex");
 
   const { host: _host, ...sent } = headers;
   return fetch(url, {

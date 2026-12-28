@@ -39,14 +39,15 @@ function makeStorage(extra: Record<string, unknown> = {}) {
 /** Records every request and answers with the next queued response. */
 function stubNetwork(...responses: Array<() => Response>) {
   const requests: Request[] = [];
-  const spy = vi
-    .spyOn(globalThis, "fetch")
-    .mockImplementation((async (input: RequestInfo | URL, init?: RequestInit) => {
-      requests.push(input instanceof Request ? input : new Request(input, init));
-      const next = responses.shift();
-      if (!next) throw new Error("unexpected request");
-      return next();
-    }) as typeof fetch);
+  const spy = vi.spyOn(globalThis, "fetch").mockImplementation((async (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ) => {
+    requests.push(input instanceof Request ? input : new Request(input, init));
+    const next = responses.shift();
+    if (!next) throw new Error("unexpected request");
+    return next();
+  }) as typeof fetch);
   return { requests, spy };
 }
 
@@ -57,9 +58,12 @@ const objectHeaders = {
   "last-modified": "Wed, 01 Jan 2025 00:00:00 GMT",
 };
 
-const object = () => new Response("hello", { status: 200, headers: objectHeaders });
-const status = (code: number, body: string | null = null) => () =>
-  new Response(body, { status: code });
+const object = () =>
+  new Response("hello", { status: 200, headers: objectHeaders });
+const status =
+  (code: number, body: string | null = null) =>
+  () =>
+    new Response(body, { status: code });
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -68,7 +72,7 @@ afterEach(() => {
 describe("contentDisposition (RFC 6266 / RFC 5987)", () => {
   it("emits an ASCII fallback and a UTF-8 filename*", () => {
     expect(contentDisposition("attachment", "résumé.pdf")).toBe(
-      `attachment; filename="r_sum_.pdf"; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf`
+      `attachment; filename="r_sum_.pdf"; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf`,
     );
   });
 
@@ -76,13 +80,13 @@ describe("contentDisposition (RFC 6266 / RFC 5987)", () => {
     const header = contentDisposition("inline", 'a"b\\c\r\nSet-Cookie: x.txt');
     expect(header).not.toMatch(/[\r\n]/);
     expect(header).toBe(
-      `inline; filename="abcSet-Cookie: x.txt"; filename*=UTF-8''abcSet-Cookie%3A%20x.txt`
+      `inline; filename="abcSet-Cookie: x.txt"; filename*=UTF-8''abcSet-Cookie%3A%20x.txt`,
     );
   });
 
   it("percent-encodes the RFC 5987 attr-char exclusions", () => {
     expect(contentDisposition("attachment", "it's (1)*.txt")).toBe(
-      `attachment; filename="it's (1)*.txt"; filename*=UTF-8''it%27s%20%281%29%2A.txt`
+      `attachment; filename="it's (1)*.txt"; filename*=UTF-8''it%27s%20%281%29%2A.txt`,
     );
   });
 
@@ -103,7 +107,9 @@ describe("download.presignedUrl options", () => {
   beforeEach(() => resetS3Client());
 
   it("keeps the number form: expiry only, no response overrides", async () => {
-    const url = new URL(await makeStorage().download.presignedUrl("a.pdf", 900));
+    const url = new URL(
+      await makeStorage().download.presignedUrl("a.pdf", 900),
+    );
     expect(url.searchParams.get("X-Amz-Expires")).toBe("900");
     expect(url.searchParams.has("response-content-disposition")).toBe(false);
     expect(url.searchParams.has("response-content-type")).toBe(false);
@@ -116,35 +122,41 @@ describe("download.presignedUrl options", () => {
         disposition: "attachment",
         filename: 'Q3 "final" résumé.pdf',
         contentType: "application/pdf",
-      })
+      }),
     );
 
     expect(url.searchParams.get("X-Amz-Expires")).toBe("600");
     expect(url.searchParams.get("response-content-disposition")).toBe(
-      `attachment; filename="Q3 final r_sum_.pdf"; filename*=UTF-8''Q3%20final%20r%C3%A9sum%C3%A9.pdf`
+      `attachment; filename="Q3 final r_sum_.pdf"; filename*=UTF-8''Q3%20final%20r%C3%A9sum%C3%A9.pdf`,
     );
-    expect(url.searchParams.get("response-content-type")).toBe("application/pdf");
+    expect(url.searchParams.get("response-content-type")).toBe(
+      "application/pdf",
+    );
   });
 
   it("includes the overrides in the signature", async () => {
     const storage = makeStorage();
-    const plain = new URL(await storage.download.presignedUrl("a.pdf", { expiresIn: 600 }));
+    const plain = new URL(
+      await storage.download.presignedUrl("a.pdf", { expiresIn: 600 }),
+    );
     const named = new URL(
       await storage.download.presignedUrl("a.pdf", {
         expiresIn: 600,
         filename: "a.pdf",
-      })
+      }),
     );
     expect(named.searchParams.get("X-Amz-Signature")).not.toBe(
-      plain.searchParams.get("X-Amz-Signature")
+      plain.searchParams.get("X-Amz-Signature"),
     );
   });
 
   it("defaults to attachment when only a filename is given", async () => {
     const url = new URL(
-      await makeStorage().download.presignedUrl("a.pdf", { filename: "a.pdf" })
+      await makeStorage().download.presignedUrl("a.pdf", { filename: "a.pdf" }),
     );
-    expect(url.searchParams.get("response-content-disposition")).toMatch(/^attachment;/);
+    expect(url.searchParams.get("response-content-disposition")).toMatch(
+      /^attachment;/,
+    );
     expect(url.searchParams.get("X-Amz-Expires")).toBe("3600");
   });
 
@@ -160,10 +172,9 @@ describe("download.presignedUrl options", () => {
 
   it("still signs the API host when a custom domain is configured", async () => {
     const url = new URL(
-      await makeStorage({ customDomain: "https://cdn.example.com" }).download.presignedUrl(
-        "a.pdf",
-        { filename: "a.pdf" }
-      )
+      await makeStorage({
+        customDomain: "https://cdn.example.com",
+      }).download.presignedUrl("a.pdf", { filename: "a.pdf" }),
     );
     expect(url.host).toBe("test-bucket.s3.us-east-1.amazonaws.com");
   });
@@ -180,9 +191,11 @@ describe("download.get / bytes / text / response", () => {
 
     expect(requests[0].method).toBe("GET");
     expect(requests[0].url).toBe(
-      "https://test-bucket.s3.us-east-1.amazonaws.com/docs/a.pdf"
+      "https://test-bucket.s3.us-east-1.amazonaws.com/docs/a.pdf",
     );
-    expect(requests[0].headers.get("authorization")).toMatch(/^AWS4-HMAC-SHA256 /);
+    expect(requests[0].headers.get("authorization")).toMatch(
+      /^AWS4-HMAC-SHA256 /,
+    );
 
     expect(result.size).toBe(5);
     expect(result.contentType).toBe("application/pdf");
@@ -195,7 +208,9 @@ describe("download.get / bytes / text / response", () => {
   it("returns bytes and text", async () => {
     stubNetwork(object, object);
     const storage = makeStorage();
-    expect(await storage.download.bytes("a")).toEqual(new TextEncoder().encode("hello"));
+    expect(await storage.download.bytes("a")).toEqual(
+      new TextEncoder().encode("hello"),
+    );
     expect(await storage.download.text("a")).toBe("hello");
   });
 
@@ -228,10 +243,12 @@ describe("download.get / bytes / text / response", () => {
     expect(response.headers.get("content-type")).toBe("application/pdf");
     expect(response.headers.get("content-length")).toBe("5");
     expect(response.headers.get("etag")).toBe('"abc123"');
-    expect(response.headers.get("last-modified")).toBe(objectHeaders["last-modified"]);
+    expect(response.headers.get("last-modified")).toBe(
+      objectHeaders["last-modified"],
+    );
     expect(response.headers.get("cache-control")).toBe("private, max-age=60");
     expect(response.headers.get("content-disposition")).toBe(
-      `attachment; filename="Report.pdf"; filename*=UTF-8''Report.pdf`
+      `attachment; filename="Report.pdf"; filename*=UTF-8''Report.pdf`,
     );
     expect(await response.text()).toBe("hello");
   });
@@ -254,17 +271,22 @@ describe("copy.file / move.file", () => {
     expect(requests).toHaveLength(1);
     expect(requests[0].method).toBe("PUT");
     expect(requests[0].url).toBe(
-      "https://test-bucket.s3.us-east-1.amazonaws.com/out/copy.txt"
+      "https://test-bucket.s3.us-east-1.amazonaws.com/out/copy.txt",
     );
     expect(requests[0].headers.get("x-amz-copy-source")).toBe(
-      "/test-bucket/in/a%20b%2Bc%20%C3%A9.txt"
+      "/test-bucket/in/a%20b%2Bc%20%C3%A9.txt",
     );
     expect(requests[0].headers.has("x-amz-metadata-directive")).toBe(false);
   });
 
   it("replaces metadata and keeps the source content type", async () => {
-    const { requests } = stubNetwork(object, status(200, "<CopyObjectResult/>"));
-    await makeStorage().copy.file("a.pdf", "b.pdf", { metadata: { owner: "u1" } });
+    const { requests } = stubNetwork(
+      object,
+      status(200, "<CopyObjectResult/>"),
+    );
+    await makeStorage().copy.file("a.pdf", "b.pdf", {
+      metadata: { owner: "u1" },
+    });
 
     // REPLACE resets every header S3 stores with the object, Content-Type
     // included, so the source's type is read first and carried over.
@@ -277,7 +299,10 @@ describe("copy.file / move.file", () => {
 
   it("throws when S3 embeds an error in a 200 copy response", async () => {
     stubNetwork(
-      status(200, "<Error><Code>InternalError</Code><Message>boom</Message></Error>")
+      status(
+        200,
+        "<Error><Code>InternalError</Code><Message>boom</Message></Error>",
+      ),
     );
     const error = await makeStorage()
       .copy.file("a", "b")
@@ -295,7 +320,10 @@ describe("copy.file / move.file", () => {
   });
 
   it("move copies then deletes the source", async () => {
-    const { requests } = stubNetwork(status(200, "<CopyObjectResult/>"), status(204));
+    const { requests } = stubNetwork(
+      status(200, "<CopyObjectResult/>"),
+      status(204),
+    );
     await makeStorage().move.file("a.txt", "b.txt");
     expect(requests.map((r) => [r.method, new URL(r.url).pathname])).toEqual([
       ["PUT", "/b.txt"],
@@ -357,7 +385,9 @@ describe("object keys in API URLs", () => {
     await makeStorage().download.get("in/a+b c.txt");
     expect(new URL(requests[0].url).pathname).toBe("/in/a%2Bb%20c.txt");
 
-    const url = new URL(await makeStorage().download.presignedUrl("in/a+b.txt", 60));
+    const url = new URL(
+      await makeStorage().download.presignedUrl("in/a+b.txt", 60),
+    );
     expect(url.pathname).toBe("/in/a%2Bb.txt");
   });
 });
@@ -375,7 +405,9 @@ describe("upload.file options", () => {
 
     const put = requests[0];
     expect(put.headers.get("content-type")).toBe("text/plain");
-    expect(put.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(put.headers.get("cache-control")).toBe(
+      "public, max-age=31536000, immutable",
+    );
     expect(put.headers.get("x-amz-meta-owner")).toBe("u1");
   });
 

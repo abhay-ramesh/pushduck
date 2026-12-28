@@ -15,6 +15,7 @@ import { File, Folder, Files } from "fumadocs-ui/components/files";
 `pushduck/react-native` is a drop-in replacement for `pushduck/client` that works in React Native and Expo apps. The API is identical — `useUploadRoute` and `createUploadClient` work exactly the same way. The only difference is that `uploadFiles` accepts picker asset objects directly, so you never need to map field names.
 
 **Supported pickers out of the box:**
+
 - `expo-image-picker` — pass `result.assets` directly
 - `expo-document-picker` — pass `result.assets` directly
 - `react-native-image-picker` — filter for `uri` then pass directly
@@ -22,7 +23,9 @@ import { File, Folder, Files } from "fumadocs-ui/components/files";
 The server side is unchanged — your existing upload route works without any modification.
 
 <Callout type="warn">
-**`endpoint` must be an absolute URL.** React Native has no concept of a base URL, so relative paths like `/api/s3-upload` will throw a network error. Always pass the full URL: `https://your-api.com/api/s3-upload`.
+  **`endpoint` must be an absolute URL.** React Native has no concept of a base
+  URL, so relative paths like `/api/s3-upload` will throw a network error.
+  Always pass the full URL: `https://your-api.com/api/s3-upload`.
 </Callout>
 
 ---
@@ -63,6 +66,7 @@ The server side is unchanged — your existing upload route works without any mo
     npx expo install expo-document-picker
     # react-native-image-picker is installed via npm/yarn directly
     ```
+
   </Step>
 
   <Step>
@@ -89,6 +93,7 @@ The server side is unchanged — your existing upload route works without any mo
       endpoint: 'https://your-api.com/api/s3-upload',
     });
     ```
+
   </Step>
 
   <Step>
@@ -116,6 +121,7 @@ The server side is unchanged — your existing upload route works without any mo
 
     export type AppRouter = typeof uploadRouter;
     ```
+
   </Step>
 </Steps>
 
@@ -240,19 +246,22 @@ export default function DocumentUploader() {
 `react-native-image-picker` types `uri` as optional on its `Asset` type. Filter for `uri` before passing:
 
 ```typescript
-import { launchImageLibrary } from 'react-native-image-picker';
-import { useUploadRoute } from 'pushduck/react-native';
+import { launchImageLibrary } from "react-native-image-picker";
+import { useUploadRoute } from "pushduck/react-native";
 
-const { uploadFiles, isUploading } = useUploadRoute('imageUpload', {
-  endpoint: 'https://your-api.com/api/s3-upload',
+const { uploadFiles, isUploading } = useUploadRoute("imageUpload", {
+  endpoint: "https://your-api.com/api/s3-upload",
 });
 
 const pickAndUpload = async () => {
-  const result = await launchImageLibrary({ mediaType: 'photo', selectionLimit: 0 });
+  const result = await launchImageLibrary({
+    mediaType: "photo",
+    selectionLimit: 0,
+  });
 
   // uri is typed as optional — filter to narrow the type before passing
   const assets = result.assets?.filter(
-    (a): a is typeof a & { uri: string } => !!a.uri
+    (a): a is typeof a & { uri: string } => !!a.uri,
   );
   if (assets?.length) await uploadFiles(assets);
 };
@@ -265,21 +274,29 @@ const pickAndUpload = async () => {
 All the same progress state is available in React Native:
 
 ```typescript
-import { useUploadRoute, formatETA, formatUploadSpeed } from 'pushduck/react-native';
+import {
+  useUploadRoute,
+  formatETA,
+  formatUploadSpeed,
+} from "pushduck/react-native";
 
 const {
   uploadFiles,
-  files,        // per-file state: name, status, progress, storagePath, presignedUrl, error
-  isUploading,  // true while any upload is in progress
-  progress,     // 0–100 overall across all files
-  uploadSpeed,  // bytes/second overall
-  eta,          // seconds remaining overall
-  errors,       // string[] of error messages
-  reset,        // clears all state
-} = useUploadRoute('imageUpload', {
-  endpoint: 'https://your-api.com/api/s3-upload',
+  files, // per-file state: name, status, progress, storagePath, presignedUrl, error
+  isUploading, // true while any upload is in progress
+  progress, // 0–100 overall across all files
+  uploadSpeed, // bytes/second overall
+  eta, // seconds remaining overall
+  errors, // string[] of error messages
+  reset, // clears all state
+} = useUploadRoute("imageUpload", {
+  endpoint: "https://your-api.com/api/s3-upload",
   onProgress: (pct) => console.log(`${pct}%`),
-  onComplete: (files) => console.log('Done:', files.map(f => f.presignedUrl)),
+  onComplete: (files) =>
+    console.log(
+      "Done:",
+      files.map((f) => f.presignedUrl),
+    ),
   onError: (err) => console.error(err.message),
 });
 
@@ -294,12 +311,12 @@ const {
 Pass a token via the `fetcher` option to attach headers to every request:
 
 ```typescript
-import { createUploadClient } from 'pushduck/react-native';
-import type { AppRouter } from './upload-server';
-import { getAuthToken } from './auth'; // your token source
+import { createUploadClient } from "pushduck/react-native";
+import type { AppRouter } from "./upload-server";
+import { getAuthToken } from "./auth"; // your token source
 
 export const upload = createUploadClient<AppRouter>({
-  endpoint: 'https://your-api.com/api/s3-upload',
+  endpoint: "https://your-api.com/api/s3-upload",
   fetcher: async (url, init) => {
     const token = await getAuthToken();
     return fetch(url, {
@@ -333,7 +350,7 @@ If you're using Expo Router with API routes, the server runs inside your Expo ap
 ### API Route
 
 ```typescript title="app/api/s3-upload/[...slug]+api.ts"
-import { uploadRouter } from '../../../lib/upload';
+import { uploadRouter } from "../../../lib/upload";
 
 export async function GET(request: Request) {
   return uploadRouter.handler(request);
@@ -360,8 +377,8 @@ export async function POST(request: Request) {
 When the server is inside the Expo app itself, the endpoint is still an absolute URL — use `EXPO_PUBLIC_API_URL` to configure it:
 
 ```typescript title="lib/upload.ts"
-import { createUploadClient } from 'pushduck/react-native';
-import type { AppRouter } from './upload-server';
+import { createUploadClient } from "pushduck/react-native";
+import type { AppRouter } from "./upload-server";
 
 export const upload = createUploadClient<AppRouter>({
   endpoint: `${process.env.EXPO_PUBLIC_API_URL}/api/s3-upload`,
@@ -392,7 +409,9 @@ EXPO_PUBLIC_API_URL=https://your-domain.com
 ```
 
 <Callout type="info">
-Server-only variables (without `EXPO_PUBLIC_`) are available in Expo Router API routes but **not** in the React Native client bundle. Use `EXPO_PUBLIC_API_URL` to pass the API base URL to the client.
+  Server-only variables (without `EXPO_PUBLIC_`) are available in Expo Router
+  API routes but **not** in the React Native client bundle. Use
+  `EXPO_PUBLIC_API_URL` to pass the API base URL to the client.
 </Callout>
 
 ---
@@ -406,6 +425,7 @@ Server-only variables (without `EXPO_PUBLIC_`) are available in Expo Router API 
 - React Native 0.72+ for the `File` global
 
 Older versions work for upload delivery but may store incorrect MIME types in S3 (e.g., `'image'` instead of `'image/jpeg'`) because `mimeType` was absent from expo-image-picker before SDK 50.
+
 </Callout>
 
 <Callout type="warn">
@@ -414,6 +434,7 @@ Older versions work for upload delivery but may store incorrect MIME types in S3
 **Upload progress may be missing in Expo Go (SDK 49–51).** XHR upload progress events do not fire reliably in Expo Go on those SDK versions due to [a network debugging regression](https://github.com/expo/expo/issues/28269). Production builds (EAS Build) and development builds (expo-dev-client) are not affected. Uploads complete correctly — only progress tracking is missing.
 
 **`fetch('file://')` on Android is broken in React Native 0.82.0.** If you're on Expo SDK 53 with RN 0.82, uploads will fail on Android with a scheme error. This was fixed in RN 0.83.1 / Expo SDK 53.x patch. Update your Expo SDK to resolve it.
+
 </Callout>
 
 ---
@@ -423,23 +444,29 @@ Older versions work for upload delivery but may store incorrect MIME types in S3
 **Network request failed with a relative URL**
 
 You passed a relative endpoint. Fix it:
+
 ```typescript
 // ❌ fails in React Native
-useUploadRoute('imageUpload')
+useUploadRoute("imageUpload");
 
 // ✅ correct
-useUploadRoute('imageUpload', { endpoint: 'https://your-api.com/api/s3-upload' })
+useUploadRoute("imageUpload", {
+  endpoint: "https://your-api.com/api/s3-upload",
+});
 ```
 
 **`Cannot read content:// URIs` error**
 
 You passed `copyToCacheDirectory: false` to `expo-document-picker`. Remove that option (or set it to `true`) so the picker copies the file to cache and returns a `file://` URI:
+
 ```typescript
 // ❌ returns content:// on Android — not supported
-const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: false });
+const result = await DocumentPicker.getDocumentAsync({
+  copyToCacheDirectory: false,
+});
 
 // ✅ default behaviour — returns file:// URIs
-const result = await DocumentPicker.getDocumentAsync({ type: '*/*' });
+const result = await DocumentPicker.getDocumentAsync({ type: "*/*" });
 ```
 
 **Files uploaded with wrong MIME type / stored as `application/octet-stream`**
@@ -453,32 +480,34 @@ Check that your picker returned actual assets — `result.canceled` might be `tr
 **Permission denied**
 
 Request media library permissions before calling the picker:
+
 ```typescript
 const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-if (status !== 'granted') return;
+if (status !== "granted") return;
 ```
 
 **CORS errors (Expo Router or separate backend)**
 
 React Native's native HTTP stack doesn't enforce browser CORS, so CORS errors only appear when running on **web** via Expo Router. Add CORS headers to your API route:
+
 ```typescript
 // Use a specific origin in production, not a wildcard.
-const allowedOrigin = process.env.APP_ORIGIN ?? 'https://your-domain.com';
+const allowedOrigin = process.env.APP_ORIGIN ?? "https://your-domain.com";
 
 export async function OPTIONS() {
   return new Response(null, {
     status: 200,
     headers: {
-      'Access-Control-Allow-Origin': allowedOrigin,
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      "Access-Control-Allow-Origin": allowedOrigin,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
     },
   });
 }
 
 export async function POST(request: Request) {
   const response = await uploadRouter.handler(request);
-  response.headers.set('Access-Control-Allow-Origin', allowedOrigin);
+  response.headers.set("Access-Control-Allow-Origin", allowedOrigin);
   return response;
 }
 ```

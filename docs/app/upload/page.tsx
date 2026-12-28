@@ -145,8 +145,9 @@ export default function UploadPage() {
 
         {/* Image Gallery */}
         {activeTab === "images" &&
-          currentUpload.files.filter((f) => f.status === "success" && f.presignedUrl)
-            .length > 0 && (
+          currentUpload.files.filter(
+            (f) => f.status === "success" && f.presignedUrl,
+          ).length > 0 && (
             <div className="space-y-4">
               <h3 className="text-lg font-semibold text-gray-800">
                 Uploaded Images
@@ -323,9 +324,7 @@ export default function UploadPage() {
             href="/docs/guides/image-uploads"
             className="block p-4 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
           >
-            <h4 className="font-semibold text-gray-900 mb-2">
-              Image Uploads
-            </h4>
+            <h4 className="font-semibold text-gray-900 mb-2">Image Uploads</h4>
             <p className="text-sm text-gray-600">
               Advanced image handling and optimization
             </p>
@@ -335,9 +334,7 @@ export default function UploadPage() {
             href="/docs/guides/security/authentication"
             className="block p-4 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors"
           >
-            <h4 className="font-semibold text-gray-900 mb-2">
-              Secure Uploads
-            </h4>
+            <h4 className="font-semibold text-gray-900 mb-2">Secure Uploads</h4>
             <p className="text-sm text-gray-600">
               Authentication and authorization patterns
             </p>

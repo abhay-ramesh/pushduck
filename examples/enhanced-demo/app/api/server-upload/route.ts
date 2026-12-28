@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     if (!url) {
       return NextResponse.json(
         { success: false, error: "URL is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
     if (!downloadResult) {
       return NextResponse.json(
         { success: false, error: "Failed to download file from URL" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     });
 
     console.log(
-      `File downloaded successfully: ${finalFilename} (${contentLength} bytes, ${contentType})`
+      `File downloaded successfully: ${finalFilename} (${contentLength} bytes, ${contentType})`,
     );
 
     // Step 3: Upload to S3 using storage.upload.file
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
           error instanceof Error ? error.message : "Unknown error occurred",
         details: error instanceof Error ? error.stack : undefined,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -113,19 +113,19 @@ export async function downloadFileUseFetch(url: string): Promise<{
 
     if (!response.ok) {
       console.error(
-        `HTTP error! status: ${response.status}, statusText: ${response.statusText}`
+        `HTTP error! status: ${response.status}, statusText: ${response.statusText}`,
       );
       return null;
     }
 
     const contentLength = parseInt(
-      response.headers.get("content-length") || "0"
+      response.headers.get("content-length") || "0",
     );
     const contentType =
       response.headers.get("content-type") || "application/octet-stream";
 
     console.log(
-      `Response headers: Content-Type: ${contentType}, Content-Length: ${contentLength}`
+      `Response headers: Content-Type: ${contentType}, Content-Length: ${contentLength}`,
     );
 
     // Check if file is too large (e.g., > 10MB)

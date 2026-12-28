@@ -5,12 +5,18 @@
     "why": "The route is named in the query string, so an unknown one is a malformed request rather than a per-file outcome.",
     "request": {
       "query": { "route": "noSuchRoute" },
-      "body": { "files": [{ "name": "a.jpg", "size": 1, "type": "image/jpeg" }] }
+      "body": {
+        "files": [{ "name": "a.jpg", "size": 1, "type": "image/jpeg" }]
+      }
     },
     "expect": {
       "status": 404,
       "headers": { "content-type": { "$contains": "json" } },
-      "body": { "status": 404, "code": "NOT_FOUND", "title": { "$type": "string" } }
+      "body": {
+        "status": 404,
+        "code": "NOT_FOUND",
+        "title": { "$type": "string" }
+      }
     }
   },
   {
@@ -20,12 +26,18 @@
       "query": { "route": "imageUpload" },
       "rawBody": "this is not json"
     },
-    "expect": { "status": 400, "body": { "status": 400, "code": { "$type": "string" } } }
+    "expect": {
+      "status": 400,
+      "body": { "status": 400, "code": { "$type": "string" } }
+    }
   },
   {
     "name": "a missing files array is a 400, not a crash",
     "spec": "1. Presign",
-    "request": { "query": { "route": "imageUpload" }, "body": { "notFiles": true } },
+    "request": {
+      "query": { "route": "imageUpload" },
+      "body": { "notFiles": true }
+    },
     "expect": { "status": 400, "body": { "code": { "$type": "string" } } }
   },
   {

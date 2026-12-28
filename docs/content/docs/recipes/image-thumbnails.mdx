@@ -30,7 +30,10 @@ const router = upload.createRouter({
     .image()
     .maxSize("10MB")
     .onComplete(async ({ storagePath }) => {
-      await queue.enqueue("thumbnail", { key: storagePath, widths: [320, 768, 1600] });
+      await queue.enqueue("thumbnail", {
+        key: storagePath,
+        widths: [320, 768, 1600],
+      });
     }),
 });
 
@@ -39,8 +42,8 @@ export const { GET, POST } = router.handlers;
 
 <Callout type="warn">
   Enqueue rather than resizing inline. Sharp on a 10MB source takes hundreds of
-  milliseconds to seconds, and `onComplete` runs inside the client's
-  completion request.
+  milliseconds to seconds, and `onComplete` runs inside the client's completion
+  request.
 </Callout>
 
 ## The worker
@@ -49,7 +52,13 @@ export const { GET, POST } = router.handlers;
 // worker/thumbnail.ts
 import sharp from "sharp";
 
-export async function thumbnailJob({ key, widths }: { key: string; widths: number[] }) {
+export async function thumbnailJob({
+  key,
+  widths,
+}: {
+  key: string;
+  widths: number[];
+}) {
   const source = await storage.download.presignedUrl(key, 3600);
   const original = Buffer.from(await (await fetch(source)).arrayBuffer());
 
@@ -61,7 +70,7 @@ export async function thumbnailJob({ key, widths }: { key: string; widths: numbe
         .toBuffer();
 
       await storage.upload.file(resized, derivedKey(key, width));
-    })
+    }),
   );
 }
 

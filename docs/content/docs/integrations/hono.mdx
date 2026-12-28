@@ -10,14 +10,13 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Steps, Step } from "fumadocs-ui/components/steps";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
 
-
-
 ## Using pushduck with Hono
 
 Hono is a fast, lightweight web framework built on Web Standards. Since Hono uses `Request` and `Response` objects natively, pushduck handlers work directly without any adapters!
 
 <Callout type="info">
-  **Web Standards Native**: Hono exposes `c.req.raw` as a Web Standard `Request` object, making pushduck integration straightforward with zero overhead.
+  **Web Standards Native**: Hono exposes `c.req.raw` as a Web Standard `Request`
+  object, making pushduck integration straightforward with zero overhead.
 </Callout>
 
 ## Quick Setup
@@ -73,6 +72,7 @@ Hono is a fast, lightweight web framework built on Web Standards. Since Hono use
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -91,6 +91,7 @@ Hono is a fast, lightweight web framework built on Web Standards. Since Hono use
 
     export default app;
     ```
+
   </Step>
 </Steps>
 
@@ -99,19 +100,19 @@ Hono is a fast, lightweight web framework built on Web Standards. Since Hono use
 ### Simple Upload Route
 
 ```typescript title="app.ts"
-import { Hono } from 'hono';
-import { uploadRouter } from './lib/upload';
+import { Hono } from "hono";
+import { uploadRouter } from "./lib/upload";
 
 const app = new Hono();
 
 // Method 1: Combined handler (recommended)
-app.all('/api/upload/*', (c) => {
+app.all("/api/upload/*", (c) => {
   return uploadRouter.handler(c.req.raw);
 });
 
 // Method 2: Separate handlers (if you need method-specific logic)
-app.get('/api/upload/*', (c) => uploadRouter.handlers.GET(c.req.raw));
-app.post('/api/upload/*', (c) => uploadRouter.handlers.POST(c.req.raw));
+app.get("/api/upload/*", (c) => uploadRouter.handlers.GET(c.req.raw));
+app.post("/api/upload/*", (c) => uploadRouter.handlers.POST(c.req.raw));
 
 export default app;
 ```
@@ -119,26 +120,29 @@ export default app;
 ### With Middleware
 
 ```typescript title="app.ts"
-import { Hono } from 'hono';
-import { cors } from 'hono/cors';
-import { logger } from 'hono/logger';
-import { uploadRouter } from './lib/upload';
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { logger } from "hono/logger";
+import { uploadRouter } from "./lib/upload";
 
 const app = new Hono();
 
 // Global middleware
-app.use('*', logger());
-app.use('*', cors({
-  origin: ['http://localhost:3000', 'https://your-domain.com'],
-  allowMethods: ['GET', 'POST'],
-  allowHeaders: ['Content-Type'],
-}));
+app.use("*", logger());
+app.use(
+  "*",
+  cors({
+    origin: ["http://localhost:3000", "https://your-domain.com"],
+    allowMethods: ["GET", "POST"],
+    allowHeaders: ["Content-Type"],
+  }),
+);
 
 // Upload routes
-app.all('/api/upload/*', (c) => uploadRouter.handler(c.req.raw));
+app.all("/api/upload/*", (c) => uploadRouter.handler(c.req.raw));
 
 // Health check
-app.get('/health', (c) => c.json({ status: 'ok' }));
+app.get("/health", (c) => c.json({ status: "ok" }));
 
 export default app;
 ```
@@ -148,18 +152,18 @@ export default app;
 ### Authentication with Hono
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig, UploadError } from 'pushduck/server';
-import { verify } from 'hono/jwt';
+import { createUploadConfig, UploadError } from "pushduck/server";
+import { verify } from "hono/jwt";
 
 const { upload } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -168,31 +172,34 @@ export const uploadRouter = upload.createRouter({
     .image()
     .maxSize("5MB")
     .middleware(async ({ req }) => {
-      const authHeader = req.headers.get('authorization');
-      if (!authHeader?.startsWith('Bearer ')) {
-        throw new UploadError('UNAUTHORIZED', 'Authorization required');
+      const authHeader = req.headers.get("authorization");
+      if (!authHeader?.startsWith("Bearer ")) {
+        throw new UploadError("UNAUTHORIZED", "Authorization required");
       }
 
       const token = authHeader.substring(7);
-      
+
       try {
-        const payload = await verify(token, process.env.JWT_SECRET!, 'HS256');
+        const payload = await verify(token, process.env.JWT_SECRET!, "HS256");
         return {
           userId: payload.sub as string,
-          userRole: payload.role as string
+          userRole: payload.role as string,
         };
       } catch (error) {
-        throw new UploadError('UNAUTHORIZED', 'Invalid token');
+        throw new UploadError("UNAUTHORIZED", "Invalid token");
       }
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Public uploads (no auth)
   publicUpload: upload
     .image()
     .maxSize("2MB")
     // No middleware = public access
-    .paths({ prefix: "public", name: "unique" })
+    .paths({ prefix: "public", name: "unique" }),
 });
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -226,6 +233,7 @@ export type AppUploadRouter = typeof uploadRouter;
     # Deploy to Cloudflare Workers
     npx wrangler deploy
     ```
+
   </Tab>
   
   <Tab value="Bun">
@@ -247,6 +255,7 @@ export type AppUploadRouter = typeof uploadRouter;
     # Run with Bun
     bun run server.ts
     ```
+
   </Tab>
   
   <Tab value="Node.js">
@@ -272,6 +281,7 @@ export type AppUploadRouter = typeof uploadRouter;
     # Run with Node.js
     npm run dev
     ```
+
   </Tab>
   
   <Tab value="Deno">
@@ -290,6 +300,7 @@ export type AppUploadRouter = typeof uploadRouter;
     # Run with Deno
     deno run --allow-net --allow-env server.ts
     ```
+
   </Tab>
 </Tabs>
 
@@ -297,17 +308,19 @@ export type AppUploadRouter = typeof uploadRouter;
 
 <Cards>
   <Card title="Zero Overhead" description="Direct Web Standards integration">
-    No adapter layer means zero performance overhead - pushduck handlers run directly in Hono.
+    No adapter layer means zero performance overhead - pushduck handlers run
+    directly in Hono.
   </Card>
-  
-  <Card title="Fast Runtime" description="Hono's lightweight design">
-    Hono is one of the fastest web frameworks, perfect for high-performance upload APIs.
-  </Card>
-  
-  <Card title="Edge Ready" description="Deploy anywhere">
-    Works on Cloudflare Workers, Bun, Node.js, and Deno with the same code.
-  </Card>
-  
+
+<Card title="Fast Runtime" description="Hono's lightweight design">
+  Hono is one of the fastest web frameworks, perfect for high-performance upload
+  APIs.
+</Card>
+
+<Card title="Edge Ready" description="Deploy anywhere">
+  Works on Cloudflare Workers, Bun, Node.js, and Deno with the same code.
+</Card>
+
   <Card title="Small Bundle" description="Minimal dependencies">
     Hono + pushduck creates incredibly lightweight upload services.
   </Card>
@@ -316,5 +329,7 @@ export type AppUploadRouter = typeof uploadRouter;
 ---
 
 <Callout type="success">
-  **Perfect Match**: Hono's Web Standards foundation and pushduck's universal design create a fast and lightweight file upload solution that works everywhere.
-</Callout> 
+  **Perfect Match**: Hono's Web Standards foundation and pushduck's universal
+  design create a fast and lightweight file upload solution that works
+  everywhere.
+</Callout>
