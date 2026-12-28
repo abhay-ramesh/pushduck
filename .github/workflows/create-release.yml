@@ -237,6 +237,9 @@ jobs:
 
     steps:
       - name: 📋 Dry run summary
+        env:
+          # Not pasted into the script: the shell would run every `code` in it.
+          RELEASE_NOTES: ${{ needs.prepare-release.outputs.release_notes }}
         run: |
           echo "🔍 **Dry Run Complete**" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -249,7 +252,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Auto-Generated Release Notes Preview**:" >> $GITHUB_STEP_SUMMARY
           echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-          echo "${{ needs.prepare-release.outputs.release_notes }}" >> $GITHUB_STEP_SUMMARY
+          printf '%s\n' "$RELEASE_NOTES" >> $GITHUB_STEP_SUMMARY
           echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "✅ Tests passed" >> $GITHUB_STEP_SUMMARY

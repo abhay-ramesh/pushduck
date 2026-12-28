@@ -316,74 +316,37 @@ jobs:
             echo "- https://www.npmjs.com/package/@pushduck/cli"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: 📝 Enhance release notes
+      # Adds to the notes, never replaces them. create-release writes the upgrade
+      # and security notes by hand, and nothing else tells people about them.
+      - name: 📝 Complete release notes
         run: |
-          VERSION="${{ needs.validate-release.outputs.version }}"
-          TAG="${{ env.RELEASE_TAG }}"
+          NOTES=$(mktemp)
+          gh release view "$RELEASE_TAG" --json body --jq .body > "$NOTES"
 
-          # Generate auto-generated release notes from GitHub
-          echo "🤖 Generating auto-release notes..."
-          if AUTO_NOTES=$(gh api repos/${{ github.repository }}/releases/generate-notes \
-            --method POST \
-            --field tag_name="$TAG" \
-            --field target_commitish="${{ github.event.release.target_commitish || env.RELEASE_TAG }}" \
-            --jq '.body' 2>/dev/null); then
-            echo "✅ Auto-generated release notes successfully created"
+          # A second run of this workflow has nothing to add.
+          if grep -q '^\*\*Full Changelog\*\*' "$NOTES"; then
+            exit 0
+          fi
+
+          GENERATED=$(mktemp)
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            --field tag_name="$RELEASE_TAG" --jq .body > "$GENERATED"
+
+          if grep -q '[^[:space:]]' "$NOTES"; then
+            # The commits are already listed. Take what the notes don't have:
+            # new contributors and the link to the full diff.
+            printf '\n' >> "$NOTES"
+            sed -n '/^## New Contributors/,$p' "$GENERATED" > "$GENERATED.tail"
+            if [ ! -s "$GENERATED.tail" ]; then
+              grep '^\*\*Full Changelog\*\*' "$GENERATED" > "$GENERATED.tail" || true
+            fi
+            cat "$GENERATED.tail" >> "$NOTES"
           else
-            echo "⚠️ Failed to generate auto-release notes, using fallback"
-            AUTO_NOTES="## What's Changed
-
-          Auto-generated release notes unavailable. Please see commit history for details."
+            # A release made by hand with no notes.
+            cp "$GENERATED" "$NOTES"
           fi
 
-          # Get contributors for this release
-          echo "👥 Getting contributors for this release..."
-          LAST_TAG=$(git describe --tags --abbrev=0 $TAG^ 2>/dev/null || echo "")
-          if [ -n "$LAST_TAG" ]; then
-            COMMIT_RANGE="$LAST_TAG..$TAG"
-          else
-            # If no previous tag, get commits from last 30 days
-            SINCE_DATE=$(date -d '30 days ago' '+%Y-%m-%d' 2>/dev/null || date -v-30d '+%Y-%m-%d' 2>/dev/null || echo '2024-01-01')
-            COMMIT_RANGE="--since=$SINCE_DATE"
-          fi
-
-          # Get unique contributors (excluding bots)
-          CONTRIBUTORS=$(git log $COMMIT_RANGE --format='%ae|%an' | sort -u | grep -v 'bot@' | grep -v 'noreply.github.com' || echo "")
-
-          # Generate contributor avatars section
-          CONTRIBUTOR_SECTION=""
-          if [ -n "$CONTRIBUTORS" ]; then
-            echo "📸 Generating contributor avatars..."
-            CONTRIBUTOR_SECTION="
-
-          ## 👥 Contributors
-
-          Thanks to all the contributors who made this release possible:
-
-          "
-            
-            # Add GitHub usernames and avatars
-            while IFS='|' read -r email name; do
-              if [ -n "$email" ] && [ -n "$name" ]; then
-                # Try to get GitHub username from email
-                GH_USER=$(gh api search/users --method GET --field q="$email" --jq '.items[0].login' 2>/dev/null || echo "")
-                if [ -n "$GH_USER" ] && [ "$GH_USER" != "null" ]; then
-                  CONTRIBUTOR_SECTION="$CONTRIBUTOR_SECTION<a href=\"https://github.com/$GH_USER\"><img src=\"https://github.com/$GH_USER.png\" width=\"50\" height=\"50\" alt=\"$name\" title=\"$name\" style=\"border-radius: 50%; margin: 0 5px;\"></a> "
-                fi
-              fi
-            done <<< "$CONTRIBUTORS"
-          fi
-
-          # Combine all sections
-          ENHANCED_NOTES="$AUTO_NOTES$CONTRIBUTOR_SECTION"
-
-          # Update release with enhanced notes
-          echo "📝 Updating release notes..."
-          if gh release edit "$TAG" --notes "$ENHANCED_NOTES"; then
-            echo "✅ Release notes enhanced successfully!"
-          else
-            echo "⚠️ Failed to update release notes, but packages were published successfully"
-          fi
+          gh release edit "$RELEASE_TAG" --notes-file "$NOTES"
         env:
           GITHUB_TOKEN: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
 
