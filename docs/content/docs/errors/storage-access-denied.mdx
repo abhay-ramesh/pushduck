@@ -1,0 +1,23 @@
+---
+title: STORAGE_ACCESS_DENIED
+description: "Storage rejected the server's credentials. What causes it and how to fix it."
+---
+
+Storage rejected the server's credentials.
+
+**HTTP status:** 502 · **Retry:** no
+
+## Causes
+
+- The key cannot read the bucket. pushduck reads each uploaded object to verify it, so a write-only key fails at completion.
+- The object does not exist, and the key may not list the bucket. S3 and R2 then answer 403 instead of 404.
+
+This is 502, not 403, because the person uploading did nothing wrong.
+
+## Fix
+
+1. Give the key `PutObject`, `GetObject` and `DeleteObject` on the bucket's objects.
+2. Add `ListBucket` on the bucket, so a missing object is reported as missing.
+3. Run `npx @pushduck/cli test`.
+
+More: [/docs/guides/security/cors-and-acl](/docs/guides/security/cors-and-acl)

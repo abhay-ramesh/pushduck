@@ -1,0 +1,23 @@
+---
+title: BAD_REQUEST
+description: "The request does not follow the pushduck protocol. What causes it and how to fix it."
+---
+
+The request does not follow the pushduck protocol.
+
+**HTTP status:** 400 · **Retry:** no
+
+## Causes
+
+- `route` is missing from the query string.
+- `action` is not one of `meta.supportedActions`.
+- `files`, `completions`, `parts` or `partNumbers` is missing or is not an array.
+- The body is not JSON.
+
+## Fix
+
+1. Use one of pushduck's clients rather than calling the endpoint by hand.
+2. If you wrote your own client, compare the request with the protocol page. The error message names the field that is wrong.
+3. If the body is empty, a body parser ran before the upload handler. Mount pushduck before it.
+
+More: [/docs/protocol](/docs/protocol)

@@ -1,0 +1,19 @@
+---
+title: FILE_TYPE_NOT_ALLOWED
+description: "The file's type is not one the route accepts. What causes it and how to fix it."
+---
+
+The file's type is not one the route accepts.
+
+**HTTP status:** 415 · **Retry:** no
+
+## Causes
+
+The file matches nothing in the route's `.accept()` list, or in `.defaults({ allowedFileTypes })`. One list means "any of these". Separate `.accept()` calls must all match.
+
+## Fix
+
+1. Add the MIME type or extension: `.accept(["image/*", ".pdf"])`.
+2. If the type is empty or `application/octet-stream`, the browser did not recognise the file. Accept its extension too.
+
+More: [/docs/api/configuration/server-router](/docs/api/configuration/server-router)

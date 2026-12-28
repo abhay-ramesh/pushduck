@@ -1,0 +1,19 @@
+---
+title: FILE_TOO_LARGE
+description: "The file is larger than the route allows. What causes it and how to fix it."
+---
+
+The file is larger than the route allows.
+
+**HTTP status:** 413 · **Retry:** no
+
+## Causes
+
+The declared size, or the size of the stored object, is over the route's `.maxSize()`, or over `.defaults({ maxFileSize })` when the route sets none.
+
+## Fix
+
+1. Upload a smaller file, or raise `.maxSize()` on the route.
+2. To tell people before they upload, check `file.size` in the browser as well. The server's rule still decides.
+
+More: [/docs/guides/large-files](/docs/guides/large-files)

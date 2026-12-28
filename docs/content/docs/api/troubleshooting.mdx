@@ -4,52 +4,10 @@ description: Fix common pushduck issues including CORS errors, TypeScript proble
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
-import { Tabs, Tab } from "fumadocs-ui/components/tabs";
 
 ## Common Issues and Solutions
 
-Common issues and solutions when using pushduck.
-
-## Development Issues
-
-### Next.js Turbo Mode Compatibility
-
-<Callout type="warn">
-  **Known Issue:** pushduck has compatibility issues with Next.js Turbo mode
-  (`--turbo` flag).
-</Callout>
-
-**Problem:** Uploads fail or behave unexpectedly when using `next dev --turbo`.
-
-**Solution:** Remove the `--turbo` flag from your development script:
-
-<Tabs items={["package.json", "Command Line"]}>
-  <Tab value="package.json">
-    ```json
-    {
-      "scripts": {
-        // ❌ This may cause issues
-        "dev": "next dev --turbo",
-        
-        // ✅ Use this instead
-        "dev": "next dev"
-      }
-    }
-    ```
-  </Tab>
-  
-  <Tab value="Command Line">
-    ```bash
-    # ❌ This may cause issues
-    npm run dev --turbo
-    
-    # ✅ Use this instead
-    npm run dev
-    ```
-  </Tab>
-</Tabs>
-
-**Why this happens:** Turbo mode's aggressive caching and bundling can interfere with the upload process, particularly with presigned URL generation and file streaming.
+Got an error `code`? Its page has the cause and the fix: see [Errors](/docs/errors). This page covers problems that have no code.
 
 ## Upload Failures
 

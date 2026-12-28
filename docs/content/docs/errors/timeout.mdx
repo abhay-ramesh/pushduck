@@ -1,0 +1,20 @@
+---
+title: TIMEOUT
+description: "The upload stopped making progress, or storage took too long. What causes it and how to fix it."
+---
+
+The upload stopped making progress, or storage took too long.
+
+**HTTP status:** 504 · **Retry:** yes
+
+## Causes
+
+- No bytes moved for the stall timeout, given in `meta.stallTimeoutMs`.
+- Storage or a proxy answered 408 or 504.
+
+## Fix
+
+1. Retry. Multipart uploads only resend the parts that did not finish.
+2. If it happens on slow connections, check for a proxy or VPN between the browser and storage that closes long requests.
+
+More: [/docs/api/configuration/client-options](/docs/api/configuration/client-options)

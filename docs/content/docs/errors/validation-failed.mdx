@@ -1,0 +1,22 @@
+---
+title: VALIDATION_FAILED
+description: "The file does not satisfy the route's rules, or an object key is not usable. What causes it and how to fix it."
+---
+
+The file does not satisfy the route's rules, or an object key is not usable.
+
+**HTTP status:** 400 · **Retry:** no
+
+## Causes
+
+- The file breaks `.maxSize()`, `.accept()` or another rule on the route. The message says which.
+- After the upload, the stored file did not match what was declared. pushduck deletes it and reports this error.
+- A key passed to the storage API is empty, absolute, or contains `..`.
+
+## Fix
+
+1. Compare `meta.size` and `meta.type` with the route's rules.
+2. If the file should be allowed, change the rule on the server. The browser's `accept` attribute is only a hint.
+3. If `type` is empty, the browser did not recognise the file. Accept its extension too: `.accept(["image/heic", ".heic"])`.
+
+More: [/docs/api/configuration/server-router](/docs/api/configuration/server-router)

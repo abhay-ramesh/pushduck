@@ -50,8 +50,9 @@ jobs:
       - name: 🔷 TypeScript
         run: bun run type-check
 
-      # People and coding agents copy the docs' code, so it has to compile.
-      - name: 📚 Docs code
+      # People and coding agents copy the docs' code, so it has to compile,
+      # and follow the links in our errors, so those have to exist.
+      - name: 📚 Docs code and links
         run: bun run check:docs
 
       # The Deno suite skips itself when its binary is absent, so without this

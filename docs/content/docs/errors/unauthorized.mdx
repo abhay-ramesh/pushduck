@@ -1,0 +1,20 @@
+---
+title: UNAUTHORIZED
+description: "Middleware refused the request because nobody is signed in, or storage rejected the credentials. What causes it and how to fix it."
+---
+
+Middleware refused the request because nobody is signed in, or storage rejected the credentials.
+
+**HTTP status:** 401 · **Retry:** no
+
+## Causes
+
+- `.middleware()` threw `new UploadError("UNAUTHORIZED")`: the request had no valid session.
+- Storage answered 401 to the browser's upload. The server's access key is wrong.
+
+## Fix
+
+1. Check that the request carries the session. A client on another origin, or React Native, has to send it: pass a `fetcher` to `createUploadClient` that adds the header or credentials.
+2. If `meta.url` is a storage URL, run `npx @pushduck/cli test` to check the credentials.
+
+More: [/docs/guides/security/authentication](/docs/guides/security/authentication)

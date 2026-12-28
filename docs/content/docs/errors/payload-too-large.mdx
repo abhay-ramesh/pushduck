@@ -1,0 +1,20 @@
+---
+title: PAYLOAD_TOO_LARGE
+description: "The body of the request is too large. What causes it and how to fix it."
+---
+
+The body of the request is too large.
+
+**HTTP status:** 413 · **Retry:** no
+
+## Causes
+
+- The request to your upload route is over 100 KB. It should hold only file names, sizes, types and small metadata.
+- Storage refused the file itself: a single upload is limited to 5 GB on S3 and R2.
+
+## Fix
+
+1. Do not put file contents in `metadata`, and do not post files to the upload route. The browser sends them straight to storage.
+2. For very large files, keep multipart uploads on. They are the default above a size threshold.
+
+More: [/docs/guides/large-files](/docs/guides/large-files)

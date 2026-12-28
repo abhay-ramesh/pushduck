@@ -1,0 +1,19 @@
+---
+title: TOO_MANY_FILES
+description: "The request has more files than the route allows. What causes it and how to fix it."
+---
+
+The request has more files than the route allows.
+
+**HTTP status:** 400 · **Retry:** no
+
+## Causes
+
+The batch is larger than the route's `.maxFiles()`.
+
+## Fix
+
+1. Send fewer files, or raise `.maxFiles()` on the route.
+2. Check `files.length` in the browser before calling `uploadFiles`, to show the limit early.
+
+More: [/docs/api/configuration/server-router](/docs/api/configuration/server-router)

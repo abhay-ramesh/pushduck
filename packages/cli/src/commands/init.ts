@@ -111,23 +111,19 @@ export async function initCommand(options: InitOptions = {}) {
       );
 
       console.log(chalk.cyan("Manual Setup Documentation:"));
-      console.log("  https://pushduck.org/docs/getting-started/manual-setup");
+      console.log("  https://pushduck.org/docs/manual-setup");
 
       console.log(chalk.cyan("\nIntegration Guides:"));
 
       // Show specific framework integration if detected
       if (projectInfo.framework === "react") {
-        console.log("  React: https://pushduck.org/docs/integrations/overview");
+        console.log("  React: https://pushduck.org/docs/integrations");
       } else if (projectInfo.framework === "vue") {
-        console.log("  Vue: https://pushduck.org/docs/integrations/overview");
+        console.log("  Vue: https://pushduck.org/docs/integrations");
       } else if (projectInfo.framework === "svelte") {
-        console.log(
-          "  Svelte: https://pushduck.org/docs/integrations/overview",
-        );
+        console.log("  Svelte: https://pushduck.org/docs/integrations");
       } else {
-        console.log(
-          "  General: https://pushduck.org/docs/integrations/overview",
-        );
+        console.log("  General: https://pushduck.org/docs/integrations");
       }
 
       console.log(chalk.gray("\nThe manual setup will guide you through:"));

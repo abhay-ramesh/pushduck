@@ -1,0 +1,23 @@
+{
+  "title": "Errors",
+  "pages": [
+    "unauthorized",
+    "forbidden",
+    "not-found",
+    "bad-request",
+    "validation-failed",
+    "file-too-large",
+    "file-type-not-allowed",
+    "too-many-files",
+    "payload-too-large",
+    "rate-limited",
+    "quota-exceeded",
+    "storage-unavailable",
+    "storage-access-denied",
+    "network-error",
+    "timeout",
+    "config-invalid",
+    "internal-error",
+    "upload-cancelled"
+  ]
+}
