@@ -165,6 +165,23 @@ describe("request translation", () => {
     expect(state.statusCode).toBe(200);
   });
 
+  it("uses the client's protocol when several proxies each appended one", async () => {
+    // Cloudflare in front of a load balancer sends "https,http". Taken whole,
+    // it made `https,http://example.com/…`, which is not a URL, and every
+    // request behind such a chain failed with a 500.
+    const handler = toNextJsPagesHandler(buildRouter().handlers);
+    const { res, state } = createResponse();
+
+    await handler(
+      createRequest({
+        headers: { host: "example.com", "x-forwarded-proto": "https,http" },
+      }),
+      res as never
+    );
+
+    expect(state.statusCode).toBe(200);
+  });
+
   it("joins header values that arrive as arrays", async () => {
     // Node represents repeated headers as arrays; `Headers.set` would throw on
     // one, taking down an otherwise valid request.
