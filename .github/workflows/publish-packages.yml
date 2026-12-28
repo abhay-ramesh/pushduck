@@ -39,7 +39,7 @@ jobs:
 
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.RELEASE_TAG }}
           fetch-depth: 0
@@ -90,7 +90,7 @@ jobs:
 
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.RELEASE_TAG }}
           fetch-depth: 0
@@ -129,7 +129,7 @@ jobs:
 
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.RELEASE_TAG }}
 
@@ -184,7 +184,7 @@ jobs:
 
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.RELEASE_TAG }}
 
@@ -202,7 +202,7 @@ jobs:
           cd ../cli && tar -xzf ../../cli-dist.tar.gz
 
       - name: 📦 Setup NPM registry
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           # Must match the toolchain default in .github/actions/setup. This step
           # exists to point npm at the registry, but re-running setup-node also
@@ -265,8 +265,7 @@ jobs:
           fi
 
       # --loglevel verbose: when the OIDC token exchange is refused, npm logs
-      # why only at verbose, then falls back to setup-node's placeholder
-      # NODE_AUTH_TOKEN and fails with an E401 that names neither.
+      # why only at verbose. Otherwise all you see is an authentication error.
       - name: 📤 Publish pushduck package
         run: |
           if [ "$PUSHDUCK_SKIP" = "true" ]; then
@@ -431,12 +430,12 @@ jobs:
 
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.RELEASE_TAG }}
 
       - name: 🚨 Create failure issue
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const tag = context.payload.release.tag_name;

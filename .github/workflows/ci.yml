@@ -19,7 +19,7 @@ jobs:
 
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -77,7 +77,7 @@ jobs:
           CONFORMANCE_STORAGE: http://minioadmin:minioadmin@127.0.0.1:9010/test-uploads
 
       - name: 📊 Coverage Report
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         if: github.event_name == 'pull_request'
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -92,7 +92,7 @@ jobs:
 
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: 🏗️ Setup project
         uses: ./.github/actions/setup
@@ -130,7 +130,7 @@ jobs:
 
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: 🏗️ Setup project
         uses: ./.github/actions/setup
@@ -163,7 +163,7 @@ jobs:
 
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: 🪣 Start MinIO
         run: ./packages/pushduck/scripts/minio.sh start
@@ -215,7 +215,7 @@ jobs:
 
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: 🪣 Start MinIO
         run: ./packages/pushduck/scripts/minio.sh start
@@ -223,7 +223,7 @@ jobs:
       # go.mod's `go` line is the floor the module claims, so that is what is
       # tested. No go.sum — the module has no dependencies — so nothing to cache.
       - name: 🐹 Setup Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
           go-version-file: packages/pushduck-go/go.mod
           cache: false
@@ -284,7 +284,7 @@ jobs:
 
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: 🪣 Start MinIO
         run: ./packages/pushduck/scripts/minio.sh start
@@ -293,7 +293,8 @@ jobs:
       # the current ubuntu-latest image, and testing the floor is the point of
       # the 3.9 leg. uv's standalone builds still cover it.
       - name: 🐍 Setup Python
-        uses: astral-sh/setup-uv@v6
+        # setup-uv no longer publishes major tags such as v10.
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python }}
           activate-environment: true
