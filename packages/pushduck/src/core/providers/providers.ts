@@ -87,7 +87,7 @@ export type {
   S3AclValue,
   StorageTarget,
 } from "./define";
-export { encodeRfc3986, objectApiUrl } from "./define";
+export { bucketApiUrl, encodeRfc3986, objectApiUrl } from "./define";
 export type { DigitalOceanSpacesConfig } from "./digitalocean-spaces";
 export type { GoogleCloudStorageConfig } from "./gcs";
 export type { MinIOConfig } from "./minio";

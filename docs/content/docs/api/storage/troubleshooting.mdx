@@ -27,11 +27,8 @@ console.log("Bucket:", process.env.S3_BUCKET);
 2. **Test the credentials**:
 
 ```typescript
-try {
-  await storage.list.files({ maxFiles: 1 });
-} catch (error) {
-  console.log("Listing failed:", error); // e.g. "Failed to list files: 403 Forbidden"
-}
+const { success, code, error } = await storage.validation.connection();
+if (!success) console.log(code, error); // e.g. STORAGE_ACCESS_DENIED and why
 ```
 
 `npx @pushduck/cli test` runs a similar check from the terminal.
@@ -107,7 +104,7 @@ if (!exists) {
 
 ```typescript
 // Instead of loading all files at once
-const allFiles = await storage.list.files(); // ❌ Slow, and stops at 1000
+const allFiles = await storage.list.files(); // ❌ Loads up to 1000 at once
 
 // Use pagination
 const result = await storage.list.paginated({ pageSize: 100 }); // ✅ Better
@@ -118,7 +115,7 @@ const result = await storage.list.paginated({ pageSize: 100 }); // ✅ Better
 ```typescript
 for await (const batch of storage.list.paginatedGenerator({ pageSize: 50 })) {
   console.log(`Processing ${batch.length} files`);
-  // batch is a FileInfo[]
+  // batch is a ListedFile[]
 }
 ```
 
@@ -283,12 +280,12 @@ console.log("Provider info:", info);
 console.log("Testing connection...");
 const connection = await storage.validation.connection();
 console.log(
-  "Endpoint reachable:",
-  connection.success ? "yes" : connection.error,
+  "Bucket and credentials:",
+  connection.success ? "ok" : connection.error,
 );
 
 console.log("Testing file listing...");
-const files = await storage.list.files({ maxFiles: 1 }); // throws on bad credentials
+const files = await storage.list.files({ maxFiles: 1 });
 console.log("Files found:", files.length);
 
 console.log("Testing file existence...");

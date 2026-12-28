@@ -1,426 +1,237 @@
 /**
- * Tests for S3 Client List and Metadata Operations
- *
- * These tests demonstrate the new functionality:
- * - List files with filtering and pagination
- * - Get file metadata and information
- * - File validation and directory listing
+ * @fileoverview Listing, deleting and checking files through `storage`, against
+ * an in-memory S3 that returns at most 1000 keys per request, as S3 does.
  */
 
-import { describe, expect, it, vi } from "bun:test";
-import { type FileInfo, type ListFilesOptions } from "../core/storage/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
+import { createUploadConfig } from "../core/config/upload-config";
+import { UploadError } from "../core/errors";
+import { installFakeStorage, type FakeStorage } from "./fixtures/fake-storage";
 
-// Mock the upload config
-vi.mock("../core/config/upload-config", () => ({
-  getUploadConfig: () => ({
-    provider: {
-      provider: "aws",
-      accessKeyId: "test-key",
-      secretAccessKey: "test-secret",
-      region: "us-east-1",
-      bucket: "test-bucket",
-    },
-  }),
-}));
+const { storage, upload } = createUploadConfig()
+  .provider("minio", {
+    endpoint: "http://storage.test:9000",
+    bucket: "files",
+    accessKeyId: "key",
+    secretAccessKey: "secret",
+  })
+  .build();
 
-// Mock aws4fetch
-vi.mock("aws4fetch", () => ({
-  AwsClient: vi.fn().mockImplementation(() => ({
-    fetch: vi.fn(),
-  })),
-}));
-
-// Mock data for testing
-const mockFiles: FileInfo[] = [
-  {
-    key: "users/123/avatar.jpg",
-    url: "https://test-bucket.s3.us-east-1.amazonaws.com/users/123/avatar.jpg",
-    size: 1536000, // 1.5MB to make it > 1MB
-    contentType: "image/jpeg",
-    lastModified: new Date("2024-01-15T10:00:00Z"),
-    etag: "abc123",
-  },
-  {
-    key: "users/123/document.pdf",
-    url: "https://test-bucket.s3.us-east-1.amazonaws.com/users/123/document.pdf",
-    size: 2048000,
-    contentType: "application/pdf",
-    lastModified: new Date("2024-01-16T10:00:00Z"),
-    etag: "def456",
-  },
-  {
-    key: "users/456/profile.png",
-    url: "https://test-bucket.s3.us-east-1.amazonaws.com/users/456/profile.png",
-    size: 512000,
-    contentType: "image/png",
-    lastModified: new Date("2024-01-17T10:00:00Z"),
-    etag: "ghi789",
-  },
-];
-
-describe("List Operations", () => {
-  describe("listFiles", () => {
-    it("should list all files with default options", async () => {
-      const options: ListFilesOptions = {
-        maxFiles: 100,
-        includeMetadata: true,
-      };
-
-      // In a real test, we'd mock the S3 response and verify the call
-      expect(options.maxFiles).toBe(100);
-      expect(options.includeMetadata).toBe(true);
-    });
-
-    it("should filter files by prefix", async () => {
-      const files = mockFiles.filter((f) => f.key.startsWith("users/123/"));
-      expect(files).toHaveLength(2);
-      expect(files[0].key).toBe("users/123/avatar.jpg");
-      expect(files[1].key).toBe("users/123/document.pdf");
-    });
-
-    it("should sort files by different criteria", async () => {
-      // Sort by size
-      const bySize = [...mockFiles].sort((a, b) => a.size - b.size);
-      expect(bySize[0].key).toBe("users/456/profile.png"); // Smallest
-      expect(bySize[2].key).toBe("users/123/document.pdf"); // Largest
-
-      // Sort by date
-      const byDate = [...mockFiles].sort(
-        (a, b) => a.lastModified.getTime() - b.lastModified.getTime(),
-      );
-      expect(byDate[0].key).toBe("users/123/avatar.jpg"); // Oldest
-      expect(byDate[2].key).toBe("users/456/profile.png"); // Newest
-    });
-  });
-
-  describe("listFilesByExtension", () => {
-    it("should filter files by extension", async () => {
-      const jpgFiles = mockFiles.filter((f) => f.key.endsWith(".jpg"));
-      const pngFiles = mockFiles.filter((f) => f.key.endsWith(".png"));
-      const pdfFiles = mockFiles.filter((f) => f.key.endsWith(".pdf"));
-
-      expect(jpgFiles).toHaveLength(1);
-      expect(pngFiles).toHaveLength(1);
-      expect(pdfFiles).toHaveLength(1);
-    });
-  });
-
-  describe("listFilesBySize", () => {
-    it("should filter files by size range", async () => {
-      const smallFiles = mockFiles.filter((f) => f.size < 1000000); // < 1MB
-      const largeFiles = mockFiles.filter((f) => f.size > 1000000); // > 1MB
-
-      expect(smallFiles).toHaveLength(1); // profile.png
-      expect(largeFiles).toHaveLength(2); // avatar.jpg, document.pdf
-    });
-  });
-
-  describe("listFilesByDate", () => {
-    it("should filter files by date range", async () => {
-      const fromDate = new Date("2024-01-16T00:00:00Z");
-      const recentFiles = mockFiles.filter((f) => f.lastModified >= fromDate);
-
-      expect(recentFiles).toHaveLength(2); // document.pdf, profile.png
-    });
-  });
+let fake: FakeStorage;
+beforeEach(() => {
+  fake = installFakeStorage({ bucket: "files" });
 });
+afterEach(() => fake.restore());
 
-describe("Metadata Operations", () => {
-  const mockFileInfo: FileInfo = {
-    key: "test-file.jpg",
-    url: "https://test-bucket.s3.us-east-1.amazonaws.com/test-file.jpg",
-    size: 1024000,
-    contentType: "image/jpeg",
-    lastModified: new Date("2024-01-15T10:00:00Z"),
-    etag: "abc123",
-    metadata: {
-      "user-id": "123",
-      "upload-source": "web-app",
-    },
-  };
+const put = (key: string, size = 1, type?: string) =>
+  fake.upload(key, new Uint8Array(size), type);
+const putMany = (prefix: string, count: number) =>
+  Promise.all(
+    Array.from({ length: count }, (_, i) =>
+      put(`${prefix}${String(i).padStart(5, "0")}.txt`),
+    ),
+  );
+const keysOf = (files: Array<{ key: string }>) => files.map(({ key }) => key);
+const caught = (promise: Promise<unknown>) =>
+  promise.then(
+    () => undefined,
+    (error: unknown) => error as UploadError,
+  );
 
-  describe("getFileInfo", () => {
-    it("should return comprehensive file information", async () => {
-      // Mock test - in real implementation, this would test actual S3 calls
-      expect(mockFileInfo.key).toBe("test-file.jpg");
-      expect(mockFileInfo.size).toBe(1024000);
-      expect(mockFileInfo.contentType).toBe("image/jpeg");
-      expect(mockFileInfo.metadata).toEqual({
-        "user-id": "123",
-        "upload-source": "web-app",
+/** The next request is refused the way S3 refuses it. */
+const refuse = (status: number, code: string) =>
+  vi.mocked(fetch).mockImplementationOnce(
+    (async () =>
+      new Response(`<Error><Code>${code}</Code></Error>`, {
+        status,
+      })) as unknown as typeof fetch,
+  );
+
+describe("listing more than S3 returns at once", () => {
+  beforeEach(() => putMany("many/", 2500));
+
+  it("list.files goes on until maxFiles", async () => {
+    expect(await storage.list.files({ maxFiles: 2200 })).toHaveLength(2200);
+    expect(await storage.list.files({ maxFiles: 9000 })).toHaveLength(2500);
+  });
+
+  it("list.files stops at 1000 unless told otherwise, in one request", async () => {
+    expect(await storage.list.files()).toHaveLength(1000);
+    expect(fake.requests).toHaveLength(1);
+  });
+
+  it("filters look at every file", async () => {
+    await put("many/99999.png", 5000);
+    expect(keysOf(await storage.list.byExtension("png"))).toEqual([
+      "many/99999.png",
+    ]);
+    expect(keysOf(await storage.list.bySize(4000))).toEqual(["many/99999.png"]);
+    expect(await storage.list.byDate(undefined, new Date(1))).toHaveLength(
+      2501,
+    );
+  });
+
+  it("list.paginated walks the whole bucket, page by page", async () => {
+    const seen = new Set<string>();
+    let continuationToken: string | undefined;
+    do {
+      const page = await storage.list.paginated({
+        pageSize: 700,
+        continuationToken,
       });
-    });
+      keysOf(page.files).forEach((key) => seen.add(key));
+      expect(page.isTruncated).toBe(page.continuationToken !== undefined);
+      continuationToken = page.continuationToken;
+    } while (continuationToken);
+    expect(seen.size).toBe(2500);
   });
 
-  describe("File validation", () => {
-    it("should validate file against rules", async () => {
-      // Test valid file
-      const validResult = {
-        valid: true,
-        errors: [],
-        warnings: [],
-        info: mockFileInfo,
-      };
+  it("list.directories finds more than 1000", async () => {
+    await Promise.all(
+      Array.from({ length: 1200 }, (_, i) => put(`dirs/${i}/a.txt`)),
+    );
+    expect(await storage.list.directories("dirs")).toHaveLength(1200);
+  });
 
-      expect(validResult.valid).toBe(true);
-      expect(validResult.errors).toHaveLength(0);
+  it("delete.byPrefix deletes them all, and only them", async () => {
+    await put("other/keep.txt");
+    const result = await storage.delete.byPrefix("many/");
+    expect(result).toMatchObject({ filesFound: 2500, isTruncated: false });
+    expect([...fake.objects.keys()]).toEqual(["other/keep.txt"]);
+  });
 
-      // Test invalid file size
-      const invalidSizeFile = { ...mockFileInfo, size: 10 * 1024 * 1024 }; // 10MB
-      const invalidSizeResult = {
-        valid: false,
-        errors: ["File size 10485760 bytes exceeds maximum 5242880 bytes"],
-        warnings: [],
-        info: invalidSizeFile,
-      };
-
-      expect(invalidSizeResult.valid).toBe(false);
-      expect(invalidSizeResult.errors).toContain(
-        "File size 10485760 bytes exceeds maximum 5242880 bytes",
-      );
-    });
-
-    it("should validate content types", async () => {
-      const invalidTypeFile = {
-        ...mockFileInfo,
-        contentType: "application/pdf",
-      };
-      const result = {
-        valid: false,
-        errors: [
-          "Content type application/pdf is not allowed. Allowed types: image/jpeg, image/png",
-        ],
-        warnings: [],
-        info: invalidTypeFile,
-      };
-
-      expect(result.valid).toBe(false);
-      expect(result.errors[0]).toContain(
-        "Content type application/pdf is not allowed",
-      );
-    });
-
-    it("should validate file extensions", async () => {
-      const invalidExtFile = { ...mockFileInfo, key: "test-file.pdf" };
-      const result = {
-        valid: false,
-        errors: [
-          "File extension .pdf is not allowed. Required extensions: .jpg, .png",
-        ],
-        warnings: [],
-        info: invalidExtFile,
-      };
-
-      expect(result.valid).toBe(false);
-      expect(result.errors[0]).toContain("File extension .pdf is not allowed");
-    });
+  it("delete.byPrefix says when maxFiles left some behind", async () => {
+    expect(
+      await storage.delete.byPrefix("many/", { maxFiles: 2000 }),
+    ).toMatchObject({ filesFound: 2000, isTruncated: true });
+    expect(fake.objects.size).toBe(500);
   });
 });
 
-describe("Developer Use Cases", () => {
-  describe("User File Gallery", () => {
-    it("should demonstrate user file gallery use case", async () => {
-      const userId = "123";
-      const userFiles = mockFiles.filter((f) =>
-        f.key.startsWith(`users/${userId}/`),
-      );
+describe("file names XML has to escape", () => {
+  const names = ["a&b.png", "it's <new>.png", "&lt;.png", '"q".png'];
 
-      const gallery = userFiles.map((file) => ({
-        id: file.key,
-        name: file.key.split("/").pop(),
-        url: file.url,
-        size: file.size,
-        type: file.contentType,
-        uploadedAt: file.lastModified,
-        thumbnail: file.contentType.startsWith("image/")
-          ? `${file.url}?w=150`
-          : null,
-      }));
+  it("are listed as they are, and can be deleted", async () => {
+    await Promise.all(names.map((name) => put(`x/${name}`)));
+    const files = await storage.list.files({ prefix: "x/" });
+    expect(new Set(keysOf(files))).toEqual(
+      new Set(names.map((name) => `x/${name}`)),
+    );
 
-      expect(gallery).toHaveLength(2);
-      expect(gallery[0].name).toBe("avatar.jpg");
-      expect(gallery[0].thumbnail).toBeTruthy();
-      expect(gallery[1].name).toBe("document.pdf");
-      expect(gallery[1].thumbnail).toBeNull();
-    });
+    const { deleted } = await storage.delete.byPrefix("x/");
+    expect(new Set(deleted)).toEqual(new Set(keysOf(files)));
+    expect(fake.objects.size).toBe(0);
   });
 
-  describe("File Processing Pipeline", () => {
-    it("should demonstrate file processing workflow", async () => {
-      const originalFile = mockFiles[0]; // avatar.jpg
-
-      // Step 1: Validate file before processing
-      const validation = {
-        valid: true,
-        errors: [],
-        warnings: [],
-        info: originalFile,
-      };
-
-      expect(validation.valid).toBe(true);
-
-      // Step 2: Process file (mock)
-      const thumbnailKey = originalFile.key.replace(".jpg", "-thumb.jpg");
-      const thumbnailFile: FileInfo = {
-        key: thumbnailKey,
-        url: `https://test-bucket.s3.us-east-1.amazonaws.com/${thumbnailKey}`,
-        size: 51200, // Smaller thumbnail
-        contentType: "image/jpeg",
-        lastModified: new Date(),
-        etag: "thumb123",
-        metadata: {
-          "source-file": originalFile.key,
-          "processing-type": "thumbnail",
-        },
-      };
-
-      expect(thumbnailFile.size).toBeLessThan(originalFile.size);
-      expect(thumbnailFile.metadata?.["source-file"]).toBe(originalFile.key);
-    });
-  });
-
-  describe("Admin Dashboard", () => {
-    it("should demonstrate admin file management", async () => {
-      // Find large files (> 1MB)
-      const largeFiles = mockFiles.filter((f) => f.size > 1024 * 1024);
-
-      // Calculate total storage usage
-      const totalSize = mockFiles.reduce((sum, file) => sum + file.size, 0);
-      const totalSizeMB = (totalSize / (1024 * 1024)).toFixed(2);
-
-      // Group files by user
-      const filesByUser = mockFiles.reduce(
-        (acc, file) => {
-          const userMatch = file.key.match(/^users\/(\d+)\//);
-          if (userMatch) {
-            const userId = userMatch[1];
-            if (!acc[userId]) acc[userId] = [];
-            acc[userId].push(file);
-          }
-          return acc;
-        },
-        {} as Record<string, FileInfo[]>,
-      );
-
-      expect(largeFiles).toHaveLength(2);
-      expect(totalSizeMB).toBe("3.91"); // ~3.9MB total
-      expect(Object.keys(filesByUser)).toEqual(["123", "456"]);
-      expect(filesByUser["123"]).toHaveLength(2);
-      expect(filesByUser["456"]).toHaveLength(1);
-    });
-  });
-
-  describe("Cleanup Operations", () => {
-    it("should demonstrate cleanup workflow", async () => {
-      const userId = "123";
-
-      // Step 1: Find all user files
-      const userFiles = mockFiles.filter((f) =>
-        f.key.startsWith(`users/${userId}/`),
-      );
-
-      // Step 2: Identify files to delete (mock - e.g., old temp files)
-      const tempFiles = userFiles.filter((f) => f.key.includes("temp/"));
-      const oldFiles = userFiles.filter((f) => {
-        const daysSinceModified =
-          (Date.now() - f.lastModified.getTime()) / (1000 * 60 * 60 * 24);
-        return daysSinceModified > 30; // Older than 30 days
-      });
-
-      // Step 3: Calculate cleanup impact
-      const filesToDelete = [...tempFiles, ...oldFiles];
-      const spaceSaved = filesToDelete.reduce(
-        (sum, file) => sum + file.size,
-        0,
-      );
-
-      expect(userFiles).toHaveLength(2);
-      expect(filesToDelete.length).toBeLessThanOrEqual(userFiles.length);
-      expect(spaceSaved).toBeGreaterThanOrEqual(0);
-    });
+  it("are right in directories too", async () => {
+    await put("x/R&D/plan.pdf");
+    expect(await storage.list.directories("x")).toEqual(["x/R&D/"]);
   });
 });
 
-describe("Performance Considerations", () => {
-  describe("Pagination", () => {
-    it("should handle large file lists efficiently", async () => {
-      const pageSize = 100;
-      const totalFiles = 1000;
+describe("includeMetadata", () => {
+  it("adds type and metadata, and costs a request per file", async () => {
+    await put("a.png", 1, "image/png");
+    fake.objects.get("a.png")!.metadata = { owner: "u1" };
+    await put("b.pdf", 1, "application/pdf");
 
-      // Mock pagination scenario
-      const pages = Math.ceil(totalFiles / pageSize);
-      expect(pages).toBe(10);
+    const [plain] = await storage.list.files();
+    expect(plain.contentType).toBeUndefined();
+    expect(fake.requests).toHaveLength(1);
 
-      // Simulate processing files in batches
-      for (let page = 0; page < pages; page++) {
-        const startIndex = page * pageSize;
-        const endIndex = Math.min(startIndex + pageSize, totalFiles);
-        const batchSize = endIndex - startIndex;
+    const files = await storage.list.files({ includeMetadata: true });
+    expect(files).toMatchObject([
+      { key: "a.png", contentType: "image/png", metadata: { owner: "u1" } },
+      { key: "b.pdf", contentType: "application/pdf" },
+    ]);
+    expect(fake.requests).toHaveLength(4);
+  });
+});
 
-        expect(batchSize).toBeLessThanOrEqual(pageSize);
-        expect(batchSize).toBeGreaterThan(0);
+describe("delete.byPrefix without a prefix", () => {
+  it("is refused before any request", async () => {
+    await put("a.txt");
+    const error = await caught(storage.delete.byPrefix(""));
+    expect(error?.code).toBe("VALIDATION_FAILED");
+    expect(fake.objects.size).toBe(1);
+    expect(fake.requests).toHaveLength(0);
+  });
+});
+
+describe("validation.connection", () => {
+  it("succeeds when the bucket can be listed", async () => {
+    expect(await storage.validation.connection()).toEqual({ success: true });
+  });
+
+  it.each([
+    [403, "InvalidAccessKeyId", "STORAGE_ACCESS_DENIED", /access key/],
+    [403, "AccessDenied", "STORAGE_ACCESS_DENIED", /s3:ListBucket/],
+    [404, "NoSuchBucket", "NOT_FOUND", /bucket does not exist/],
+    [400, "BadRequest", "STORAGE_UNAVAILABLE", /400/],
+  ] as const)("fails for a %i %s", async (status, code, ours, message) => {
+    refuse(status, code);
+    const result = await storage.validation.connection();
+    expect(result).toMatchObject({ success: false, code: ours });
+    expect(result.error).toMatch(message);
+  });
+});
+
+describe("what a refused request reports", () => {
+  it.each([
+    ["delete.file", () => storage.delete.file("a.txt")],
+    ["delete.files", () => storage.delete.files(["a.txt"])],
+    ["list.files", () => storage.list.files()],
+    ["list.directories", () => storage.list.directories()],
+  ] as const)("%s", async (_name, call) => {
+    refuse(403, "AccessDenied");
+    const error = await caught(call());
+    expect(error).toBeInstanceOf(UploadError);
+    expect(error?.code).toBe("STORAGE_ACCESS_DENIED");
+    expect(error?.retryable).toBe(false);
+  });
+
+  it("a file that is already gone counts as deleted", async () => {
+    refuse(404, "NoSuchKey");
+    await expect(storage.delete.file("gone.txt")).resolves.toBeUndefined();
+  });
+});
+
+describe("upload.presignedUrl metadata", () => {
+  it("is signed, returned as headers, and stored", async () => {
+    const { url, requiredHeaders } = await storage.upload.presignedUrl({
+      key: "a.txt",
+      metadata: { Owner: "u1" },
+    });
+    expect(requiredHeaders).toEqual({ "x-amz-meta-owner": "u1" });
+    expect(new URL(url).searchParams.get("X-Amz-SignedHeaders")).toContain(
+      "x-amz-meta-owner",
+    );
+
+    await fetch(url, { method: "PUT", headers: requiredHeaders, body: "hi" });
+    expect((await storage.metadata.getInfo("a.txt")).metadata).toEqual({
+      owner: "u1",
+    });
+  });
+
+  it("from middleware never reaches the browser", async () => {
+    const router = upload.createRouter({
+      docs: upload.file().middleware(() => ({ secretPlan: "gold" })),
+    });
+    const response = await router.handlers.POST(
+      new Request("http://app.test/api/upload?route=docs&action=presign", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          files: [{ name: "a.txt", size: 2, type: "text/plain" }],
+        }),
+      }),
+    );
+    const [result] = (
+      (await response.json()) as {
+        results: Array<{ presignedUrl: string; requiredHeaders: object }>;
       }
-    });
-  });
-
-  describe("Batch Operations", () => {
-    it("should handle batch metadata requests efficiently", async () => {
-      const fileKeys = mockFiles.map((f) => f.key);
-
-      // Mock batch processing
-      const batchSize = 10;
-      const batches = [];
-
-      for (let i = 0; i < fileKeys.length; i += batchSize) {
-        const batch = fileKeys.slice(i, i + batchSize);
-        batches.push(batch);
-      }
-
-      expect(batches).toHaveLength(1); // Small test dataset
-      expect(batches[0]).toHaveLength(3);
-    });
-  });
-});
-
-// Example usage demonstrations
-describe("Usage Examples", () => {
-  it("should demonstrate complete file management workflow", async () => {
-    console.log("\nComplete File Management Workflow Example:\n");
-
-    // 1. List user files
-    console.log("1. List user files:");
-    console.log(
-      '   const userFiles = await listFilesWithPrefix("users/123/");',
-    );
-
-    // 2. Get file information
-    console.log("2. Get file details:");
-    console.log(
-      '   const fileInfo = await getFileInfo("users/123/avatar.jpg");',
-    );
-
-    // 3. Validate files
-    console.log("3. Validate files:");
-    console.log("   const validation = await validateFile(key, {");
-    console.log("     maxSize: 5 * 1024 * 1024,");
-    console.log('     allowedTypes: ["image/jpeg", "image/png"]');
-    console.log("   });");
-
-    // 4. Filter and sort
-    console.log("4. Filter and sort:");
-    console.log(
-      '   const images = await listFilesByExtension("jpg", "users/123/");',
-    );
-    console.log("   const largeFiles = await listFilesBySize(1024 * 1024);");
-
-    // 5. Paginated listing
-    console.log("5. Handle large datasets:");
-    console.log(
-      "   for await (const batch of listFilesPaginatedGenerator()) {",
-    );
-    console.log("     await processBatch(batch);");
-    console.log("   }");
-
-    expect(true).toBe(true);
+    ).results;
+    expect(Object.keys(result.requiredHeaders)).toEqual(["Content-Type"]);
+    expect(result.presignedUrl).not.toContain("x-amz-meta");
   });
 });

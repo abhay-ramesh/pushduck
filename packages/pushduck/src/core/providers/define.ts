@@ -207,6 +207,13 @@ export function objectApiUrl(
     : `https://${target.bucket}.s3.${target.region}.amazonaws.com/${key}`;
 }
 
+/** The S3 API URL of the bucket itself, for listing and batch deletes. */
+export function bucketApiUrl(
+  target: Parameters<typeof objectApiUrl>[0],
+): string {
+  return objectApiUrl(target, "");
+}
+
 /** Percent-encodes everything outside RFC 3986 `unreserved`. */
 export function encodeRfc3986(value: string): string {
   return encodeURIComponent(value).replace(

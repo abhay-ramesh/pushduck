@@ -97,26 +97,9 @@ try {
 }
 ```
 
-`delete.file`, `delete.files` and the presigning methods throw a
-`PushduckError`:
-
-```typescript
-import { isPushduckError } from "pushduck/server";
-
-try {
-  await storage.delete.file("uploads/old.jpg");
-} catch (error) {
-  if (isPushduckError(error)) {
-    console.log(error.code); // 'S3_CONNECTION_FAILED'
-    console.log(error.message); // 'Failed to delete file: ... 403 Forbidden'
-    console.log(error.context); // { operation, key, originalError }
-  }
-}
-```
-
-Listing, `delete.byPrefix`, `upload.file` and `upload.presignedBatch` throw a
-plain `Error` whose message holds the provider's status, for example
-`Failed to list files: 403 Forbidden`.
+Listing and deleting throw the same `UploadError`. The presigning methods throw
+a `PushduckError`, and `upload.file` and `upload.presignedBatch` a plain
+`Error` whose message holds the provider's status.
 
 `metadata.getBatch`, `validation.validateFile` and `validation.connection` do
 not throw. They report failures in their result.
@@ -126,12 +109,12 @@ not throw. They report failures in their result.
 The storage instance is fully typed. Import types as needed:
 
 ```typescript
-import type { FileInfo, ListFilesOptions } from "pushduck/server";
+import type { ListedFile, ListFilesOptions } from "pushduck/server";
 
 const options: ListFilesOptions = {
   prefix: "uploads/",
   maxFiles: 100,
 };
 
-const files: FileInfo[] = await storage.list.files(options);
+const files: ListedFile[] = await storage.list.files(options);
 ```

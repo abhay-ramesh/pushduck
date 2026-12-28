@@ -55,13 +55,14 @@
 import { AwsClient } from "aws4fetch";
 import type { UploadConfig } from "../config";
 import {
+  bucketApiUrl,
   encodeRfc3986,
   objectApiUrl,
   toStorageTarget,
   type ProviderConfig,
   type StorageTarget,
 } from "../providers/providers";
-import { UploadError } from "../errors";
+import { toUploadError, UploadError, type UploadErrorCode } from "../errors";
 import { sanitizeFilename } from "./keys";
 import { createConfigError, createS3Error } from "../types/errors";
 import { logger } from "../utils/logger";
@@ -354,7 +355,11 @@ export interface PresignedUrlOptions {
   contentLength?: number;
   /** URL expiration time in seconds (default: 3600 = 1 hour) */
   expiresIn?: number;
-  /** Custom metadata to attach to the uploaded object */
+  /**
+   * Custom metadata to store with the object. It comes back in
+   * `requiredHeaders` as `x-amz-meta-*`, so whoever uploads can read it, and a
+   * browser needs those headers allowed by the bucket's CORS rules.
+   */
   metadata?: Record<string, string>;
 }
 
@@ -600,12 +605,11 @@ function prepareS3UploadHeaders(
  *
  * - `signed`: included in the AWS Signature V4 (`X-Amz-SignedHeaders`).
  *   The client MUST send these with exact values or S3 rejects the request.
- *   Only `x-amz-acl` goes here — it cannot be applied unless it is signed.
+ *   `x-amz-acl` and `x-amz-meta-*` go here: S3 refuses a presigned request
+ *   that carries an `x-amz-*` header its signature does not cover.
  *
  * - `unsigned`: the client should send these, but AWS does not verify them
- *   against the signature. `Content-Type` and `x-amz-meta-*` go here.
- *   S3 stores them as-is without signature verification, which avoids
- *   requiring CORS changes for metadata headers on existing deployments.
+ *   against the signature. `Content-Type` goes here.
  *
  * @internal
  */
@@ -628,11 +632,13 @@ function preparePresignHeaders(
     signed["x-amz-acl"] = acl;
   }
 
+  // The router never passes metadata: what middleware returned would reach the
+  // browser in these headers (#189).
+  for (const [name, value] of Object.entries(options.metadata ?? {})) {
+    signed[`x-amz-meta-${name.toLowerCase()}`] = value;
+  }
+
   // Content-Type goes unsigned — S3 stores it without signature verification.
-  // Metadata (x-amz-meta-*) is intentionally excluded here. Returning metadata
-  // to the browser client would expose server-side values (userId, routeName, etc.)
-  // set by middleware. Storing metadata on S3 objects requires a server-side
-  // completion step (see issue #189). This matches pre-#164 behavior.
   if (options.contentType) {
     unsigned["Content-Type"] = options.contentType;
   }
@@ -664,7 +670,7 @@ export async function generatePresignedUploadUrl(
   const expiresIn = options.expiresIn ?? 3600; // 1 hour default
 
   try {
-    // Split headers into signed (ACL only) and unsigned (Content-Type, metadata).
+    // Split headers into signed (ACL, metadata) and unsigned (Content-Type).
     // Only signed headers appear in X-Amz-SignedHeaders — unsigned headers are sent
     // by the client but not verified against the signature.
     const { signed, unsigned } = preparePresignHeaders(uploadConfig, options);
@@ -767,12 +773,14 @@ export async function generatePresignedUploadUrls(
  * 403 may well mean "missing", but it may equally mean the credential cannot
  * read the bucket at all, and reporting `false`/`null` would hide that.
  *
+ * Without a `key` the request was for the bucket itself.
+ *
  * @internal
  */
 async function storageError(
   response: Response,
   operation: string,
-  key: string,
+  key?: string,
 ): Promise<UploadError> {
   // HEAD responses have no body; others carry the provider's XML <Code>.
   const body = await response.text().catch(() => "");
@@ -783,6 +791,27 @@ async function storageError(
     providerCode: extractXmlValue(body, "Code") ?? undefined,
   };
 
+  if (key === undefined) {
+    const said = [response.status, meta.providerCode].filter(Boolean).join(" ");
+    if (response.status === 404) {
+      return new UploadError(
+        "NOT_FOUND",
+        `The bucket does not exist (${said})`,
+        {
+          meta,
+        },
+      );
+    }
+    if (response.status === 401 || response.status === 403) {
+      return new UploadError(
+        "STORAGE_ACCESS_DENIED",
+        meta.providerCode && meta.providerCode !== "AccessDenied"
+          ? `Storage denied ${operation} (${said}): check the access key, secret key and region.`
+          : `Storage denied ${operation} (${said}): the credential is not allowed to do this on the bucket. Listing needs s3:ListBucket, deleting s3:DeleteObject.`,
+        { meta },
+      );
+    }
+  }
   if (response.status === 404) {
     return new UploadError("NOT_FOUND", `No object at "${key}"`, { meta });
   }
@@ -797,7 +826,7 @@ async function storageError(
   }
   return new UploadError(
     "STORAGE_UNAVAILABLE",
-    `Storage ${operation} "${key}" failed: ${response.status} ${response.statusText}`,
+    `Storage ${operation}${key === undefined ? "" : ` "${key}"`} failed: ${response.status} ${response.statusText}`,
     // A 4xx will fail the same way again; only server-side failures are retried.
     { meta, retryable: response.status >= 500 || response.status === 429 },
   );
@@ -1261,32 +1290,25 @@ export async function uploadFileToS3(
 // ========================================
 
 /**
- * Validates S3 connection and configuration
+ * Asks the provider for one key of the bucket, which proves the endpoint, the
+ * bucket, the credentials and the right to list.
+ *
+ * A credential that may only read and write objects fails with
+ * `STORAGE_ACCESS_DENIED`, although uploads with it work.
  */
 export async function validateS3Connection(
   uploadConfig: UploadConfig,
 ): Promise<{
   success: boolean;
   error?: string;
+  code?: UploadErrorCode;
 }> {
   try {
-    const awsClient = createS3Client(uploadConfig);
-    const config = resolveTarget(uploadConfig.provider);
-
-    // Try to check if bucket exists by making a HEAD request to bucket root
-    const bucketUrl = config.endpoint
-      ? `${config.endpoint}/${config.bucket}`
-      : `https://${config.bucket}.s3.${config.region}.amazonaws.com/`;
-
-    await awsClient.fetch(bucketUrl, { method: "HEAD" });
-
-    // Any response (even 404) means we can reach the bucket
+    await listObjects(uploadConfig, { "max-keys": "1" });
     return { success: true };
-  } catch (error: any) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
-    };
+  } catch (error) {
+    const { code, message } = toUploadError(error, "STORAGE_UNAVAILABLE");
+    return { success: false, error: message, code };
   }
 }
 
@@ -1296,15 +1318,24 @@ export async function validateS3Connection(
 
 export interface ListFilesOptions {
   prefix?: string;
-  maxFiles?: number; // Default 1000
-  includeMetadata?: boolean; // Include size, modified date, etc.
+  /** Most files to return. @default 1000 */
+  maxFiles?: number;
+  /**
+   * Also read each file's `contentType` and custom `metadata`. S3 leaves them
+   * out of listings, so this costs one extra request per file.
+   *
+   * @default false
+   */
+  includeMetadata?: boolean;
   sortBy?: "key" | "size" | "modified";
   sortOrder?: "asc" | "desc";
 }
 
 export interface PaginatedListOptions extends ListFilesOptions {
-  pageSize?: number; // Default 100
-  continuationToken?: string; // For pagination
+  /** Files per page. S3 returns at most 1000. @default 100 */
+  pageSize?: number;
+  /** Where the previous page ended. */
+  continuationToken?: string;
 }
 
 export interface FileInfo {
@@ -1317,116 +1348,172 @@ export interface FileInfo {
   metadata?: Record<string, string>; // Custom metadata
 }
 
+/**
+ * A file in a listing. `contentType` and `metadata` are only there when the
+ * listing was asked for them with `includeMetadata`.
+ */
+export type ListedFile = Omit<FileInfo, "contentType"> & {
+  contentType?: string;
+};
+
 export interface ListFilesResult {
-  files: FileInfo[];
+  files: ListedFile[];
   continuationToken?: string; // For pagination
   isTruncated: boolean;
   totalCount?: number;
 }
 
+/** The most keys S3 returns for one request, whatever is asked for. */
+const MAX_KEYS = 1000;
+
+/** One ListObjectsV2 request. Every listing goes through here. */
+async function listObjects(
+  uploadConfig: UploadConfig,
+  query: Record<string, string | undefined>,
+): Promise<{ xml: string; nextToken?: string }> {
+  const url = new URL(bucketApiUrl(resolveTarget(uploadConfig.provider)));
+  url.searchParams.set("list-type", "2");
+  for (const [name, value] of Object.entries(query)) {
+    if (value) url.searchParams.set(name, value);
+  }
+
+  const response = await createS3Client(uploadConfig).fetch(url.toString(), {
+    method: "GET",
+  });
+  if (!response.ok) throw await storageError(response, "LIST");
+
+  const xml = await response.text();
+  return {
+    xml,
+    nextToken:
+      extractXmlValue(xml, "IsTruncated") === "true"
+        ? (extractXmlValue(xml, "NextContinuationToken") ?? undefined)
+        : undefined,
+  };
+}
+
+/** Every file under a prefix, page by page, in the provider's order. */
+async function* walkFiles(
+  uploadConfig: UploadConfig,
+  prefix: string | undefined,
+  limit = Infinity,
+): AsyncGenerator<ListedFile[]> {
+  let token: string | undefined;
+  let left = limit;
+  do {
+    const { xml, nextToken } = await listObjects(uploadConfig, {
+      prefix,
+      "max-keys": String(Math.min(left, MAX_KEYS)),
+      "continuation-token": token,
+    });
+    const files = parseListObjectsResponse(xml, uploadConfig);
+    yield files;
+    left -= files.length;
+    token = nextToken;
+  } while (token && left > 0);
+}
+
+/** Every file under a prefix that `keep` accepts. */
+async function filterFiles(
+  uploadConfig: UploadConfig,
+  prefix: string | undefined,
+  keep: (file: ListedFile) => boolean,
+): Promise<ListedFile[]> {
+  const kept: ListedFile[] = [];
+  for await (const page of walkFiles(uploadConfig, prefix)) {
+    kept.push(...page.filter(keep));
+  }
+  return kept;
+}
+
+/** Adds what a listing leaves out, a few requests at a time. */
+async function withMetadata(
+  uploadConfig: UploadConfig,
+  files: ListedFile[],
+): Promise<ListedFile[]> {
+  const CONCURRENCY = 16;
+  const detailed = [...files];
+  for (let start = 0; start < files.length; start += CONCURRENCY) {
+    const batch = files.slice(start, start + CONCURRENCY);
+    await Promise.all(
+      batch.map(async (file, offset) => {
+        const response = await headObject(uploadConfig, file.key);
+        // Deleted since it was listed: leave what the listing said.
+        if (!response) return;
+        const { contentType, metadata } = toFileInfo(
+          uploadConfig,
+          file.key,
+          response.headers,
+        );
+        detailed[start + offset] = { ...file, contentType, metadata };
+      }),
+    );
+  }
+  return detailed;
+}
+
 /**
- * Lists files in the bucket with optional filtering and pagination
+ * Lists up to `maxFiles` files, making as many requests as that takes.
+ *
+ * With `sortBy`, the files that were found are sorted; the limit still counts
+ * in key order, because S3 can't list in any other.
  */
 export async function listFiles(
   uploadConfig: UploadConfig,
   options: ListFilesOptions = {},
-): Promise<FileInfo[]> {
-  const result = await listFilesPaginated(uploadConfig, {
-    ...options,
-    pageSize: options.maxFiles || 1000,
-  });
-  return result.files;
+): Promise<ListedFile[]> {
+  const {
+    prefix,
+    maxFiles = 1000,
+    sortBy = "key",
+    sortOrder = "asc",
+  } = options;
+  if (maxFiles <= 0) return [];
+
+  const files: ListedFile[] = [];
+  for await (const page of walkFiles(uploadConfig, prefix, maxFiles)) {
+    files.push(...page);
+  }
+  const sorted = sortFiles(files.slice(0, maxFiles), sortBy, sortOrder);
+  return options.includeMetadata ? withMetadata(uploadConfig, sorted) : sorted;
 }
 
 /**
- * Lists files with pagination support
+ * Lists one page of files. Pass the returned `continuationToken` to get the
+ * next one.
  */
 export async function listFilesPaginated(
   uploadConfig: UploadConfig,
   options: PaginatedListOptions = {},
 ): Promise<ListFilesResult> {
-  const awsClient = createS3Client(uploadConfig);
-  const config = resolveTarget(uploadConfig.provider);
-
   const {
-    prefix = "",
+    prefix,
     pageSize = 100,
-    maxFiles = 1000,
-    includeMetadata = true,
+    maxFiles = MAX_KEYS,
     sortBy = "key",
     sortOrder = "asc",
     continuationToken,
   } = options;
 
-  try {
-    // Build list objects URL
-    const bucketUrl = config.endpoint
-      ? `${config.endpoint}/${config.bucket}`
-      : `https://${config.bucket}.s3.${config.region}.amazonaws.com/`;
+  const { xml, nextToken } = await listObjects(uploadConfig, {
+    prefix,
+    "max-keys": String(Math.min(pageSize, maxFiles, MAX_KEYS)),
+    "continuation-token": continuationToken,
+  });
+  const files = sortFiles(
+    parseListObjectsResponse(xml, uploadConfig),
+    sortBy,
+    sortOrder,
+  );
 
-    const url = new URL(bucketUrl);
-    url.searchParams.set("list-type", "2"); // Use ListObjectsV2
-
-    if (prefix) {
-      url.searchParams.set("prefix", prefix);
-    }
-
-    const limit = Math.min(pageSize, maxFiles);
-    url.searchParams.set("max-keys", limit.toString());
-
-    if (continuationToken) {
-      url.searchParams.set("continuation-token", continuationToken);
-    }
-
-    const response = await awsClient.fetch(url.toString(), {
-      method: "GET",
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to list files: ${response.status} ${response.statusText}`,
-      );
-    }
-
-    const xmlText = await response.text();
-    const files = parseListObjectsResponse(
-      xmlText,
-      config,
-      uploadConfig,
-      includeMetadata,
-    );
-
-    // Parse pagination info
-    const isTruncated = xmlText.includes("<IsTruncated>true</IsTruncated>");
-    const nextContinuationToken = extractXmlValue(
-      xmlText,
-      "NextContinuationToken",
-    );
-
-    // Sort files if requested
-    const sortedFiles = sortFiles(files, sortBy, sortOrder);
-
-    if (config.debug) {
-      logger.fileOperation("list-files", prefix || "(none)", {
-        count: files.length,
-      });
-    }
-
-    return {
-      files: sortedFiles,
-      continuationToken: nextContinuationToken || undefined,
-      isTruncated,
-      totalCount: files.length,
-    };
-  } catch (error) {
-    console.error("Failed to list files:", error);
-    throw new Error(
-      `Failed to list files: ${
-        error instanceof Error ? error.message : "Unknown error"
-      }`,
-      { cause: error },
-    );
-  }
+  return {
+    files: options.includeMetadata
+      ? await withMetadata(uploadConfig, files)
+      : files,
+    continuationToken: nextToken,
+    isTruncated: nextToken !== undefined,
+    totalCount: files.length,
+  };
 }
 
 /**
@@ -1436,55 +1523,53 @@ export async function listFilesWithPrefix(
   uploadConfig: UploadConfig,
   prefix: string,
   options: ListFilesOptions = {},
-): Promise<FileInfo[]> {
+): Promise<ListedFile[]> {
   return listFiles(uploadConfig, { ...options, prefix });
 }
 
 /**
- * Lists files by file extension
+ * Every file with an extension, under an optional prefix.
+ *
+ * S3 can only filter by prefix, so this reads the whole listing: one request
+ * per 1000 files under the prefix.
  */
 export async function listFilesByExtension(
   uploadConfig: UploadConfig,
   extension: string,
   prefix?: string,
-): Promise<FileInfo[]> {
-  const files = await listFiles(uploadConfig, { prefix, maxFiles: 10000 });
+): Promise<ListedFile[]> {
   const ext = extension.startsWith(".") ? extension : `.${extension}`;
-  return files.filter((file) => file.key.endsWith(ext));
+  return filterFiles(uploadConfig, prefix, (file) => file.key.endsWith(ext));
 }
 
-/**
- * Lists files within a size range
- */
+/** Every file within a size range. Reads the whole listing under `prefix`. */
 export async function listFilesBySize(
   uploadConfig: UploadConfig,
-  minSize?: number,
-  maxSize?: number,
+  minSize = 0,
+  maxSize = Infinity,
   prefix?: string,
-): Promise<FileInfo[]> {
-  const files = await listFiles(uploadConfig, { prefix, maxFiles: 10000 });
-  return files.filter((file) => {
-    if (minSize && file.size < minSize) return false;
-    if (maxSize && file.size > maxSize) return false;
-    return true;
-  });
+): Promise<ListedFile[]> {
+  return filterFiles(
+    uploadConfig,
+    prefix,
+    (file) => file.size >= minSize && file.size <= maxSize,
+  );
 }
 
-/**
- * Lists files within a date range
- */
+/** Every file within a date range. Reads the whole listing under `prefix`. */
 export async function listFilesByDate(
   uploadConfig: UploadConfig,
   fromDate?: Date,
   toDate?: Date,
   prefix?: string,
-): Promise<FileInfo[]> {
-  const files = await listFiles(uploadConfig, { prefix, maxFiles: 10000 });
-  return files.filter((file) => {
-    if (fromDate && file.lastModified < fromDate) return false;
-    if (toDate && file.lastModified > toDate) return false;
-    return true;
-  });
+): Promise<ListedFile[]> {
+  return filterFiles(
+    uploadConfig,
+    prefix,
+    (file) =>
+      (!fromDate || file.lastModified >= fromDate) &&
+      (!toDate || file.lastModified <= toDate),
+  );
 }
 
 /**
@@ -1494,47 +1579,18 @@ export async function listDirectories(
   uploadConfig: UploadConfig,
   prefix: string = "",
 ): Promise<string[]> {
-  const awsClient = createS3Client(uploadConfig);
-  const config = resolveTarget(uploadConfig.provider);
-
-  try {
-    // Build list objects URL with delimiter to get common prefixes
-    const bucketUrl = config.endpoint
-      ? `${config.endpoint}/${config.bucket}`
-      : `https://${config.bucket}.s3.${config.region}.amazonaws.com/`;
-
-    const url = new URL(bucketUrl);
-    url.searchParams.set("list-type", "2");
-    url.searchParams.set("delimiter", "/");
-
-    if (prefix) {
-      url.searchParams.set(
-        "prefix",
-        prefix.endsWith("/") ? prefix : `${prefix}/`,
-      );
-    }
-
-    const response = await awsClient.fetch(url.toString(), {
-      method: "GET",
+  const directories: string[] = [];
+  let token: string | undefined;
+  do {
+    const { xml, nextToken } = await listObjects(uploadConfig, {
+      delimiter: "/",
+      prefix: prefix && !prefix.endsWith("/") ? `${prefix}/` : prefix,
+      "continuation-token": token,
     });
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to list directories: ${response.status} ${response.statusText}`,
-      );
-    }
-
-    const xmlText = await response.text();
-    return parseCommonPrefixes(xmlText);
-  } catch (error) {
-    console.error("Failed to list directories:", error);
-    throw new Error(
-      `Failed to list directories: ${
-        error instanceof Error ? error.message : "Unknown error"
-      }`,
-      { cause: error },
-    );
-  }
+    directories.push(...parseCommonPrefixes(xml));
+    token = nextToken;
+  } while (token);
+  return directories;
 }
 
 /**
@@ -1543,7 +1599,7 @@ export async function listDirectories(
 export async function* listFilesPaginatedGenerator(
   uploadConfig: UploadConfig,
   options: PaginatedListOptions = {},
-): AsyncGenerator<FileInfo[]> {
+): AsyncGenerator<ListedFile[]> {
   let continuationToken: string | undefined = options.continuationToken;
   let hasMore = true;
 
@@ -1852,82 +1908,70 @@ export async function validateFiles(
 // Helper Functions
 // ========================================
 
-/**
- * Parses S3 ListObjects XML response into FileInfo array
- */
+/** Parses a ListObjectsV2 response. */
 function parseListObjectsResponse(
   xmlText: string,
-  config: ClientTarget,
   uploadConfig: UploadConfig,
-  _includeMetadata: boolean,
-): FileInfo[] {
-  const files: FileInfo[] = [];
-
-  // Simple XML parsing for <Contents> elements
-  const contentsRegex = /<Contents>(.*?)<\/Contents>/gs;
-  let match;
-
-  while ((match = contentsRegex.exec(xmlText)) !== null) {
-    const contentXml = match[1];
-
-    const key = extractXmlValue(contentXml, "Key");
-    const size = parseInt(extractXmlValue(contentXml, "Size") || "0");
-    const lastModified = new Date(
-      extractXmlValue(contentXml, "LastModified") || Date.now(),
-    );
-    const etag = extractXmlValue(contentXml, "ETag")?.replace(/"/g, "") || "";
-
-    if (key) {
-      files.push({
-        key,
-        url: getFileUrl(uploadConfig, key),
-        size,
-        contentType: "application/octet-stream", // Will be filled by HEAD request if includeMetadata
-        lastModified,
-        etag,
-      });
-    }
+): ListedFile[] {
+  const files: ListedFile[] = [];
+  for (const [, contents] of xmlText.matchAll(
+    /<Contents>(.*?)<\/Contents>/gs,
+  )) {
+    const key = extractXmlValue(contents, "Key");
+    if (!key) continue;
+    files.push({
+      key,
+      url: getFileUrl(uploadConfig, key),
+      size: parseInt(extractXmlValue(contents, "Size") || "0"),
+      lastModified: new Date(
+        extractXmlValue(contents, "LastModified") || Date.now(),
+      ),
+      etag: extractXmlValue(contents, "ETag")?.replace(/"/g, "") || "",
+    });
   }
-
   return files;
 }
 
-/**
- * Parses common prefixes (directories) from S3 XML response
- */
+/** The directories of a listing made with a delimiter. */
 function parseCommonPrefixes(xmlText: string): string[] {
-  const prefixes: string[] = [];
-  const prefixRegex =
-    /<CommonPrefixes>.*?<Prefix>(.*?)<\/Prefix>.*?<\/CommonPrefixes>/gs;
-  let match;
-
-  while ((match = prefixRegex.exec(xmlText)) !== null) {
-    const prefix = match[1];
-    if (prefix) {
-      prefixes.push(prefix);
-    }
-  }
-
-  return prefixes;
+  return [
+    ...xmlText.matchAll(/<CommonPrefixes>(.*?)<\/CommonPrefixes>/gs),
+  ].flatMap(([, common]) => extractXmlValue(common, "Prefix") || []);
 }
 
-/**
- * Extracts value from XML element
- */
+/** The text of the first `<tagName>` element, unescaped. */
 function extractXmlValue(xml: string, tagName: string): string | null {
-  const regex = new RegExp(`<${tagName}>(.*?)</${tagName}>`, "s");
-  const match = xml.match(regex);
-  return match ? match[1] : null;
+  const match = new RegExp(`<${tagName}>(.*?)</${tagName}>`, "s").exec(xml);
+  return match ? unescapeXml(match[1]) : null;
+}
+
+const XML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
+
+/** In one pass, so that a file named `&lt;` keeps its name. */
+function unescapeXml(text: string): string {
+  return text.replace(
+    /&(?:#x([0-9a-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi,
+    (_entity, hex?: string, decimal?: string, name?: string) =>
+      name
+        ? XML_ENTITIES[name.toLowerCase()]
+        : String.fromCodePoint(hex ? parseInt(hex, 16) : Number(decimal)),
+  );
 }
 
 /**
  * Sorts files by specified criteria
  */
 function sortFiles(
-  files: FileInfo[],
+  files: ListedFile[],
   sortBy: "key" | "size" | "modified",
   sortOrder: "asc" | "desc",
-): FileInfo[] {
+): ListedFile[] {
   const sorted = [...files].sort((a, b) => {
     let comparison = 0;
 
@@ -1954,188 +1998,90 @@ function sortFiles(
 // ========================================
 
 /**
- * Delete a single file from S3
+ * Delete a single file. A file that isn't there counts as deleted.
+ *
+ * @throws {UploadError} `STORAGE_ACCESS_DENIED` when the credential may not
+ *   delete, `STORAGE_UNAVAILABLE` when the provider fails.
  */
 export async function deleteFile(
   uploadConfig: UploadConfig,
   key: string,
 ): Promise<void> {
-  const awsClient = createS3Client(uploadConfig);
-  const config = uploadConfig.provider;
-
-  try {
-    const s3Config = resolveTarget(config);
-    const url = buildApiUrl(key, s3Config);
-
-    const response = await awsClient.fetch(url, {
-      method: "DELETE",
-    });
-
-    if (!response.ok) {
-      if (response.status === 404) {
-        // File doesn't exist - this is not necessarily an error
-        logger.warn("File not found during delete", {
-          operation: "delete-file",
-          key,
-          status: response.status,
-        });
-        return;
-      }
-
-      throw createS3Error(
-        `Failed to delete file: ${response.status} ${response.statusText}`,
-        {
-          operation: "delete-file",
-          key,
-          statusCode: response.status,
-        },
-      );
-    }
-
-    if (s3Config.debug) {
-      logger.fileOperation("delete-success", key);
-    }
-  } catch (error) {
-    logger.error("Failed to delete file", error, {
-      operation: "delete-file",
-      key,
-    });
-
-    throw createS3Error(
-      `Failed to delete file: ${
-        error instanceof Error ? error.message : "Unknown error"
-      }`,
-      {
-        operation: "delete-file",
-        key,
-        originalError: error instanceof Error ? error : undefined,
-      },
-    );
+  const target = resolveTarget(uploadConfig.provider);
+  const response = await createS3Client(uploadConfig).fetch(
+    buildApiUrl(key, target),
+    { method: "DELETE" },
+  );
+  if (!response.ok && response.status !== 404) {
+    throw await storageError(response, "DELETE", key);
   }
+  if (target.debug) logger.fileOperation("delete-success", key);
 }
 
 /**
- * Delete multiple files from S3 in a batch operation
+ * Delete multiple files, 1000 per request. Files the provider refuses are in
+ * `errors`; a request it refuses altogether throws.
  */
 export async function deleteFiles(
   uploadConfig: UploadConfig,
   keys: string[],
 ): Promise<DeleteFilesResult> {
-  if (keys.length === 0) {
-    return { deleted: [], errors: [] };
-  }
-
-  const awsClient = createS3Client(uploadConfig);
-  const config = uploadConfig.provider;
-
-  try {
-    const s3Config = resolveTarget(config);
-
-    // S3 batch delete supports up to 1000 objects per request
-    const batchSize = 1000;
-    const batches: string[][] = [];
-
-    for (let i = 0; i < keys.length; i += batchSize) {
-      batches.push(keys.slice(i, i + batchSize));
-    }
-
-    const results: DeleteFilesResult = { deleted: [], errors: [] };
-
-    for (const batch of batches) {
-      const batchResult = await deleteBatch(awsClient, s3Config, batch);
-      results.deleted.push(...batchResult.deleted);
-      results.errors.push(...batchResult.errors);
-    }
-
-    if (s3Config.debug) {
-      logger.fileOperation("batch-delete", "multiple", {
-        total: keys.length,
-        deleted: results.deleted.length,
-        errors: results.errors.length,
-      });
-    }
-
-    return results;
-  } catch (error) {
-    logger.error("Failed to delete files batch", error, {
-      operation: "delete-files-batch",
-      count: keys.length,
-    });
-
-    throw createS3Error(
-      `Failed to delete files: ${
-        error instanceof Error ? error.message : "Unknown error"
-      }`,
-      {
-        operation: "delete-files-batch",
-        originalError: error instanceof Error ? error : undefined,
-      },
+  const results: DeleteFilesResult = { deleted: [], errors: [] };
+  for (let start = 0; start < keys.length; start += MAX_KEYS) {
+    const batch = await deleteBatch(
+      uploadConfig,
+      keys.slice(start, start + MAX_KEYS),
     );
+    results.deleted.push(...batch.deleted);
+    results.errors.push(...batch.errors);
   }
+  return results;
 }
 
 /**
- * Delete all files with a specific prefix (like deleting a "folder")
+ * Delete the files under a prefix (like deleting a "folder").
+ *
+ * Stops after `maxFiles` and says so in `isTruncated`; call it again for the
+ * rest. An empty prefix is the whole bucket, so it is refused: a missing
+ * variable must not be able to ask for that.
  */
 export async function deleteFilesByPrefix(
   uploadConfig: UploadConfig,
   prefix: string,
   options: { dryRun?: boolean; maxFiles?: number } = {},
 ): Promise<DeleteByPrefixResult> {
-  const { dryRun = false, maxFiles = 10000 } = options;
-
-  try {
-    // First, list all files with the prefix
-    const files = await listFiles(uploadConfig, {
-      prefix,
-      maxFiles,
-    });
-
-    const keys = files.map((file) => file.key);
-
-    if (keys.length === 0) {
-      return {
-        filesFound: 0,
-        deleted: [],
-        errors: [],
-        dryRun,
-      };
-    }
-
-    if (dryRun) {
-      return {
-        filesFound: keys.length,
-        deleted: keys, // In dry run, "deleted" shows what would be deleted
-        errors: [],
-        dryRun: true,
-      };
-    }
-
-    // Actually delete the files
-    const deleteResult = await deleteFiles(uploadConfig, keys);
-
-    return {
-      filesFound: keys.length,
-      deleted: deleteResult.deleted,
-      errors: deleteResult.errors,
-      dryRun: false,
-    };
-  } catch (error) {
-    throw new Error(
-      `Failed to delete files by prefix: ${
-        error instanceof Error ? error.message : "Unknown error"
-      }`,
-      { cause: error },
+  if (!prefix) {
+    throw new UploadError(
+      "VALIDATION_FAILED",
+      "Refusing to delete by an empty prefix: that is every file in the bucket. To do it on purpose, pass the keys from storage.list to storage.delete.files().",
     );
   }
+  const { dryRun = false, maxFiles = 10_000 } = options;
+
+  // One more than the limit, to know whether anything is left.
+  const found = await listFiles(uploadConfig, {
+    prefix,
+    maxFiles: maxFiles + 1,
+  });
+  const keys = found.slice(0, maxFiles).map((file) => file.key);
+
+  const { deleted, errors } = dryRun
+    ? { deleted: keys, errors: [] } // what would be deleted
+    : await deleteFiles(uploadConfig, keys);
+  return {
+    filesFound: keys.length,
+    deleted,
+    errors,
+    dryRun,
+    isTruncated: found.length > maxFiles,
+  };
 }
 
 /**
  * Helper function to delete a batch of files using S3's batch delete API
  */
 async function deleteBatch(
-  awsClient: AwsClient,
-  config: ClientTarget,
+  uploadConfig: UploadConfig,
   keys: string[],
 ): Promise<DeleteFilesResult> {
   // Create XML payload for batch delete
@@ -2144,13 +2090,9 @@ async function deleteBatch(
   ${keys.map((key) => `<Object><Key>${escapeXml(key)}</Key></Object>`).join("")}
 </Delete>`;
 
-  // Build base URL and add delete query parameter
-  const baseUrl = config.endpoint
-    ? `${config.endpoint.replace(/\/$/, "")}/${config.bucket}`
-    : `https://${config.bucket}.s3.amazonaws.com`;
-  const url = `${baseUrl}/?delete`;
+  const url = `${bucketApiUrl(resolveTarget(uploadConfig.provider))}?delete`;
 
-  const response = await awsClient.fetch(url, {
+  const response = await createS3Client(uploadConfig).fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/xml",
@@ -2160,9 +2102,7 @@ async function deleteBatch(
   });
 
   if (!response.ok) {
-    throw new Error(
-      `Batch delete failed: ${response.status} ${response.statusText}`,
-    );
+    throw await storageError(response, "DELETE");
   }
 
   const responseText = await response.text();
@@ -2236,4 +2176,6 @@ export interface DeleteByPrefixResult {
   deleted: string[];
   errors: DeleteError[];
   dryRun: boolean;
+  /** There are more files under the prefix than `maxFiles`. */
+  isTruncated: boolean;
 }

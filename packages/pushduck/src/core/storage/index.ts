@@ -15,6 +15,7 @@ export type {
   DownloadResponseOptions,
   FileInfo,
   FileInfoResult,
+  ListedFile,
   FileKeyOptions,
   FileValidationResult,
   ListFilesOptions,
