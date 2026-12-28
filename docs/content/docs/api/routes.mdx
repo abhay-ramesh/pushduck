@@ -96,7 +96,7 @@ upload
 
 Limits are checked before the URL is signed, and again against the stored object. An object that breaks them is deleted.
 
-`.maxFiles()` limits one upload, not one user, and files sent in parts (over 100 MB by default) are signed one at a time, so they are not counted together. For a quota, count in middleware when `phase === "presign"`.
+`.maxFiles()` limits one upload, not one user, and files sent in parts (over 100 MB by default) are signed one at a time, so they are not counted together. For a quota, count in `.onStart()`, which runs once per file.
 
 ## Who may upload
 

@@ -8,8 +8,7 @@ const uploadRouter = upload.createRouter({
     .image()
     .maxSize("5MB")
     .accept(["image/jpeg", "image/png", "image/webp"])
-    .middleware(async ({ file, metadata }) => {
-      console.log("Processing image upload:", file.name);
+    .middleware(async ({ metadata }) => {
       return {
         ...metadata,
         userId: "demo-user", // Replace with actual auth
@@ -17,17 +16,14 @@ const uploadRouter = upload.createRouter({
         category: "images",
       };
     })
-    .onComplete(async ({ file, publicUrl, metadata }) => {
-      console.log(
-        `Image upload complete: ${file.name} -> ${publicUrl}`,
-        metadata,
-      );
+    // Everyone shares this bucket, so two files called photo.jpg must not meet.
+    .paths({ name: "unique" })
+    .onComplete(async ({ file, metadata }) => {
       const posthog = getPostHogClient();
       posthog.capture({
         distinctId: metadata.userId ?? "anonymous",
         event: "upload_completed_server",
         properties: {
-          file_name: file.name,
           file_size_bytes: file.size,
           file_type: file.type,
           category: metadata.category,
@@ -47,8 +43,7 @@ const uploadRouter = upload.createRouter({
       "image/*",
       "video/*",
     ])
-    .middleware(async ({ file, metadata }) => {
-      console.log("Processing file upload:", file.name);
+    .middleware(async ({ metadata }) => {
       return {
         ...metadata,
         userId: "demo-user", // Replace with actual auth
@@ -56,17 +51,14 @@ const uploadRouter = upload.createRouter({
         category: "documents",
       };
     })
-    .onComplete(async ({ file, publicUrl, metadata }) => {
-      console.log(
-        `File upload complete: ${file.name} -> ${publicUrl}`,
-        metadata,
-      );
+    // Everyone shares this bucket, so two files called photo.jpg must not meet.
+    .paths({ name: "unique" })
+    .onComplete(async ({ file, metadata }) => {
       const posthog = getPostHogClient();
       posthog.capture({
         distinctId: metadata.userId ?? "anonymous",
         event: "upload_completed_server",
         properties: {
-          file_name: file.name,
           file_size_bytes: file.size,
           file_type: file.type,
           category: metadata.category,

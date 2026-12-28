@@ -41,16 +41,6 @@ export const metadata: Metadata = {
     images: ["/og-image"],
     creator: "@abhayramesh",
   },
-  icons: {
-    icon: [
-      { url: "/pushduck-mascot.png", sizes: "32x32", type: "image/png" },
-      { url: "/pushduck-mascot.png", sizes: "16x16", type: "image/png" },
-    ],
-    apple: [
-      { url: "/pushduck-mascot.png", sizes: "180x180", type: "image/png" },
-    ],
-    shortcut: "/pushduck-mascot.png",
-  },
   manifest: "/site.webmanifest",
 };
 
@@ -61,11 +51,6 @@ export default function Layout({ children }: { children: ReactNode }) {
       className={`${title.variable} ${body.variable} ${code.variable}`}
       suppressHydrationWarning
     >
-      <head>
-        <link rel="icon" href="/pushduck-mascot.png" sizes="any" />
-        <link rel="icon" href="/pushduck-mascot.png" type="image/png" />
-        <link rel="apple-touch-icon" href="/pushduck-mascot.png" />
-      </head>
       <body className="flex min-h-screen flex-col font-sans">
         <RootProvider>{children}</RootProvider>
       </body>

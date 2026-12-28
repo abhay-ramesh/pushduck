@@ -22,7 +22,7 @@ icon: Ruler
 
 **The server never sees the bytes.** Limits use the name, size and type the browser declares. Storage refuses any other size, and both are read back from the stored object, but the type is still a claim. To know what a file contains, [read it in `onComplete`](/docs/api/routes#check-the-contents).
 
-**`.maxFiles()` limits one upload, not one person.** Pushduck keeps no state between requests, so it cannot enforce quotas or rate limits. Count in middleware: see [Rate limiting](/docs/recipes/rate-limiting).
+**`.maxFiles()` limits one upload, not one person.** Pushduck keeps no state between requests, so it cannot enforce quotas or rate limits. Count in `onStart`: see [Rate limiting](/docs/recipes/rate-limiting).
 
 **An upload can stop before completion.** The object stays in the bucket and `onComplete` never runs. Remove such files with a lifecycle rule.
 
