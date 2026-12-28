@@ -11,8 +11,17 @@ The Go package is a **server**. Your frontend keeps using the JavaScript client
 unchanged — it only speaks the [wire protocol](/docs/protocol), so it neither
 knows nor cares which language answered.
 
+<Callout type="warn">
+  The module is not published yet, so `go get` cannot fetch it. Until it is,
+  clone the [repository](https://github.com/abhay-ramesh/pushduck) next to your
+  project and point Go at it:
+</Callout>
+
 ```bash
-go get github.com/abhay-ramesh/pushduck-go
+git clone https://github.com/abhay-ramesh/pushduck ../pushduck
+go mod edit -require=github.com/abhay-ramesh/pushduck-go@v0.0.0
+go mod edit -replace=github.com/abhay-ramesh/pushduck-go=../pushduck/packages/pushduck-go
+go mod tidy
 ```
 
 ## Defining routes

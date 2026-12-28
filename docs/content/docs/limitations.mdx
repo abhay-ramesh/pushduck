@@ -1,140 +1,51 @@
 ---
 title: Limitations
-description: Real architectural boundaries — read this before adopting to scope your project correctly.
+description: What Pushduck doesn't do, so you can tell before you adopt it.
 icon: Ruler
 ---
 
-Pushduck aims to be universal, but there are real architectural boundaries. This page is honest about what it **does not** do, so you can scope your project correctly before adopting it.
+## Uploads
 
-## Type sharing requires a shared TypeScript codebase
+**Closing the tab stops the upload.** There is no service worker. Files sent in parts can [resume](/docs/guides/large-files#resuming-an-interrupted-upload) when the person comes back and picks the same file; smaller files start again.
 
-Pushduck's typesafe router (`InferClientRouter<typeof router>`) works by importing the router's type from your server file directly into your client. This requires:
+**Small files are not retried.** A file under 100 MB is one request. If it fails, the file is marked as failed, and calling `uploadFiles` again retries it. Parts of a large file are each tried three times.
 
-- Backend and frontend in the **same TypeScript project or monorepo**, or
-- A **shared package** both sides can import types from, or
-- Manually exporting and versioning the router type alongside your API
+**There is no pause button.** You can cancel. The tus protocol is not supported; large files use S3 multipart.
 
-**What works:**
+**Uploads start in a client.** `storage` lists, reads, signs and deletes files, but it does not send one from your server. Use an S3 client such as `aws4fetch` for that.
 
-- Fullstack Next.js / Remix / SvelteKit / Nuxt — backend route and frontend hook live in the same TS project. `InferClientRouter` works out of the box.
-- Monorepos where `packages/api` and `apps/web` share a TS boundary.
-- Any setup where you can `import type { AppRouter } from "../server/router"`.
+**The largest file is whatever your provider allows.** React Native needs [a range reader](/docs/guides/large-files#large-files-from-react-native) for large files, because its default reads the whole file into memory.
 
-**What doesn't work automatically:**
+**Progress needs `XMLHttpRequest`.** Browsers and React Native have it. `fetch` cannot report upload progress.
 
-- **Separate frontend and backend repositories.** You have two choices:
-  1. Publish a tiny types-only package from your backend repo and consume it from the frontend.
-  2. Use the REST contract directly (Pushduck still works end-to-end — you just lose route-name autocomplete and inferred metadata types).
-- **Git-submodule setups** without a TS path alias between them.
+## Checks
 
-## Only TypeScript, Go and Python have a server
+**The server never sees the bytes.** Limits use the name, size and type the browser declares. Storage refuses any other size, and both are read back from the stored object, but the type is still a claim. To know what a file contains, [read it in `onComplete`](/docs/api/routes#check-the-contents).
 
-The server side is a library for TypeScript, [Go](/docs/integrations/golang) and [Python](/docs/integrations/python). They speak the same [protocol](/docs/protocol), so the same browser client works with each.
+**`.maxFiles()` limits one upload, not one person.** Pushduck keeps no state between requests, so it cannot enforce quotas or rate limits. Count in middleware: see [Rate limiting](/docs/recipes/rate-limiting).
 
-For another language, implement the protocol: a few JSON endpoints and S3 signing. The [conformance suite](/docs/protocol) tells you whether your server gets it right.
+**An upload can stop before completion.** The object stays in the bucket and `onComplete` never runs. Remove such files with a lifecycle rule.
 
-With any server that isn't TypeScript, the client can't import the router's type, so route names and metadata are plain strings and objects.
+**Signing users in is yours.** A route without middleware is open to anyone.
 
-## Frontend bindings cover the major frameworks, not all of them
+[What the server enforces](/docs/guides/security/what-is-enforced) lists every rule and where it is checked.
 
-pushduck ships bindings for React, React Native, Vue, Svelte, and Solid. All of
-them wrap the same upload engine, so progress, speed, ETA, cancellation, and
-metadata behave identically — only the return shape differs, to match each
-framework's idiom.
+## Storage
 
-There is **no dedicated binding** for:
+**S3-compatible storage only.** Azure Blob Storage and local folders are not supported. For local development, run [MinIO](/docs/providers/minio).
 
-- Angular
-- Qwik
-- Preact (outside React compat)
-- Lit / Web Components
-- Alpine, htmx, and similar
+**Google Cloud Storage uses its S3-compatible API**, with an [HMAC key](/docs/providers/google-cloud) rather than a service account.
 
-**What you can still do:**
+**Listings stop at 1,000 files.** `storage.list.files()` and `storage.delete.byPrefix()` make one request, and storage returns at most 1,000 keys for it. Use `storage.list.paginated()` for more. This is a [known bug](https://github.com/abhay-ramesh/pushduck/issues/353).
 
-`pushduck/core` is the upload engine with no framework attached. It exposes
-`subscribe(listener)` and `getSnapshot()` — the same contract React's
-`useSyncExternalStore`, Svelte stores, and Zustand all speak — so wiring it into
-any reactive system is roughly fifty lines. The [Qwik](/docs/integrations/qwik)
-and [Fresh](/docs/integrations/fresh) guides are worked examples, and it is
-equally usable from plain JavaScript with no framework at all.
+## Languages and frameworks
 
-You lose nothing functionally by using `pushduck/core` directly; a binding is
-purely ergonomic sugar over it.
+**Types need shared TypeScript.** The client imports the router's type, so both sides must be in one project or monorepo, or share a types package. Without that, uploads still work and route names are plain strings.
 
-## Node server-side streaming uploads are out of scope
+**Go and Python servers are not on a package registry yet.** They speak the same [protocol](/docs/protocol) and pass the same conformance suite. The [Go](/docs/integrations/golang) and [Python](/docs/integrations/python) pages say how to install them. For other languages, implement the protocol.
 
-Pushduck's core upload flow is **client → presigned URL → S3 directly**. The library is not a Node streaming upload helper.
-
-If you need to:
-
-- Accept a multipart upload in a Node server handler and stream it to S3, or
-- Upload a file _from_ your Node server _to_ S3 (e.g. image processing pipelines)
-
-you want the native `@aws-sdk/client-s3` `Upload` helper or `aws4fetch` directly. Pushduck's `storage` API lists, reads, deletes and signs URLs for stored files; it does not stream uploads through your Node process.
-
-## No pause button, and resume across reloads is opt-in
-
-Files of 100 MiB and more are uploaded in parts, several at a time, and a part that fails is retried. See [Large files](/docs/guides/large-files). What you should know:
-
-- **There is no pause.** You can cancel a file or the batch. Cancelling discards what was sent.
-- **Resuming after a reload needs a store.** Pass `multipart: { store: createWebStore() }`, and picking the same file again continues from the parts that landed.
-- **Smaller files are a single `PUT` with no automatic retry.** If one fails, `onError` runs and the file is marked failed. `error.retryable` says whether trying again can help; call `uploadFiles` with the file to do so.
-- **tus is not supported.** Uploads use the S3 multipart API.
-- **React Native reads a whole file into memory by default.** For large videos, pass a [chunk reader](/docs/guides/large-files#large-files-from-react-native).
-
-## Service-worker / tab-close uploads are not supported
-
-Uploads run in the same JS context that called `uploadFiles`. Closing the tab, navigating away, losing a mobile app to the background (iOS/Android suspend JS execution on app switch or screen lock), or force-quitting the app stops the upload. Pushduck does not:
-
-- Register a service worker to continue uploads in the background
-- Start uploads again by itself after a reload
-- Use the Background Fetch or Background Sync APIs
-
-If you need uploads that survive tab closure, Pushduck is not the right tool — look at a service-worker-based upload queue or a native app.
-
-## Upload progress requires XHR, not fetch
-
-Progress tracking uses `XMLHttpRequest.upload.onprogress`. This means:
-
-- Upload progress works in all browsers and React Native (XHR is polyfilled in RN 0.68+)
-- Upload progress does **not** work in environments without XHR (some edge runtimes, Deno server-side, Node without a polyfill)
-- You cannot swap the transport to `fetch` without losing progress — `fetch` has no upload progress API on any runtime today
-
-This is a deliberate tradeoff. Progress is more valuable than transport flexibility for this library's use case.
-
-## Storage providers are S3-compatible only
-
-Pushduck supports **AWS S3, Cloudflare R2, DigitalOcean Spaces, MinIO, Neon Object Storage, and Google Cloud Storage** (through its S3-compatible XML API) — all of which speak the S3 API. It does **not** support:
-
-- Google Cloud Storage's native JSON API or service-account keys (use an [HMAC key](/docs/providers/google-cloud) instead)
-- Azure Blob Storage (different API surface)
-- Backblaze B2 native API (use their S3-compatible endpoint instead)
-- Local filesystem / on-disk storage
-
-If your provider speaks the S3 API, it will probably work with the generic S3 provider config. If it doesn't, Pushduck is not the right tool.
-
-## No built-in authentication or authorization
-
-Pushduck ships `middleware` hooks on the router, but the **auth logic itself is yours to write**. It does not:
-
-- Ship integrations with Clerk, Auth.js, BetterAuth, Lucia, or any auth library
-- Verify tokens or sessions on your behalf
-- Enforce per-user quotas or rate limits
-
-Every example in the docs shows `middleware: async ({ req }) => { const user = await yourAuth(req); if (!user) throw new Error("Unauthorized"); return { userId: user.id }; }` — that's the entire auth story. You wire it, Pushduck trusts you.
-
-## No admin dashboard, no hosted service, no managed anything
-
-Pushduck is a library, not a product. There is no:
-
-- Web dashboard to view uploaded files
-- Hosted bucket / managed storage
-- Analytics on upload activity
-- Billing / quotas / multi-tenant management
-
-You bring the bucket, you bring the server, you bring the auth. Pushduck handles the presign dance and the client upload loop. That is the entire product.
+**There is no binding for Angular, Qwik or Lit.** `pushduck/core` is the same engine with `subscribe()` and `getSnapshot()`, and the [Qwik](/docs/integrations/qwik) guide shows how to wire it up. Solid 2 is [not supported yet](https://github.com/abhay-ramesh/pushduck/issues/356).
 
 ---
 
-If any of these limitations are blockers for you, please [open an issue](https://github.com/abhay-ramesh/pushduck/issues) — that is how priorities are set.
+Blocked by one of these? [Open an issue](https://github.com/abhay-ramesh/pushduck/issues) and describe what you are building.

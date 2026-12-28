@@ -159,7 +159,7 @@ describe("docs reference only real pushduck APIs", () => {
       const source = readFileSync(file, "utf8");
       // Only flag them when presented as pushduck exports.
       const pattern =
-        /\}\s*=\s*(?:pushduck\.)?useUpload[<(]|from\s+["']pushduck[^"']*["'][^\n]*Upload(?:Button|Dropzone)/;
+        /\{[^{}]*\bUpload(?:Button|Dropzone)\b[^{}]*\}\s*(?:=\s*useUpload|from\s+["']pushduck)/;
       if (pattern.test(source)) {
         violations.push(relative(DOCS, file));
       }

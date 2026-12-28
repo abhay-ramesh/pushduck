@@ -1,163 +1,39 @@
 ---
 title: Roadmap
-description: What Pushduck has shipped, what's actively being worked on, and what's next. Structured by intent, not by quarter.
+description: What is being worked on, what comes next, and what won't be built.
 icon: Map
 ---
 
-import { Callout } from "fumadocs-ui/components/callout";
+No dates, because they would be wrong. What has shipped is in the [release notes](https://github.com/abhay-ramesh/pushduck/releases).
 
-## How to read this roadmap
+## Towards 1.0
 
-Pushduck's roadmap is structured by **intent**, not by quarter. Dates rot; intent doesn't.
+The API should stop changing after 1.0, so these come first:
 
-- **Shipped** — in the current version, works today
-- **In progress** — actively being touched right now
-- **Next** — near-term, not yet started
-- **Later** — aspirational, meaningful work, no commitment to dates
-- **Under consideration** — not committed, driven by demand
-- **Not doing** — explicit out-of-scope, belongs in your code or in a recipe
-
-See [Philosophy](/docs/philosophy) for why the scope is what it is. See [Limitations](/docs/limitations) for the honest list of what the current version doesn't do.
-
----
-
-## Shipped
-
-### Core
-
-- **Web-standard `Request`/`Response` handler** — works on any runtime that speaks WinterCG. Next.js, Hono, Elysia, Bun, Deno, SvelteKit, Nuxt, Remix, Astro, Cloudflare Workers, Vercel edge, Netlify functions, etc., work without a dedicated adapter.
-- **Typesafe router** with `InferClientRouter<typeof router>` — server and client share types in a TS monorepo.
-- **Middleware chain** with typed metadata flowing through.
-- **Lifecycle hooks**: `onStart`, `onProgress`, `onComplete`, `onError`.
-- **Schema chain**: `upload.image()`, `upload.file()`, `.accept()`, `.maxSize()`, `.maxFiles()`, `.middleware()`, `.paths()`, `.onComplete()`.
-- **Size limits that hold for the bytes**: a presigned `PUT` signs the declared size, so storage refuses a body of any other length.
-- **Multipart uploads** for files of 100 MiB and more: parallel parts, retries per part, and resuming after a reload. See [Large files](/docs/guides/large-files).
-- **An error code for every failure**, each with [its own page](/docs/errors).
-- **Per-file and aggregate progress tracking** — progress %, upload speed, ETA.
-- **Client-side file metadata passthrough** — attach app-specific metadata on `uploadFiles(files, metadata)` and receive it in server middleware and lifecycle hooks.
-
-### Providers
-
-- **AWS S3**
-- **Cloudflare R2**
-- **DigitalOcean Spaces**
-- **MinIO** (self-hosted, dev, testing)
-- **Google Cloud Storage** (through its S3-compatible API)
-- **Neon Object Storage**
-- Any other S3-compatible provider via the generic AWS config with a custom endpoint (Backblaze B2, Wasabi, Scaleway, Linode, Storj, Tebi, etc.)
-
-### Framework adapters
-
-- **Next.js** (App Router + Pages Router)
-- **Express** (via `toExpressHandler()`)
-- **Fastify** (via `toFastifyHandler()`)
-- Any framework that speaks Web-standard `Request`/`Response` works out of the box without a shim.
-
-### Clients
-
-- **`pushduck/client`** — React hook (`useUploadRoute`) with property-based client (`createUploadClient`).
-- **`pushduck/vue`**, **`pushduck/svelte`** and **`pushduck/solid`** — the same upload engine, in each framework's idiom.
-- **`pushduck/react-native`** — React Native / Expo with direct picker-asset support. Pass assets from `expo-image-picker`, `expo-document-picker`, or `react-native-image-picker` directly; no field mapping.
-- **`pushduck/core`** — the engine on its own, for plain JavaScript and other frameworks.
-
-### Servers in other languages
-
-- **[Go](/docs/integrations/golang)** and **[Python](/docs/integrations/python)**, on the same [wire protocol](/docs/protocol) and conformance suite as the TypeScript server.
-
-### Tooling
-
-- **[CLI](/docs/api/cli)** — `init`, `add-route`, `test`, `cors check` and `cors apply`, with or without a terminal.
-- **UI components** through shadcn: `npx @pushduck/cli add upload-dropzone`.
-- **For coding agents** — a [setup skill and the docs inside the package](/docs/ai-integration).
-- **[Recipes](/docs/recipes)** for thumbnails, video, virus scanning, rate limiting and database records.
-
----
-
-## In progress
-
-- **v1.0 API stabilization** — locking down the public API surface for semver stability ahead of v1.0.
-
----
+- **One name for everything.** Types named `S3…` and methods such as `.maxFileSize()` have replacements today, and the old names go in 1.0.
+- **Storage operations that finish the job.** Listings and prefix deletes that [go past 1,000 files](https://github.com/abhay-ramesh/pushduck/issues/353), and errors that say what failed.
+- **Go and Python on their package registries.** Both servers exist and pass the conformance suite.
 
 ## Next
 
-- **More recipes**: auth middleware for Clerk, Auth.js and Better Auth, and stripping EXIF data from photos.
+- **[Solid 2](https://github.com/abhay-ramesh/pushduck/issues/356)**, without dropping Solid 1.
+- **[Paste to upload](https://github.com/abhay-ramesh/pushduck/issues/145)** in the copy-paste components.
+- **More recipes**: Clerk, Auth.js and Better Auth in middleware, and stripping EXIF data from photos.
 
----
+## Maybe
 
-## Later
+These wait for someone who needs them. Say so in [Ideas](https://github.com/abhay-ramesh/pushduck/discussions/categories/ideas).
 
-Meaningful work, aspirational timeline, no hard commitment.
+- Azure Blob Storage, Vercel Blob, or Google Cloud Storage through its native API
+- Paths such as `/api/upload/avatar/presign` instead of `?action=presign`
+- Uploads that continue after the tab closes
+- An Angular binding
 
-### GCS (native)
+## Not planned
 
-Google Cloud Storage via GCS's native REST API, not the S3 interop layer. The `gcs` provider already uploads through the S3-compatible XML API; a native adapter unlocks GCS-specific features (object holds, retention policies) that interop doesn't expose.
+These belong in your app, and keeping them out keeps Pushduck small. Most have a [recipe](/docs/recipes).
 
-### Vercel Blob
-
-Vercel's storage service — new, growing in the Vercel ecosystem, fits the edge-first narrative. Thin adapter over the Vercel Blob API.
-
-### Service-worker background uploads
-
-Survive tab close and mobile backgrounding. Separate service worker with IndexedDB-backed queue. Significant work and a different mental model from the main upload flow; shipped only if enough users hit the "my upload died when I switched apps" problem.
-
-### Path-based action routing
-
-Replace `?action=presign` / `?action=complete` query-param routing with `/api/upload/{route}/presign` path segments. Better for CDN caching, observability, and CORS. Breaking change — held for v1.0 or v2.0.
-
----
-
-## Under consideration
-
-Not committed. Prioritized based on user demand.
-
-- **Azure Blob Storage** — different API surface from S3 (SAS tokens, different signing). Large enterprise market. Ships if demand is real.
-- **Supabase Storage** — S3 under the hood with a REST wrapper. May already work via the MinIO/S3 generic config depending on endpoint — needs verification. If not, a thin Supabase adapter.
-- **Filesystem / "dev-local" provider** — "upload straight to a folder on my server" breaks the client → presigned URL → storage architecture entirely. **The current answer is: run MinIO in Docker** — it's an S3-compatible server that stores to disk, works with Pushduck today, and takes 30 seconds to start (`docker run minio/minio server /data`). A native filesystem provider would ship only if the MinIO path genuinely doesn't fit real use cases.
-- **Angular support** — different paradigm, non-trivial effort. Not currently planned unless demand materializes.
-- **Backblaze B2 native** — B2's S3-compatible endpoint already works today. Only add value if the S3 endpoint lacks something users need.
-- **iCloud / cross-provider mirroring** — out of scope for the library, but could be a recipe if users build it.
-
----
-
-## Not doing
-
-These belong in **your code** (or in a [recipe](/docs/recipes)), not in the library. The same scope discipline that keeps Pushduck a thin library also keeps it from turning into a platform.
-
-- **File processing** — thumbnail generation, EXIF stripping, format conversion, resizing. Use Sharp, FFmpeg, Jimp, or ImageMagick in your `onComplete` handler. Recipes provided.
-- **Virus / malware scanning** — use ClamAV, VirusTotal, or a hosted scanner in `onComplete`. Recipe provided.
-- **Authentication integrations** — `middleware` hook accepts any async function. Recipes provided for Clerk, Auth.js, BetterAuth, Lucia.
-- **Admin dashboard** — Pushduck is a library, not a platform.
-- **Hosted service / managed storage** — you bring the bucket.
-- **Team management, billing, multi-tenant quotas** — application concerns.
-- **GraphQL integration** — out of scope. Upload mechanics are REST; use GraphQL above the upload layer for metadata.
-- **Webhooks** — write them in your `onComplete` handler. Recipe provided.
-- **Built-in analytics** — surface lifecycle events; you wire Plausible, PostHog, Segment, or whatever.
-- **UI components in the library itself** — the package is headless. The shadcn components are copied into your app, where you can restyle them.
-
----
-
-## How to influence the roadmap
-
-The "Under consideration" and "Later" sections change based on what users actually need. If your use case is blocked by something in those lists:
-
-- [Propose it in Ideas](https://github.com/abhay-ramesh/pushduck/discussions/categories/ideas) — or upvote an existing post if someone already asked. Upvotes are how I decide what to promote from "Later" to "Next".
-- [Ask in Q&A](https://github.com/abhay-ramesh/pushduck/discussions/categories/q-a) if you need help with something that already exists but isn't working for you.
-- [Open an issue](https://github.com/abhay-ramesh/pushduck/issues) for bugs or for feature work that's already been committed to.
-
-<Callout type="info">
-  Priority goes to concrete use cases, not speculative requests. "My app's users
-  upload from a phone and lose the upload when they switch apps" is more
-  actionable than "it would be nice to have background uploads someday."
-</Callout>
-
-## Principles
-
-As features land, these don't get compromised:
-
-- **Small bundle** — every KB added to the client bundle is justified
-- **Focused scope** — do one thing (S3 uploads) exceptionally well; hooks for everything else
-- **Type safety** — every new feature has full TypeScript inference
-- **Backward compatibility** — no gratuitous breaking changes; when they're necessary, they come with a migration guide
-- **Universal by default** — features work on Workers, Bun, Deno, and Node without special cases
-- **Unopinionated** — you control auth, processing, persistence, and UX; Pushduck owns the transport and signing
+- Resizing, converting or scanning files
+- Hosted storage or a dashboard
+- Built-in support for particular auth libraries: middleware can call any of them
+- Quotas, billing and analytics

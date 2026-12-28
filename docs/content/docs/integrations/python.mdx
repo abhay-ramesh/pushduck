@@ -11,10 +11,10 @@ The Python package is a **server**. Your frontend keeps using the JavaScript
 client unchanged — it only speaks the [wire protocol](/docs/protocol), so it
 neither knows nor cares which language answered.
 
+It is not on PyPI yet. Install it from the repository:
+
 ```bash
-pip install pushduck
-# or
-uv add pushduck
+pip install "git+https://github.com/abhay-ramesh/pushduck#subdirectory=packages/pushduck-py"
 ```
 
 **Zero runtime dependencies.** Signing is HMAC-SHA256 from `hashlib` and the

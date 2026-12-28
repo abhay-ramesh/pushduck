@@ -1,110 +1,58 @@
 ---
 title: Pushduck
-description: Own your file uploads. The most comprehensive upload solution for Next.js.
+description: Typed file uploads from the browser straight to your own S3-compatible bucket.
 ---
 
-import { Card, Cards } from "fumadocs-ui/components/card";
-import { Step, Steps } from "fumadocs-ui/components/steps";
+Pushduck adds file uploads to a web app. You declare what may be uploaded on the server, and call a hook in the browser. The files go straight to your bucket, so your server never carries them.
 
-## Simple S3 Uploads, Zero Vendor Lock-in
-
-Upload files directly to S3-compatible storage. Lightweight (6KB), type-safe, and works everywhere. No monthly fees, no vendor lock-in—just **3 files and ~50 lines of code**.
-
-```typescript
-// Create your upload client
-const upload = createUploadClient<AppRouter>({
-  endpoint: '/api/upload'
+```ts title="app/api/upload/route.ts"
+const router = upload.createRouter({
+  avatar: upload.image().maxSize("5MB"),
 });
-
-// Use anywhere in your app
-export function MyComponent() {
-  const { uploadFiles, files, isUploading } = upload.imageUpload();
-
-  return (
-    <input
-      type="file"
-      onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
-      disabled={isUploading}
-    />
-  );
-}
 ```
 
-<div className="not-prose my-6">
-  <Card
-    title="Get Started in 2 Minutes"
-    description="Follow our quick-start guide to add file uploads to your app right now"
-    href="/docs/quick-start"
-    className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-blue-700 hover:from-blue-700 hover:to-indigo-700"
-  />
-</div>
+```tsx title="app/avatar-input.tsx"
+const { uploadFiles, files } = useUpload<AppRouter>("avatar", {
+  endpoint: "/api/upload",
+});
+```
+
+<Cards>
+  <Card title="Quick start" href="/docs/quick-start">
+    Upload your first file, from an empty project.
+  </Card>
+  <Card title="How it works" href="/docs/how-it-works">
+    The three requests behind every upload.
+  </Card>
+</Cards>
 
 <UploadDemo
-  title="Try It Live"
-  description="Upload a file to see it in action (using Cloudflare R2)"
+  title="Try it"
+  description="This uploads to a live Cloudflare R2 bucket"
   showTabs={false}
   compact={true}
 />
 
-## Why Choose Pushduck?
+## What you get
 
-**Alternative to UploadThing** - Own your infrastructure, zero recurring costs.
+- **Limits that hold.** Size and type are checked before a URL is signed, and again on the stored object.
+- **Types across the wire.** The client knows your route names, and hooks know what your middleware returned.
+- **Progress, cancelling and large files.** Files over 100 MB are sent in parts, and can [resume after a reload](/docs/guides/large-files).
+- **Any S3-compatible storage.** [Seven providers](/docs/providers), and one setting to switch.
+- **Any server.** The handler takes a `Request` and returns a `Response`. [Express, Fastify and others](/docs/integrations) have adapters.
+- **A small client.** About 8 KB, minified and gzipped, for React, React Native, Vue, Svelte, Solid or plain JavaScript.
 
-| Feature            | Pushduck             | UploadThing             |
-| ------------------ | -------------------- | ----------------------- |
-| **Cost**           | $0 (use your S3)     | $10-25/month            |
-| **Bundle Size**    | 6KB                  | Managed client          |
-| **Vendor Lock-in** | None - S3 compatible | Locked to their service |
-| **File Ownership** | Your S3 bucket       | Their storage           |
-| **Type Safety**    | Full TypeScript      | TypeScript support      |
-| **Setup Time**     | ~2 minutes           | ~2 minutes              |
+## What it leaves to you
 
-**Key benefits:**
+Pushduck does not host files, sign users in, resize images or scan for viruses. Each has a place to plug in, and most have a [recipe](/docs/recipes). See [Limitations](/docs/limitations) before you commit.
 
-- ✅ **6KB bundle** - No heavy AWS SDK
-- ✅ **Type-safe** - Compile-time route validation
-- ✅ **Own your files** - Any S3-compatible provider
-- ✅ **No monthly fees** - Use your own S3
-- ✅ **Focused library** - Does uploads, nothing else
+## Where to go next
 
-## More Resources
-
-<div className="not-prose mb-8">
-  <Cards>
-    <Card
-      title="Examples"
-      description="Production-ready examples with auth, validation, and beautiful UI"
-      href="/docs/examples"
-    />
-    <Card
-      title="📖 Philosophy"
-      description="What Pushduck does (and doesn't do) - our scope and principles"
-      href="/docs/philosophy"
-    />
-    <Card
-      title="Providers"
-      description="Setup guides for Cloudflare R2, AWS S3, DigitalOcean, MinIO, and Neon Object Storage"
-      href="/docs/providers"
-    />
-    <Card
-      title="CLI Tool"
-      description="Zero-config setup with npx @pushduck/cli init"
-      href="/docs/api/cli"
-    />
-  </Cards>
-</div>
-
-## What's Included
-
-- ✅ **Progress Tracking** - Real-time progress, speed, and ETA
-- ✅ **Type Safety** - Full TypeScript from server to client
-- ✅ **Multi-Provider** - AWS S3, Cloudflare R2, DigitalOcean, MinIO, Neon Object Storage
-- ✅ **Validation** - File type, size, and custom rules
-- ✅ **Storage Operations** - List, delete, and manage files
-- ✅ **Framework Support** - Next.js, Remix, Express, Fastify, and more
-- ✅ **Drag & Drop Components** - Copy-paste UI components via CLI
-
-<Callout type="info">
-  📖 **What we don't do** - File processing, analytics, team management. See
-  [Philosophy](/docs/philosophy) for our focused scope.
-</Callout>
+| You want to                   | Read                                                      |
+| ----------------------------- | --------------------------------------------------------- |
+| Decide who may upload what    | [Routes](/docs/api/routes)                                |
+| Build the interface           | [Client](/docs/api/client)                                |
+| Connect a bucket              | [Providers](/docs/providers)                              |
+| List, share and delete files  | [Storage](/docs/api/storage)                              |
+| Go live                       | [Production checklist](/docs/guides/production-checklist) |
+| Set it up with a coding agent | [AI integration](/docs/ai-integration)                    |
