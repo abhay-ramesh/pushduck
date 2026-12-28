@@ -36,7 +36,7 @@ function buildRouter(options: { failing?: boolean } = {}) {
         .maxFileSize("5MB")
         .middleware(async () => {
           throw new Error(
-            "connection to db-prod-7.internal refused: password authentication failed"
+            "connection to db-prod-7.internal refused: password authentication failed",
           );
         })
     : s3.image().maxFileSize("5MB");
@@ -104,9 +104,9 @@ describe("request translation", () => {
     await handler(createRequest({ url: "/api/upload" }), res);
 
     expect(state.statusCode).toBe(200);
-    expect((state.body as { routes: Array<{ name: string }> }).routes[0].name).toBe(
-      "imageUpload"
-    );
+    expect(
+      (state.body as { routes: Array<{ name: string }> }).routes[0].name,
+    ).toBe("imageUpload");
   });
 
   it("forwards a parsed JSON body as a presign request", async () => {
@@ -122,7 +122,7 @@ describe("request translation", () => {
         headers: { host: "example.com", "content-type": "application/json" },
         body: PRESIGN_BODY,
       }),
-      res
+      res,
     );
 
     expect(state.statusCode).toBe(200);
@@ -142,7 +142,7 @@ describe("request translation", () => {
         headers: { host: "example.com", "content-type": "application/json" },
         body: JSON.stringify(PRESIGN_BODY),
       }),
-      res
+      res,
     );
 
     expect(state.statusCode).toBe(200);
@@ -159,7 +159,7 @@ describe("request translation", () => {
         url: "/api/upload",
         headers: { host: "example.com", "x-forwarded-proto": "https" },
       }),
-      res
+      res,
     );
 
     expect(state.statusCode).toBe(200);
@@ -176,7 +176,7 @@ describe("request translation", () => {
       createRequest({
         headers: { host: "example.com", "x-forwarded-proto": "https,http" },
       }),
-      res
+      res,
     );
 
     expect(state.statusCode).toBe(200);
@@ -193,7 +193,7 @@ describe("request translation", () => {
         url: "/api/upload",
         headers: { host: "example.com", "x-custom": ["a", "b"] },
       }),
-      res
+      res,
     );
 
     expect(state.statusCode).toBe(200);
@@ -238,7 +238,7 @@ describe("response translation", () => {
         headers: { host: "example.com", "content-type": "application/json" },
         body: PRESIGN_BODY,
       }),
-      res
+      res,
     );
 
     expect(state.statusCode).toBe(401);
@@ -279,7 +279,9 @@ describe("error handling", () => {
     // whose detail is withheld, because the message routinely contains
     // hostnames, credentials and query fragments. An adapter that echoes
     // `error.message` undoes that for every Pages Router deployment.
-    const handler = toNextJsPagesHandler(buildRouter({ failing: true }).handlers);
+    const handler = toNextJsPagesHandler(
+      buildRouter({ failing: true }).handlers,
+    );
     const { res, state } = createResponse();
     const consoleError = vi
       .spyOn(console, "error")
@@ -291,7 +293,7 @@ describe("error handling", () => {
         headers: { host: "example.com", "content-type": "application/json" },
         body: PRESIGN_BODY,
       }),
-      res
+      res,
     );
 
     const serialised = JSON.stringify(state.body);
@@ -302,7 +304,9 @@ describe("error handling", () => {
   });
 
   it("still reports a server failure as a 5xx", async () => {
-    const handler = toNextJsPagesHandler(buildRouter({ failing: true }).handlers);
+    const handler = toNextJsPagesHandler(
+      buildRouter({ failing: true }).handlers,
+    );
     const { res, state } = createResponse();
     const consoleError = vi
       .spyOn(console, "error")
@@ -314,7 +318,7 @@ describe("error handling", () => {
         headers: { host: "example.com", "content-type": "application/json" },
         body: PRESIGN_BODY,
       }),
-      res
+      res,
     );
 
     expect(state.statusCode).toBeGreaterThanOrEqual(500);
@@ -341,7 +345,7 @@ describe("error handling", () => {
       .mockImplementation(() => undefined);
 
     await expect(
-      handler(createRequest({ url: "/api/upload" }), res as never)
+      handler(createRequest({ url: "/api/upload" }), res as never),
     ).resolves.toBeUndefined();
     expect(state.statusCode).toBe(500);
 

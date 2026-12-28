@@ -22,7 +22,7 @@ function makeFile(name = "photo.jpg", size = 1000, type = "image/jpeg"): File {
 }
 
 function createFetcher(
-  over: { presign?: unknown } = {}
+  over: { presign?: unknown } = {},
 ): NonNullable<UploadClientConfig["fetcher"]> {
   return vi.fn(async (input: RequestInfo) => {
     const url = String(input);
@@ -156,7 +156,7 @@ describe("Vue binding — reactivity", () => {
     await upload.uploadFiles([makeFile()], { albumId: "abc" });
 
     const presign = (fetcher as any).mock.calls.find((c: any[]) =>
-      String(c[0]).includes("action=presign")
+      String(c[0]).includes("action=presign"),
     );
     expect(JSON.parse(presign[1].body).metadata).toEqual({ albumId: "abc" });
   });

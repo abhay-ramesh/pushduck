@@ -40,35 +40,38 @@ export interface UploadClientProxyConfig extends UploadClientConfig {
  */
 export function createClientProxy<TClient>(
   config: UploadClientProxyConfig,
-  factory: (route: string, options: UploadClientConfig) => unknown
+  factory: (route: string, options: UploadClientConfig) => unknown,
 ): TClient {
   const { endpoint, defaultOptions, ...shared } = config;
 
-  return new Proxy({}, {
-    get(_target, prop) {
-      if (typeof prop !== "string") {
-        throw new Error(
-          `Invalid route access: routes must be strings, got ${typeof prop}`
-        );
-      }
+  return new Proxy(
+    {},
+    {
+      get(_target, prop) {
+        if (typeof prop !== "string") {
+          throw new Error(
+            `Invalid route access: routes must be strings, got ${typeof prop}`,
+          );
+        }
 
-      return (routeOptions: UploadClientConfig = {}) =>
-        factory(prop, {
-          endpoint,
-          ...shared,
-          ...defaultOptions,
-          ...routeOptions,
-        });
-    },
+        return (routeOptions: UploadClientConfig = {}) =>
+          factory(prop, {
+            endpoint,
+            ...shared,
+            ...defaultOptions,
+            ...routeOptions,
+          });
+      },
 
-    has(_target, prop) {
-      return typeof prop === "string";
-    },
+      has(_target, prop) {
+        return typeof prop === "string";
+      },
 
-    ownKeys() {
-      // Route names live in the type system, not at runtime — the server
-      // router is never shipped to the client, so there is nothing to list.
-      return [];
+      ownKeys() {
+        // Route names live in the type system, not at runtime — the server
+        // router is never shipped to the client, so there is nothing to list.
+        return [];
+      },
     },
-  }) as TClient;
+  ) as TClient;
 }

@@ -12,30 +12,34 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 Choosing the right file upload solution depends on your project's requirements. This page compares Pushduck with popular alternatives to help you make an informed decision.
 
 <Callout type="info">
-  **TL;DR:** Pushduck is ideal if you want a **lightweight, self-hosted** solution with **full control** over your S3 storage, without vendor lock-in or ongoing upload fees.
+  **TL;DR:** Pushduck is ideal if you want a **lightweight, self-hosted**
+  solution with **full control** over your S3 storage, without vendor lock-in or
+  ongoing upload fees.
 </Callout>
 
 <Callout type="warn">
-  **Note:** Pricing, features, and bundle sizes are approximate and current as of October 2025. Always verify current details from official sources before making decisions.
+  **Note:** Pricing, features, and bundle sizes are approximate and current as
+  of October 2025. Always verify current details from official sources before
+  making decisions.
 </Callout>
 
 ---
 
 ## Quick Comparison
 
-| Feature | Pushduck | UploadThing | Uploadcare | AWS SDK | Uppy |
-|---------|----------|-------------|------------|---------|------|
-| **Bundle Size** | ~7KB | ~200KB+ | ~150KB+ | ~500KB+ | ~50KB+ (core) |
-| **Setup Time** | 5 minutes | 10 minutes | 15 minutes | 15-20 hours | 30-60 minutes |
-| **Edge Runtime** | ✅ Yes | ✅ Yes | ✅ Yes | ❌ No | ✅ Partial |
-| **Self-Hosted** | ✅ Yes | ❌ No | ❌ No | ✅ Yes | ✅ Yes |
-| **Pricing Model** | Free (S3 costs only) | Per upload | Per upload + storage | Free (S3 costs only) | Free (S3 costs only) |
-| **Type Safety** | ✅ Full | ✅ Full | ⚠️ Partial | ⚠️ Manual | ❌ None |
-| **Multi-Provider** | ✅ 6 (AWS, R2, DO, MinIO, GCS, S3-compat) | ❌ Own infrastructure | ❌ Own infrastructure | ❌ AWS only | ✅ Yes |
-| **React Hooks** | ✅ Built-in | ✅ Built-in | ✅ Built-in | ❌ Build yourself | ✅ Available |
-| **Progress Tracking** | ✅ Automatic | ✅ Automatic | ✅ Automatic | ❌ Build yourself | ✅ Automatic |
-| **Presigned URLs** | ✅ Automatic | ✅ Automatic | N/A (managed) | ❌ Build yourself | ⚠️ Manual |
-| **Best For** | Developers | Rapid prototyping | Enterprises | Full AWS control | UI flexibility |
+| Feature               | Pushduck                                  | UploadThing           | Uploadcare            | AWS SDK              | Uppy                 |
+| --------------------- | ----------------------------------------- | --------------------- | --------------------- | -------------------- | -------------------- |
+| **Bundle Size**       | ~7KB                                      | ~200KB+               | ~150KB+               | ~500KB+              | ~50KB+ (core)        |
+| **Setup Time**        | 5 minutes                                 | 10 minutes            | 15 minutes            | 15-20 hours          | 30-60 minutes        |
+| **Edge Runtime**      | ✅ Yes                                    | ✅ Yes                | ✅ Yes                | ❌ No                | ✅ Partial           |
+| **Self-Hosted**       | ✅ Yes                                    | ❌ No                 | ❌ No                 | ✅ Yes               | ✅ Yes               |
+| **Pricing Model**     | Free (S3 costs only)                      | Per upload            | Per upload + storage  | Free (S3 costs only) | Free (S3 costs only) |
+| **Type Safety**       | ✅ Full                                   | ✅ Full               | ⚠️ Partial            | ⚠️ Manual            | ❌ None              |
+| **Multi-Provider**    | ✅ 6 (AWS, R2, DO, MinIO, GCS, S3-compat) | ❌ Own infrastructure | ❌ Own infrastructure | ❌ AWS only          | ✅ Yes               |
+| **React Hooks**       | ✅ Built-in                               | ✅ Built-in           | ✅ Built-in           | ❌ Build yourself    | ✅ Available         |
+| **Progress Tracking** | ✅ Automatic                              | ✅ Automatic          | ✅ Automatic          | ❌ Build yourself    | ✅ Automatic         |
+| **Presigned URLs**    | ✅ Automatic                              | ✅ Automatic          | N/A (managed)         | ❌ Build yourself    | ⚠️ Manual            |
+| **Best For**          | Developers                                | Rapid prototyping     | Enterprises           | Full AWS control     | UI flexibility       |
 
 ---
 
@@ -57,6 +61,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     - ✅ You want zero infrastructure setup
     - ✅ You prefer managed service over self-hosted
     - ✅ You're building a rapid prototype or MVP
+
   </Tab>
 
   <Tab value="Bundle Size">
@@ -72,6 +77,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     - No built-in UI components (bring your own)
     - Focused on upload logic only
     - Optimized for tree-shaking
+
   </Tab>
 
   <Tab value="Pricing">
@@ -88,6 +94,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     **Cost Comparison (10k monthly uploads):**
     - Pushduck + AWS S3: **~$0.50/month**
     - UploadThing Pro: **$20/month** (if within limits)
+
   </Tab>
 
   <Tab value="Control">
@@ -123,6 +130,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     - ✅ You're already heavily invested in AWS ecosystem
     - ✅ You need multipart uploads for very large files (100GB+)
     - ✅ You need direct, low-level control over every S3 operation
+
   </Tab>
 
   <Tab value="Bundle Size">
@@ -138,6 +146,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     - Lower bandwidth costs
     - Better mobile experience
     - Improved Core Web Vitals
+
   </Tab>
 
   <Tab value="Developer Experience">
@@ -161,9 +170,9 @@ Choosing the right file upload solution depends on your project's requirements. 
     ```typescript
     // Imperative code
     import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
-    
+
     const s3 = new S3Client({ region: 'us-east-1' });
-    
+
     const uploadFile = async (file: File) => {
       const command = new PutObjectCommand({
         Bucket: 'my-bucket',
@@ -189,6 +198,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     - Direct S3 control
     - Advanced features
     - Official AWS support
+
   </Tab>
 
   <Tab value="Implementation Complexity">
@@ -304,7 +314,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     const [isUploading, setIsUploading] = useState(false);
     const [progress, setProgress] = useState(0);
     const [errors, setErrors] = useState<string[]>([]);
-    
+
     // Implement all the upload logic...
     ```
 
@@ -373,6 +383,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     <Callout type="success">
       **Pushduck is a high-level framework.** All the infrastructure is built-in, tested, and production-ready out of the box.
     </Callout>
+
   </Tab>
 </Tabs>
 
@@ -396,6 +407,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     - ✅ You want zero infrastructure management
     - ✅ You need global CDN with automatic optimization
     - ✅ You have budget for managed services
+
   </Tab>
 
   <Tab value="Pricing">
@@ -420,6 +432,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     - Pushduck + S3: **~$0.50/month** (+ optional CDN ~$1-5)
     - Uploadcare Start: **$25/month**
     - Filestack Professional: **$249/month**
+
   </Tab>
 
   <Tab value="Control">
@@ -453,6 +466,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     - ✅ You're using vanilla JS or other frameworks (Vue, Svelte)
     - ✅ You need resumable uploads (tus protocol)
     - ✅ You want highly customizable UI components
+
   </Tab>
 
   <Tab value="Philosophy">
@@ -467,6 +481,7 @@ Choosing the right file upload solution depends on your project's requirements. 
     - **UI:** Built-in components (Dashboard, Drag & Drop, etc.)
     - **Type Safety:** TypeScript definitions available
     - **Backend:** Agnostic (works with any backend)
+
   </Tab>
 
   <Tab value="Use Case">
@@ -495,6 +510,7 @@ Choosing the right file upload solution depends on your project's requirements. 
       .use(Webcam, { target: Dashboard })
       .use(ScreenCapture, { target: Dashboard });
     ```
+
   </Tab>
 </Tabs>
 
@@ -562,42 +578,42 @@ Choosing the right file upload solution depends on your project's requirements. 
 
 ### Core Features
 
-| Feature | Pushduck | UploadThing | AWS SDK | Uploadcare | Uppy |
-|---------|----------|-------------|---------|------------|------|
-| **Direct-to-S3** | ✅ | ✅ | ✅ | ❌ | ✅ |
-| **Presigned URLs** | ✅ | ✅ | ✅ | ❌ | ⚠️ |
-| **Progress Tracking** | ✅ | ✅ | ⚠️ Manual | ✅ | ✅ |
-| **Multi-file Upload** | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Type Safety** | ✅ Full | ✅ Full | ⚠️ Partial | ⚠️ Partial | ⚠️ Partial |
-| **Schema Validation** | ✅ | ✅ | ❌ | ⚠️ | ⚠️ |
-| **Middleware System** | ✅ | ✅ | ❌ | ❌ | ⚠️ |
-| **Lifecycle Hooks** | ✅ | ✅ | ❌ | ⚠️ | ✅ |
-| **React Hooks** | ✅ | ✅ | ❌ | ✅ | ✅ |
+| Feature               | Pushduck | UploadThing | AWS SDK    | Uploadcare | Uppy       |
+| --------------------- | -------- | ----------- | ---------- | ---------- | ---------- |
+| **Direct-to-S3**      | ✅       | ✅          | ✅         | ❌         | ✅         |
+| **Presigned URLs**    | ✅       | ✅          | ✅         | ❌         | ⚠️         |
+| **Progress Tracking** | ✅       | ✅          | ⚠️ Manual  | ✅         | ✅         |
+| **Multi-file Upload** | ✅       | ✅          | ✅         | ✅         | ✅         |
+| **Type Safety**       | ✅ Full  | ✅ Full     | ⚠️ Partial | ⚠️ Partial | ⚠️ Partial |
+| **Schema Validation** | ✅       | ✅          | ❌         | ⚠️         | ⚠️         |
+| **Middleware System** | ✅       | ✅          | ❌         | ❌         | ⚠️         |
+| **Lifecycle Hooks**   | ✅       | ✅          | ❌         | ⚠️         | ✅         |
+| **React Hooks**       | ✅       | ✅          | ❌         | ✅         | ✅         |
 
 ### Storage & Providers
 
-| Feature | Pushduck | UploadThing | AWS SDK | Uploadcare | Uppy |
-|---------|----------|-------------|---------|------------|------|
-| **AWS S3** | ✅ | ❌ | ✅ | ❌ | ✅ |
-| **Cloudflare R2** | ✅ | ❌ | ❌ | ❌ | ✅ |
-| **DigitalOcean Spaces** | ✅ | ❌ | ❌ | ❌ | ✅ |
-| **Google Cloud Storage** | ✅ | ❌ | ❌ | ❌ | ✅ |
-| **MinIO** | ✅ | ❌ | ❌ | ❌ | ✅ |
-| **Backblaze B2** | ✅ | ❌ | ❌ | ❌ | ✅ |
-| **Custom Domain** | ✅ | ⚠️ Limited | ✅ | ✅ | ✅ |
+| Feature                  | Pushduck | UploadThing | AWS SDK | Uploadcare | Uppy |
+| ------------------------ | -------- | ----------- | ------- | ---------- | ---- |
+| **AWS S3**               | ✅       | ❌          | ✅      | ❌         | ✅   |
+| **Cloudflare R2**        | ✅       | ❌          | ❌      | ❌         | ✅   |
+| **DigitalOcean Spaces**  | ✅       | ❌          | ❌      | ❌         | ✅   |
+| **Google Cloud Storage** | ✅       | ❌          | ❌      | ❌         | ✅   |
+| **MinIO**                | ✅       | ❌          | ❌      | ❌         | ✅   |
+| **Backblaze B2**         | ✅       | ❌          | ❌      | ❌         | ✅   |
+| **Custom Domain**        | ✅       | ⚠️ Limited  | ✅      | ✅         | ✅   |
 
 ### Runtime & Compatibility
 
-| Feature | Pushduck | UploadThing | AWS SDK | Uploadcare | Uppy |
-|---------|----------|-------------|---------|------------|------|
-| **Edge Runtime** | ✅ | ✅ | ❌ | ✅ | ✅ |
-| **Node.js** | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Cloudflare Workers** | ✅ | ✅ | ❌ | ✅ | ✅ |
-| **Vercel Edge** | ✅ | ✅ | ❌ | ✅ | ✅ |
-| **Next.js App Router** | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Next.js Pages Router** | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **Remix** | ✅ | ⚠️ | ✅ | ✅ | ✅ |
-| **SvelteKit** | ✅ | ❌ | ✅ | ✅ | ✅ |
+| Feature                  | Pushduck | UploadThing | AWS SDK | Uploadcare | Uppy |
+| ------------------------ | -------- | ----------- | ------- | ---------- | ---- |
+| **Edge Runtime**         | ✅       | ✅          | ❌      | ✅         | ✅   |
+| **Node.js**              | ✅       | ✅          | ✅      | ✅         | ✅   |
+| **Cloudflare Workers**   | ✅       | ✅          | ❌      | ✅         | ✅   |
+| **Vercel Edge**          | ✅       | ✅          | ❌      | ✅         | ✅   |
+| **Next.js App Router**   | ✅       | ✅          | ✅      | ✅         | ✅   |
+| **Next.js Pages Router** | ✅       | ✅          | ✅      | ✅         | ✅   |
+| **Remix**                | ✅       | ⚠️          | ✅      | ✅         | ✅   |
+| **SvelteKit**            | ✅       | ❌          | ✅      | ✅         | ✅   |
 
 ---
 
@@ -616,6 +632,7 @@ Choosing the right file upload solution depends on your project's requirements. 
 ```
 
 **Why bundle size matters:**
+
 - **Faster initial page load** (especially on mobile)
 - **Lower bandwidth costs**
 - **Better Core Web Vitals** (LCP, FCP)
@@ -626,19 +643,22 @@ Choosing the right file upload solution depends on your project's requirements. 
 ## Pricing Breakdown
 
 ### Monthly Cost Example
+
 **Scenario:** 10,000 uploads/month, 2MB average file size, 20GB total storage
 
-| Solution | Monthly Cost | Breakdown |
-|----------|--------------|-----------|
-| **Pushduck + AWS S3** | **$0.50** | Storage: $0.46, Requests: $0.04 |
-| **Pushduck + Cloudflare R2** | **$0.30** | Storage: $0.30, Egress: $0 |
-| **AWS SDK + S3** | **$0.50** | Same as Pushduck (library is free) |
-| **UploadThing Pro** | **$20** | (if within 10k upload limit) |
-| **Uploadcare Start** | **$25** | (if within 10k upload limit) |
-| **Filestack Professional** | **$249** | (10k uploads tier) |
+| Solution                     | Monthly Cost | Breakdown                          |
+| ---------------------------- | ------------ | ---------------------------------- |
+| **Pushduck + AWS S3**        | **$0.50**    | Storage: $0.46, Requests: $0.04    |
+| **Pushduck + Cloudflare R2** | **$0.30**    | Storage: $0.30, Egress: $0         |
+| **AWS SDK + S3**             | **$0.50**    | Same as Pushduck (library is free) |
+| **UploadThing Pro**          | **$20**      | (if within 10k upload limit)       |
+| **Uploadcare Start**         | **$25**      | (if within 10k upload limit)       |
+| **Filestack Professional**   | **$249**     | (10k uploads tier)                 |
 
 <Callout type="info">
-  **Note:** Pushduck and AWS SDK are libraries, not services. You pay only for S3 storage. Managed services (UploadThing, Uploadcare, Filestack) handle infrastructure but charge per-upload fees.
+  **Note:** Pushduck and AWS SDK are libraries, not services. You pay only for
+  S3 storage. Managed services (UploadThing, Uploadcare, Filestack) handle
+  infrastructure but charge per-upload fees.
 </Callout>
 
 ---
@@ -649,13 +669,13 @@ Choosing the right file upload solution depends on your project's requirements. 
 
 ```typescript
 // Before (AWS SDK)
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
-const s3 = new S3Client({ region: 'us-east-1' });
+const s3 = new S3Client({ region: "us-east-1" });
 
 const uploadFile = async (file: File) => {
   const command = new PutObjectCommand({
-    Bucket: 'my-bucket',
+    Bucket: "my-bucket",
     Key: `uploads/${file.name}`,
     Body: await file.arrayBuffer(),
   });
@@ -665,20 +685,21 @@ const uploadFile = async (file: File) => {
 // After (Pushduck)
 // Server
 const { s3 } = createUploadConfig()
-  .provider('aws', { bucket: 'my-bucket', region: 'us-east-1' })
+  .provider("aws", { bucket: "my-bucket", region: "us-east-1" })
   .build();
 
 const router = upload.createRouter({
-  fileUpload: upload.file().maxSize('10MB'),
+  fileUpload: upload.file().maxSize("10MB"),
 });
 
 export const { GET, POST } = router.handlers;
 
 // Client
-const { uploadFiles } = useUploadRoute('fileUpload');
+const { uploadFiles } = useUploadRoute("fileUpload");
 ```
 
 **Benefits:**
+
 - ✅ 31x smaller bundle (~16KB vs ~500KB)
 - ✅ Edge runtime compatible
 - ✅ Built-in React hooks
@@ -697,6 +718,7 @@ const { uploadFiles } = useUploadRoute('fileUpload');
 4. **Migrate files** (optional, can use UploadThing's S3 export if available)
 
 **Data Ownership:**
+
 - UploadThing: Files on their infrastructure (requires export)
 - Pushduck: Files in your S3 bucket (you own them)
 
@@ -707,11 +729,13 @@ const { uploadFiles } = useUploadRoute('fileUpload');
 ### "Should I use Pushduck or a managed service?"
 
 **Use Pushduck if:**
+
 - You want full control and ownership
 - You want to minimize costs
 - You're comfortable with basic S3 setup
 
 **Use managed service if:**
+
 - You want zero infrastructure setup
 - You need built-in processing (images, videos)
 - You have budget for convenience
@@ -723,6 +747,7 @@ const { uploadFiles } = useUploadRoute('fileUpload');
 ✅ Yes! Pushduck is used in production by multiple projects.
 
 **Production features:**
+
 - Comprehensive error handling
 - Health checks and metrics
 - Battle-tested S3 upload flow
@@ -738,6 +763,7 @@ See: [Production Checklist](/docs/guides/production-checklist)
 ✅ Yes, easily! Your files are in standard S3 buckets.
 
 **Migration path:**
+
 1. Your files are already in S3 (standard format)
 2. Switch to any S3-compatible solution
 3. No data migration needed (files stay in your bucket)
@@ -750,6 +776,7 @@ See: [Production Checklist](/docs/guides/production-checklist)
 ⚠️ **Not built-in** (by design - keeps bundle small).
 
 **Integration options:**
+
 - [Sharp](/docs/guides/image-uploads) - Server-side processing
 - [Cloudinary](/docs/guides/image-uploads) - API-based
 - [Imgix](/docs/guides/image-uploads) - URL-based
@@ -762,6 +789,7 @@ See: [Image Uploads Guide](/docs/guides/image-uploads)
 ## Conclusion
 
 **Pushduck** is ideal for developers who want:
+
 - 🪶 Lightweight library (~16KB)
 - 🔒 Full control over storage
 - 💰 Minimal costs (S3 only)
@@ -779,6 +807,6 @@ For rich UI components and resumable uploads, **Uppy** is a great option.
 ---
 
 <Callout type="success">
-  **Ready to get started?** Head to the [Quick Start](/docs/quick-start) guide to set up Pushduck in 5 minutes.
+  **Ready to get started?** Head to the [Quick Start](/docs/quick-start) guide
+  to set up Pushduck in 5 minutes.
 </Callout>
-

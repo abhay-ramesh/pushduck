@@ -41,7 +41,8 @@ function createServer() {
 
   const fetcher = vi.fn(async (input: RequestInfo, init?: RequestInit) => {
     const action =
-      new URL(String(input), "http://x").searchParams.get("action") ?? "presign";
+      new URL(String(input), "http://x").searchParams.get("action") ??
+      "presign";
     actions.push(action);
 
     const body = init?.body ? JSON.parse(String(init.body)) : {};
@@ -76,7 +77,7 @@ function createServer() {
           body.partNumbers.map((partNumber: number) => ({
             partNumber,
             url: `https://storage.example/part/${partNumber}`,
-          }))
+          })),
         );
 
       case "multipart-complete":
@@ -105,16 +106,19 @@ function createServer() {
       return { etag: `"etag-${partNumber}"` };
     });
 
-  return { fetcher, makeTransport, heldParts, actions, signedParts, };
+  return { fetcher, makeTransport, heldParts, actions, signedParts };
 }
 
 /** 22 MiB at 5 MiB parts → 5 parts. */
 const FILE_SIZE = 22 * MIB;
 
-function buildEngine(server: ReturnType<typeof createServer>, options: {
-  store?: ReturnType<typeof createMemoryStore>;
-  failFrom?: number;
-} = {}) {
+function buildEngine(
+  server: ReturnType<typeof createServer>,
+  options: {
+    store?: ReturnType<typeof createMemoryStore>;
+    failFrom?: number;
+  } = {},
+) {
   return createUploadEngine({
     route: "videoUpload",
     endpoint: "/api/upload",
@@ -163,14 +167,14 @@ describe("resume", () => {
     ]);
 
     const initsBefore = server.actions.filter(
-      (a) => a === "multipart-init"
+      (a) => a === "multipart-init",
     ).length;
 
     await buildEngine(server, { store }).upload([makeFile(FILE_SIZE)]);
 
-    expect(
-      server.actions.filter((a) => a === "multipart-init").length
-    ).toBe(initsBefore);
+    expect(server.actions.filter((a) => a === "multipart-init").length).toBe(
+      initsBefore,
+    );
   });
 
   it("reports progress that already accounts for the resumed parts", async () => {
@@ -217,7 +221,7 @@ describe("resume", () => {
     const fingerprint = fingerprintFile(
       file,
       { name: file.name, size: file.size },
-      "videoUpload"
+      "videoUpload",
     );
     await expect(store.get(fingerprint)).resolves.toBeUndefined();
   });
@@ -236,7 +240,7 @@ describe("resume must not corrupt", () => {
     ]);
 
     const initsBefore = server.actions.filter(
-      (a) => a === "multipart-init"
+      (a) => a === "multipart-init",
     ).length;
 
     // Same name, different size and timestamp — a different file.
@@ -245,18 +249,18 @@ describe("resume must not corrupt", () => {
     ]);
 
     // A *new* session, not a resume.
-    expect(
-      server.actions.filter((a) => a === "multipart-init").length
-    ).toBe(initsBefore + 1);
+    expect(server.actions.filter((a) => a === "multipart-init").length).toBe(
+      initsBefore + 1,
+    );
   });
 
   it("distinguishes files that differ only by modification time", async () => {
     const a = makeFile(FILE_SIZE, "same.bin", 1000);
     const b = makeFile(FILE_SIZE, "same.bin", 2000);
 
-    expect(
-      fingerprintFile(a, { name: a.name, size: a.size }, "r")
-    ).not.toBe(fingerprintFile(b, { name: b.name, size: b.size }, "r"));
+    expect(fingerprintFile(a, { name: a.name, size: a.size }, "r")).not.toBe(
+      fingerprintFile(b, { name: b.name, size: b.size }, "r"),
+    );
   });
 
   it("scopes a record to its route", async () => {
@@ -265,9 +269,9 @@ describe("resume must not corrupt", () => {
     const file = makeFile(FILE_SIZE);
 
     expect(
-      fingerprintFile(file, { name: file.name, size: file.size }, "routeA")
+      fingerprintFile(file, { name: file.name, size: file.size }, "routeA"),
     ).not.toBe(
-      fingerprintFile(file, { name: file.name, size: file.size }, "routeB")
+      fingerprintFile(file, { name: file.name, size: file.size }, "routeB"),
     );
   });
 

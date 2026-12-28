@@ -39,8 +39,8 @@ export function MyComponent() {
   />
 </div>
 
-<UploadDemo 
-  title="Try It Live" 
+<UploadDemo
+  title="Try It Live"
   description="Upload a file to see it in action (using Cloudflare R2)"
   showTabs={false}
   compact={true}
@@ -50,16 +50,17 @@ export function MyComponent() {
 
 **Alternative to UploadThing** - Own your infrastructure, zero recurring costs.
 
-| Feature | Pushduck | UploadThing |
-|---------|----------|-------------|
-| **Cost** | $0 (use your S3) | $10-25/month |
-| **Bundle Size** | 6KB | Managed client |
+| Feature            | Pushduck             | UploadThing             |
+| ------------------ | -------------------- | ----------------------- |
+| **Cost**           | $0 (use your S3)     | $10-25/month            |
+| **Bundle Size**    | 6KB                  | Managed client          |
 | **Vendor Lock-in** | None - S3 compatible | Locked to their service |
-| **File Ownership** | Your S3 bucket | Their storage |
-| **Type Safety** | Full TypeScript | TypeScript support |
-| **Setup Time** | ~2 minutes | ~2 minutes |
+| **File Ownership** | Your S3 bucket       | Their storage           |
+| **Type Safety**    | Full TypeScript      | TypeScript support      |
+| **Setup Time**     | ~2 minutes           | ~2 minutes              |
 
 **Key benefits:**
+
 - ✅ **6KB bundle** - No heavy AWS SDK
 - ✅ **Type-safe** - Compile-time route validation
 - ✅ **Own your files** - Any S3-compatible provider
@@ -104,5 +105,6 @@ export function MyComponent() {
 - ✅ **Drag & Drop Components** - Copy-paste UI components via CLI
 
 <Callout type="info">
-  📖 **What we don't do** - File processing, analytics, team management. See [Philosophy](/docs/philosophy) for our focused scope.
+  📖 **What we don't do** - File processing, analytics, team management. See
+  [Philosophy](/docs/philosophy) for our focused scope.
 </Callout>

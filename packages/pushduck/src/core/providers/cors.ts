@@ -65,7 +65,7 @@ export interface CorsRequirement {
  * the method is part of the signature.
  */
 export function corsRequirements(
-  target: Pick<StorageTarget, "supportsAcl">
+  target: Pick<StorageTarget, "supportsAcl">,
 ): CorsRequirement[] {
   return [
     {
@@ -94,7 +94,7 @@ export const CORS_MAX_AGE_SECONDS = 3600;
  */
 export function corsRule(
   origins: readonly string[],
-  target: Pick<StorageTarget, "supportsAcl">
+  target: Pick<StorageTarget, "supportsAcl">,
 ): CorsRule {
   const requirements = corsRequirements(target);
   const union = (pick: (r: CorsRequirement) => string[]) => [
@@ -107,7 +107,9 @@ export function corsRule(
     allowedMethods: union((r) => [r.method]),
     allowedHeaders: union((r) => r.headers),
     // Written as S3's own docs spell it; header names compare case-insensitively.
-    exposeHeaders: union((r) => r.exposes).map((h) => (h === "etag" ? "ETag" : h)),
+    exposeHeaders: union((r) => r.exposes).map((h) =>
+      h === "etag" ? "ETag" : h,
+    ),
     maxAgeSeconds: CORS_MAX_AGE_SECONDS,
   };
 }
@@ -127,6 +129,6 @@ export type BucketCorsSupport =
       readonly api: "external";
       readonly instructions: (
         rules: readonly CorsRule[],
-        bucket: string
+        bucket: string,
       ) => string;
     };

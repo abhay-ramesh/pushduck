@@ -76,7 +76,11 @@ function build() {
   };
 
   const router = s3.createRouter({
-    attachment: s3.file().maxFileSize("50MB").middleware(middleware).onComplete(onComplete),
+    attachment: s3
+      .file()
+      .maxFileSize("50MB")
+      .middleware(middleware)
+      .onComplete(onComplete),
     other: s3.file().maxFileSize("50MB").middleware(middleware),
   });
 
@@ -88,24 +92,31 @@ function call(
   route: string,
   action: string,
   body: unknown,
-  user = "alice"
+  user = "alice",
 ) {
   return router.handler(
     new Request(`http://localhost/api/upload?route=${route}&action=${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-user": user },
       body: JSON.stringify(body),
-    })
+    }),
   );
 }
 
-async function presign(router: ReturnType<typeof build>["router"], route = "attachment") {
+async function presign(
+  router: ReturnType<typeof build>["router"],
+  route = "attachment",
+) {
   const response = await call(router, route, "presign", {
     files: [FILE],
     metadata: { slug: "abc" },
   });
   const body = await response.json();
-  const issued = body.results[0] as { key: string; completionToken: string; metadata: unknown };
+  const issued = body.results[0] as {
+    key: string;
+    completionToken: string;
+    metadata: unknown;
+  };
   // The browser's PUT: completion verifies the stored object.
   await storage.upload(issued.key, new Uint8Array(FILE.size), FILE.type);
   return issued;
@@ -143,7 +154,12 @@ describe("completion acts on the receipt, not the request", () => {
     // which has no `slug`, so this middleware threw.
     const response = await call(router, "attachment", "complete", {
       completions: [
-        { key: issued.key, file: FILE, metadata: {}, completionToken: issued.completionToken },
+        {
+          key: issued.key,
+          file: FILE,
+          metadata: {},
+          completionToken: issued.completionToken,
+        },
       ],
     });
 
@@ -158,15 +174,22 @@ describe("completion acts on the receipt, not the request", () => {
     const issued = await presign(router);
 
     const response = await router.handler(
-      new Request("http://localhost/api/upload?route=attachment&action=complete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          completions: [
-            { key: issued.key, file: FILE, completionToken: issued.completionToken },
-          ],
-        }),
-      })
+      new Request(
+        "http://localhost/api/upload?route=attachment&action=complete",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            completions: [
+              {
+                key: issued.key,
+                file: FILE,
+                completionToken: issued.completionToken,
+              },
+            ],
+          }),
+        },
+      ),
     );
 
     expect(response.status).toBe(401);
@@ -179,7 +202,11 @@ describe("completion acts on the receipt, not the request", () => {
 
     const response = await call(router, "attachment", "complete", {
       completions: [
-        { key: issued.key, file: FILE, completionToken: issued.completionToken },
+        {
+          key: issued.key,
+          file: FILE,
+          completionToken: issued.completionToken,
+        },
       ],
     });
 
@@ -192,7 +219,11 @@ describe("completion acts on the receipt, not the request", () => {
 
     const response = await call(router, "attachment", "complete", {
       completions: [
-        { key: "someone/else.jpg", file: FILE, completionToken: issued.completionToken },
+        {
+          key: "someone/else.jpg",
+          file: FILE,
+          completionToken: issued.completionToken,
+        },
       ],
     });
 
@@ -230,7 +261,11 @@ describe("completion acts on the receipt, not the request", () => {
 
       const response = await call(router, "attachment", "complete", {
         completions: [
-          { key: issued.key, file: FILE, completionToken: issued.completionToken },
+          {
+            key: issued.key,
+            file: FILE,
+            completionToken: issued.completionToken,
+          },
         ],
       });
 
@@ -246,11 +281,16 @@ describe("completion acts on the receipt, not the request", () => {
 
     // Anonymous: 401 from middleware, before the missing token is reported.
     const anonymous = await router.handler(
-      new Request("http://localhost/api/upload?route=attachment&action=complete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ completions: [{ key: "k", file: FILE, metadata: { slug: "x" } }] }),
-      })
+      new Request(
+        "http://localhost/api/upload?route=attachment&action=complete",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            completions: [{ key: "k", file: FILE, metadata: { slug: "x" } }],
+          }),
+        },
+      ),
     );
     expect(anonymous.status).toBe(401);
     expect(seen[0].metadata).toEqual({});
@@ -260,15 +300,23 @@ describe("completion acts on the receipt, not the request", () => {
     const { router, onComplete } = build();
     // An upload presigned by the previous version, completing after the
     // deploy. Old behaviour: middleware runs over the echoed metadata.
-    const token = await signCompletion("completion:secret".slice("completion:".length), {
-      key: "photo.jpg",
-      route: "attachment",
-    });
+    const token = await signCompletion(
+      "completion:secret".slice("completion:".length),
+      {
+        key: "photo.jpg",
+        route: "attachment",
+      },
+    );
 
     await storage.upload("photo.jpg", new Uint8Array(FILE.size), FILE.type);
     const response = await call(router, "attachment", "complete", {
       completions: [
-        { key: "photo.jpg", file: FILE, metadata: { slug: "abc" }, completionToken: token },
+        {
+          key: "photo.jpg",
+          file: FILE,
+          metadata: { slug: "abc" },
+          completionToken: token,
+        },
       ],
     });
 
@@ -280,7 +328,7 @@ describe("completion acts on the receipt, not the request", () => {
 describe("multipart uploads finish through the same pipeline", () => {
   async function multipartUpload(
     router: ReturnType<typeof build>["router"],
-    completeBody: (init: { session: string }) => Record<string, unknown>
+    completeBody: (init: { session: string }) => Record<string, unknown>,
   ) {
     const initResponse = await call(router, "attachment", "multipart-init", {
       file: FILE,
@@ -295,7 +343,10 @@ describe("multipart uploads finish through the same pipeline", () => {
     });
     expect(signResponse.status).toBe(200);
     const [part] = await signResponse.json();
-    const put = await fetch(part.url, { method: "PUT", body: new Uint8Array(FILE.size) });
+    const put = await fetch(part.url, {
+      method: "PUT",
+      body: new Uint8Array(FILE.size),
+    });
 
     return call(router, "attachment", "multipart-complete", {
       session: init.session,
@@ -319,10 +370,14 @@ describe("multipart uploads finish through the same pipeline", () => {
       attachment: s3.file().maxFileSize("50MB").onStart(onStart),
     });
 
-    const response = await call(router, "attachment", "multipart-init", { file: FILE });
+    const response = await call(router, "attachment", "multipart-init", {
+      file: FILE,
+    });
 
     expect(response.status).toBe(200);
-    expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ file: FILE }));
+    expect(onStart).toHaveBeenCalledWith(
+      expect.objectContaining({ file: FILE }),
+    );
   });
 
   it("fires onComplete — not only the deprecated onUploadComplete", async () => {

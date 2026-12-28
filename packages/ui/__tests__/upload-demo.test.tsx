@@ -35,7 +35,7 @@ async function drop(zone: HTMLElement, files: File[]) {
 /** Reads a row from the summary table, e.g. "Uploaded". */
 function summaryValue(container: HTMLElement, label: string): string {
   const row = [...container.querySelectorAll("div.flex.justify-between")].find(
-    (div) => div.textContent?.startsWith(label)
+    (div) => div.textContent?.startsWith(label),
   );
   return row?.querySelectorAll("span")[1]?.textContent ?? "";
 }
@@ -52,7 +52,7 @@ describe("UploadDemo — composition", () => {
   it("hides the button when asked", () => {
     installFetch();
     const { queryByText } = render(
-      <UploadDemo route="imageUpload" showButton={false} />
+      <UploadDemo route="imageUpload" showButton={false} />,
     );
     expect(queryByText("Or choose files")).toBeNull();
   });
@@ -68,7 +68,7 @@ describe("UploadDemo — file lifecycle", () => {
   it("lists a dropped file immediately", async () => {
     installFetch();
     const { container, getByText, getAllByText } = render(
-      <UploadDemo route="imageUpload" />
+      <UploadDemo route="imageUpload" />,
     );
 
     await drop(zoneOf(container), [makeFile("photo.jpg", 2048)]);
@@ -97,9 +97,7 @@ describe("UploadDemo — file lifecycle", () => {
 
     await drop(zoneOf(container), [makeFile("photo.jpg", 1024)]);
 
-    await waitFor(() =>
-      expect(summaryValue(container, "Uploaded:")).toBe("1")
-    );
+    await waitFor(() => expect(summaryValue(container, "Uploaded:")).toBe("1"));
     expect(summaryValue(container, "Total files:")).toBe("1");
     expect(summaryValue(container, "Failed:")).toBe("0");
     expect(summaryValue(container, "Total size:")).toBe("1 KB");
@@ -125,9 +123,7 @@ describe("UploadDemo — file lifecycle", () => {
 
     await drop(zoneOf(container), [makeFile("photo.jpg")]);
 
-    await waitFor(() =>
-      expect(summaryValue(container, "Failed:")).toBe("1")
-    );
+    await waitFor(() => expect(summaryValue(container, "Failed:")).toBe("1"));
     expect(getByText("Retry")).toBeTruthy();
   });
 
@@ -141,7 +137,7 @@ describe("UploadDemo — file lifecycle", () => {
     ]);
 
     await waitFor(() =>
-      expect(summaryValue(container, "Total files:")).toBe("2")
+      expect(summaryValue(container, "Total files:")).toBe("2"),
     );
     expect(summaryValue(container, "Total size:")).toBe("2 KB");
   });
@@ -151,7 +147,7 @@ describe("UploadDemo — controls", () => {
   it("removes only the file whose control was used", async () => {
     installFetch();
     const { container, getAllByTitle, queryByText, getByText } = render(
-      <UploadDemo route="imageUpload" />
+      <UploadDemo route="imageUpload" />,
     );
 
     await drop(zoneOf(container), [makeFile("a.jpg"), makeFile("b.jpg")]);
@@ -183,7 +179,7 @@ describe("UploadDemo — controls", () => {
   it("hides the list again once every file is removed", async () => {
     installFetch();
     const { container, getAllByTitle, queryByText } = render(
-      <UploadDemo route="imageUpload" />
+      <UploadDemo route="imageUpload" />,
     );
 
     await drop(zoneOf(container), [makeFile("a.jpg")]);
@@ -202,7 +198,7 @@ describe("UploadDemo — callbacks", () => {
     installFetch();
     const onUploadComplete = vi.fn();
     const { container } = render(
-      <UploadDemo route="imageUpload" onUploadComplete={onUploadComplete} />
+      <UploadDemo route="imageUpload" onUploadComplete={onUploadComplete} />,
     );
 
     await drop(zoneOf(container), [makeFile()]);
@@ -214,7 +210,7 @@ describe("UploadDemo — callbacks", () => {
     installFetch({ fail: true });
     const onUploadError = vi.fn();
     const { container } = render(
-      <UploadDemo route="imageUpload" onUploadError={onUploadError} />
+      <UploadDemo route="imageUpload" onUploadError={onUploadError} />,
     );
 
     await drop(zoneOf(container), [makeFile()]);

@@ -15,7 +15,9 @@ import { File, Folder, Files } from "fumadocs-ui/components/files";
 Nitro is a universal web server framework that powers Nuxt.js, built on top of H3 (HTTP framework). It uses Web Standards APIs and provides excellent performance with universal deployment. pushduck handlers take a Web `Request`, and h3's `toWebRequest(event)` gives you one, so no adapter is needed.
 
 <Callout type="info">
-  **Pass a Web `Request`**: `event.node.req` is Node's request object, which pushduck cannot read. On h3 v1, which Nitro 2 uses, convert with `toWebRequest(event)`. On h3 v2, `event.req` already is a Web `Request`.
+  **Pass a Web `Request`**: `event.node.req` is Node's request object, which
+  pushduck cannot read. On h3 v1, which Nitro 2 uses, convert with
+  `toWebRequest(event)`. On h3 v2, `event.req` already is a Web `Request`.
 </Callout>
 
 ## Quick Setup
@@ -71,6 +73,7 @@ Nitro is a universal web server framework that powers Nuxt.js, built on top of H
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -84,6 +87,7 @@ Nitro is a universal web server framework that powers Nuxt.js, built on top of H
       return uploadRouter.handler(toWebRequest(event));
     });
     ```
+
   </Step>
 </Steps>
 
@@ -92,7 +96,7 @@ Nitro is a universal web server framework that powers Nuxt.js, built on top of H
 ### Simple Upload Route
 
 ```typescript title="routes/api/upload/[...path].ts"
-import { uploadRouter } from '~/lib/upload';
+import { uploadRouter } from "~/lib/upload";
 
 // Method 1: Combined handler (recommended)
 export default defineEventHandler(async (event) => {
@@ -102,18 +106,18 @@ export default defineEventHandler(async (event) => {
 // Method 2: Method-specific handlers
 export default defineEventHandler(async (event) => {
   const method = getMethod(event);
-  
-  if (method === 'GET') {
+
+  if (method === "GET") {
     return uploadRouter.handlers.GET(toWebRequest(event));
   }
-  
-  if (method === 'POST') {
+
+  if (method === "POST") {
     return uploadRouter.handlers.POST(toWebRequest(event));
   }
-  
+
   throw createError({
     statusCode: 405,
-    statusMessage: 'Method Not Allowed'
+    statusMessage: "Method Not Allowed",
   });
 });
 ```
@@ -121,33 +125,33 @@ export default defineEventHandler(async (event) => {
 ### With H3 Utilities
 
 ```typescript title="routes/api/upload/[...path].ts"
-import { uploadRouter } from '~/lib/upload';
-import { 
-  defineEventHandler, 
-  getMethod, 
-  setHeader, 
-  toWebRequest, 
-  createError 
-} from 'h3';
+import { uploadRouter } from "~/lib/upload";
+import {
+  defineEventHandler,
+  getMethod,
+  setHeader,
+  toWebRequest,
+  createError,
+} from "h3";
 
 export default defineEventHandler(async (event) => {
   // Handle CORS
-  setHeader(event, 'Access-Control-Allow-Origin', '*');
-  setHeader(event, 'Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  setHeader(event, 'Access-Control-Allow-Headers', 'Content-Type');
-  
+  setHeader(event, "Access-Control-Allow-Origin", "*");
+  setHeader(event, "Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  setHeader(event, "Access-Control-Allow-Headers", "Content-Type");
+
   // Handle preflight requests
-  if (getMethod(event) === 'OPTIONS') {
-    return '';
+  if (getMethod(event) === "OPTIONS") {
+    return "";
   }
-  
+
   try {
     return await uploadRouter.handler(toWebRequest(event));
   } catch (error) {
     throw createError({
       statusCode: 500,
-      statusMessage: 'Upload failed',
-      data: error
+      statusMessage: "Upload failed",
+      data: error,
     });
   }
 });
@@ -158,17 +162,17 @@ export default defineEventHandler(async (event) => {
 ### Authentication with H3
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig, UploadError } from 'pushduck/server';
+import { createUploadConfig, UploadError } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -177,31 +181,34 @@ export const uploadRouter = upload.createRouter({
     .image()
     .maxSize("5MB")
     .middleware(async ({ req }) => {
-      const cookies = req.headers.get('cookie');
+      const cookies = req.headers.get("cookie");
       const sessionId = parseCookie(cookies)?.sessionId;
-      
+
       if (!sessionId) {
-        throw new UploadError('UNAUTHORIZED', 'Authentication required');
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
-      
+
       const user = await getUserFromSession(sessionId);
       if (!user) {
-        throw new UploadError('UNAUTHORIZED', 'Invalid session');
+        throw new UploadError("UNAUTHORIZED", "Invalid session");
       }
-      
+
       return {
         userId: user.id,
         username: user.username,
       };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Public uploads (no auth)
   publicUpload: upload
     .image()
     .maxSize("2MB")
     // No middleware = public access
-    .paths({ prefix: "public", name: "unique" })
+    .paths({ prefix: "public", name: "unique" }),
 });
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -210,16 +217,16 @@ export type AppUploadRouter = typeof uploadRouter;
 function parseCookie(cookieString: string | null) {
   if (!cookieString) return {};
   return Object.fromEntries(
-    cookieString.split('; ').map(c => {
-      const [key, ...v] = c.split('=');
-      return [key, v.join('=')];
-    })
+    cookieString.split("; ").map((c) => {
+      const [key, ...v] = c.split("=");
+      return [key, v.join("=")];
+    }),
   );
 }
 
 async function getUserFromSession(sessionId: string) {
   // Implement your session validation logic
-  return { id: 'user-123', username: 'demo-user' };
+  return { id: "user-123", username: "demo-user" };
 }
 ```
 
@@ -229,38 +236,49 @@ async function getUserFromSession(sessionId: string) {
 
 ```typescript title="nitro.config.ts"
 export default defineNitroConfig({
-  srcDir: 'server',
+  srcDir: "server",
   routeRules: {
-    '/api/upload/**': { 
+    "/api/upload/**": {
       cors: true,
       headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type'
-      }
-    }
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+      },
+    },
   },
   experimental: {
-    wasm: true
-  }
+    wasm: true,
+  },
 });
 ```
 
 ### Server Entry Point
 
 ```typescript title="server/index.ts"
-import { createApp, defineEventHandler, toNodeListener, toWebRequest } from 'h3';
-import { uploadRouter } from './lib/upload';
+import {
+  createApp,
+  defineEventHandler,
+  toNodeListener,
+  toWebRequest,
+} from "h3";
+import { uploadRouter } from "./lib/upload";
 
 const app = createApp();
 
 // Upload routes
-app.use('/api/upload', defineEventHandler(async (event) => {
-  return uploadRouter.handler(toWebRequest(event));
-}));
+app.use(
+  "/api/upload",
+  defineEventHandler(async (event) => {
+    return uploadRouter.handler(toWebRequest(event));
+  }),
+);
 
 // Health check
-app.use('/health', defineEventHandler(() => ({ status: 'ok' })));
+app.use(
+  "/health",
+  defineEventHandler(() => ({ status: "ok" })),
+);
 
 export default toNodeListener(app);
 ```
@@ -296,14 +314,14 @@ engine.subscribe(() => {
 await engine.upload([...fileInput.files]);
 ```
 
-| Member | Purpose |
-| --- | --- |
-| `upload(files, metadata?)` | Start a batch; resolves when it settles |
-| `getSnapshot()` | Current state — stable reference between changes |
-| `subscribe(listener)` | Register a change listener; returns unsubscribe |
-| `cancel(fileId)` | Abort one in-flight file |
-| `cancelAll()` | Abort every in-flight file |
-| `reset()` | Abort everything and clear state |
+| Member                     | Purpose                                          |
+| -------------------------- | ------------------------------------------------ |
+| `upload(files, metadata?)` | Start a batch; resolves when it settles          |
+| `getSnapshot()`            | Current state — stable reference between changes |
+| `subscribe(listener)`      | Register a change listener; returns unsubscribe  |
+| `cancel(fileId)`           | Abort one in-flight file                         |
+| `cancelAll()`              | Abort every in-flight file                       |
+| `reset()`                  | Abort everything and clear state                 |
 
 ### Vanilla Browser Usage
 
@@ -339,14 +357,14 @@ await engine.upload([...fileInput.files]);
 Nitro is a server framework, so any frontend can sit in front of it. If yours is
 one pushduck ships a binding for, use that instead of the raw engine:
 
-| Frontend | Import |
-| --- | --- |
-| React / Next.js | `pushduck/client` |
-| Vue / Nuxt | `pushduck/vue` |
-| Svelte / SvelteKit | `pushduck/svelte` |
-| SolidJS | `pushduck/solid` |
+| Frontend            | Import                  |
+| ------------------- | ----------------------- |
+| React / Next.js     | `pushduck/client`       |
+| Vue / Nuxt          | `pushduck/vue`          |
+| Svelte / SvelteKit  | `pushduck/svelte`       |
+| SolidJS             | `pushduck/solid`        |
 | React Native / Expo | `pushduck/react-native` |
-| Anything else | `pushduck/core` |
+| Anything else       | `pushduck/core`         |
 
 ### Passing Client Metadata
 
@@ -360,39 +378,40 @@ await engine.upload(files, { albumId: "vacation-2026", visibility: "private" });
   `userId` or `role` — derive those from the authenticated session instead.
 </Callout>
 
-
 ## File Management
 
 ### File API Route
 
 ```typescript title="routes/api/files.get.ts"
-import { defineEventHandler, getQuery, createError } from 'h3';
-import { storage } from '~/lib/upload';
+import { defineEventHandler, getQuery, createError } from "h3";
+import { storage } from "~/lib/upload";
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event);
   // In a real app, take the user from the session, not the query string
   const userId = query.userId as string;
-  
+
   if (!userId) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'User ID required'
+      statusMessage: "User ID required",
     });
   }
-  
+
   // Fetch files from database
   const files = await getFilesForUser(userId);
-  
+
   return {
-    files: await Promise.all(files.map(async (file) => ({
-      id: file.id,
-      name: file.name,
-      // Store `storagePath` and sign on read: a presigned URL expires
-      url: await storage.download.presignedUrl(file.storagePath, 3600),
-      size: file.size,
-      uploadedAt: file.createdAt,
-    }))),
+    files: await Promise.all(
+      files.map(async (file) => ({
+        id: file.id,
+        name: file.name,
+        // Store `storagePath` and sign on read: a presigned URL expires
+        url: await storage.download.presignedUrl(file.storagePath, 3600),
+        size: file.size,
+        uploadedAt: file.createdAt,
+      })),
+    ),
   };
 });
 
@@ -415,42 +434,44 @@ async function getFilesForUser(userId: string): Promise<StoredFile[]> {
 ```html title="public/files.html"
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Files</title>
-</head>
-<body>
-  <div class="container">
-    <h1>My Files</h1>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Files</title>
+  </head>
+  <body>
+    <div class="container">
+      <h1>My Files</h1>
 
-    <div id="upload-area">
-      <input type="file" id="file-input" multiple accept="image/*">
-      <progress id="upload-progress" value="0" max="100"></progress>
+      <div id="upload-area">
+        <input type="file" id="file-input" multiple accept="image/*" />
+        <progress id="upload-progress" value="0" max="100"></progress>
+      </div>
+
+      <div id="files-list">
+        <h2>Uploaded Files</h2>
+        <div id="files-grid"></div>
+      </div>
     </div>
-    
-    <div id="files-list">
-      <h2>Uploaded Files</h2>
-      <div id="files-grid"></div>
-    </div>
-  </div>
 
-  <script type="module">
-    import { createUploadEngine } from "https://esm.sh/pushduck/core";
+    <script type="module">
+      import { createUploadEngine } from "https://esm.sh/pushduck/core";
 
-    async function loadFiles() {
-      try {
-        const response = await fetch('/api/files?userId=current-user');
-        const data = await response.json();
-        
-        const filesGrid = document.getElementById('files-grid');
-        
-        if (data.files.length === 0) {
-          filesGrid.innerHTML = '<p>No files uploaded yet.</p>';
-          return;
-        }
-        
-        filesGrid.innerHTML = data.files.map(file => `
+      async function loadFiles() {
+        try {
+          const response = await fetch("/api/files?userId=current-user");
+          const data = await response.json();
+
+          const filesGrid = document.getElementById("files-grid");
+
+          if (data.files.length === 0) {
+            filesGrid.innerHTML = "<p>No files uploaded yet.</p>";
+            return;
+          }
+
+          filesGrid.innerHTML = data.files
+            .map(
+              (file) => `
           <div class="file-card">
             <h3 title="${file.name}">${file.name}</h3>
             <p>${formatFileSize(file.size)}</p>
@@ -459,47 +480,53 @@ async function getFilesForUser(userId: string): Promise<StoredFile[]> {
               View File
             </a>
           </div>
-        `).join('');
-      } catch (error) {
-        console.error('Failed to load files:', error);
+        `,
+            )
+            .join("");
+        } catch (error) {
+          console.error("Failed to load files:", error);
+        }
       }
-    }
-    
-    function formatFileSize(bytes) {
-      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-      if (bytes === 0) return '0 Bytes';
-      const i = Math.floor(Math.log(bytes) / Math.log(1024));
-      return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
-    }
-    
-    // Initialize the upload engine
-    const engine = createUploadEngine({
-      endpoint: '/api/upload',
-      route: 'imageUpload',
-      onComplete: (files) => {
-        console.log('Files uploaded:', files);
-        loadFiles(); // Refresh file list
-      },
-      onError: (error) => {
-        console.error('Upload error:', error);
-        alert(`Upload failed: ${error.message}`);
+
+      function formatFileSize(bytes) {
+        const sizes = ["Bytes", "KB", "MB", "GB"];
+        if (bytes === 0) return "0 Bytes";
+        const i = Math.floor(Math.log(bytes) / Math.log(1024));
+        return (
+          Math.round((bytes / Math.pow(1024, i)) * 100) / 100 + " " + sizes[i]
+        );
       }
-    });
 
-    engine.subscribe(() => {
-      const { progress, isUploading } = engine.getSnapshot();
-      document.querySelector('#upload-progress').value = progress;
-      document.querySelector('#file-input').disabled = isUploading;
-    });
+      // Initialize the upload engine
+      const engine = createUploadEngine({
+        endpoint: "/api/upload",
+        route: "imageUpload",
+        onComplete: (files) => {
+          console.log("Files uploaded:", files);
+          loadFiles(); // Refresh file list
+        },
+        onError: (error) => {
+          console.error("Upload error:", error);
+          alert(`Upload failed: ${error.message}`);
+        },
+      });
 
-    document.querySelector('#file-input').addEventListener('change', (event) => {
-      engine.upload([...event.target.files]);
-    });
-    
-    // Load files on page load
-    loadFiles();
-  </script>
-</body>
+      engine.subscribe(() => {
+        const { progress, isUploading } = engine.getSnapshot();
+        document.querySelector("#upload-progress").value = progress;
+        document.querySelector("#file-input").disabled = isUploading;
+      });
+
+      document
+        .querySelector("#file-input")
+        .addEventListener("change", (event) => {
+          engine.upload([...event.target.files]);
+        });
+
+      // Load files on page load
+      loadFiles();
+    </script>
+  </body>
 </html>
 ```
 
@@ -559,23 +586,32 @@ NITRO_HOST=0.0.0.0
 ## Performance Benefits
 
 <Cards>
-  <Card title="Universal Deployment" description="Deploy to any platform with unified API" />
-  <Card title="Web Standards" description="No adapter overhead - direct Request/Response usage" />
+  <Card
+    title="Universal Deployment"
+    description="Deploy to any platform with unified API"
+  />
+  <Card
+    title="Web Standards"
+    description="No adapter overhead - direct Request/Response usage"
+  />
   <Card title="Edge Ready" description="Works on edge runtimes and CDNs" />
-  <Card title="Minimal Overhead" description="Lightweight framework with optimal performance" />
+  <Card
+    title="Minimal Overhead"
+    description="Lightweight framework with optimal performance"
+  />
 </Cards>
 
 ## Middleware and Plugins
 
 ```typescript title="middleware/cors.ts"
 export default defineEventHandler(async (event) => {
-  if (event.node.req.url?.startsWith('/api/upload')) {
-    setHeader(event, 'Access-Control-Allow-Origin', '*');
-    setHeader(event, 'Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    setHeader(event, 'Access-Control-Allow-Headers', 'Content-Type');
-    
-    if (getMethod(event) === 'OPTIONS') {
-      return '';
+  if (event.node.req.url?.startsWith("/api/upload")) {
+    setHeader(event, "Access-Control-Allow-Origin", "*");
+    setHeader(event, "Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    setHeader(event, "Access-Control-Allow-Headers", "Content-Type");
+
+    if (getMethod(event) === "OPTIONS") {
+      return "";
     }
   }
 });
@@ -584,10 +620,10 @@ export default defineEventHandler(async (event) => {
 ```typescript title="plugins/database.ts"
 export default async (nitroApp) => {
   // Initialize database connection
-  console.log('Database plugin initialized');
-  
+  console.log("Database plugin initialized");
+
   // Add database to context
-  nitroApp.hooks.hook('request', async (event) => {
+  nitroApp.hooks.hook("request", async (event) => {
     event.context.db = await getDatabase();
   });
 };
@@ -596,12 +632,11 @@ export default async (nitroApp) => {
 ## Troubleshooting
 
 <Callout type="warn">
-  **Common Issues**
-  
-  1. **Route not found**: Ensure your route is `routes/api/upload/[...path].ts`
-  2. **Build errors**: Check that pushduck and h3 are properly installed
-  3. **CORS issues**: Use Nitro's built-in CORS handling or middleware
-  4. **Environment variables**: Make sure they're accessible in your deployment environment
+  **Common Issues** 1. **Route not found**: Ensure your route is
+  `routes/api/upload/[...path].ts` 2. **Build errors**: Check that pushduck and
+  h3 are properly installed 3. **CORS issues**: Use Nitro's built-in CORS
+  handling or middleware 4. **Environment variables**: Make sure they're
+  accessible in your deployment environment
 </Callout>
 
 ### Debug Mode
@@ -625,12 +660,12 @@ which receives `req` and `file`.
 
 ```typescript title="nitro.config.ts"
 export default defineNitroConfig({
-  srcDir: 'server',
-  buildDir: '.nitro',
+  srcDir: "server",
+  buildDir: ".nitro",
   output: {
-    dir: '.output',
-    serverDir: '.output/server',
-    publicDir: '.output/public'
+    dir: ".output",
+    serverDir: ".output/server",
+    publicDir: ".output/public",
   },
   runtimeConfig: {
     awsAccessKeyId: process.env.AWS_ACCESS_KEY_ID,
@@ -639,9 +674,9 @@ export default defineNitroConfig({
     s3BucketName: process.env.S3_BUCKET_NAME,
   },
   experimental: {
-    wasm: true
-  }
+    wasm: true,
+  },
 });
 ```
 
-Nitro/H3 provides an excellent foundation for building universal web applications with pushduck, offering flexibility, performance, and deployment options across any platform while maintaining full compatibility with Web Standards APIs. 
+Nitro/H3 provides an excellent foundation for building universal web applications with pushduck, offering flexibility, performance, and deployment options across any platform while maintaining full compatibility with Web Standards APIs.

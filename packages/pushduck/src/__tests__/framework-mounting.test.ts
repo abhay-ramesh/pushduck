@@ -42,12 +42,15 @@ function buildRouter(options: { requireAuth?: boolean } = {}) {
     .build();
 
   const image = options.requireAuth
-    ? s3.image().maxFileSize("5MB").middleware(async ({ req }) => {
-        if (!req.headers.get("authorization")) {
-          throw new UploadError("UNAUTHORIZED", "Sign in to upload");
-        }
-        return { userId: "u1" };
-      })
+    ? s3
+        .image()
+        .maxFileSize("5MB")
+        .middleware(async ({ req }) => {
+          if (!req.headers.get("authorization")) {
+            throw new UploadError("UNAUTHORIZED", "Sign in to upload");
+          }
+          return { userId: "u1" };
+        })
     : s3.image().maxFileSize("5MB");
 
   return s3.createRouter({ imageUpload: image });
@@ -100,7 +103,7 @@ describe("Web-standard frameworks mount with no adapter", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: PRESIGN_BODY,
-      })
+      }),
     );
   });
 
@@ -115,9 +118,6 @@ describe("Web-standard frameworks mount with no adapter", () => {
     expect((await introspection.json()).routes[0].name).toBe("imageUpload");
   });
 
-
-
-
   it("Cloudflare Workers / Bun — default export fetch", async () => {
     const router = buildRouter();
 
@@ -131,11 +131,10 @@ describe("Web-standard frameworks mount with no adapter", () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: PRESIGN_BODY,
-        })
-      )
+        }),
+      ),
     );
   });
-
 });
 
 // ========================================
@@ -149,7 +148,7 @@ describe("Nuxt / Nitro mounts via h3", () => {
 
     const app = new H3();
     app.all("/api/upload", (event: { req: Request }) =>
-      router.handler(event.req)
+      router.handler(event.req),
     );
 
     const handler = toWebHandler(app);
@@ -160,8 +159,8 @@ describe("Nuxt / Nitro mounts via h3", () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: PRESIGN_BODY,
-        })
-      )
+        }),
+      ),
     );
 
     void serve;
@@ -210,7 +209,7 @@ describe("Express adapter", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: PRESIGN_BODY,
-      })
+      }),
     );
   });
 
@@ -272,7 +271,7 @@ describe("Express adapter — authentication", () => {
           authorization: "Bearer token",
         },
         body: PRESIGN_BODY,
-      })
+      }),
     );
   });
 });
@@ -308,7 +307,7 @@ describe("Fastify adapter", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: PRESIGN_BODY,
-      })
+      }),
     );
   });
 
@@ -345,12 +344,12 @@ describe("Next.js adapters", () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: PRESIGN_BODY,
-        })
-      )
+        }),
+      ),
     );
 
     expect(
-      (await GET(new Request("http://localhost/api/upload") as never)).status
+      (await GET(new Request("http://localhost/api/upload") as never)).status,
     ).toBe(200);
   });
 
@@ -365,11 +364,11 @@ describe("Next.js adapters", () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: PRESIGN_BODY,
-        })
-      )
+        }),
+      ),
     );
     expect((await GET(new Request("http://localhost/api/upload"))).status).toBe(
-      200
+      200,
     );
   });
 });

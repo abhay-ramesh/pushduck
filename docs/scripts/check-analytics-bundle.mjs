@@ -17,13 +17,17 @@ import { join } from "node:path";
 // too, not only Vercel's, where the variables are already in the environment.
 const require = createRequire(import.meta.url);
 const { loadEnvConfig } = require(
-  require.resolve("@next/env", { paths: [require.resolve("next/package.json")] })
+  require.resolve("@next/env", {
+    paths: [require.resolve("next/package.json")],
+  }),
 );
 loadEnvConfig(process.cwd());
 
 const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 if (!key) {
-  console.log("[analytics] NEXT_PUBLIC_POSTHOG_KEY not set; skipping bundle check.");
+  console.log(
+    "[analytics] NEXT_PUBLIC_POSTHOG_KEY not set; skipping bundle check.",
+  );
   process.exit(0);
 }
 
@@ -39,13 +43,15 @@ function* files(dir) {
 
 for (const file of files(STATIC)) {
   if (readFileSync(file, "utf8").includes(key)) {
-    console.log(`[analytics] posthog.init found in ${file.slice(STATIC.length + 1)}`);
+    console.log(
+      `[analytics] posthog.init found in ${file.slice(STATIC.length + 1)}`,
+    );
     process.exit(0);
   }
 }
 
 console.error(
   "[analytics] NEXT_PUBLIC_POSTHOG_KEY is set but appears in no client chunk.\n" +
-    "instrumentation-client.ts was not bundled, so the site would record nothing."
+    "instrumentation-client.ts was not bundled, so the site would record nothing.",
 );
 process.exit(1);

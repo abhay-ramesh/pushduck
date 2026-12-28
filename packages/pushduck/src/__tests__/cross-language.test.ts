@@ -41,13 +41,14 @@ async function reachable(url: string): Promise<boolean> {
 }
 
 const available =
-  (await reachable(GO_SERVER)) && (await reachable(`${MINIO}/minio/health/live`));
+  (await reachable(GO_SERVER)) &&
+  (await reachable(`${MINIO}/minio/health/live`));
 
 if (!available) {
   console.warn(
     `[cross-language] Go server or MinIO unreachable — suite SKIPPED.\n` +
       `  cd packages/pushduck-go && go run ./cmd/minio-server\n` +
-      `  bun run minio`
+      `  bun run minio`,
   );
 }
 

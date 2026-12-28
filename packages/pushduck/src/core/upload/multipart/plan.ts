@@ -71,7 +71,7 @@ export class FileTooLargeForMultipartError extends Error {
   override readonly name = "FileTooLargeForMultipartError";
   constructor(readonly fileSize: number) {
     super(
-      `File of ${fileSize} bytes exceeds the maximum object size of ${MAX_OBJECT_SIZE} bytes`
+      `File of ${fileSize} bytes exceeds the maximum object size of ${MAX_OBJECT_SIZE} bytes`,
     );
   }
 }
@@ -88,7 +88,7 @@ export class FileTooLargeForMultipartError extends Error {
  */
 export function shouldUseMultipart(
   fileSize: number,
-  options: MultipartPlanOptions = {}
+  options: MultipartPlanOptions = {},
 ): boolean {
   const limits = options.limits ?? UNIVERSAL_LIMITS;
   const threshold = options.threshold ?? DEFAULT_MULTIPART_THRESHOLD;
@@ -112,7 +112,7 @@ export function shouldUseMultipart(
  */
 export function choosePartSize(
   fileSize: number,
-  options: MultipartPlanOptions = {}
+  options: MultipartPlanOptions = {},
 ): number {
   const limits = options.limits ?? UNIVERSAL_LIMITS;
 
@@ -148,7 +148,7 @@ export function choosePartSize(
  */
 export function planMultipart(
   fileSize: number,
-  options: MultipartPlanOptions = {}
+  options: MultipartPlanOptions = {},
 ): MultipartPlan {
   const partSize = choosePartSize(fileSize, options);
 
@@ -185,7 +185,7 @@ export function planMultipart(
 export function partRange(
   partNumber: number,
   partSize: number,
-  totalSize: number
+  totalSize: number,
 ): PartPlan {
   const start = (partNumber - 1) * partSize;
   const end = Math.min(start + partSize, totalSize);

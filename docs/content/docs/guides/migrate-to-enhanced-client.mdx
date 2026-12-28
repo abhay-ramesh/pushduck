@@ -37,11 +37,8 @@ Upgrade to the new property-based client API for enhanced type safety, better de
   title="Better Developer Experience"
   description="IntelliSense shows all available endpoints"
 >
-  ```typescript 
-  // ✅ Typing `upload.` lists all your endpoints: 
-  // imageUpload, documentUpload, videoUpload... 
-  // ^ No more guessing endpoint names 
-  ```
+  ```typescript // ✅ Typing `upload.` lists all your endpoints: // imageUpload,
+  documentUpload, videoUpload... // ^ No more guessing endpoint names ```
 </Card>
 
   <Card
@@ -378,13 +375,13 @@ Upgrade to the new property-based client API for enhanced type safety, better de
 
 ### API Comparison
 
-| Feature            | Hook-Based API            | Property-Based API          |
-| ------------------ | ------------------------- | --------------------------- |
-| **Type Safety**    | Checked with `<AppRouter>` | Always checked             |
-| **IntelliSense**   | Limited autocomplete      | Full endpoint autocomplete  |
-| **Refactoring**    | Manual find/replace       | Automatic TypeScript errors |
-| **Endpoint**       | Per hook, defaults to `/api/s3-upload` | Set once on the client |
-| **Learning Curve** | Familiar React pattern    | New property-based pattern  |
+| Feature            | Hook-Based API                         | Property-Based API          |
+| ------------------ | -------------------------------------- | --------------------------- |
+| **Type Safety**    | Checked with `<AppRouter>`             | Always checked              |
+| **IntelliSense**   | Limited autocomplete                   | Full endpoint autocomplete  |
+| **Refactoring**    | Manual find/replace                    | Automatic TypeScript errors |
+| **Endpoint**       | Per hook, defaults to `/api/s3-upload` | Set once on the client      |
+| **Learning Curve** | Familiar React pattern                 | New property-based pattern  |
 
 ### Callback Handling
 
@@ -409,6 +406,7 @@ Upgrade to the new property-based client API for enhanced type safety, better de
     ```
 
     Callbacks go to the route call. The second argument of `uploadFiles` is metadata for your server middleware.
+
   </Tab>
 </Tabs>
 

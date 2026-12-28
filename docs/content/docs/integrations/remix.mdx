@@ -15,7 +15,9 @@ import { File, Folder, Files } from "fumadocs-ui/components/files";
 Remix is a full-stack React framework focused on web standards and modern UX. It uses Web Standards APIs and provides server-side rendering with client-side hydration. Since Remix uses standard `Request`/`Response` objects, pushduck handlers work directly without any adapters!
 
 <Callout type="info">
-  **Web Standards Native**: Remix loader and action functions use Web Standard `Request`/`Response` objects, making pushduck integration straightforward with zero overhead.
+  **Web Standards Native**: Remix loader and action functions use Web Standard
+  `Request`/`Response` objects, making pushduck integration straightforward with
+  zero overhead.
 </Callout>
 
 ## Quick Setup
@@ -52,6 +54,7 @@ Remix is a full-stack React framework focused on web standards and modern UX. It
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -70,6 +73,7 @@ Remix is a full-stack React framework focused on web standards and modern UX. It
       return uploadRouter.handler(request);
     }
     ```
+
   </Step>
 </Steps>
 
@@ -92,14 +96,14 @@ export async function action({ request }: ActionFunctionArgs) {
 
 // Method 2: Method-specific handlers (if you need different logic)
 export async function loader({ request }: LoaderFunctionArgs) {
-  if (request.method === 'GET') {
+  if (request.method === "GET") {
     return uploadRouter.handlers.GET(request);
   }
   throw new Response("Method not allowed", { status: 405 });
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-  if (request.method === 'POST') {
+  if (request.method === "POST") {
     return uploadRouter.handlers.POST(request);
   }
   throw new Response("Method not allowed", { status: 405 });
@@ -115,31 +119,31 @@ import { uploadRouter } from "~/lib/upload";
 // Handle CORS for cross-origin requests
 export async function loader({ request }: LoaderFunctionArgs) {
   // Handle preflight requests
-  if (request.method === 'OPTIONS') {
+  if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 200,
       headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type',
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
       },
     });
   }
-  
+
   const response = await uploadRouter.handler(request);
-  
+
   // Add CORS headers
-  response.headers.set('Access-Control-Allow-Origin', '*');
-  
+  response.headers.set("Access-Control-Allow-Origin", "*");
+
   return response;
 }
 
 export async function action({ request }: ActionFunctionArgs) {
   const response = await uploadRouter.handler(request);
-  
+
   // Add CORS headers
-  response.headers.set('Access-Control-Allow-Origin', '*');
-  
+  response.headers.set("Access-Control-Allow-Origin", "*");
+
   return response;
 }
 ```
@@ -149,18 +153,18 @@ export async function action({ request }: ActionFunctionArgs) {
 ### Authentication with Remix
 
 ```typescript title="app/lib/upload.ts"
-import { createUploadConfig, UploadError } from 'pushduck/server';
-import { getSession } from '~/sessions';
+import { createUploadConfig, UploadError } from "pushduck/server";
+import { getSession } from "~/sessions";
 
 export const { upload, storage } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -171,24 +175,27 @@ export const uploadRouter = upload.createRouter({
     .middleware(async ({ req }) => {
       const cookie = req.headers.get("Cookie");
       const session = await getSession(cookie);
-      
+
       if (!session.has("userId")) {
         throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
-      
+
       return {
         userId: session.get("userId"),
         username: session.get("username"),
       };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Public uploads (no auth)
   publicUpload: upload
     .image()
     .maxSize("2MB")
     // No middleware = public access
-    .paths({ prefix: "public", name: "unique" })
+    .paths({ prefix: "public", name: "unique" }),
 });
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -287,7 +294,6 @@ await uploadFiles(selectedFiles, {
   server middleware, and never trust client-provided identity claims such as
   `userId` or `role` — derive those from the authenticated session instead.
 </Callout>
-
 
 ## File Management
 
@@ -438,6 +444,7 @@ export default function FilesPage() {
 
     CMD ["npm", "start"]
     ```
+
   </Tab>
   
   <Tab value="Railway">
@@ -474,9 +481,18 @@ DATABASE_URL=your-database-url
 ## Performance Benefits
 
 <Cards>
-  <Card title="Progressive Enhancement" description="Works without JavaScript, enhances with it" />
-  <Card title="Web Standards" description="No adapter overhead - direct Request/Response usage" />
-  <Card title="Nested Routing" description="Efficient data loading with nested routes" />
+  <Card
+    title="Progressive Enhancement"
+    description="Works without JavaScript, enhances with it"
+  />
+  <Card
+    title="Web Standards"
+    description="No adapter overhead - direct Request/Response usage"
+  />
+  <Card
+    title="Nested Routing"
+    description="Efficient data loading with nested routes"
+  />
   <Card title="Edge Ready" description="Works on edge runtimes and CDNs" />
 </Cards>
 
@@ -507,8 +523,8 @@ export function AdvancedUpload() {
         <div className="mt-4">
           <progress value={progress ?? 0} max={100} className="w-full" />
           <p className="text-sm text-gray-600">
-            {Math.round(progress ?? 0)}% at {formatUploadSpeed(uploadSpeed ?? 0)},{" "}
-            {formatETA(eta ?? 0)} left
+            {Math.round(progress ?? 0)}% at{" "}
+            {formatUploadSpeed(uploadSpeed ?? 0)}, {formatETA(eta ?? 0)} left
           </p>
         </div>
       )}
@@ -529,10 +545,10 @@ export async function action({ request }: ActionFunctionArgs) {
   const formData = await request.formData();
   const title = formData.get("title") as string;
   const description = formData.get("description") as string;
-  
+
   // Handle form submission with file uploads
   // Files are already uploaded via pushduck, just save metadata
-  
+
   return redirect("/files");
 }
 
@@ -544,7 +560,7 @@ export default function UploadForm() {
   return (
     <div className="max-w-2xl mx-auto p-6">
       <h1 className="text-2xl font-bold mb-6">Upload Files</h1>
-      
+
       <Form method="post" className="space-y-6">
         <div>
           <label htmlFor="title" className="block text-sm font-medium mb-2">
@@ -558,9 +574,12 @@ export default function UploadForm() {
             className="w-full p-3 border border-gray-300 rounded-lg"
           />
         </div>
-        
+
         <div>
-          <label htmlFor="description" className="block text-sm font-medium mb-2">
+          <label
+            htmlFor="description"
+            className="block text-sm font-medium mb-2"
+          >
             Description
           </label>
           <textarea
@@ -570,14 +589,12 @@ export default function UploadForm() {
             className="w-full p-3 border border-gray-300 rounded-lg"
           />
         </div>
-        
+
         <div>
-          <label className="block text-sm font-medium mb-2">
-            Files
-          </label>
+          <label className="block text-sm font-medium mb-2">Files</label>
           <FileUpload />
         </div>
-        
+
         <button
           type="submit"
           disabled={isSubmitting}
@@ -594,12 +611,10 @@ export default function UploadForm() {
 ## Troubleshooting
 
 <Callout type="warn">
-  **Common Issues**
-  
-  1. **Route not found**: Ensure your route is `app/routes/api.upload.$.tsx`
-  2. **Build errors**: Check that pushduck is properly installed
-  3. **Session issues**: Make sure your session configuration is correct
-  4. **CORS errors**: Add proper CORS headers in your resource routes
+  **Common Issues** 1. **Route not found**: Ensure your route is
+  `app/routes/api.upload.$.tsx` 2. **Build errors**: Check that pushduck is
+  properly installed 3. **Session issues**: Make sure your session configuration
+  is correct 4. **CORS errors**: Add proper CORS headers in your resource routes
 </Callout>
 
 ### Debug Mode
@@ -638,4 +653,4 @@ export const { getSession, commitSession, destroySession } =
   });
 ```
 
-Remix provides an excellent foundation for building full-stack React applications with pushduck, combining the power of React with Web Standards APIs and progressive enhancement for optimal user experience. 
+Remix provides an excellent foundation for building full-stack React applications with pushduck, combining the power of React with Web Standards APIs and progressive enhancement for optimal user experience.

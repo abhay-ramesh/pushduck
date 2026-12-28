@@ -98,7 +98,7 @@ binds the scoped key.
 
 `http.Handler` is the interface net/http, chi and gorilla already speak, and
 gin and echo wrap it in a line. Where the JavaScript package needs an
-adapter for Express and Fastify, here the router *is* the integration.
+adapter for Express and Fastify, here the router _is_ the integration.
 
 <Tabs items={["net/http", "chi", "gin", "echo", "gorilla"]}>
 
@@ -155,9 +155,10 @@ r.Handle("/api/upload", router)
   because a handler that consulted its own mount path would break exactly one
   of those and pass the rest.
 
-  `gin.WrapH` and `echo.WrapHandler` are those frameworks' own documented
-  adapters for an `http.Handler`; adding two web frameworks as test
-  dependencies to a package that has none would cost more than it proves.
+`gin.WrapH` and `echo.WrapHandler` are those frameworks' own documented
+adapters for an `http.Handler`; adding two web frameworks as test
+dependencies to a package that has none would cost more than it proves.
+
 </Callout>
 
 ## The frontend is unchanged
@@ -176,16 +177,16 @@ and reads the bytes back byte-identical.
 
 ## What is supported
 
-| | |
-| --- | --- |
-| Presign, complete, introspection | yes |
-| Multipart uploads | yes — init, sign, complete, abort, list |
-| Resume after interruption | yes, verified against real storage |
-| Completion tokens | yes |
-| Key scoping (`WithStoragePath`) | yes |
-| Temporary credentials (STS) | yes |
-| S3-compatible providers | yes — R2, MinIO, Spaces, path-style addressing |
-| Resume across server restarts | no server-side session store yet |
+|                                  |                                                |
+| -------------------------------- | ---------------------------------------------- |
+| Presign, complete, introspection | yes                                            |
+| Multipart uploads                | yes — init, sign, complete, abort, list        |
+| Resume after interruption        | yes, verified against real storage             |
+| Completion tokens                | yes                                            |
+| Key scoping (`WithStoragePath`)  | yes                                            |
+| Temporary credentials (STS)      | yes                                            |
+| S3-compatible providers          | yes — R2, MinIO, Spaces, path-style addressing |
+| Resume across server restarts    | no server-side session store yet               |
 
 Behaviour is pinned by the shared [conformance suite](/docs/protocol#conformance),
 which this server passes in full — the same 23 cases the TypeScript and Python

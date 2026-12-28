@@ -203,7 +203,7 @@ describe("Phase 1: Global State Independence", () => {
               region: "us-east-1",
               bucket: `bucket-${i}`,
             })
-            .build()
+            .build(),
         );
       }
 

@@ -65,13 +65,16 @@ export async function GET(request: NextRequest) {
         ]);
 
         // Analyze the file structure
-        const filesByPrefix = files.reduce((acc, file) => {
-          const parts = file.key.split("/");
-          const prefix = parts.length > 1 ? parts[0] : "root";
-          if (!acc[prefix]) acc[prefix] = [];
-          acc[prefix].push(file.key);
-          return acc;
-        }, {} as Record<string, string[]>);
+        const filesByPrefix = files.reduce(
+          (acc, file) => {
+            const parts = file.key.split("/");
+            const prefix = parts.length > 1 ? parts[0] : "root";
+            if (!acc[prefix]) acc[prefix] = [];
+            acc[prefix].push(file.key);
+            return acc;
+          },
+          {} as Record<string, string[]>,
+        );
 
         return NextResponse.json({
           success: true,
@@ -96,7 +99,7 @@ export async function GET(request: NextRequest) {
             error:
               "Unknown operation. Use: connection, list-all, list-directories, analyze-structure",
           },
-          { status: 400 }
+          { status: 400 },
         );
     }
   } catch (error) {
@@ -107,7 +110,7 @@ export async function GET(request: NextRequest) {
         error: error instanceof Error ? error.message : "Unknown error",
         operation,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

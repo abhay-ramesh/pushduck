@@ -10,19 +10,11 @@
 
 import type { UploadConfig } from "../config/upload-config";
 import { UploadError } from "../errors";
-import {
-  S3FileSchema,
-  type S3FileConstraints,
-  type S3Schema,
-} from "../schema";
-import type {
-  S3FileMetadata,
-  S3LifecycleContext,
-  S3Route,
-} from "./router-v2";
+import { S3FileSchema, type S3FileConstraints, type S3Schema } from "../schema";
+import type { S3FileMetadata, S3LifecycleContext, S3Route } from "./router-v2";
 
 type Hook<TExtra = unknown> = (
-  ctx: S3LifecycleContext<any> & TExtra
+  ctx: S3LifecycleContext<any> & TExtra,
 ) => Promise<void> | void;
 
 export interface EffectiveRoute {
@@ -37,7 +29,7 @@ export interface EffectiveRoute {
 
 export function effectiveRoute(
   route: S3Route<any, any>,
-  config: UploadConfig
+  config: UploadConfig,
 ): EffectiveRoute {
   const own = route._getConfig();
   const { hooks, defaults } = config;
@@ -51,7 +43,8 @@ export function effectiveRoute(
 
       for (const schema of fallback ? [fallback, own.schema] : [own.schema]) {
         const result = await schema.validate(probe);
-        if (!result.success) return result.error?.message || "Validation failed";
+        if (!result.success)
+          return result.error?.message || "Validation failed";
       }
       return null;
     },
@@ -64,7 +57,7 @@ export function effectiveRoute(
     onStart: both(hooks?.onUploadStart, own.onStart ?? own.onUploadStart),
     onComplete: both(
       hooks?.onUploadComplete,
-      own.onComplete ?? own.onUploadComplete
+      own.onComplete ?? own.onUploadComplete,
     ),
     onError: both(hooks?.onUploadError, own.onError ?? own.onUploadError),
   };
@@ -73,7 +66,7 @@ export function effectiveRoute(
 /** Refuses routes that `security.requireAuth` says must not exist. */
 export function assertAuthenticated(
   routes: Record<string, S3Route<any, any>>,
-  config: UploadConfig
+  config: UploadConfig,
 ): void {
   if (!config.security?.requireAuth) return;
 
@@ -85,7 +78,7 @@ export function assertAuthenticated(
   throw new UploadError(
     "CONFIG_INVALID",
     `security.requireAuth is set, but these routes have no middleware to ` +
-      `authenticate anyone: ${open.join(", ")}. Add .middleware() to each.`
+      `authenticate anyone: ${open.join(", ")}. Add .middleware() to each.`,
   );
 }
 
@@ -96,7 +89,10 @@ export function assertAuthenticated(
  * only browsers send one, and a script can claim any. This keeps other sites
  * from using a visitor's session; it does not authenticate the caller.
  */
-export function assertAllowedOrigin(request: Request, config: UploadConfig): void {
+export function assertAllowedOrigin(
+  request: Request,
+  config: UploadConfig,
+): void {
   const allowed = config.security?.allowedOrigins;
   const origin = request.headers.get("origin");
   if (!allowed || !origin) return;
@@ -130,7 +126,7 @@ function matchesOrigin(origin: string, pattern: string): boolean {
 /** The config's limits this route leaves unset, or null when it sets them all. */
 function defaultConstraints(
   schema: S3Schema,
-  defaults: UploadConfig["defaults"]
+  defaults: UploadConfig["defaults"],
 ): S3FileSchema | null {
   const own: S3FileConstraints =
     schema instanceof S3FileSchema ? schema._getConstraints() : {};
@@ -151,7 +147,7 @@ function defaultConstraints(
 
 function both<T>(
   global: ((ctx: any) => Promise<void> | void) | undefined,
-  own: ((ctx: T) => Promise<void> | void) | undefined
+  own: ((ctx: T) => Promise<void> | void) | undefined,
 ): (ctx: T) => Promise<void> {
   return async (ctx) => {
     await global?.(ctx);
@@ -159,6 +155,8 @@ function both<T>(
   };
 }
 
-function isRecordOrNothing(value: unknown): value is Record<string, unknown> | undefined {
+function isRecordOrNothing(
+  value: unknown,
+): value is Record<string, unknown> | undefined {
   return value == null || (typeof value === "object" && !Array.isArray(value));
 }

@@ -109,7 +109,7 @@ import { UploadError } from "pushduck/server";
 throw new UploadError(
   "QUOTA_EXCEEDED",
   `Daily upload limit of ${limit} reached`,
-  { meta: { limit, resetsAt: endOfDay() } }
+  { meta: { limit, resetsAt: endOfDay() } },
 );
 ```
 

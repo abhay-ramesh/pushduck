@@ -28,9 +28,9 @@
  *
  *   return (
  *     <div>
- *       <input 
- *         type="file" 
- *         onChange={(e) => uploadFiles(Array.from(e.target.files || []))} 
+ *       <input
+ *         type="file"
+ *         onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
  *       />
  *       {isUploading && <div>Uploading...</div>}
  *     </div>
@@ -48,10 +48,10 @@
  *
  *   return (
  *     <div>
- *       <input 
- *         type="file" 
+ *       <input
+ *         type="file"
  *         multiple
- *         onChange={(e) => uploadFiles(Array.from(e.target.files || []))} 
+ *         onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
  *       />
  *     </div>
  *   );

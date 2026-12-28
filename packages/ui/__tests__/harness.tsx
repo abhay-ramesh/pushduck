@@ -13,7 +13,7 @@ import { vi } from "bun:test";
 export function makeFile(
   name = "photo.jpg",
   size = 1000,
-  type = "image/jpeg"
+  type = "image/jpeg",
 ): File {
   return new File([new Uint8Array(size)], name, { type });
 }
@@ -35,7 +35,10 @@ export function installFetch(options: { fail?: boolean } = {}) {
           code: "FORBIDDEN",
           detail: "Not allowed",
         }),
-        { status: 403, headers: { "Content-Type": "application/problem+json" } }
+        {
+          status: 403,
+          headers: { "Content-Type": "application/problem+json" },
+        },
       );
     }
 
@@ -100,7 +103,7 @@ export function installFetch(options: { fail?: boolean } = {}) {
 /** True when a presign request was issued — i.e. an upload really started. */
 export function presignWasCalled(fetchMock: ReturnType<typeof vi.fn>): boolean {
   return fetchMock.mock.calls.some((call) =>
-    String(call[0]).includes("action=presign")
+    String(call[0]).includes("action=presign"),
   );
 }
 

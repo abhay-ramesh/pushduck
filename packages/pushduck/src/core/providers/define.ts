@@ -139,7 +139,7 @@ export interface ProviderDefinition<TConfig extends BaseProviderConfig> {
    */
   readonly derive?: (
     resolved: TConfig,
-    input: Partial<TConfig>
+    input: Partial<TConfig>,
   ) => Partial<TConfig>;
   /** Options that must be non-empty once defaults and derivation are done. */
   readonly required: readonly (keyof TConfig & string)[];
@@ -162,7 +162,7 @@ export interface ProviderDefinition<TConfig extends BaseProviderConfig> {
  * checked against its config type where it is written.
  */
 export function defineProvider<TConfig extends BaseProviderConfig>(
-  definition: ProviderDefinition<TConfig>
+  definition: ProviderDefinition<TConfig>,
 ): ProviderDefinition<TConfig> {
   return definition;
 }
@@ -178,8 +178,11 @@ export function defineProvider<TConfig extends BaseProviderConfig>(
  * reach the same host.
  */
 export function objectApiUrl(
-  target: Pick<StorageTarget, "endpoint" | "bucket" | "region" | "forcePathStyle">,
-  rawKey: string
+  target: Pick<
+    StorageTarget,
+    "endpoint" | "bucket" | "region" | "forcePathStyle"
+  >,
+  rawKey: string,
 ): string {
   // A literal "+" is the case that matters: aws4fetch canonicalises it as a
   // space while S3 reads it as "+", so a key containing "+" failed every
@@ -208,7 +211,7 @@ export function objectApiUrl(
 export function encodeRfc3986(value: string): string {
   return encodeURIComponent(value).replace(
     /[!'()*]/g,
-    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
   );
 }
 
@@ -299,7 +302,7 @@ const FIELD_LABELS: Record<string, string> = {
  */
 export function checkProviderConfig<TConfig extends BaseProviderConfig>(
   definition: ProviderDefinition<TConfig>,
-  config: TConfig
+  config: TConfig,
 ): string[] {
   const errors: string[] = [];
 
@@ -318,7 +321,7 @@ export function checkProviderConfig<TConfig extends BaseProviderConfig>(
     typeof forcePathStyle !== "boolean"
   ) {
     errors.push(
-      `forcePathStyle must be true or false, got ${JSON.stringify(forcePathStyle)} — convert environment strings, e.g. process.env.S3_FORCE_PATH_STYLE === "true"`
+      `forcePathStyle must be true or false, got ${JSON.stringify(forcePathStyle)} — convert environment strings, e.g. process.env.S3_FORCE_PATH_STYLE === "true"`,
     );
   }
 
@@ -329,7 +332,7 @@ export function checkProviderConfig<TConfig extends BaseProviderConfig>(
   for (const field of definition.required) {
     if (!config[field]) {
       errors.push(
-        `${definition.name} ${FIELD_LABELS[field] ?? field} is required`
+        `${definition.name} ${FIELD_LABELS[field] ?? field} is required`,
       );
     }
   }

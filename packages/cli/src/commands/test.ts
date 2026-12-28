@@ -33,7 +33,7 @@ export async function testCommand(options: TestOptions = {}) {
       if (works) {
         console.log(chalk.green("✓ Connection test successful"));
         console.log(
-          chalk.green("\nYour upload configuration is working correctly!")
+          chalk.green("\nYour upload configuration is working correctly!"),
         );
       } else {
         console.log(chalk.red("Connection test failed"));
@@ -42,12 +42,12 @@ export async function testCommand(options: TestOptions = {}) {
 
     if (!found) {
       console.log(
-        chalk.yellow("No valid credentials found in environment variables")
+        chalk.yellow("No valid credentials found in environment variables"),
       );
       console.log(
         chalk.gray(
-          "Make sure your .env.local file contains the required variables"
-        )
+          "Make sure your .env.local file contains the required variables",
+        ),
       );
     }
   } catch (error) {

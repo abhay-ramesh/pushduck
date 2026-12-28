@@ -52,7 +52,7 @@ const raw = execFileSync(
     "--no-merges",
     `--pretty=format:%H${FIELD}%s${FIELD}%b${RECORD}`,
   ],
-  { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
+  { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
 );
 
 const commits = raw
@@ -155,7 +155,7 @@ if (suppressed > 0) {
     `<sub>${suppressed} chore, CI, build and test commit${
       suppressed === 1 ? "" : "s"
     } omitted.</sub>`,
-    ""
+    "",
   );
 }
 

@@ -1,8 +1,8 @@
 import {
-    BucketLocationConstraint,
-    CreateBucketCommand,
-    HeadBucketCommand,
-    S3Client,
+  BucketLocationConstraint,
+  CreateBucketCommand,
+  HeadBucketCommand,
+  S3Client,
 } from "@aws-sdk/client-s3";
 import chalk from "chalk";
 import {
@@ -20,12 +20,7 @@ import ora from "ora";
 import { putBucketCors } from "./cors";
 
 export type ProviderType =
-  | "aws"
-  | "cloudflare-r2"
-  | "digitalocean"
-  | "minio"
-  | "neon"
-  | "gcs";
+  "aws" | "cloudflare-r2" | "digitalocean" | "minio" | "neon" | "gcs";
 
 export interface ProviderConfig {
   type: ProviderType;
@@ -153,11 +148,7 @@ const PROVIDER_INFO = {
   gcs: {
     name: "Google Cloud Storage",
     description: "Advanced features, ML integration",
-    envVars: [
-      "GCS_ACCESS_KEY_ID",
-      "GCS_SECRET_ACCESS_KEY",
-      "GCS_BUCKET",
-    ],
+    envVars: ["GCS_ACCESS_KEY_ID", "GCS_SECRET_ACCESS_KEY", "GCS_BUCKET"],
     regions: [
       { name: "us-central1", value: "us-central1", description: "US Central" },
       {
@@ -195,7 +186,7 @@ const REGISTRY_KEY: Record<ProviderType, RegistryProviderType> = {
  */
 export function resolveTarget(
   credentials: Partial<ProviderCredentials>,
-  provider: ProviderType
+  provider: ProviderType,
 ): StorageTarget {
   const key = REGISTRY_KEY[provider];
   const accepted = new Set<string>(PROVIDERS[key].fields);
@@ -211,7 +202,7 @@ export function resolveTarget(
       endpoint: credentials.endpoint,
       accountId: credentials.accountId,
       jurisdiction: credentials.jurisdiction,
-    }).filter(([option, value]) => accepted.has(option) && value)
+    }).filter(([option, value]) => accepted.has(option) && value),
   );
 
   return toStorageTarget(createProvider(key, options as never));
@@ -241,7 +232,7 @@ export function s3ClientFor(target: StorageTarget): S3Client {
 }
 
 export async function selectProvider(
-  skipSelection?: ProviderType
+  skipSelection?: ProviderType,
 ): Promise<ProviderType> {
   if (skipSelection && Object.keys(PROVIDER_INFO).includes(skipSelection)) {
     return skipSelection;
@@ -271,14 +262,16 @@ export async function selectProvider(
   console.log(chalk.blue("Why " + selectedInfo.name + "?"));
   console.log(chalk.gray("   • " + selectedInfo.description));
   console.log(
-    chalk.gray("   • Need help choosing? https://pushduck.org/docs/providers\n")
+    chalk.gray(
+      "   • Need help choosing? https://pushduck.org/docs/providers\n",
+    ),
   );
 
   return provider;
 }
 
 export async function detectExistingCredentials(
-  provider: ProviderType
+  provider: ProviderType,
 ): Promise<Partial<ProviderCredentials>> {
   const credentials: Partial<ProviderCredentials> = {};
 
@@ -353,7 +346,7 @@ export const PROVIDER_TYPES = Object.keys(PROVIDER_INFO) as ProviderType[];
  * considered; otherwise the first with a key pair and a bucket.
  */
 export async function findConfiguredProvider(
-  provider?: ProviderType
+  provider?: ProviderType,
 ): Promise<
   { provider: ProviderType; credentials: ProviderCredentials } | undefined
 > {
@@ -386,7 +379,7 @@ export async function findConfiguredProvider(
 
 export async function promptForMissingCredentials(
   provider: ProviderType,
-  existing: Partial<ProviderCredentials>
+  existing: Partial<ProviderCredentials>,
 ): Promise<ProviderCredentials> {
   const providerInfo = PROVIDER_INFO[provider];
   const questions = [];
@@ -479,7 +472,7 @@ export async function promptForMissingCredentials(
  * constraint is omitted for them too.
  */
 function toCreateBucketConfiguration(
-  region: string
+  region: string,
 ): { LocationConstraint: BucketLocationConstraint } | undefined {
   if (region === "us-east-1" || !isBucketLocationConstraint(region)) {
     return undefined;
@@ -488,16 +481,14 @@ function toCreateBucketConfiguration(
 }
 
 function isBucketLocationConstraint(
-  region: string
+  region: string,
 ): region is BucketLocationConstraint {
-  return (Object.values(BucketLocationConstraint) as string[]).includes(
-    region
-  );
+  return (Object.values(BucketLocationConstraint) as string[]).includes(region);
 }
 
 export async function createS3Bucket(
   credentials: ProviderCredentials,
-  provider: ProviderType
+  provider: ProviderType,
 ): Promise<boolean> {
   const spinner = ora("Creating S3 bucket...").start();
 
@@ -508,7 +499,7 @@ export async function createS3Bucket(
     // Check if bucket already exists
     try {
       await s3Client.send(
-        new HeadBucketCommand({ Bucket: credentials.bucket })
+        new HeadBucketCommand({ Bucket: credentials.bucket }),
       );
       spinner.succeed("Bucket already exists");
       return true;
@@ -521,7 +512,7 @@ export async function createS3Bucket(
       new CreateBucketCommand({
         Bucket: credentials.bucket,
         CreateBucketConfiguration: toCreateBucketConfiguration(target.region),
-      })
+      }),
     );
 
     spinner.succeed("Bucket created successfully");
@@ -538,8 +529,13 @@ export async function createS3Bucket(
         console.log(chalk.green("✓ CORS configured for browser uploads"));
       } catch (error) {
         console.log(chalk.yellow("⚠ Could not set the bucket's CORS rules"));
-        console.log(chalk.gray(`  ${error instanceof Error ? error.message : String(error)}`));
-        if (cors.permissionHint) console.log(chalk.gray(`  ${cors.permissionHint}`));
+        console.log(
+          chalk.gray(
+            `  ${error instanceof Error ? error.message : String(error)}`,
+          ),
+        );
+        if (cors.permissionHint)
+          console.log(chalk.gray(`  ${cors.permissionHint}`));
       }
     } else {
       console.log(chalk.yellow("⚠ Set the bucket's CORS rules yourself:"));
@@ -556,7 +552,7 @@ export async function createS3Bucket(
 
 export async function testConnection(
   credentials: ProviderCredentials,
-  provider: ProviderType
+  provider: ProviderType,
 ): Promise<boolean> {
   const spinner = ora("Testing S3 connection...").start();
 
@@ -576,7 +572,7 @@ export async function testConnection(
 
 export function generateEnvVariables(
   credentials: ProviderCredentials,
-  provider: ProviderType
+  provider: ProviderType,
 ): Record<string, string> {
   const env: Record<string, string> = {};
 

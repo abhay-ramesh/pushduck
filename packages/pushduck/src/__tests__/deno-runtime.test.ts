@@ -44,7 +44,7 @@ async function denoAvailable(): Promise<boolean> {
 const available = await denoAvailable();
 if (!available) {
   console.warn(
-    "[deno-runtime] `deno` not found on PATH — suite SKIPPED. Install from https://deno.land"
+    "[deno-runtime] `deno` not found on PATH — suite SKIPPED. Install from https://deno.land",
   );
 }
 
@@ -58,8 +58,8 @@ async function runFixture(): Promise<Check[]> {
       "deno",
       [
         "run",
-      // Deno would otherwise write a deno.lock tracking every package.json here.
-      "--no-lock",
+        // Deno would otherwise write a deno.lock tracking every package.json here.
+        "--no-lock",
         // Narrowly scoped on purpose. If the library ever needs a permission
         // it does not need today — filesystem writes, subprocesses — this
         // fails rather than quietly widening what pushduck requires of a Deno
@@ -69,7 +69,7 @@ async function runFixture(): Promise<Check[]> {
         "--allow-read",
         FIXTURE,
       ],
-      { timeout: 120_000, maxBuffer: 10 * 1024 * 1024, env }
+      { timeout: 120_000, maxBuffer: 10 * 1024 * 1024, env },
     ));
   } catch (error) {
     const failure = error as { stdout?: string; stderr?: string };
@@ -77,7 +77,7 @@ async function runFixture(): Promise<Check[]> {
     if (!stdout.includes("__RESULTS__")) {
       throw new Error(
         `Deno fixture did not run: ${failure.stderr?.slice(0, 2000) ?? String(error)}`,
-        { cause: error }
+        { cause: error },
       );
     }
   }
@@ -99,7 +99,7 @@ function check(name: string) {
   const found = results.find((result) => result.name === name);
   if (!found) {
     throw new Error(
-      `No such check: "${name}". Ran: ${results.map((r) => r.name).join(", ")}`
+      `No such check: "${name}". Ran: ${results.map((r) => r.name).join(", ")}`,
     );
   }
   return found;
@@ -130,7 +130,7 @@ describe.skipIf(!available)("Deno runtime", () => {
 
   it("maps a rejecting middleware to 401 under Deno", () => {
     expect(check("Deno.serve — middleware rejection maps to 401").ok).toBe(
-      true
+      true,
     );
   });
 
@@ -161,11 +161,11 @@ describe.skipIf(!available)("client bundle portability", () => {
     // `deno info` resolves the whole transitive graph, so this catches an
     // import added three modules deep in a file nobody thought of as
     // client-side.
-    const { stdout } = await run(
-      "deno",
-      ["info", "--json", CLIENT_ENTRY],
-      { timeout: 120_000, maxBuffer: 20 * 1024 * 1024, env }
-    );
+    const { stdout } = await run("deno", ["info", "--json", CLIENT_ENTRY], {
+      timeout: 120_000,
+      maxBuffer: 20 * 1024 * 1024,
+      env,
+    });
 
     const graph = JSON.parse(stdout) as {
       modules?: Array<{ specifier: string }>;

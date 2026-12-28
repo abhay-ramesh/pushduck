@@ -9,7 +9,7 @@ import { generateEnvVariables } from "./provider-setup";
 function resolveImportPath(
   projectInfo: ProjectInfo,
   targetPath: string, // e.g., "lib/upload-config"
-  fromDir: string // the importing file's folder, e.g. "src/app/api/upload"
+  fromDir: string, // the importing file's folder, e.g. "src/app/api/upload"
 ): string {
   const { pathMappings, useSrcDir } = projectInfo;
 
@@ -52,7 +52,7 @@ function resolveImportPath(
     const componentsDir = useSrcDir ? "src/components" : "components";
     targetFullPath = path.join(
       componentsDir,
-      targetPath.replace(/^components\//, "")
+      targetPath.replace(/^components\//, ""),
     );
   } else if (targetPath.startsWith("app/")) {
     // For app imports (like app/api/upload/route)
@@ -82,7 +82,7 @@ interface GenerateFilesOptions {
 }
 
 export async function generateFiles(
-  options: GenerateFilesOptions
+  options: GenerateFilesOptions,
 ): Promise<void> {
   const {
     projectInfo,
@@ -107,7 +107,7 @@ export async function generateFiles(
 async function createApiRoute(
   projectInfo: ProjectInfo,
   apiPath: string,
-  verbose?: boolean
+  verbose?: boolean,
 ): Promise<void> {
   const { rootDir, router, typescript, useSrcDir } = projectInfo;
   const ext = typescript ? "ts" : "js";
@@ -121,7 +121,7 @@ async function createApiRoute(
     const uploadConfigImport = resolveImportPath(
       projectInfo,
       "lib/upload-config",
-      `${appDir}${apiPath}`
+      `${appDir}${apiPath}`,
     );
     content = `import { upload } from ${uploadConfigImport};
 
@@ -134,7 +134,7 @@ export const { GET, POST } = uploadRouter.handlers;
     const uploadConfigImport = resolveImportPath(
       projectInfo,
       "lib/upload-config",
-      path.dirname(`${pagesDir}${apiPath}`)
+      path.dirname(`${pagesDir}${apiPath}`),
     );
     content = `import { toNextJsPagesHandler } from "pushduck/adapters/nextjs-pages";
 import { upload } from ${uploadConfigImport};
@@ -190,7 +190,7 @@ async function createUploadConfig(
   projectInfo: ProjectInfo,
   provider: ProviderType,
   credentials: ProviderCredentials,
-  verbose?: boolean
+  verbose?: boolean,
 ): Promise<void> {
   const { rootDir, typescript, useSrcDir } = projectInfo;
   const ext = typescript ? "ts" : "js";
@@ -226,7 +226,7 @@ export const { upload, storage } = createUploadConfig()
 async function createUploadClient(
   projectInfo: ProjectInfo,
   apiPath: string,
-  verbose?: boolean
+  verbose?: boolean,
 ): Promise<void> {
   const { rootDir, typescript, router, useSrcDir } = projectInfo;
   const ext = typescript ? "ts" : "js";
@@ -238,7 +238,7 @@ async function createUploadClient(
     routePath = resolveImportPath(
       projectInfo,
       `app${apiPath}/route`,
-      `${libDir}`
+      `${libDir}`,
     );
   } else {
     // For pages router, use relative import
@@ -278,7 +278,7 @@ export const upload = createUploadClient({
 
 async function createComponents(
   projectInfo: ProjectInfo,
-  verbose?: boolean
+  verbose?: boolean,
 ): Promise<void> {
   const { rootDir, typescript, useSrcDir } = projectInfo;
   const ext = typescript ? "tsx" : "jsx";
@@ -287,7 +287,7 @@ async function createComponents(
   // Enhanced Upload Zone with better UX
   const uploadZonePath = path.join(
     rootDir,
-    `${componentsDir}/upload-zone.${ext}`
+    `${componentsDir}/upload-zone.${ext}`,
   );
   const uploadZoneContent = `"use client";
 
@@ -295,8 +295,8 @@ import { useCallback } from "react";
 import { useDropzone } from "react-dropzone";
 
 ${
-    typescript
-      ? `interface UploadZoneProps {
+  typescript
+    ? `interface UploadZoneProps {
   onDrop: (files: File[]) => void;
   disabled?: boolean;
   className?: string;
@@ -305,8 +305,8 @@ ${
 }
 
 `
-      : ""
-  }export function UploadZone({ 
+    : ""
+}export function UploadZone({ 
   onDrop, 
   disabled, 
   className, 
@@ -362,16 +362,16 @@ ${
 import { formatETA, formatUploadSpeed } from "pushduck";
 
 ${
-    typescript
-      ? `import type { S3UploadedFile } from "pushduck/client";
+  typescript
+    ? `import type { S3UploadedFile } from "pushduck/client";
 
 interface FileListProps {
   files: S3UploadedFile[];
 }
 
 `
-      : ""
-  }export function FileList({ files }${typescript ? ": FileListProps" : ""}) {
+    : ""
+}export function FileList({ files }${typescript ? ": FileListProps" : ""}) {
   if (!files.length) return null;
 
   return (
@@ -450,10 +450,10 @@ interface FileListProps {
 
   if (verbose) {
     console.log(
-      chalk.gray(`  Created: ${path.relative(rootDir, uploadZonePath)}`)
+      chalk.gray(`  Created: ${path.relative(rootDir, uploadZonePath)}`),
     );
     console.log(
-      chalk.gray(`  Created: ${path.relative(rootDir, fileListPath)}`)
+      chalk.gray(`  Created: ${path.relative(rootDir, fileListPath)}`),
     );
   }
 }
@@ -461,7 +461,7 @@ interface FileListProps {
 async function createExamplePage(
   projectInfo: ProjectInfo,
   apiPath: string,
-  verbose?: boolean
+  verbose?: boolean,
 ): Promise<void> {
   const { rootDir, router, typescript, useSrcDir } = projectInfo;
   const ext = typescript ? "tsx" : "jsx";
@@ -482,25 +482,25 @@ async function createExamplePage(
         ? `src/app/upload`
         : `app/upload`
       : useSrcDir
-      ? `src/pages`
-      : `pages`;
+        ? `src/pages`
+        : `pages`;
 
   const uploadClientImport = resolveImportPath(
     projectInfo,
     "lib/upload-client",
-    currentDir
+    currentDir,
   );
 
   const uploadZoneImport = resolveImportPath(
     projectInfo,
     "components/ui/upload-zone",
-    currentDir
+    currentDir,
   );
 
   const fileListImport = resolveImportPath(
     projectInfo,
     "components/ui/file-list",
-    currentDir
+    currentDir,
   );
 
   const content = `"use client";
@@ -698,7 +698,7 @@ async function updateEnvFile(
   projectInfo: ProjectInfo,
   provider: ProviderType,
   credentials: ProviderCredentials,
-  verbose?: boolean
+  verbose?: boolean,
 ): Promise<void> {
   const { rootDir } = projectInfo;
   const envPath = path.join(rootDir, ".env.local");
@@ -748,7 +748,7 @@ function getProviderConfigKey(provider: ProviderType): string {
 
 function getProviderEnvVars(
   provider: ProviderType,
-  credentials: ProviderCredentials
+  credentials: ProviderCredentials,
 ): string {
   switch (provider) {
     case "aws":

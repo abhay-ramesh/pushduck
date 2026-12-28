@@ -1,3 +1,7 @@
+[fmt]
+# Prettier's defaults. Generated: the compiled shadcn registry.
+ignorePatterns = ["packages/ui/public/"]
+
 [lint]
 # Also runs the rules that need types, such as no-floating-promises.
 typeAware = true
@@ -27,7 +31,12 @@ files = ["**/__tests__/**", "**/*.test.ts", "**/*.test.tsx", "**/*.test-d.ts"]
 
 [lint.overrides.rules]
 # vi.mock() is hoisted, and returns a promise nobody awaits.
-"@typescript-eslint/no-floating-promises" = ["error", { allowForKnownSafeCalls = [{ from = "package", package = "bun-types", name = "mock" }] }]
+"@typescript-eslint/no-floating-promises" = [
+  "error",
+  { allowForKnownSafeCalls = [
+    { from = "package", package = "bun-types", name = "mock" },
+  ] },
+]
 # Vue composables are named like React hooks and follow none of their rules.
 "react-hooks/rules-of-hooks" = "off"
 # Asserting that a detached method is a function is the point of some tests.

@@ -34,7 +34,7 @@ describe("FileList — empty state", () => {
 
   it("prefers custom empty content", () => {
     const { getByText, queryByText } = render(
-      <FileList files={[]} emptyContent={<p>Nothing here yet</p>} />
+      <FileList files={[]} emptyContent={<p>Nothing here yet</p>} />,
     );
     expect(getByText("Nothing here yet")).toBeTruthy();
     expect(queryByText("No files selected")).toBeNull();
@@ -49,7 +49,7 @@ describe("FileList — status", () => {
 
   it("shows progress while uploading", () => {
     const { getByText } = render(
-      <FileList files={[file({ status: "uploading", progress: 42 })]} />
+      <FileList files={[file({ status: "uploading", progress: 42 })]} />,
     );
     expect(getByText("Uploading... 42%")).toBeTruthy();
   });
@@ -58,22 +58,22 @@ describe("FileList — status", () => {
     // `file.progress || 0` renders 0 correctly; the risk is the *bar*, which
     // is gated on `typeof progress === "number"` and would vanish on `||`.
     const { getByText, container } = render(
-      <FileList files={[file({ status: "uploading", progress: 0 })]} />
+      <FileList files={[file({ status: "uploading", progress: 0 })]} />,
     );
     expect(getByText("Uploading... 0%")).toBeTruthy();
 
     const bar = [...container.querySelectorAll("div")].find(
-      (div) => div.style.width !== ""
+      (div) => div.style.width !== "",
     );
     expect(bar?.style.width).toBe("0%");
   });
 
   it("clamps a progress value outside 0-100", () => {
     const { container } = render(
-      <FileList files={[file({ status: "uploading", progress: 140 })]} />
+      <FileList files={[file({ status: "uploading", progress: 140 })]} />,
     );
     const bar = [...container.querySelectorAll("div")].find(
-      (div) => div.style.width !== ""
+      (div) => div.style.width !== "",
     );
     expect(bar?.style.width).toBe("100%");
   });
@@ -84,7 +84,7 @@ describe("FileList — status", () => {
         files={[
           file({ status: "success", url: "https://cdn.example.com/photo.jpg" }),
         ]}
-      />
+      />,
     );
 
     expect(getByText("Uploaded")).toBeTruthy();
@@ -97,21 +97,21 @@ describe("FileList — status", () => {
 
   it("omits the link when a successful file has no url", () => {
     const { queryByRole } = render(
-      <FileList files={[file({ status: "success" })]} />
+      <FileList files={[file({ status: "success" })]} />,
     );
     expect(queryByRole("link")).toBeNull();
   });
 
   it("shows the specific error, not a generic one", () => {
     const { getAllByText } = render(
-      <FileList files={[file({ status: "error", error: "File too large" })]} />
+      <FileList files={[file({ status: "error", error: "File too large" })]} />,
     );
     expect(getAllByText("File too large").length).toBeGreaterThan(0);
   });
 
   it("falls back to a generic message when the error has no text", () => {
     const { getByText } = render(
-      <FileList files={[file({ status: "error" })]} />
+      <FileList files={[file({ status: "error" })]} />,
     );
     expect(getByText("Upload failed")).toBeTruthy();
   });
@@ -145,7 +145,7 @@ describe("FileList — controls", () => {
           file({ id: "c", name: "c.jpg" }),
         ]}
         onRemove={onRemove}
-      />
+      />,
     );
 
     fireEvent.click(getAllByTitle("Remove file")[1]);
@@ -156,7 +156,7 @@ describe("FileList — controls", () => {
 
   it("hides remove buttons when removal is disallowed", () => {
     const { queryAllByTitle } = render(
-      <FileList files={[file()]} allowRemove={false} />
+      <FileList files={[file()]} allowRemove={false} />,
     );
     expect(queryAllByTitle("Remove file")).toHaveLength(0);
   });
@@ -167,7 +167,7 @@ describe("FileList — controls", () => {
       <FileList
         files={[file({ id: "x", status: "error", error: "Network error" })]}
         onRetry={onRetry}
-      />
+      />,
     );
 
     fireEvent.click(getByText("Retry"));
@@ -176,14 +176,14 @@ describe("FileList — controls", () => {
 
   it("does not offer retry on a successful file", () => {
     const { queryByText } = render(
-      <FileList files={[file({ status: "success" })]} onRetry={vi.fn()} />
+      <FileList files={[file({ status: "success" })]} onRetry={vi.fn()} />,
     );
     expect(queryByText("Retry")).toBeNull();
   });
 
   it("does not offer retry when no handler is given", () => {
     const { queryByText } = render(
-      <FileList files={[file({ status: "error", error: "Nope" })]} />
+      <FileList files={[file({ status: "error", error: "Nope" })]} />,
     );
     expect(queryByText("Retry")).toBeNull();
   });
@@ -193,13 +193,16 @@ describe("FileList — custom rendering", () => {
   it("uses renderFile for every item, with its index", () => {
     const { getByText } = render(
       <FileList
-        files={[file({ id: "a", name: "a.jpg" }), file({ id: "b", name: "b.jpg" })]}
+        files={[
+          file({ id: "a", name: "a.jpg" }),
+          file({ id: "b", name: "b.jpg" }),
+        ]}
         renderFile={(item, index) => (
           <span>
             {index}:{item.name}
           </span>
         )}
-      />
+      />,
     );
 
     expect(getByText("0:a.jpg")).toBeTruthy();
@@ -213,7 +216,7 @@ describe("FileList — custom rendering", () => {
           file({ id: "a", name: "a.jpg" }),
           file({ id: "b", name: "b.jpg" }),
         ]}
-      />
+      />,
     );
     expect(getAllByTitle("Remove file")).toHaveLength(2);
   });

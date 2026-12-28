@@ -15,12 +15,16 @@ import { File, Folder, Files } from "fumadocs-ui/components/files";
 tRPC enables end-to-end typesafe APIs with excellent TypeScript integration. With pushduck, you use **tRPC for storage operations** (listing, deleting, metadata) while **file uploads happen through your framework's routes** using pushduck handlers. This gives you the best of both worlds: framework-native uploads with type-safe storage management.
 
 <Callout type="info">
-  **Separation of Concerns**: File uploads use your framework's native upload routes with pushduck handlers, while tRPC procedures handle all storage-related CRUD operations using pushduck's storage API for full type safety.
+  **Separation of Concerns**: File uploads use your framework's native upload
+  routes with pushduck handlers, while tRPC procedures handle all
+  storage-related CRUD operations using pushduck's storage API for full type
+  safety.
 </Callout>
 
 ## Architecture Overview
 
-<Mermaid diagram={`
+<Mermaid
+  diagram={`
 graph TD
     A[Client Upload Component] --> B[Framework Upload Route]
     A --> C[tRPC Storage Procedures]
@@ -33,7 +37,8 @@ graph TD
     
     B --> G[File Upload Success]
     G --> C
-`} />
+`}
+/>
 
 ## Quick Setup
 
@@ -102,6 +107,7 @@ graph TD
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -247,6 +253,7 @@ graph TD
 
     export type AppRouter = typeof appRouter;
     ```
+
   </Step>
 
   <Step>
@@ -292,6 +299,7 @@ graph TD
         ```
       </Tab>
     </Tabs>
+
   </Step>
 
   <Step>
@@ -353,13 +361,14 @@ graph TD
         ```
       </Tab>
     </Tabs>
+
   </Step>
 </Steps>
 
 ## Client-Side Usage
 
 Uploads bypass tRPC entirely — bytes go straight to storage via presigned URLs —
-while tRPC owns everything *around* them: listing, deleting, metadata, and
+while tRPC owns everything _around_ them: listing, deleting, metadata, and
 permissions. On the client that means the pushduck hook sits alongside your
 tRPC hooks, and the two are joined by React Query cache invalidation.
 
@@ -431,7 +440,11 @@ import { trpc } from "~/utils/trpc";
 export function UploadMutation() {
   const utils = trpc.useUtils();
 
-  const { mutate: upload, isPending, error } = useMutation({
+  const {
+    mutate: upload,
+    isPending,
+    error,
+  } = useMutation({
     mutationFn: (files: File[]) =>
       uploadFiles({
         files,
@@ -467,13 +480,14 @@ export function UploadMutation() {
 <Callout type="info">
   **Which one should I use?**
 
-  - **`useUploadRoute`** — the hook owns per-file state, progress, speed, ETA,
-    and cancellation. Fewest moving parts for an upload-centric UI.
-  - **`uploadFiles` + `useMutation`** — your async-state library owns loading
-    and errors, so uploads inherit your existing retry, error-boundary, and
-    devtools setup. Track per-file progress yourself via `onFileStateChange`.
+- **`useUploadRoute`** — the hook owns per-file state, progress, speed, ETA,
+  and cancellation. Fewest moving parts for an upload-centric UI.
+- **`uploadFiles` + `useMutation`** — your async-state library owns loading
+  and errors, so uploads inherit your existing retry, error-boundary, and
+  devtools setup. Track per-file progress yourself via `onFileStateChange`.
 
-  Both drive the same engine, so behaviour is identical.
+Both drive the same engine, so behaviour is identical.
+
 </Callout>
 
 #### Resolve vs. reject
@@ -481,14 +495,13 @@ export function UploadMutation() {
 `uploadFiles` distinguishes two kinds of failure, which is what makes it behave
 correctly under `useMutation`:
 
-| Outcome | Result |
-| --- | --- |
+| Outcome                                                          | Result                                                                    |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Batch could not run — auth rejected, route missing, network down | **Rejects** with `UploadBatchError`, so `onError` fires and retries apply |
-| Some files failed, others succeeded | **Resolves** with `{ files, failedFiles }` |
+| Some files failed, others succeeded                              | **Resolves** with `{ files, failedFiles }`                                |
 
 Partial failure resolves deliberately: those bytes are already in storage, and
 throwing would discard the successful uploads along with the failed ones.
-
 
 ### Upload and Manage Together
 
@@ -555,7 +568,6 @@ export function FileManager() {
 Because `files` from the hook already carries per-file status and progress, you
 usually do not need optimistic updates for the upload itself — render the hook's
 state during the upload and the invalidated tRPC query afterwards.
-
 
 ## Authentication Integration
 
@@ -711,7 +723,7 @@ export const filesRouter = router({
         name: z.string(),
         size: z.number(),
         contentType: z.string(),
-      })
+      }),
     )
     .mutation(async ({ input, ctx }) => {
       return db.file.create({ data: { ...input, userId: ctx.user.id } });
@@ -719,12 +731,11 @@ export const filesRouter = router({
 });
 ```
 
-
 ## Real-time Updates with Subscriptions
 
 ```typescript title="server/trpc.ts"
-import { observable } from '@trpc/server/observable';
-import { EventEmitter } from 'events';
+import { observable } from "@trpc/server/observable";
+import { EventEmitter } from "events";
 
 const fileEventEmitter = new EventEmitter();
 
@@ -733,54 +744,72 @@ export const appRouter = t.router({
     // ... other procedures
 
     // Real-time file updates
-    onUpdate: protectedProcedure
-      .subscription(({ ctx }) => {
-        return observable<{ type: 'uploaded' | 'deleted'; file: any }>((emit) => {
-          const onFileEvent = (data: any) => {
-            // Only emit events for this user's files
-            if (data.userId === ctx.user.id) {
-              emit.next(data);
-            }
-          };
-          
-          fileEventEmitter.on('file:event', onFileEvent);
-          
-          return () => {
-            fileEventEmitter.off('file:event', onFileEvent);
-          };
-        });
-      }),
+    onUpdate: protectedProcedure.subscription(({ ctx }) => {
+      return observable<{ type: "uploaded" | "deleted"; file: any }>((emit) => {
+        const onFileEvent = (data: any) => {
+          // Only emit events for this user's files
+          if (data.userId === ctx.user.id) {
+            emit.next(data);
+          }
+        };
+
+        fileEventEmitter.on("file:event", onFileEvent);
+
+        return () => {
+          fileEventEmitter.off("file:event", onFileEvent);
+        };
+      });
+    }),
   }),
 });
 
 // Emit events from upload completion
-export const emitFileEvent = (type: 'uploaded' | 'deleted', file: any, userId: string) => {
-  fileEventEmitter.emit('file:event', { type, file, userId });
+export const emitFileEvent = (
+  type: "uploaded" | "deleted",
+  file: any,
+  userId: string,
+) => {
+  fileEventEmitter.emit("file:event", { type, file, userId });
 };
 ```
 
 ## Performance Benefits
 
 <Cards>
-  <Card title="Type Safety" description="Full TypeScript support for all storage operations" />
-  <Card title="Optimistic Updates" description="Fast UI updates with automatic rollback on errors" />
-  <Card title="Efficient Queries" description="React Query integration with caching and deduplication" />
-  <Card title="Real-time Sync" description="WebSocket subscriptions for live file updates" />
+  <Card
+    title="Type Safety"
+    description="Full TypeScript support for all storage operations"
+  />
+  <Card
+    title="Optimistic Updates"
+    description="Fast UI updates with automatic rollback on errors"
+  />
+  <Card
+    title="Efficient Queries"
+    description="React Query integration with caching and deduplication"
+  />
+  <Card
+    title="Real-time Sync"
+    description="WebSocket subscriptions for live file updates"
+  />
 </Cards>
 
 ## Key Advantages
 
 ### **Clear Separation**
+
 - **Uploads**: Framework-native routes with pushduck handlers
 - **Storage Operations**: Type-safe tRPC procedures with pushduck storage API
 - **Client**: Framework upload hooks + tRPC queries/mutations
 
 ### **Best of Both Worlds**
+
 - **Framework-optimized uploads** (progress, validation, middleware)
 - **Type-safe storage management** (list, delete, search, metadata)
 - **Unified developer experience** with consistent patterns
 
 ### **Scalable Architecture**
+
 - **Independent scaling** of upload and API operations
 - **Flexible deployment** (separate services if needed)
 - **Framework agnostic** storage operations
@@ -788,12 +817,11 @@ export const emitFileEvent = (type: 'uploaded' | 'deleted', file: any, userId: s
 ## Troubleshooting
 
 <Callout type="warn">
-  **Common Issues**
-  
-  1. **Mixed responsibilities**: Don't try to handle uploads in tRPC procedures - use framework routes
-  2. **Type mismatches**: Ensure storage operations use the same config as upload routes
-  3. **Authentication**: Sync auth between upload middleware and tRPC context
-  4. **CORS**: Configure CORS for both `/api/trpc` and `/api/upload` endpoints
+  **Common Issues** 1. **Mixed responsibilities**: Don't try to handle uploads
+  in tRPC procedures - use framework routes 2. **Type mismatches**: Ensure
+  storage operations use the same config as upload routes 3. **Authentication**:
+  Sync auth between upload middleware and tRPC context 4. **CORS**: Configure
+  CORS for both `/api/trpc` and `/api/upload` endpoints
 </Callout>
 
 ### Debug Mode
@@ -806,11 +834,11 @@ export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2", {
     // ... your options
   })
-  .debug(process.env.NODE_ENV === 'development')
+  .debug(process.env.NODE_ENV === "development")
   .build();
 ```
 
 Debug mode also puts internal error details in responses, so keep it off in
 production. To log procedure calls, use tRPC's own `loggerLink` on the client.
 
-This architecture gives you **framework-native file uploads** with **type-safe storage management**, combining the strengths of both pushduck and tRPC for a superior developer experience. 
+This architecture gives you **framework-native file uploads** with **type-safe storage management**, combining the strengths of both pushduck and tRPC for a superior developer experience.

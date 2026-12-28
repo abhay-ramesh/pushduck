@@ -164,12 +164,14 @@ describe("actions share one signature across bindings", () => {
       files: unknown[];
       failedFiles: unknown[];
     }>();
-    expectTypeOf(vue.uploadFilesAsync([])).resolves.toEqualTypeOf<UploadFilesResult>();
     expectTypeOf(
-      svelte.uploadFilesAsync([])
+      vue.uploadFilesAsync([]),
     ).resolves.toEqualTypeOf<UploadFilesResult>();
     expectTypeOf(
-      solid.uploadFilesAsync([])
+      svelte.uploadFilesAsync([]),
+    ).resolves.toEqualTypeOf<UploadFilesResult>();
+    expectTypeOf(
+      solid.uploadFilesAsync([]),
     ).resolves.toEqualTypeOf<UploadFilesResult>();
   });
 
@@ -313,12 +315,14 @@ describe("hooks get the same context with or without middleware", () => {
     // A hook set before .middleware() once had a narrower, hand-written
     // context: no storagePath, publicUrl or uploadId, only their deprecated
     // predecessors, though every one of them is passed at runtime.
-    s3.image().onComplete(({ storagePath, publicUrl, presignedUrl, uploadId }) => {
-      expectTypeOf(storagePath).toEqualTypeOf<string | undefined>();
-      expectTypeOf(publicUrl).toEqualTypeOf<string | undefined>();
-      expectTypeOf(presignedUrl).toEqualTypeOf<string | undefined>();
-      expectTypeOf(uploadId).toEqualTypeOf<string | undefined>();
-    });
+    s3.image().onComplete(
+      ({ storagePath, publicUrl, presignedUrl, uploadId }) => {
+        expectTypeOf(storagePath).toEqualTypeOf<string | undefined>();
+        expectTypeOf(publicUrl).toEqualTypeOf<string | undefined>();
+        expectTypeOf(presignedUrl).toEqualTypeOf<string | undefined>();
+        expectTypeOf(uploadId).toEqualTypeOf<string | undefined>();
+      },
+    );
     s3.file().onError(({ error, storagePath }) => {
       expectTypeOf(error).toEqualTypeOf<Error>();
       expectTypeOf(storagePath).toEqualTypeOf<string | undefined>();

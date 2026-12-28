@@ -14,7 +14,9 @@ import { Steps, Step } from "fumadocs-ui/components/steps";
 Client-side metadata allows you to pass contextual information from your UI directly to the server during file uploads. This enables dynamic file organization, categorization, and processing based on user selections and application state.
 
 <Callout type="success">
-**New Feature:** As of v0.1.23, you can now pass metadata from the client when calling `uploadFiles()`. This metadata flows through to your middleware, lifecycle hooks, and path generation functions.
+  **New Feature:** As of v0.1.23, you can now pass metadata from the client when
+  calling `uploadFiles()`. This metadata flows through to your middleware,
+  lifecycle hooks, and path generation functions.
 </Callout>
 
 ## Why Use Client Metadata?
@@ -347,6 +349,7 @@ export function CMSMediaUpload() {
 **⚠️ CRITICAL: Client metadata is UNTRUSTED user input.**
 
 Never trust identity claims, permissions, or security-related data from the client. Always validate and extract identity from authenticated sessions on the server.
+
 </Callout>
 
 ### DON'T: Trust Client Identity
@@ -544,7 +547,7 @@ uploadFiles(files, {
   albumId: selectedAlbum.id,
   albumName: selectedAlbum.name,
   tags: selectedTags,
-  visibility: albumSettings.defaultVisibility
+  visibility: albumSettings.defaultVisibility,
 });
 ```
 
@@ -557,7 +560,7 @@ uploadFiles(files, {
   folderPath: currentFolder.fullPath,
   category: documentCategory,
   confidential: isConfidential,
-  expiresAt: expirationDate
+  expiresAt: expirationDate,
 });
 ```
 
@@ -566,10 +569,10 @@ uploadFiles(files, {
 ```typescript
 // Pass asset type and purpose
 uploadFiles(files, {
-  assetType: 'profile-picture',
-  purpose: 'avatar',
-  aspectRatio: '1:1',
-  previousAssetId: currentAvatar?.id // For cleanup
+  assetType: "profile-picture",
+  purpose: "avatar",
+  aspectRatio: "1:1",
+  previousAssetId: currentAvatar?.id, // For cleanup
 });
 ```
 
@@ -579,9 +582,9 @@ uploadFiles(files, {
 // Pass form context with uploads
 uploadFiles(files, {
   formId: formSubmission.id,
-  formType: 'contact',
-  attachmentType: 'supporting-document',
-  relatedTo: formData.ticketId
+  formType: "contact",
+  attachmentType: "supporting-document",
+  relatedTo: formData.ticketId,
 });
 ```
 
@@ -592,24 +595,24 @@ uploadFiles(files, {
 ```typescript
 const handleUpload = (files: File[]) => {
   const metadata: any = {
-    uploadSource: 'web-app',
-    timestamp: Date.now()
+    uploadSource: "web-app",
+    timestamp: Date.now(),
   };
-  
+
   // Conditionally add metadata
   if (selectedAlbum) {
     metadata.albumId = selectedAlbum.id;
   }
-  
+
   if (tags.length > 0) {
     metadata.tags = tags;
   }
-  
+
   if (isAdminUser) {
-    metadata.priority = 'high';
+    metadata.priority = "high";
     metadata.skipModeration = true;
   }
-  
+
   uploadFiles(files, metadata);
 };
 ```
@@ -711,15 +714,15 @@ Handle metadata-related errors gracefully:
 ```typescript
 const { uploadFiles } = upload.imageUpload({
   onError: (error) => {
-    if (error.message.includes('album')) {
-      toast.error('Selected album is invalid or you don\'t have access');
+    if (error.message.includes("album")) {
+      toast.error("Selected album is invalid or you don't have access");
       resetAlbumSelection();
-    } else if (error.message.includes('metadata')) {
-      toast.error('Invalid upload settings. Please try again.');
+    } else if (error.message.includes("metadata")) {
+      toast.error("Invalid upload settings. Please try again.");
     } else {
-      toast.error('Upload failed: ' + error.message);
+      toast.error("Upload failed: " + error.message);
     }
-  }
+  },
 });
 ```
 
@@ -820,4 +823,3 @@ The feature is **100% backward compatible** - existing code continues to work wi
     description="Authentication and authorization best practices"
   />
 </Cards>
-

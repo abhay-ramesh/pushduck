@@ -34,7 +34,7 @@ export function toNextJsPagesHandler(handlers: {
 }) {
   return async (
     req: NextApiRequestLike,
-    res: NextApiResponseLike
+    res: NextApiResponseLike,
   ): Promise<void> => {
     try {
       const method = req.method as "GET" | "POST";
@@ -105,7 +105,7 @@ function convertNextApiRequestToWebRequest(req: NextApiRequestLike): Request {
  */
 async function convertWebResponseToNextApiResponse(
   response: Response,
-  res: NextApiResponseLike
+  res: NextApiResponseLike,
 ): Promise<void> {
   // Set status code
   res.status(response.status);

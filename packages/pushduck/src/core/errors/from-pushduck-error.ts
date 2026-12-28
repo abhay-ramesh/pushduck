@@ -14,11 +14,12 @@
  * act on the difference.
  */
 
+import { isPushduckError, type PushduckErrorCode } from "../types/errors";
 import {
-  isPushduckError,
-  type PushduckErrorCode,
-} from "../types/errors";
-import { toUploadError, UploadError, type UploadErrorCode } from "./upload-error";
+  toUploadError,
+  UploadError,
+  type UploadErrorCode,
+} from "./upload-error";
 
 /**
  * Internal code → the code the caller is told.
@@ -69,7 +70,7 @@ const CODE_MAP: Record<PushduckErrorCode, UploadErrorCode> = {
  */
 export function normalizeServerError(
   value: unknown,
-  fallbackCode: UploadErrorCode = "INTERNAL_ERROR"
+  fallbackCode: UploadErrorCode = "INTERNAL_ERROR",
 ): UploadError {
   if (isPushduckError(value)) {
     const code = CODE_MAP[value.code] ?? "INTERNAL_ERROR";

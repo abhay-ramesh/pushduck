@@ -49,7 +49,7 @@ const { upload, config } = createUploadConfig()
   .build();
 
 // Export the configured instances
-export { upload }; 
+export { upload };
 ```
 
 ### 3. API Route (`app/api/s3-upload/route.ts`)
@@ -60,7 +60,10 @@ The API route imports the pre-configured instances:
 import { upload } from "../../../upload";
 
 const s3Router = upload.createRouter({
-  imageUpload: upload.image().maxSize("5MB").accept(["image/jpeg", "image/png"]),
+  imageUpload: upload
+    .image()
+    .maxSize("5MB")
+    .accept(["image/jpeg", "image/png"]),
   documentUpload: upload.file().maxSize("10MB").accept(["application/pdf"]),
 });
 

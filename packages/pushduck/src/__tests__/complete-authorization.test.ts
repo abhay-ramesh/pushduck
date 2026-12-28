@@ -79,31 +79,36 @@ const FILE = { name: "photo.jpg", size: 1000, type: "image/jpeg" };
  */
 async function presigned(
   router: { handler: (request: Request) => Promise<Response> },
-  count = 1
+  count = 1,
 ): Promise<Array<{ key: string; completionToken: string }>> {
   const response = await router.handler(
-    new Request("http://localhost/api/upload?route=imageUpload&action=presign", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        authorization: "Bearer valid-token",
+    new Request(
+      "http://localhost/api/upload?route=imageUpload&action=presign",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          authorization: "Bearer valid-token",
+        },
+        body: JSON.stringify({
+          files: Array.from({ length: count }, () => FILE),
+        }),
       },
-      body: JSON.stringify({
-        files: Array.from({ length: count }, () => FILE),
-      }),
-    })
+    ),
   );
 
   const body = await response.json();
-  return body.results.map((result: { key: string; completionToken: string }) => ({
-    key: result.key,
-    completionToken: result.completionToken,
-  }));
+  return body.results.map(
+    (result: { key: string; completionToken: string }) => ({
+      key: result.key,
+      completionToken: result.completionToken,
+    }),
+  );
 }
 
 function completeRequest(
   body: unknown,
-  headers: Record<string, string> = {}
+  headers: Record<string, string> = {},
 ): Request {
   return new Request(
     "http://localhost/api/upload?route=imageUpload&action=complete",
@@ -111,7 +116,7 @@ function completeRequest(
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify(body),
-    }
+    },
   );
 }
 
@@ -129,7 +134,7 @@ describe("completion requires authorization", () => {
             metadata: { userId: "victim-user", plan: "enterprise" },
           },
         ],
-      })
+      }),
     );
 
     expect(response.status).toBe(401);
@@ -146,8 +151,8 @@ describe("completion requires authorization", () => {
         {
           completions: [{ ...issued, file: FILE, metadata: {} }],
         },
-        { authorization: "Bearer valid-token" }
-      )
+        { authorization: "Bearer valid-token" },
+      ),
     );
 
     expect(response.status).toBe(200);
@@ -171,8 +176,8 @@ describe("completion requires authorization", () => {
             metadata: {},
           })),
         },
-        { authorization: "Bearer valid-token" }
-      )
+        { authorization: "Bearer valid-token" },
+      ),
     );
 
     expect(middleware).toHaveBeenCalledTimes(2);
@@ -196,8 +201,8 @@ describe("completion requires authorization", () => {
             },
           ],
         },
-        { authorization: "Bearer valid-token" }
-      )
+        { authorization: "Bearer valid-token" },
+      ),
     );
 
     expect(onUploadComplete).toHaveBeenCalledTimes(1);
@@ -212,7 +217,7 @@ describe("completion requires authorization", () => {
     const response = await router.handler(
       completeRequest({
         completions: [{ key: "uploads/x.jpg", file: FILE, metadata: {} }],
-      })
+      }),
     );
 
     const problem = await response.json();
@@ -231,7 +236,7 @@ describe("completion requires authorization", () => {
           { key: "uploads/a.jpg", file: FILE, metadata: {} },
           { key: "uploads/b.jpg", file: FILE, metadata: {} },
         ],
-      })
+      }),
     );
 
     expect(onUploadComplete).not.toHaveBeenCalled();
@@ -259,7 +264,10 @@ describe("routes without middleware still complete", () => {
 
     const onUploadComplete = vi.fn();
     const router = s3.createRouter({
-      publicUpload: s3.image().maxFileSize("5MB").onUploadComplete(onUploadComplete),
+      publicUpload: s3
+        .image()
+        .maxFileSize("5MB")
+        .onUploadComplete(onUploadComplete),
     });
 
     const complete = (completions: unknown[]) =>
@@ -270,8 +278,8 @@ describe("routes without middleware still complete", () => {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ completions }),
-          }
-        )
+          },
+        ),
       );
 
     // No credentials anywhere, and it works — because it presigned first.
@@ -282,13 +290,18 @@ describe("routes without middleware still complete", () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ files: [FILE] }),
-        }
-      )
+        },
+      ),
     );
     const [issued] = (await issue.json()).results;
 
     const accepted = await complete([
-      { key: issued.key, completionToken: issued.completionToken, file: FILE, metadata: {} },
+      {
+        key: issued.key,
+        completionToken: issued.completionToken,
+        file: FILE,
+        metadata: {},
+      },
     ]);
 
     expect(accepted.status).toBe(200);

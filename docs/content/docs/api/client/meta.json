@@ -1,7 +1,4 @@
 {
-    "title": "Client API",
-    "pages": [
-        "create-upload-client",
-        "use-upload-route"
-    ]
+  "title": "Client API",
+  "pages": ["create-upload-client", "use-upload-route"]
 }

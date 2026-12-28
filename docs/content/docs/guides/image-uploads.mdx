@@ -28,14 +28,16 @@ import { upload } from "@/lib/upload";
 
 const s3Router = upload.createRouter({
   // Basic image upload
-  profilePicture: upload.image()
-    .maxSize('5MB')
-    .accept(['image/jpeg', 'image/png', 'image/webp']),
+  profilePicture: upload
+    .image()
+    .maxSize("5MB")
+    .accept(["image/jpeg", "image/png", "image/webp"]),
 
   // Larger images for a gallery
-  galleryImages: upload.image()
-    .maxSize('10MB')
-    .accept(['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
+  galleryImages: upload
+    .image()
+    .maxSize("10MB")
+    .accept(["image/jpeg", "image/png", "image/webp", "image/gif"]),
 });
 
 export type AppS3Router = typeof s3Router;
@@ -91,7 +93,9 @@ export function ImageUploader() {
 Pass contextual information from your UI to organize and categorize images:
 
 <Callout type="success">
-The second argument of `uploadFiles` is metadata for the server. Use it to send album IDs, tags, categories, or any contextual data from your UI to the server.
+  The second argument of `uploadFiles` is metadata for the server. Use it to
+  send album IDs, tags, categories, or any contextual data from your UI to the
+  server.
 </Callout>
 
 ```typescript
@@ -141,39 +145,44 @@ export function GalleryUpload() {
 
 ```typescript
 // Server route
-upload.image()
-.middleware(async ({ req, metadata }) => {
-  const user = await authenticateUser(req);
-  
-  // Validate client-provided album access
-  if (metadata?.albumId) {
-    const hasAccess = await db.albums.canUserAccess(metadata.albumId, user.id);
-    if (!hasAccess) throw new Error('Access denied to album');
-  }
-  
-  return {
-    // Client metadata (validated)
-    albumId: metadata?.albumId,
-    tags: metadata?.tags || [],
-    featured: metadata?.featured || false,
-    
-    // Server metadata (trusted)
-    userId: user.id,
-    uploadedAt: new Date().toISOString()
-  };
-})
-.paths({
-  // Use metadata in path generation
-  prefix: ({ metadata }) =>
-    metadata.featured
-      ? `albums/${metadata.albumId}/featured`
-      : `albums/${metadata.albumId}`,
-  name: "unique",
-})
+upload
+  .image()
+  .middleware(async ({ req, metadata }) => {
+    const user = await authenticateUser(req);
+
+    // Validate client-provided album access
+    if (metadata?.albumId) {
+      const hasAccess = await db.albums.canUserAccess(
+        metadata.albumId,
+        user.id,
+      );
+      if (!hasAccess) throw new Error("Access denied to album");
+    }
+
+    return {
+      // Client metadata (validated)
+      albumId: metadata?.albumId,
+      tags: metadata?.tags || [],
+      featured: metadata?.featured || false,
+
+      // Server metadata (trusted)
+      userId: user.id,
+      uploadedAt: new Date().toISOString(),
+    };
+  })
+  .paths({
+    // Use metadata in path generation
+    prefix: ({ metadata }) =>
+      metadata.featured
+        ? `albums/${metadata.albumId}/featured`
+        : `albums/${metadata.albumId}`,
+    name: "unique",
+  });
 ```
 
 <Callout type="warn">
-**Security:** Always validate client metadata in middleware. Never trust client-provided user IDs or permissions.
+  **Security:** Always validate client metadata in middleware. Never trust
+  client-provided user IDs or permissions.
 </Callout>
 
 ## Image Validation
@@ -182,10 +191,11 @@ upload.image()
 
 ```typescript
 const s3Router = upload.createRouter({
-  productImages: upload.image()
-    .maxSize('8MB')
-    .minSize('10KB')
-    .accept(['image/jpeg', 'image/png', 'image/webp'])
+  productImages: upload
+    .image()
+    .maxSize("8MB")
+    .minSize("10KB")
+    .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ req, metadata }) => ({
       ...metadata,
       userId: await getUserId(req),
@@ -235,14 +245,15 @@ import sharp from "sharp";
 import { storage, upload } from "@/lib/upload";
 
 const s3Router = upload.createRouter({
-  productImages: upload.image()
-    .maxSize('8MB')
+  productImages: upload
+    .image()
+    .maxSize("8MB")
     .onComplete(async ({ storagePath }) => {
       if (!storagePath) return;
 
       // Downloads the image to your server
       const { width = 0, height = 0 } = await sharp(
-        await storage.download.bytes(storagePath)
+        await storage.download.bytes(storagePath),
       ).metadata();
 
       if (width < 800 || height < 600) {
@@ -259,41 +270,43 @@ const s3Router = upload.createRouter({
 **⚠️ Important:** Pushduck handles **file uploads only**. Image processing (resizing, optimization, format conversion) requires external tools. The examples below show **integration patterns** using `.onComplete()` hooks.
 
 **Popular image processing tools:**
+
 - **Sharp** - Fast Node.js processing (recommended)
 - **Cloudinary** - Full-service image CDN with transformations
 - **Imgix** - Real-time URL-based transformations
 
 See [Philosophy](/docs/philosophy#what-pushduck-doesnt-do) for why we don't include processing.
+
 </Callout>
 
 ### Integration Example: Sharp for Resizing
 
 <Callout type="warn">
-  **⚠️ Bandwidth Tradeoff:** Server-side processing requires **downloading** the file from S3 to your server (inbound bandwidth), processing it, then **uploading** variants back (outbound bandwidth).
-  
-  **This negates Pushduck's "server never touches files" benefit!**
-  
-  **Better Alternatives:**
-  - **Client-side preprocessing** - Resize before upload (see below)
-  - **URL-based processing** - Cloudinary/Imgix transform via URL (no download)
-  - **Async queue** - Process in background worker, not blocking upload
+  **⚠️ Bandwidth Tradeoff:** Server-side processing requires **downloading** the
+  file from S3 to your server (inbound bandwidth), processing it, then
+  **uploading** variants back (outbound bandwidth). **This negates Pushduck's
+  "server never touches files" benefit!** **Better Alternatives:** -
+  **Client-side preprocessing** - Resize before upload (see below) - **URL-based
+  processing** - Cloudinary/Imgix transform via URL (no download) - **Async
+  queue** - Process in background worker, not blocking upload
 </Callout>
 
 ```typescript
 // First: npm install sharp
-import sharp from 'sharp';
-import { storage, upload } from '@/lib/upload';
+import sharp from "sharp";
+import { storage, upload } from "@/lib/upload";
 
 const sizes = [
-  { name: 'thumb', width: 150, height: 150, fit: 'cover' },
-  { name: 'medium', width: 800, height: 600, fit: 'inside' },
-  { name: 'large', width: 1920, height: 1080, fit: 'inside' },
+  { name: "thumb", width: 150, height: 150, fit: "cover" },
+  { name: "medium", width: 800, height: 600, fit: "inside" },
+  { name: "large", width: 1920, height: 1080, fit: "inside" },
 ] as const;
 
 const s3Router = upload.createRouter({
-  optimizedImages: upload.image()
-    .maxSize('15MB')
-    .accept(['image/jpeg', 'image/png', 'image/webp'])
+  optimizedImages: upload
+    .image()
+    .maxSize("15MB")
+    .accept(["image/jpeg", "image/png", "image/webp"])
     .onComplete(async ({ storagePath }) => {
       if (!storagePath) return;
 
@@ -309,10 +322,14 @@ const s3Router = upload.createRouter({
             .toBuffer();
 
           // ⚠️ Upload the variant back to S3 (outbound bandwidth)
-          await storage.upload.file(variant, `variants/${name}/${storagePath}.webp`, {
-            contentType: 'image/webp',
-          });
-        })
+          await storage.upload.file(
+            variant,
+            `variants/${name}/${storagePath}.webp`,
+            {
+              contentType: "image/webp",
+            },
+          );
+        }),
       );
     }),
 });
@@ -323,7 +340,9 @@ const s3Router = upload.createRouter({
 ## Better Alternative: Client-Side Preprocessing
 
 <Callout type="success">
-  **✅ Recommended Approach:** Process images **before** upload on the client side. This maintains Pushduck's "server never touches files" architecture and saves bandwidth.
+  **✅ Recommended Approach:** Process images **before** upload on the client
+  side. This maintains Pushduck's "server never touches files" architecture and
+  saves bandwidth.
 </Callout>
 
 ### Client-Side Resize Before Upload
@@ -374,6 +393,7 @@ export function ClientSideImageUpload() {
 ```
 
 **Benefits:**
+
 - ✅ **No server bandwidth** - file never touches your server
 - ✅ **Faster uploads** - smaller files upload quicker
 - ✅ **Lower S3 costs** - store smaller files
@@ -387,7 +407,8 @@ export function ClientSideImageUpload() {
 The service fetches the original from `publicUrl`, so the bucket must allow public reads.
 
 <Callout type="success">
-  **✅ Best of Both Worlds:** Upload original to S3, transform via URL without downloading. Zero server bandwidth!
+  **✅ Best of Both Worlds:** Upload original to S3, transform via URL without
+  downloading. Zero server bandwidth!
 </Callout>
 
 ```typescript
@@ -817,9 +838,10 @@ import sharp from "sharp";
 import { storage, upload } from "@/lib/upload";
 
 const s3Router = upload.createRouter({
-  portfolioImages: upload.image()
-    .maxSize('15MB')
-    .accept(['image/jpeg', 'image/png', 'image/webp'])
+  portfolioImages: upload
+    .image()
+    .maxSize("15MB")
+    .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ req, file }) => {
       const { userId } = await authenticateUser(req);
 
@@ -831,7 +853,7 @@ const s3Router = upload.createRouter({
 
       // Downloads the image to your server to read its details
       const image = await sharp(
-        await storage.download.bytes(storagePath)
+        await storage.download.bytes(storagePath),
       ).metadata();
 
       // Save detailed image information

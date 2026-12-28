@@ -13,15 +13,15 @@ import { Callout } from "fumadocs-ui/components/callout";
 
 ```typescript
 // List files, up to 1000
-const files = await storage.list.files()
+const files = await storage.list.files();
 
 // List with options
 const recentUploads = await storage.list.files({
-  prefix: 'uploads/',
+  prefix: "uploads/",
   maxFiles: 50,
-  sortBy: 'modified',
-  sortOrder: 'desc'
-})
+  sortBy: "modified",
+  sortOrder: "desc",
+});
 ```
 
 One call returns at most 1000 files, the most a provider returns per request,
@@ -40,20 +40,20 @@ for the real one.
 // Get first page
 const result = await storage.list.paginated({
   pageSize: 20,
-  prefix: 'images/'
-})
+  prefix: "images/",
+});
 
-console.log(result.files)              // FileInfo[]
-console.log(result.isTruncated)        // boolean: more files exist
-console.log(result.continuationToken)  // string | undefined
+console.log(result.files); // FileInfo[]
+console.log(result.isTruncated); // boolean: more files exist
+console.log(result.continuationToken); // string | undefined
 
 // Get next page
 if (result.isTruncated) {
   const nextPage = await storage.list.paginated({
     pageSize: 20,
-    prefix: 'images/',
-    continuationToken: result.continuationToken
-  })
+    prefix: "images/",
+    continuationToken: result.continuationToken,
+  });
 }
 ```
 
@@ -61,18 +61,18 @@ if (result.isTruncated) {
 
 ```typescript
 // By file extension
-const images = await storage.list.byExtension('jpg', 'photos/')
-const pdfs = await storage.list.byExtension('pdf')
+const images = await storage.list.byExtension("jpg", "photos/");
+const pdfs = await storage.list.byExtension("pdf");
 
 // By file size (bytes)
-const largeFiles = await storage.list.bySize(1024 * 1024) // > 1MB
-const mediumFiles = await storage.list.bySize(100000, 1024 * 1024) // 100KB - 1MB
+const largeFiles = await storage.list.bySize(1024 * 1024); // > 1MB
+const mediumFiles = await storage.list.bySize(100000, 1024 * 1024); // 100KB - 1MB
 
 // By date range
 const recent = await storage.list.byDate(
-  new Date('2024-01-01'),
-  new Date('2024-12-31')
-)
+  new Date("2024-01-01"),
+  new Date("2024-12-31"),
+);
 ```
 
 These filter the first 1000 files under the prefix (the last argument), so pass
@@ -82,7 +82,7 @@ a narrow prefix. To filter more, use the generator below.
 
 ```typescript
 // List "directories" (common prefixes)
-const dirs = await storage.list.directories('uploads/')
+const dirs = await storage.list.directories("uploads/");
 // Returns: ['uploads/images/', 'uploads/documents/', 'uploads/videos/']
 ```
 
@@ -91,7 +91,7 @@ const dirs = await storage.list.directories('uploads/')
 ```typescript
 // Process large datasets efficiently
 for await (const batch of storage.list.paginatedGenerator({ pageSize: 100 })) {
-  console.log(`Processing ${batch.length} files`)
+  console.log(`Processing ${batch.length} files`);
   // batch is a FileInfo[]
 }
 ```
@@ -101,44 +101,44 @@ for await (const batch of storage.list.paginatedGenerator({ pageSize: 100 })) {
 ### Single File Info
 
 ```typescript
-const info = await storage.metadata.getInfo('uploads/image.jpg')
+const info = await storage.metadata.getInfo("uploads/image.jpg");
 
-console.log(info.key)           // 'uploads/image.jpg'
-console.log(info.size)          // 1024000
-console.log(info.contentType)   // 'image/jpeg'
-console.log(info.lastModified)  // Date object
-console.log(info.etag)          // 'abc123...'
+console.log(info.key); // 'uploads/image.jpg'
+console.log(info.size); // 1024000
+console.log(info.contentType); // 'image/jpeg'
+console.log(info.lastModified); // Date object
+console.log(info.etag); // 'abc123...'
 ```
 
 ### Batch Metadata
 
 ```typescript
-const keys = ['file1.jpg', 'file2.pdf', 'file3.mp4']
-const results = await storage.metadata.getBatch(keys)
+const keys = ["file1.jpg", "file2.pdf", "file3.mp4"];
+const results = await storage.metadata.getBatch(keys);
 
-results.forEach(result => {
+results.forEach((result) => {
   if (result.info) {
-    console.log(result.info.size)
+    console.log(result.info.size);
   } else {
-    console.log(`${result.key}: ${result.error}`)
+    console.log(`${result.key}: ${result.error}`);
   }
-})
+});
 ```
 
 ### Specific Metadata
 
 ```typescript
 // Get individual properties
-const size = await storage.metadata.getSize('file.jpg')
-const contentType = await storage.metadata.getContentType('file.jpg')
-const lastModified = await storage.metadata.getLastModified('file.jpg')
+const size = await storage.metadata.getSize("file.jpg");
+const contentType = await storage.metadata.getContentType("file.jpg");
+const lastModified = await storage.metadata.getLastModified("file.jpg");
 
 // Custom metadata
-const customMeta = await storage.metadata.getCustom('file.jpg')
-await storage.metadata.setCustom('file.jpg', {
-  userId: '123',
-  category: 'profile-image'
-})
+const customMeta = await storage.metadata.getCustom("file.jpg");
+await storage.metadata.setCustom("file.jpg", {
+  userId: "123",
+  category: "profile-image",
+});
 ```
 
 `setCustom` replaces all of the file's custom metadata. It copies the object
@@ -153,20 +153,20 @@ bucket, so they work on private buckets.
 ### As a Stream
 
 ```typescript
-const file = await storage.download.get('uploads/report.pdf')
+const file = await storage.download.get("uploads/report.pdf");
 
-file.body          // ReadableStream<Uint8Array> — read it once
-file.size          // 1024000
-file.contentType   // 'application/pdf'
-file.etag          // 'd41d8cd98f00b204e9800998ecf8427e'
-file.lastModified  // Date
+file.body; // ReadableStream<Uint8Array> — read it once
+file.size; // 1024000
+file.contentType; // 'application/pdf'
+file.etag; // 'd41d8cd98f00b204e9800998ecf8427e'
+file.lastModified; // Date
 ```
 
 ### As Bytes or Text
 
 ```typescript
-const bytes = await storage.download.bytes('uploads/photo.jpg')  // Uint8Array
-const csv = await storage.download.text('imports/contacts.csv')  // string
+const bytes = await storage.download.bytes("uploads/photo.jpg"); // Uint8Array
+const csv = await storage.download.text("imports/contacts.csv"); // string
 ```
 
 All three throw an `UploadError` with code `NOT_FOUND` when there is no
@@ -181,21 +181,24 @@ framework's route handler:
 
 ```typescript
 // app/api/files/[id]/route.ts
-import { storage } from '@/lib/upload'
+import { storage } from "@/lib/upload";
 
-export async function GET(req: Request, { params }: { params: { id: string } }) {
-  const user = await auth(req)
-  if (!user) return new Response('Unauthorized', { status: 401 })
+export async function GET(
+  req: Request,
+  { params }: { params: { id: string } },
+) {
+  const user = await auth(req);
+  if (!user) return new Response("Unauthorized", { status: 401 });
 
   const doc = await db.document.findFirst({
     where: { id: params.id, ownerId: user.id },
-  })
-  if (!doc) return new Response('Not found', { status: 404 })
+  });
+  if (!doc) return new Response("Not found", { status: 404 });
 
   return storage.download.response(doc.key, {
-    filename: doc.originalName,   // saved as this name, any Unicode
-    cacheControl: 'private, max-age=300',
-  })
+    filename: doc.originalName, // saved as this name, any Unicode
+    cacheControl: "private, max-age=300",
+  });
 }
 ```
 
@@ -204,8 +207,9 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
 
 <Callout type="info">
   When the file does not need to pass through your server, redirect to a
-  [presigned URL with a filename](/docs/api/storage/presigned-urls#download-with-a-filename)
-  instead — the browser then downloads straight from storage.
+  [presigned URL with a
+  filename](/docs/api/storage/presigned-urls#download-with-a-filename) instead —
+  the browser then downloads straight from storage.
 </Callout>
 
 ## Copy and Move
@@ -215,15 +219,15 @@ through your server.
 
 ```typescript
 // Copy, keeping the source's content type and metadata
-await storage.copy.file('drafts/report.pdf', 'published/report.pdf')
+await storage.copy.file("drafts/report.pdf", "published/report.pdf");
 
 // Copy with new custom metadata (content type and cache headers are kept)
-await storage.copy.file('drafts/report.pdf', 'published/report.pdf', {
+await storage.copy.file("drafts/report.pdf", "published/report.pdf", {
   metadata: { publishedBy: user.id },
-})
+});
 
 // Move = copy, then delete the source
-await storage.move.file('tmp/upload-123.jpg', `users/${user.id}/avatar.jpg`)
+await storage.move.file("tmp/upload-123.jpg", `users/${user.id}/avatar.jpg`);
 ```
 
 <Callout type="warn">
@@ -237,18 +241,18 @@ Write a file from your server, for example a generated PDF:
 
 ```typescript
 const url = await storage.upload.file(pdfBuffer, `invoices/${invoice.id}.pdf`, {
-  contentType: 'application/pdf',
-  cacheControl: 'private, max-age=31536000, immutable',
+  contentType: "application/pdf",
+  cacheControl: "private, max-age=31536000, immutable",
   metadata: { invoiceId: invoice.id },
-})
+});
 ```
 
-| Option | Stored as |
-|---|---|
-| `contentType` | `Content-Type`, served back on download |
-| `cacheControl` | `Cache-Control`, served back on download |
-| `metadata` | `x-amz-meta-*` custom metadata |
-| `onProgress` | — called at the start and end of the upload |
+| Option         | Stored as                                   |
+| -------------- | ------------------------------------------- |
+| `contentType`  | `Content-Type`, served back on download     |
+| `cacheControl` | `Cache-Control`, served back on download    |
+| `metadata`     | `x-amz-meta-*` custom metadata              |
+| `onProgress`   | — called at the start and end of the upload |
 
 ## Ownership Checks
 
@@ -257,16 +261,16 @@ for that one), check that it lies inside the caller's folder:
 
 ```typescript
 export async function DELETE(req: Request) {
-  const user = await requireUser(req)
-  const { key } = await req.json()
+  const user = await requireUser(req);
+  const { key } = await req.json();
 
   // The same prefix the upload route used: .paths({ prefix: ({ metadata }) => `users/${metadata.userId}` })
   if (!storage.keys.inScope(key, `users/${user.id}`)) {
-    return new Response('Not found', { status: 404 })
+    return new Response("Not found", { status: 404 });
   }
 
-  await storage.delete.file(key)
-  return new Response(null, { status: 204 })
+  await storage.delete.file(key);
+  return new Response(null, { status: 204 });
 }
 ```
 
@@ -277,13 +281,13 @@ prefix's segments the way `.paths()` does, and it fails closed: it answers
 have produced, and for a prefix that does not resolve, such as `users/` built
 from a missing id.
 
-| `storage.keys.inScope(key, prefix)` | Result |
-|---|---|
-| `("users/1/a.png", "users/1")` | `true` |
-| `("users/10/a.png", "users/1")` | `false` |
-| `("users/1/../2/a.png", "users/1")` | `false` |
-| `("users/1", "users/1")` | `false` (the folder itself) |
-| `("users/1/a.png", "users/")` | `false` (unresolvable prefix) |
+| `storage.keys.inScope(key, prefix)` | Result                        |
+| ----------------------------------- | ----------------------------- |
+| `("users/1/a.png", "users/1")`      | `true`                        |
+| `("users/10/a.png", "users/1")`     | `false`                       |
+| `("users/1/../2/a.png", "users/1")` | `false`                       |
+| `("users/1", "users/1")`            | `false` (the folder itself)   |
+| `("users/1/a.png", "users/")`       | `false` (unresolvable prefix) |
 
 It is a pure function: no request reaches the provider.
 
@@ -292,7 +296,7 @@ It is a pure function: no request reaches the provider.
 ### Single File Delete
 
 ```typescript
-await storage.delete.file('uploads/old-file.jpg')
+await storage.delete.file("uploads/old-file.jpg");
 ```
 
 It resolves with nothing when the file is gone, including when it never
@@ -301,29 +305,29 @@ existed, and throws a `PushduckError` when the delete fails.
 ### Batch Delete
 
 ```typescript
-const keys = ['file1.jpg', 'file2.pdf', 'file3.mp4']
-const result = await storage.delete.files(keys)
+const keys = ["file1.jpg", "file2.pdf", "file3.mp4"];
+const result = await storage.delete.files(keys);
 
-console.log(`Deleted: ${result.deleted.length}`)
-console.log(`Failed: ${result.errors.length}`)
+console.log(`Deleted: ${result.deleted.length}`);
+console.log(`Failed: ${result.errors.length}`);
 
 // Check individual results
-result.errors.forEach(error => {
-  console.log(`Failed to delete ${error.key}: ${error.message}`)
-})
+result.errors.forEach((error) => {
+  console.log(`Failed to delete ${error.key}: ${error.message}`);
+});
 ```
 
 ### Delete by Prefix (Folder-like)
 
 ```typescript
 // Preview only, don't delete
-const preview = await storage.delete.byPrefix('old-files/', { dryRun: true })
-console.log(`Would delete ${preview.filesFound} files`, preview.deleted)
+const preview = await storage.delete.byPrefix("old-files/", { dryRun: true });
+console.log(`Would delete ${preview.filesFound} files`, preview.deleted);
 
 // Delete the files with this prefix
-const result = await storage.delete.byPrefix('old-files/')
-console.log(`Deleted ${result.deleted.length} of ${result.filesFound} files`)
-console.log(`Failed: ${result.errors.length}`)
+const result = await storage.delete.byPrefix("old-files/");
+console.log(`Deleted ${result.deleted.length} of ${result.filesFound} files`);
+console.log(`Failed: ${result.errors.length}`);
 ```
 
 One call handles at most 1000 files. `maxFiles` lowers that limit. To clear a
@@ -336,12 +340,12 @@ empty.
 
 ```typescript
 // Simple existence check
-const exists = await storage.validation.exists('file.jpg')
+const exists = await storage.validation.exists("file.jpg");
 
 // Existence with metadata: FileInfo, or null when missing
-const info = await storage.validation.existsWithInfo('file.jpg')
+const info = await storage.validation.existsWithInfo("file.jpg");
 if (info) {
-  console.log('File size:', info.size)
+  console.log("File size:", info.size);
 }
 ```
 
@@ -356,32 +360,32 @@ missing objects come back as `false`.
 
 ```typescript
 // Validate single file
-const result = await storage.validation.validateFile('image.jpg', {
+const result = await storage.validation.validateFile("image.jpg", {
   maxSize: 5 * 1024 * 1024, // bytes
   minSize: 1024,
-  allowedTypes: ['image/jpeg', 'image/png'], // exact types, no wildcards
-  requiredExtensions: ['jpg', 'png'],        // without the dot
-})
+  allowedTypes: ["image/jpeg", "image/png"], // exact types, no wildcards
+  requiredExtensions: ["jpg", "png"], // without the dot
+});
 
 if (result.valid) {
-  console.log('File is valid')
+  console.log("File is valid");
 } else {
-  console.log('Validation errors:', result.errors)
+  console.log("Validation errors:", result.errors);
 }
 
 // Validate multiple files
 const results = await storage.validation.validateFiles(
-  ['file1.jpg', 'file2.png'],
-  { maxSize: 10 * 1024 * 1024 }
-)
+  ["file1.jpg", "file2.png"],
+  { maxSize: 10 * 1024 * 1024 },
+);
 ```
 
 ### Connection Validation
 
 ```typescript
 // Check that the storage endpoint can be reached
-const result = await storage.validation.connection()
-console.log('Connection:', result.success ? 'OK' : result.error)
+const result = await storage.validation.connection();
+console.log("Connection:", result.success ? "OK" : result.error);
 ```
 
 `success` means the endpoint answered, whatever the status, so wrong
@@ -389,96 +393,105 @@ credentials or a missing bucket still report `true`. To check those too, list a
 file, or run `npx @pushduck/cli test`:
 
 ```typescript
-await storage.list.files({ maxFiles: 1 }) // throws if the credentials cannot list the bucket
+await storage.list.files({ maxFiles: 1 }); // throws if the credentials cannot list the bucket
 ```
 
 ## Type Definitions
 
 ```typescript
 interface FileInfo {
-  key: string
-  url: string // public URL
-  size: number
-  contentType: string
-  lastModified: Date
-  etag: string
-  metadata?: Record<string, string>
+  key: string;
+  url: string; // public URL
+  size: number;
+  contentType: string;
+  lastModified: Date;
+  etag: string;
+  metadata?: Record<string, string>;
 }
 
 interface ListFilesOptions {
-  prefix?: string
-  maxFiles?: number // default and maximum 1000
-  sortBy?: 'key' | 'size' | 'modified'
-  sortOrder?: 'asc' | 'desc'
+  prefix?: string;
+  maxFiles?: number; // default and maximum 1000
+  sortBy?: "key" | "size" | "modified";
+  sortOrder?: "asc" | "desc";
 }
 
 interface PaginatedListOptions extends ListFilesOptions {
-  pageSize?: number // default 100
-  continuationToken?: string
+  pageSize?: number; // default 100
+  continuationToken?: string;
 }
 
-interface ListFilesResult {        // storage.list.paginated()
-  files: FileInfo[]
-  isTruncated: boolean
-  continuationToken?: string
-  totalCount?: number // files on this page
+interface ListFilesResult {
+  // storage.list.paginated()
+  files: FileInfo[];
+  isTruncated: boolean;
+  continuationToken?: string;
+  totalCount?: number; // files on this page
 }
 
-interface FileInfoResult {         // storage.metadata.getBatch()
-  key: string
-  info: FileInfo | null
-  error?: string
+interface FileInfoResult {
+  // storage.metadata.getBatch()
+  key: string;
+  info: FileInfo | null;
+  error?: string;
 }
 
 interface ValidationRules {
-  maxSize?: number // bytes
-  minSize?: number // bytes
-  allowedTypes?: string[]
-  requiredExtensions?: string[]
-  customValidators?: ((info: FileInfo) => boolean | string)[]
+  maxSize?: number; // bytes
+  minSize?: number; // bytes
+  allowedTypes?: string[];
+  requiredExtensions?: string[];
+  customValidators?: ((info: FileInfo) => boolean | string)[];
 }
 
-interface FileValidationResult {   // storage.validation.validateFile()
-  valid: boolean
-  errors: string[]
-  warnings: string[]
-  info: FileInfo
+interface FileValidationResult {
+  // storage.validation.validateFile()
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+  info: FileInfo;
 }
 
-interface DeleteFilesResult {      // storage.delete.files()
-  deleted: string[]
-  errors: { key: string; code: string; message: string }[]
+interface DeleteFilesResult {
+  // storage.delete.files()
+  deleted: string[];
+  errors: { key: string; code: string; message: string }[];
 }
 
-interface DeleteByPrefixResult {   // storage.delete.byPrefix()
-  filesFound: number
-  deleted: string[] // with dryRun, what would be deleted
-  errors: { key: string; code: string; message: string }[]
-  dryRun: boolean
+interface DeleteByPrefixResult {
+  // storage.delete.byPrefix()
+  filesFound: number;
+  deleted: string[]; // with dryRun, what would be deleted
+  errors: { key: string; code: string; message: string }[];
+  dryRun: boolean;
 }
 
-interface StoredObject {           // storage.download.get()
-  body: ReadableStream<Uint8Array>
-  size: number
-  contentType: string
-  etag: string
-  lastModified: Date
+interface StoredObject {
+  // storage.download.get()
+  body: ReadableStream<Uint8Array>;
+  size: number;
+  contentType: string;
+  etag: string;
+  lastModified: Date;
 }
 
-interface DownloadResponseOptions { // storage.download.response()
-  disposition?: 'inline' | 'attachment'
-  filename?: string
-  cacheControl?: string
+interface DownloadResponseOptions {
+  // storage.download.response()
+  disposition?: "inline" | "attachment";
+  filename?: string;
+  cacheControl?: string;
 }
 
-interface CopyFileOptions {         // storage.copy.file()
-  metadata?: Record<string, string>
+interface CopyFileOptions {
+  // storage.copy.file()
+  metadata?: Record<string, string>;
 }
 
-interface UploadFileOptions {       // storage.upload.file()
-  contentType?: string
-  metadata?: Record<string, string>
-  cacheControl?: string
-  onProgress?: (progress: UploadProgress) => void
+interface UploadFileOptions {
+  // storage.upload.file()
+  contentType?: string;
+  metadata?: Record<string, string>;
+  cacheControl?: string;
+  onProgress?: (progress: UploadProgress) => void;
 }
-``` 
+```

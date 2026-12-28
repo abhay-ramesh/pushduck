@@ -46,7 +46,10 @@ describe("acl on a provider without per-object ACLs", () => {
     const [name, options] = WITHOUT_ACLS[type];
 
     createUploadConfig()
-      .provider(type, { ...options, acl: "public-read" } as ProviderConfigMap[Unsupported])
+      .provider(type, {
+        ...options,
+        acl: "public-read",
+      } as ProviderConfigMap[Unsupported])
       .build();
 
     const warnings = aclWarnings(warn);
@@ -70,7 +73,10 @@ describe("acl on a provider without per-object ACLs", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     createUploadConfig()
-      .provider("cloudflareR2", { ...WITHOUT_ACLS.cloudflareR2[1], acl: "private" })
+      .provider("cloudflareR2", {
+        ...WITHOUT_ACLS.cloudflareR2[1],
+        acl: "private",
+      })
       .defaults({ acl: "public-read" })
       .build();
 
@@ -84,7 +90,10 @@ describe("acl on a provider without per-object ACLs", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     createUploadConfig()
-      .provider("cloudflareR2", { ...WITHOUT_ACLS.cloudflareR2[1], acl: "public-read" })
+      .provider("cloudflareR2", {
+        ...WITHOUT_ACLS.cloudflareR2[1],
+        acl: "public-read",
+      })
       .build();
 
     expect(aclWarnings(warn)[0]).toMatch(/bucket/i);
@@ -104,7 +113,7 @@ describe("acl on a provider without per-object ACLs", () => {
   it("no provider without ACLs declares a default acl, which would trip the warning", () => {
     const offenders = Object.values(REGISTRY)
       .filter((definition) => !definition.supportsAcl)
-      .filter((definition) => (definition.defaults)?.acl)
+      .filter((definition) => definition.defaults?.acl)
       .map((definition) => definition.id);
     expect(offenders).toEqual([]);
   });

@@ -9,15 +9,15 @@ that target.
 A provider is the knowledge needed to get from the options a user writes to
 that target. It lives in one `defineProvider` call per file:
 
-| File | Provider |
-| --- | --- |
-| `aws.ts` | AWS S3 |
-| `cloudflare-r2.ts` | Cloudflare R2 |
-| `digitalocean-spaces.ts` | DigitalOcean Spaces |
-| `minio.ts` | MinIO |
-| `neon-storage.ts` | Neon Object Storage |
-| `gcs.ts` | Google Cloud Storage (XML API, HMAC key) |
-| `s3-compatible.ts` | Anything else with an S3 API |
+| File                     | Provider                                 |
+| ------------------------ | ---------------------------------------- |
+| `aws.ts`                 | AWS S3                                   |
+| `cloudflare-r2.ts`       | Cloudflare R2                            |
+| `digitalocean-spaces.ts` | DigitalOcean Spaces                      |
+| `minio.ts`               | MinIO                                    |
+| `neon-storage.ts`        | Neon Object Storage                      |
+| `gcs.ts`                 | Google Cloud Storage (XML API, HMAC key) |
+| `s3-compatible.ts`       | Anything else with an S3 API             |
 
 `providers.ts` lists them in `PROVIDERS` and derives everything else from that
 object: `ProviderType`, `ProviderConfig`, `ProviderConfigMap`,
@@ -49,7 +49,7 @@ in addressing or ACL support.
    - `cors` — how bucket CORS is managed: `{ api: "s3" }` when
      `GetBucketCors`/`PutBucketCors` work (with a `permissionHint` if upload
      credentials usually cannot change it), or `{ api: "external",
-     instructions }` that print the provider's own steps. `pushduck cors` and
+instructions }` that print the provider's own steps. `pushduck cors` and
      `pushduck init` follow it; what the rules must allow is `cors.ts`.
    - `addressing` — the endpoint, signing region and path style. Use
      `awsSigningRegion()` unless the service signs with a non-AWS region the

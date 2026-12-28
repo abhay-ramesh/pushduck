@@ -17,7 +17,7 @@ export async function generateStaticParams() {
 
 export async function GET(
   _request: Request,
-  { params }: { params: Promise<{ file: string }> }
+  { params }: { params: Promise<{ file: string }> },
 ) {
   const { file } = await params;
   return new Response(await readFile(join(REGISTRY, file), "utf8"), {

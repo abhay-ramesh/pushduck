@@ -121,7 +121,7 @@ describe("Phase 3: Storage Client with Config Parameters", () => {
       // Operations should be independent
       expect(storage1.upload.file).not.toBe(storage2.upload.file);
       expect(storage1.upload.presignedUrl).not.toBe(
-        storage2.upload.presignedUrl
+        storage2.upload.presignedUrl,
       );
     });
 

@@ -53,7 +53,7 @@ export class UploadBatchError extends UploadError {
   constructor(
     cause: UploadError,
     errors: readonly string[],
-    files: readonly S3UploadedFile[]
+    files: readonly S3UploadedFile[],
   ) {
     // Inherits `code`, `status`, `retryable` and `meta` from the underlying
     // failure, so `catch (e) { if (e.retryable) … }` works whether the caller
@@ -191,7 +191,7 @@ export async function settleUpload(
     metadata?: unknown;
     onFileStateChange?: (file: S3UploadedFile) => void;
     signal?: AbortSignal;
-  } = {}
+  } = {},
 ): Promise<UploadFilesResult> {
   const { metadata, onFileStateChange, signal } = options;
 
@@ -263,9 +263,9 @@ export interface UploadFileOptions<
  * console.log(uploaded.url);
  * ```
  */
-export async function uploadFile<
-  TRouter extends S3Router<any> = S3Router<any>,
->(options: UploadFileOptions<TRouter>): Promise<S3UploadedFile> {
+export async function uploadFile<TRouter extends S3Router<any> = S3Router<any>>(
+  options: UploadFileOptions<TRouter>,
+): Promise<S3UploadedFile> {
   const { file, ...rest } = options;
 
   const result = await uploadFiles({ ...rest, files: [file] });
@@ -276,13 +276,9 @@ export async function uploadFile<
     const cause = new UploadError(
       failed?.errorCode ?? "INTERNAL_ERROR",
       failed?.error ?? "Upload failed",
-      { meta: { file: failed?.name } }
+      { meta: { file: failed?.name } },
     );
-    throw new UploadBatchError(
-      cause,
-      [cause.message],
-      result.failedFiles
-    );
+    throw new UploadBatchError(cause, [cause.message], result.failedFiles);
   }
 
   return uploaded;

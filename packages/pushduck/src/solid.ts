@@ -75,11 +75,7 @@ import {
   type UploadFilesResult,
   type UploadEngineState,
 } from "./core/upload";
-import type {
-  RouterRouteNames,
-  S3Router,
-  UploadInput,
-} from "./types";
+import type { RouterRouteNames, S3Router, UploadInput } from "./types";
 
 /**
  * Imperative controls returned alongside the reactive store.
@@ -108,7 +104,7 @@ export interface SolidUploadActions {
    */
   uploadFilesAsync(
     files: UploadInput[],
-    metadata?: unknown
+    metadata?: unknown,
   ): Promise<UploadFilesResult>;
 
   /** Aborts one in-flight file. */
@@ -162,17 +158,17 @@ function toMutableShape(snapshot: UploadEngineState): UploadEngineState {
  */
 export function createUploadRoute<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter>,
-  config?: UploadClientConfig
+  config?: UploadClientConfig,
 ): [Store<UploadEngineState>, SolidUploadActions];
 
 export function createUploadRoute(
   routeName: string,
-  config?: UploadClientConfig
+  config?: UploadClientConfig,
 ): [Store<UploadEngineState>, SolidUploadActions];
 
 export function createUploadRoute<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter> | string,
-  config: UploadClientConfig = {}
+  config: UploadClientConfig = {},
 ): [Store<UploadEngineState>, SolidUploadActions] {
   const engine = createUploadEngine<TRouter>({
     route: String(routeName) as RouterRouteNames<TRouter> & string,
@@ -180,7 +176,7 @@ export function createUploadRoute<TRouter extends S3Router<any>>(
   });
 
   const [state, setState] = createStore<UploadEngineState>(
-    toMutableShape(engine.getSnapshot())
+    toMutableShape(engine.getSnapshot()),
   );
 
   const stop = engine.subscribe(() => {
@@ -195,7 +191,7 @@ export function createUploadRoute<TRouter extends S3Router<any>>(
       reconcile(toMutableShape(engine.getSnapshot()), {
         key: "id",
         merge: false,
-      })
+      }),
     );
   });
 
@@ -218,7 +214,6 @@ export function createUploadRoute<TRouter extends S3Router<any>>(
   ];
 }
 
-
 /**
  * Type-safe client with one property per route.
  *
@@ -233,10 +228,12 @@ export function createUploadRoute<TRouter extends S3Router<any>>(
  * ```
  */
 export function createUploadClient<TRouter extends S3Router<any>>(
-  config: UploadClientProxyConfig
+  config: UploadClientProxyConfig,
 ): Record<
   RouterRouteNames<TRouter> & string,
-  (options?: UploadClientConfig) => [Store<UploadEngineState>, SolidUploadActions]
+  (
+    options?: UploadClientConfig,
+  ) => [Store<UploadEngineState>, SolidUploadActions]
 > {
   return createClientProxy(config, createUploadRoute as never);
 }

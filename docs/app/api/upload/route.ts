@@ -18,7 +18,10 @@ const uploadRouter = upload.createRouter({
       };
     })
     .onComplete(async ({ file, publicUrl, metadata }) => {
-      console.log(`Image upload complete: ${file.name} -> ${publicUrl}`, metadata);
+      console.log(
+        `Image upload complete: ${file.name} -> ${publicUrl}`,
+        metadata,
+      );
       const posthog = getPostHogClient();
       posthog.capture({
         distinctId: metadata.userId ?? "anonymous",
@@ -54,7 +57,10 @@ const uploadRouter = upload.createRouter({
       };
     })
     .onComplete(async ({ file, publicUrl, metadata }) => {
-      console.log(`File upload complete: ${file.name} -> ${publicUrl}`, metadata);
+      console.log(
+        `File upload complete: ${file.name} -> ${publicUrl}`,
+        metadata,
+      );
       const posthog = getPostHogClient();
       posthog.capture({
         distinctId: metadata.userId ?? "anonymous",

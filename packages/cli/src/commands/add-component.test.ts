@@ -27,7 +27,13 @@ describe("pushduck add", () => {
   it("installs from the published registry through shadcn", async () => {
     await addComponentCommand("upload-dropzone");
     expect(spawned.calls).toEqual([
-      ["npx", "--yes", "shadcn@latest", "add", "https://pushduck.org/r/upload-dropzone.json"],
+      [
+        "npx",
+        "--yes",
+        "shadcn@latest",
+        "add",
+        "https://pushduck.org/r/upload-dropzone.json",
+      ],
     ]);
   });
 
@@ -47,11 +53,14 @@ describe("pushduck add", () => {
     ["pnpm", ["pnpm", "dlx"]],
     ["yarn", ["yarn", "dlx"]],
     ["bun", ["bunx", "shadcn@latest"]],
-  ])("runs shadcn with the project's package manager (%s)", async (name, start) => {
-    manager.name = name;
-    await addComponentCommand("file-list");
-    expect(spawned.calls[0].slice(0, 2)).toEqual(start);
-  });
+  ])(
+    "runs shadcn with the project's package manager (%s)",
+    async (name, start) => {
+      manager.name = name;
+      await addComponentCommand("file-list");
+      expect(spawned.calls[0].slice(0, 2)).toEqual(start);
+    },
+  );
 
   it("exits non-zero when shadcn does", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});

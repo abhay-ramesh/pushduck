@@ -45,7 +45,7 @@ async function minioAvailable(): Promise<boolean> {
 const available = await minioAvailable();
 if (!available) {
   console.warn(
-    `[minio-multipart] MinIO unreachable at ${MINIO_ENDPOINT} — suite SKIPPED. Start it with: bun run minio`
+    `[minio-multipart] MinIO unreachable at ${MINIO_ENDPOINT} — suite SKIPPED. Start it with: bun run minio`,
   );
 }
 
@@ -109,7 +109,7 @@ function buildStack(options: { partSize?: number } = {}) {
 /** Fetches an object through a pushduck-generated presigned download URL. */
 async function readBack(
   storage: ReturnType<typeof createStorage>,
-  key: string
+  key: string,
 ): Promise<Uint8Array> {
   const url = await storage.download.presignedUrl(key, 120);
   const response = await fetch(url);
@@ -237,17 +237,27 @@ describe.skipIf(!available)("MinIO multipart", () => {
     const { router } = buildStack();
     const call = (action: string, body: unknown) =>
       router.handler(
-        new Request(`http://localhost/api/upload?route=bigUpload&action=${action}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        })
+        new Request(
+          `http://localhost/api/upload?route=bigUpload&action=${action}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          },
+        ),
       );
 
-    const file = { name: "sized.bin", size: 5 * MIB + 10, type: "application/octet-stream" };
+    const file = {
+      name: "sized.bin",
+      size: 5 * MIB + 10,
+      type: "application/octet-stream",
+    };
     const init = await (await call("multipart-init", { file })).json();
     const parts = await (
-      await call("multipart-sign", { session: init.session, partNumbers: [1, 2] })
+      await call("multipart-sign", {
+        session: init.session,
+        partNumbers: [1, 2],
+      })
     ).json();
     const last = parts[1];
     expect(last.size).toBe(10);
@@ -315,7 +325,7 @@ describe.skipIf(!available)("MinIO multipart", () => {
       fetcher: stack.fetcher,
       transport: async (request: any) => {
         const partNumber = Number(
-          new URL(request.url).searchParams.get("partNumber")
+          new URL(request.url).searchParams.get("partNumber"),
         );
         if (partNumber >= 3) throw new Error("network dropped");
         return transport(request);

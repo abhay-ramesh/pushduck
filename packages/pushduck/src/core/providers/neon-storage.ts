@@ -89,13 +89,13 @@ export const neonStorage = defineProvider<NeonStorageConfig>({
 
     if (!config.region) {
       errors.push(
-        "Neon Object Storage region is required when it cannot be read from the endpoint"
+        "Neon Object Storage region is required when it cannot be read from the endpoint",
       );
     } else if (endpointRegion && config.region !== endpointRegion) {
       // Signing with any other region fails every request with
       // SignatureDoesNotMatch, which does not mention the region.
       errors.push(
-        `Neon Object Storage region "${config.region}" does not match the endpoint's region "${endpointRegion}" — remove region to use the endpoint's`
+        `Neon Object Storage region "${config.region}" does not match the endpoint's region "${endpointRegion}" — remove region to use the endpoint's`,
       );
     }
 

@@ -22,7 +22,7 @@ import { UploadError } from "../../core/errors/index.ts";
 declare const Deno: {
   serve(
     options: { port: number; onListen?: (info: { port: number }) => void },
-    handler: (request: Request) => Response | Promise<Response>
+    handler: (request: Request) => Response | Promise<Response>,
   ): { shutdown(): Promise<void>; finished: Promise<void> };
   exit(code: number): never;
 };
@@ -65,13 +65,13 @@ const PRESIGN_BODY = JSON.stringify({
 
 /** Starts a server on an OS-assigned port and waits until it is listening. */
 async function listen(
-  handler: (request: Request) => Response | Promise<Response>
+  handler: (request: Request) => Response | Promise<Response>,
 ) {
   const { promise, resolve } = Promise.withResolvers<number>();
 
   const server = Deno.serve(
     { port: 0, onListen: ({ port }) => resolve(port) },
-    handler
+    handler,
   );
 
   const port = await promise;
@@ -128,7 +128,7 @@ async function checkPresignOk(name: string, response: Response) {
   record(
     "Deno.serve — introspection",
     routes.routes?.[0]?.name === "imageUpload",
-    JSON.stringify(routes).slice(0, 200)
+    JSON.stringify(routes).slice(0, 200),
   );
 
   await server.stop();
@@ -157,7 +157,7 @@ async function checkPresignOk(name: string, response: Response) {
     /^[0-9a-f]{64}$/.test(signature) &&
       url.searchParams.get("X-Amz-Algorithm") === "AWS4-HMAC-SHA256" &&
       (url.searchParams.get("X-Amz-Credential") ?? "").includes("us-east-1"),
-    `signature "${signature.slice(0, 16)}…" algorithm ${url.searchParams.get("X-Amz-Algorithm")}`
+    `signature "${signature.slice(0, 16)}…" algorithm ${url.searchParams.get("X-Amz-Algorithm")}`,
   );
 
   await server.stop();
@@ -174,7 +174,7 @@ async function checkPresignOk(name: string, response: Response) {
   record(
     "Deno.serve — middleware rejection maps to 401",
     denied.status === 401 && problem.code === "UNAUTHORIZED",
-    `status ${denied.status} ${JSON.stringify(problem).slice(0, 150)}`
+    `status ${denied.status} ${JSON.stringify(problem).slice(0, 150)}`,
   );
 
   const allowed = await presign(server.url, { authorization: "Bearer t" });
@@ -198,7 +198,7 @@ async function checkPresignOk(name: string, response: Response) {
   // Dispatched the way Fresh would, rather than by booting Fresh — which would
   // test Fresh's router instead of this handler.
   const server = await listen((request) =>
-    request.method === "GET" ? handler.GET(request) : handler.POST(request)
+    request.method === "GET" ? handler.GET(request) : handler.POST(request),
   );
 
   await checkPresignOk("Fresh handler — presign", await presign(server.url));
@@ -210,7 +210,7 @@ async function checkPresignOk(name: string, response: Response) {
   record(
     "Fresh handler — introspection",
     routes.routes?.[0]?.name === "imageUpload",
-    JSON.stringify(routes).slice(0, 200)
+    JSON.stringify(routes).slice(0, 200),
   );
 
   await server.stop();

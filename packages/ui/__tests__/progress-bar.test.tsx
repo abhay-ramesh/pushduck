@@ -72,7 +72,7 @@ describe("ProgressBar", () => {
   it("merges a custom className rather than dropping it", () => {
     // `cn` is tailwind-merge; a caller's class must survive it.
     const { container } = render(
-      <ProgressBar value={10} className="my-custom-class" />
+      <ProgressBar value={10} className="my-custom-class" />,
     );
     expect(container.innerHTML).toContain("my-custom-class");
   });

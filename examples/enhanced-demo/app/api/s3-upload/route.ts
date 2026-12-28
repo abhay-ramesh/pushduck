@@ -32,7 +32,10 @@ const s3Router = upload.createRouter({
       name: "unique",
     })
     .onComplete(async ({ file, publicUrl, metadata }) => {
-      console.log(`Image upload complete: ${file.name} -> ${publicUrl}`, metadata);
+      console.log(
+        `Image upload complete: ${file.name} -> ${publicUrl}`,
+        metadata,
+      );
 
       // Here you could save to database, send notifications, etc.
       // await db.images.create({
@@ -111,7 +114,10 @@ const s3Router = upload.createRouter({
         category: "general",
       };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}/general`, name: "unique" })
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}/general`,
+      name: "unique",
+    })
     .onComplete(async ({ file, publicUrl }) => {
       console.log(`General file uploaded: ${file.name} -> ${publicUrl}`);
     }),

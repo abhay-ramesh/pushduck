@@ -46,7 +46,7 @@ pnpm add pushduck
 
 ```typescript
 // lib/upload.ts
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig } from "pushduck/server";
 
 // One config serves your upload routes (`upload`) and server-side storage
 // calls (`storage`). Options passed as a function are read on the first
@@ -58,18 +58,21 @@ export const { upload, storage, isConfigured } = createUploadConfig()
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
   }))
-  .defaults({ acl: 'public-read' })
-  .paths({ prefix: 'uploads' })
+  .defaults({ acl: "public-read" })
+  .paths({ prefix: "uploads" })
   .build();
 
 // Create router with your upload routes
 const router = upload.createRouter({
-  imageUpload: upload.image().maxSize('5MB'),
-  documentUpload: upload.file({ maxSize: '10MB' }),
-  avatarUpload: upload.image().maxSize('2MB').middleware(async ({ metadata }) => ({
-    ...metadata,
-    userId: metadata.userId || 'anonymous',
-  })),
+  imageUpload: upload.image().maxSize("5MB"),
+  documentUpload: upload.file({ maxSize: "10MB" }),
+  avatarUpload: upload
+    .image()
+    .maxSize("2MB")
+    .middleware(async ({ metadata }) => ({
+      ...metadata,
+      userId: metadata.userId || "anonymous",
+    })),
 });
 
 export { router };
@@ -80,7 +83,7 @@ export type AppRouter = typeof router;
 
 ```typescript
 // app/api/upload/route.ts
-import { router } from '@/lib/upload';
+import { router } from "@/lib/upload";
 
 export const { GET, POST } = router.handlers;
 ```
@@ -172,31 +175,31 @@ export default function UploadPage() {
 Pushduck provides comprehensive callback support for handling the complete upload lifecycle:
 
 ```typescript
-const { uploadFiles } = useUpload<AppRouter>('imageUpload', {
-  endpoint: '/api/upload',
+const { uploadFiles } = useUpload<AppRouter>("imageUpload", {
+  endpoint: "/api/upload",
 
   // Called once the server has accepted the request
   onStart: (files) => {
     console.log(`Starting upload of ${files.length} files`);
     setUploadStarted(true);
   },
-  
+
   // Called with progress updates (0-100)
   onProgress: (progress) => {
     console.log(`Progress: ${progress}%`);
     setProgress(progress);
   },
-  
+
   // Called when the batch settles, with the files that uploaded
   onComplete: (results) => {
-    console.log('Upload complete!', results);
+    console.log("Upload complete!", results);
     setUploadStarted(false);
     // Update your UI with uploaded file URLs
   },
-  
+
   // Called for each failed file, or once if the request is rejected
   onError: (error) => {
-    console.error('Upload failed:', error.message);
+    console.error("Upload failed:", error.message);
     setUploadStarted(false);
     // Show error message to user
   },
@@ -219,16 +222,16 @@ The `onStart` callback is perfect for:
 onStart: (files) => {
   // Show loading state
   setIsUploading(true);
-  
+
   // Display file list being uploaded
   setUploadingFiles(files);
-  
+
   // Show toast notification
   toast.info(`Uploading ${files.length} files...`);
-  
+
   // Disable form submission
   setFormDisabled(true);
-}
+};
 ```
 
 ## Configuration
@@ -243,11 +246,11 @@ function when the values come from the environment.
 
 ```typescript
 createUploadConfig().provider("aws", {
-  bucket: 'your-bucket',
-  region: 'us-east-1',
+  bucket: "your-bucket",
+  region: "us-east-1",
   accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
   secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-})
+});
 ```
 
 #### Cloudflare R2
@@ -258,31 +261,31 @@ createUploadConfig().provider("cloudflareR2", {
   bucket: process.env.R2_BUCKET!,
   accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
   secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
-  region: 'auto',
-})
+  region: "auto",
+});
 ```
 
 #### DigitalOcean Spaces
 
 ```typescript
 createUploadConfig().provider("digitalOceanSpaces", {
-  region: 'nyc3',
-  bucket: 'your-space',
+  region: "nyc3",
+  bucket: "your-space",
   accessKeyId: process.env.DO_SPACES_ACCESS_KEY_ID!,
   secretAccessKey: process.env.DO_SPACES_SECRET_ACCESS_KEY!,
-})
+});
 ```
 
 #### MinIO
 
 ```typescript
 createUploadConfig().provider("minio", {
-  endpoint: 'localhost:9000',
-  bucket: 'your-bucket',
+  endpoint: "localhost:9000",
+  bucket: "your-bucket",
   accessKeyId: process.env.MINIO_ACCESS_KEY_ID!,
   secretAccessKey: process.env.MINIO_SECRET_ACCESS_KEY!,
   useSSL: false,
-})
+});
 ```
 
 #### Neon Object Storage
@@ -294,7 +297,7 @@ createUploadConfig().provider("neonStorage", {
   accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
   secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
   // region is read from the endpoint hostname
-})
+});
 ```
 
 ### Advanced Configuration
@@ -304,9 +307,10 @@ createUploadConfig().provider("neonStorage", {
 Limits are set on each route:
 
 ```typescript
-upload.file()
-  .accept(['image/*', 'application/pdf'])
-  .maxSize('10MB')
+upload
+  .file()
+  .accept(["image/*", "application/pdf"])
+  .maxSize("10MB")
   .maxFiles(5);
 ```
 
@@ -316,13 +320,14 @@ A key is `{global prefix}/{route prefix}/{name}`. Set the global prefix on the
 config, and the rest on each route, after its middleware so `metadata` is typed:
 
 ```typescript
-createUploadConfig().paths({ prefix: 'uploads' });
+createUploadConfig().paths({ prefix: "uploads" });
 
-upload.image()
+upload
+  .image()
   .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
   .paths({
     prefix: ({ metadata }) => `users/${metadata.userId}`,
-    name: 'unique', // 'original' (default) | 'unique' | (ctx) => string
+    name: "unique", // 'original' (default) | 'unique' | (ctx) => string
   });
 // → uploads/users/42/photo-k3x9m2a7qp.jpg
 ```
@@ -335,7 +340,8 @@ empty segment, an absolute path) fails that file instead of being signed.
 Hooks run on the server and are set on each route:
 
 ```typescript
-upload.file()
+upload
+  .file()
   .onStart(async ({ file }) => {
     console.log(`Starting upload: ${file.name}`);
   })
@@ -355,34 +361,41 @@ upload.file()
 
 ```typescript
 // Image validation
-upload.image().maxSize('5MB')
+upload.image().maxSize("5MB");
 
 // File validation
-upload.file({ maxSize: '10MB', allowedTypes: ['application/pdf'] })
+upload.file({ maxSize: "10MB", allowedTypes: ["application/pdf"] });
 
 // Custom validation
-upload.file().refine(
-  ({ file }) => file.name.length <= 100,
-  'Filename must be 100 characters or less'
-)
+upload
+  .file()
+  .refine(
+    ({ file }) => file.name.length <= 100,
+    "Filename must be 100 characters or less",
+  );
 
 // Middleware for metadata
 upload.image().middleware(async ({ file, metadata }) => ({
   ...metadata,
   processedAt: new Date().toISOString(),
-}))
+}));
 
 // Route-specific paths
-upload.image()
+upload
+  .image()
   .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
-  .paths({ prefix: ({ metadata }) => `avatars/${metadata.userId}`, name: 'unique' })
+  .paths({
+    prefix: ({ metadata }) => `avatars/${metadata.userId}`,
+    name: "unique",
+  });
 
 // Lifecycle hooks per route
-upload.image()
+upload
+  .image()
   .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
   .onComplete(async ({ publicUrl, metadata }) => {
     await updateUserAvatar(metadata.userId, publicUrl);
-  })
+  });
 ```
 
 ### Client Hooks
@@ -391,20 +404,20 @@ upload.image()
 
 ```typescript
 const {
-  uploadFiles,       // (files, metadata?) => Promise<S3UploadedFile[]>, never rejects
-  uploadFilesAsync,  // same, but rejects if the whole request fails
-  files,             // S3UploadedFile[] - reactive file state
-  isUploading,       // boolean
-  progress,          // number, 0-100 across all files
-  uploadSpeed,       // number, bytes per second
-  eta,               // number, seconds remaining
-  errors,            // string[] - request failures; a file's own is on file.error
-  cancel,            // (fileId: string) => void
-  cancelAll,         // () => void
-  reset,             // () => void
-} = useUpload<AppRouter>('imageUpload', {
-  endpoint: '/api/upload',
-  onComplete: (results) => console.log('Success:', results),
+  uploadFiles, // (files, metadata?) => Promise<S3UploadedFile[]>, never rejects
+  uploadFilesAsync, // same, but rejects if the whole request fails
+  files, // S3UploadedFile[] - reactive file state
+  isUploading, // boolean
+  progress, // number, 0-100 across all files
+  uploadSpeed, // number, bytes per second
+  eta, // number, seconds remaining
+  errors, // string[] - request failures; a file's own is on file.error
+  cancel, // (fileId: string) => void
+  cancelAll, // () => void
+  reset, // () => void
+} = useUpload<AppRouter>("imageUpload", {
+  endpoint: "/api/upload",
+  onComplete: (results) => console.log("Success:", results),
   onError: (error) => console.error(error.code, error.message),
 });
 ```
@@ -414,8 +427,8 @@ const {
 The same hook under its original name. Its options also accept `multipart`, for tuning large uploads:
 
 ```typescript
-const { uploadFiles, progress } = useUploadRoute<AppRouter>('videoUpload', {
-  endpoint: '/api/upload',
+const { uploadFiles, progress } = useUploadRoute<AppRouter>("videoUpload", {
+  endpoint: "/api/upload",
   multipart: { concurrency: 6 },
   onProgress: (progress) => console.log(`${progress}%`),
 });
@@ -426,11 +439,11 @@ const { uploadFiles, progress } = useUploadRoute<AppRouter>('videoUpload', {
 To set the endpoint once and access routes as properties, create an upload client:
 
 ```typescript
-import { createUploadClient } from 'pushduck/client';
-import type { AppRouter } from '@/lib/upload';
+import { createUploadClient } from "pushduck/client";
+import type { AppRouter } from "@/lib/upload";
 
 export const client = createUploadClient<AppRouter>({
-  endpoint: '/api/upload',
+  endpoint: "/api/upload",
 });
 ```
 
@@ -442,17 +455,17 @@ const { uploadFiles } = client.imageUpload({
 });
 
 // The second argument is metadata for your server middleware
-await uploadFiles(files, { albumId: 'vacation-2025' });
+await uploadFiles(files, { albumId: "vacation-2025" });
 ```
 
 To send auth headers, pass a `fetcher`:
 
 ```typescript
-import { createUploadClient } from 'pushduck/client';
-import type { AppRouter } from '@/lib/upload';
+import { createUploadClient } from "pushduck/client";
+import type { AppRouter } from "@/lib/upload";
 
 export const client = createUploadClient<AppRouter>({
-  endpoint: '/api/upload',
+  endpoint: "/api/upload",
   fetcher: (input, init) =>
     fetch(input, {
       ...init,

@@ -45,7 +45,8 @@ function moduleSpecifiersOf(filePath: string): string[] {
   const source = readFileSync(filePath, "utf8");
   const specifiers: string[] = [];
 
-  const staticPattern = /(?:^|\n)\s*(?:import|export)[\s\S]*?from\s+["']([^"']+)["']/g;
+  const staticPattern =
+    /(?:^|\n)\s*(?:import|export)[\s\S]*?from\s+["']([^"']+)["']/g;
   const bareImportPattern = /(?:^|\n)\s*import\s+["']([^"']+)["']/g;
   const dynamicPattern = /\bimport\(\s*["']([^"']+)["']\s*\)/g;
 
@@ -90,13 +91,13 @@ describe("architecture: pushduck/core is framework-agnostic", () => {
 
   it.each(coreFiles)("%s imports no UI framework", (file) => {
     const offending = moduleSpecifiersOf(file).filter((spec) =>
-      FRAMEWORK_PACKAGES.includes(spec)
+      FRAMEWORK_PACKAGES.includes(spec),
     );
 
     expect(
       offending,
       `${relative(SRC, file)} imports ${offending.join(", ")}. ` +
-        "The upload core must stay framework-agnostic — every binding depends on it."
+        "The upload core must stay framework-agnostic — every binding depends on it.",
     ).toEqual([]);
   });
 
@@ -125,7 +126,7 @@ describe("architecture: pushduck/core is framework-agnostic", () => {
     expect(
       offendingPackages,
       `${relative(SRC, file)} imports ${offendingPackages.join(", ")}. ` +
-        "The signing client must never reach a browser bundle."
+        "The signing client must never reach a browser bundle.",
     ).toEqual([]);
 
     const offendingLocal = specifiers
@@ -136,7 +137,7 @@ describe("architecture: pushduck/core is framework-agnostic", () => {
     expect(
       offendingLocal,
       `${relative(SRC, file)} reaches into ${offendingLocal.join(", ")}. ` +
-        "The client core must not depend on the server half of the library."
+        "The client core must not depend on the server half of the library.",
     ).toEqual([]);
   });
 });
@@ -163,22 +164,25 @@ describe("architecture: each binding imports only its own framework", () => {
     { entry: "adapters/fastify.ts", allowed: [] },
   ];
 
-  it.each(BINDINGS)("$entry imports no foreign framework", ({
-    entry,
-    allowed,
-  }) => {
-    const file = join(SRC, entry);
-    const foreign = moduleSpecifiersOf(file)
-      .filter((spec) => FRAMEWORK_PACKAGES.includes(spec))
-      .filter((spec) => !allowed.some((a) => spec === a || spec.startsWith(`${a}/`)));
+  it.each(BINDINGS)(
+    "$entry imports no foreign framework",
+    ({ entry, allowed }) => {
+      const file = join(SRC, entry);
+      const foreign = moduleSpecifiersOf(file)
+        .filter((spec) => FRAMEWORK_PACKAGES.includes(spec))
+        .filter(
+          (spec) =>
+            !allowed.some((a) => spec === a || spec.startsWith(`${a}/`)),
+        );
 
-    expect(
-      foreign,
-      `${entry} imports ${foreign.join(", ")}, but may only use ${
-        allowed.join(", ") || "no framework"
-      }.`
-    ).toEqual([]);
-  });
+      expect(
+        foreign,
+        `${entry} imports ${foreign.join(", ")}, but may only use ${
+          allowed.join(", ") || "no framework"
+        }.`,
+      ).toEqual([]);
+    },
+  );
 
   it("the Svelte binding depends on Svelte structurally, not by import", () => {
     // Declaring the store contract as an interface rather than importing
@@ -219,13 +223,13 @@ describe("architecture: bindings expose the same capabilities", () => {
     const source = readFileSync(join(SRC, entry), "utf8");
 
     const missing = REQUIRED_ACTIONS.filter(
-      (action) => !new RegExp(`\\b${action}\\b`).test(source)
+      (action) => !new RegExp(`\\b${action}\\b`).test(source),
     );
 
     expect(
       missing,
       `${entry} is missing ${missing.join(", ")}. Every binding wraps the same ` +
-        "engine, so a capability in one must exist in all."
+        "engine, so a capability in one must exist in all.",
     ).toEqual([]);
   });
 });
@@ -249,7 +253,7 @@ describe("architecture: adapters stay decoupled from core", () => {
     expect(
       reachesInternals,
       `${relative(SRC, file)} imports ${reachesInternals.join(", ")}. ` +
-        "Adapters must depend only on the Web-standard handler signature."
+        "Adapters must depend only on the Web-standard handler signature.",
     ).toEqual([]);
   });
 });
@@ -261,7 +265,7 @@ describe("architecture: transports are lazily bound", () => {
     // exists to serve.
     const source = readFileSync(
       join(SRC, "core", "upload", "transport.ts"),
-      "utf8"
+      "utf8",
     );
 
     const moduleScopeLines = source
@@ -298,9 +302,9 @@ describe("architecture: bindings feel like one library", () => {
 
       expect(
         source.includes(`export function ${expected}`),
-        `${entry} should export \`${expected}\`.`
+        `${entry} should export \`${expected}\`.`,
       ).toBe(true);
-    }
+    },
   );
 
   it.each(["vue.ts", "svelte.ts", "solid.ts", "client.ts"])(
@@ -310,7 +314,7 @@ describe("architecture: bindings feel like one library", () => {
       // made the other bindings quietly second-class.
       const source = readFileSync(join(SRC, entry), "utf8");
       expect(source).toMatch(/createUploadClient/);
-    }
+    },
   );
 
   it.each(["hooks/use-upload-route.ts", "vue.ts", "svelte.ts", "solid.ts"])(
@@ -320,7 +324,7 @@ describe("architecture: bindings feel like one library", () => {
       // options object was not portable between frameworks.
       const source = readFileSync(join(SRC, entry), "utf8");
       expect(source).toMatch(/UploadClientConfig/);
-    }
+    },
   );
 
   it.each(["vue.ts", "svelte.ts", "solid.ts"])(
@@ -329,7 +333,7 @@ describe("architecture: bindings feel like one library", () => {
       // Four hand-rolled Proxies would drift; one shared implementation cannot.
       const source = readFileSync(join(SRC, entry), "utf8");
       expect(source).toMatch(/createClientProxy/);
-    }
+    },
   );
 });
 
@@ -342,7 +346,9 @@ describe("architecture: pushduck/providers stays a registry", () => {
   it("imports nothing but the provider definitions", () => {
     const specs = moduleSpecifiersOf(join(SRC, "providers.ts"));
 
-    expect(specs.every((spec) => spec.startsWith("./core/providers/"))).toBe(true);
+    expect(specs.every((spec) => spec.startsWith("./core/providers/"))).toBe(
+      true,
+    );
   });
 
   it("whose definitions reach no router, storage client or framework", () => {
@@ -352,7 +358,7 @@ describe("architecture: pushduck/providers stays a registry", () => {
       .flatMap((file) => moduleSpecifiersOf(join(dir, file)));
 
     const outside = reached.filter(
-      (spec) => !spec.startsWith("./") && spec !== "../utils/logger"
+      (spec) => !spec.startsWith("./") && spec !== "../utils/logger",
     );
     expect(outside).toEqual([]);
   });

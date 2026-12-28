@@ -38,7 +38,9 @@ describe("maxFiles Method", () => {
     const schema = s3.file().maxFiles(3).types(["image/jpeg"]);
 
     // Should reject wrong file type
-    const wrongType = new File(["test"], "doc.pdf", { type: "application/pdf" });
+    const wrongType = new File(["test"], "doc.pdf", {
+      type: "application/pdf",
+    });
     const result = await schema.validate(wrongType);
     expect(result.success).toBe(false);
     expect(result.error?.code).toBe("INVALID_FILE_TYPE");

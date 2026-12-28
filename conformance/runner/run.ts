@@ -129,7 +129,7 @@ export async function detectFeatures(options: {
     const response = await fetchImpl(options.url, { method: "GET" });
     const body = (await response.json()) as { features?: unknown };
     return new Set(
-      Array.isArray(body.features) ? body.features.map(String) : []
+      Array.isArray(body.features) ? body.features.map(String) : [],
     );
   } catch {
     return new Set();
@@ -149,7 +149,9 @@ function unmet(fixture: Fixture, options: RunOptions, features?: Set<string>) {
 
 /** The steps of a case: its own, or its single request as one step. */
 function stepsOf(fixture: Fixture): FixtureStep[] {
-  return fixture.steps ?? [{ request: fixture.request, expect: fixture.expect }];
+  return (
+    fixture.steps ?? [{ request: fixture.request, expect: fixture.expect }]
+  );
 }
 
 /**
@@ -157,25 +159,38 @@ function stepsOf(fixture: Fixture): FixtureStep[] {
  * `$tamper`. A string that is exactly one reference takes the saved value's
  * type, so a saved object can stand in for a whole field.
  */
-function resolve(value: unknown, saved: Map<string, unknown>, secret: string): unknown {
+function resolve(
+  value: unknown,
+  saved: Map<string, unknown>,
+  secret: string,
+): unknown {
   if (typeof value === "string") {
     const whole = /^\$\{(\w+)\}$/.exec(value);
     if (whole) {
       if (!saved.has(whole[1])) throw new Error(`nothing saved as ${whole[1]}`);
       return saved.get(whole[1]);
     }
-    return value.replace(/\$\{(\w+)\}/g, (_, name: string) => String(saved.get(name)));
+    return value.replace(/\$\{(\w+)\}/g, (_, name: string) =>
+      String(saved.get(name)),
+    );
   }
 
-  if (Array.isArray(value)) return value.map((item) => resolve(item, saved, secret));
+  if (Array.isArray(value))
+    return value.map((item) => resolve(item, saved, secret));
 
   if (typeof value === "object" && value !== null) {
     const resolved = Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, resolve(item, saved, secret)])
+      Object.entries(value).map(([key, item]) => [
+        key,
+        resolve(item, saved, secret),
+      ]),
     );
     if ("$seal" in resolved) return sealReceipt(secret, resolved.$seal);
     if ("$tamper" in resolved) {
-      const { token, set } = resolved.$tamper as { token: string; set: Record<string, unknown> };
+      const { token, set } = resolved.$tamper as {
+        token: string;
+        set: Record<string, unknown>;
+      };
       return tamperToken(token, set);
     }
     return resolved;
@@ -189,7 +204,7 @@ function pick(body: unknown, path: string): unknown {
     .split(".")
     .reduce<unknown>(
       (node, part) => (node as Record<string, unknown> | undefined)?.[part],
-      body
+      body,
     );
 }
 
@@ -197,7 +212,7 @@ function pick(body: unknown, path: string): unknown {
 async function perform(
   step: FixtureStep,
   options: RunOptions,
-  fetchImpl: typeof fetch
+  fetchImpl: typeof fetch,
 ): Promise<Response> {
   if (step.upload) {
     // Straight to storage, like the browser: never through `fetchImpl`, which
@@ -228,7 +243,10 @@ async function perform(
     url.searchParams.set(key, value);
   }
 
-  const headers: Record<string, string> = { ...options.headers, ...request.headers };
+  const headers: Record<string, string> = {
+    ...options.headers,
+    ...request.headers,
+  };
 
   let body: string | undefined;
   if (method !== "GET") {
@@ -244,7 +262,7 @@ async function perform(
 async function check(
   response: Response,
   expect: FixtureExpectation,
-  prefix: string
+  prefix: string,
 ): Promise<{ mismatches: Mismatch[]; body: unknown }> {
   const mismatches: Mismatch[] = [];
 
@@ -260,7 +278,9 @@ async function check(
     const actual = response.headers.get(key);
     // Expectations are patterns here too, so a fixture can assert a header is
     // present without pinning its value.
-    mismatches.push(...match(value, actual ?? undefined, `${prefix}headers.${key}`));
+    mismatches.push(
+      ...match(value, actual ?? undefined, `${prefix}headers.${key}`),
+    );
   }
 
   const text = await response.text();
@@ -269,14 +289,21 @@ async function check(
     body = text === "" ? undefined : JSON.parse(text);
   } catch {
     if (expect.body !== undefined) {
-      mismatches.push({ path: `${prefix}body`, expected: "valid JSON", actual: text.slice(0, 120) });
+      mismatches.push({
+        path: `${prefix}body`,
+        expected: "valid JSON",
+        actual: text.slice(0, 120),
+      });
     }
     return { mismatches, body: undefined };
   }
 
   if (expect.body !== undefined) {
     mismatches.push(
-      ...match(expect.body, body).map((m) => ({ ...m, path: `${prefix}${m.path}` }))
+      ...match(expect.body, body).map((m) => ({
+        ...m,
+        path: `${prefix}${m.path}`,
+      })),
     );
   }
 
@@ -286,16 +313,24 @@ async function check(
 /** Runs one fixture against a server and reports how the responses differed. */
 export async function runFixture(
   fixture: Fixture,
-  options: RunOptions
+  options: RunOptions,
 ): Promise<CaseResult> {
   const reason = unmet(fixture, options);
   if (reason) {
-    return { fixture, passed: true, mismatches: [], skipped: true, skipReason: reason };
+    return {
+      fixture,
+      passed: true,
+      mismatches: [],
+      skipped: true,
+      skipReason: reason,
+    };
   }
 
   const fetchImpl = options.fetchImpl ?? fetch;
   const secret =
-    options.receiptSecret ?? options.storage?.secretAccessKey ?? "conformance-secret";
+    options.receiptSecret ??
+    options.storage?.secretAccessKey ??
+    "conformance-secret";
   const saved = new Map<string, unknown>();
   const steps = stepsOf(fixture);
 
@@ -317,7 +352,11 @@ export async function runFixture(
       };
     }
 
-    const { mismatches, body } = await check(response, step.expect ?? {}, prefix);
+    const { mismatches, body } = await check(
+      response,
+      step.expect ?? {},
+      prefix,
+    );
     if (mismatches.length > 0) return { fixture, passed: false, mismatches };
 
     for (const [name, path] of Object.entries(step.save ?? {})) {
@@ -331,7 +370,7 @@ export async function runFixture(
 /** Runs every fixture in order and returns each result. */
 export async function runAll(
   fixtures: Fixture[],
-  options: RunOptions & { features?: Set<string> }
+  options: RunOptions & { features?: Set<string> },
 ): Promise<CaseResult[]> {
   const features = options.features ?? (await detectFeatures(options));
   const results: CaseResult[] = [];
@@ -342,7 +381,13 @@ export async function runAll(
   for (const fixture of fixtures) {
     const reason = unmet(fixture, options, features);
     if (reason) {
-      results.push({ fixture, passed: true, mismatches: [], skipped: true, skipReason: reason });
+      results.push({
+        fixture,
+        passed: true,
+        mismatches: [],
+        skipped: true,
+        skipReason: reason,
+      });
       continue;
     }
     results.push(await runFixture(fixture, options));
@@ -371,7 +416,7 @@ export function formatResults(results: CaseResult[]): string {
 
     for (const mismatch of result.mismatches) {
       lines.push(
-        `        ${mismatch.path}: expected ${mismatch.expected}, got ${mismatch.actual}`
+        `        ${mismatch.path}: expected ${mismatch.expected}, got ${mismatch.actual}`,
       );
     }
   }
@@ -385,7 +430,7 @@ export function formatResults(results: CaseResult[]): string {
   lines.push(
     failed === 0
       ? `All ${ran} conformance cases passed${suffix}.`
-      : `${failed} of ${ran} conformance cases failed${suffix}.`
+      : `${failed} of ${ran} conformance cases failed${suffix}.`,
   );
 
   return lines.join("\n");

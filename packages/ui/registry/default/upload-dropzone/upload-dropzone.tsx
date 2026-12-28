@@ -86,8 +86,8 @@ export function UploadDropzone({
         if (file.size > maxSize) {
           errors.push(
             `File "${file.name}" is too large. Maximum size is ${formatFileSize(
-              maxSize
-            )}`
+              maxSize,
+            )}`,
           );
         }
 
@@ -117,7 +117,7 @@ export function UploadDropzone({
 
       return errors;
     },
-    [accept, maxSize, maxFiles, multiple, validator]
+    [accept, maxSize, maxFiles, multiple, validator],
   );
 
   const handleFiles = React.useCallback(
@@ -136,7 +136,7 @@ export function UploadDropzone({
       onFilesAdded?.(files);
       void uploadFiles(files);
     },
-    [disabled, isUploading, validateFiles, onFilesAdded, uploadFiles]
+    [disabled, isUploading, validateFiles, onFilesAdded, uploadFiles],
   );
 
   const handleDragOver = React.useCallback(
@@ -147,7 +147,7 @@ export function UploadDropzone({
         setIsDragOver(true);
       }
     },
-    [disabled]
+    [disabled],
   );
 
   const handleDragLeave = React.useCallback((e: React.DragEvent) => {
@@ -167,7 +167,7 @@ export function UploadDropzone({
       const files = Array.from(e.dataTransfer.files);
       handleFiles(files);
     },
-    [disabled, handleFiles]
+    [disabled, handleFiles],
   );
 
   const handleFileInputChange = React.useCallback(
@@ -179,7 +179,7 @@ export function UploadDropzone({
       // Reset input value to allow selecting the same file again
       e.target.value = "";
     },
-    [handleFiles]
+    [handleFiles],
   );
 
   const handleClick = React.useCallback(() => {
@@ -203,13 +203,13 @@ export function UploadDropzone({
         <div
           className={cn(
             "rounded-full p-4 transition-colors",
-            isDragOver ? "bg-primary/20" : "bg-muted"
+            isDragOver ? "bg-primary/20" : "bg-muted",
           )}
         >
           <Upload
             className={cn(
               "h-8 w-8 transition-colors",
-              isDragOver ? "text-primary" : "text-muted-foreground"
+              isDragOver ? "text-primary" : "text-muted-foreground",
             )}
           />
         </div>
@@ -246,7 +246,7 @@ export function UploadDropzone({
             "border-muted-foreground/25 hover:border-muted-foreground/50",
           disabled && "cursor-not-allowed opacity-50",
           isUploading && "cursor-wait",
-          className
+          className,
         )}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}

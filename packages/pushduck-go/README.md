@@ -117,7 +117,7 @@ e.Any("/api/upload", echo.WrapHandler(router)) // echo
 ```
 
 The TypeScript package needs an adapter per framework because JavaScript's
-server ecosystem never agreed on one. Go did, so the router *is* the
+server ecosystem never agreed on one. Go did, so the router _is_ the
 integration.
 
 ## Why this is not a translation of the TypeScript API

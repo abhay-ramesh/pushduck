@@ -60,7 +60,9 @@ describe("identity headers on success", () => {
 
     expect(response.headers.get(HEADER_ROUTE)).toBe("imageUpload");
     expect(response.headers.get(HEADER_ACTION)).toBe("presign");
-    expect(response.headers.get(HEADER_PROTOCOL)).toBe(String(PROTOCOL_VERSION));
+    expect(response.headers.get(HEADER_PROTOCOL)).toBe(
+      String(PROTOCOL_VERSION),
+    );
   });
 
   it("distinguishes complete from presign", async () => {
@@ -73,8 +75,8 @@ describe("identity headers on success", () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ completions: [] }),
-        }
-      )
+        },
+      ),
     );
 
     expect(response.headers.get(HEADER_ACTION)).toBe("complete");
@@ -83,7 +85,7 @@ describe("identity headers on success", () => {
 
   it("labels introspection distinctly", async () => {
     const response = await buildRouter().handler(
-      new Request("https://example.com/api/upload")
+      new Request("https://example.com/api/upload"),
     );
 
     expect(response.headers.get(HEADER_ACTION)).toBe("introspect");
@@ -106,7 +108,7 @@ describe("identity headers on failure", () => {
 
   it("labels an unknown route with the action that was attempted", async () => {
     const response = await buildRouter().handler(
-      presign("https://example.com/api/upload?route=doesNotExist")
+      presign("https://example.com/api/upload?route=doesNotExist"),
     );
 
     expect(response.status).toBe(404);
@@ -120,7 +122,7 @@ describe("identity headers on failure", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: PRESIGN_BODY,
-      })
+      }),
     );
 
     expect(response.status).toBe(400);
@@ -130,7 +132,7 @@ describe("identity headers on failure", () => {
 
   it("labels a 405 for an unsupported method", async () => {
     const response = await buildRouter().handler(
-      new Request("https://example.com/api/upload", { method: "DELETE" })
+      new Request("https://example.com/api/upload", { method: "DELETE" }),
     );
 
     expect(response.status).toBe(405);
@@ -140,7 +142,7 @@ describe("identity headers on failure", () => {
 describe("protocol version", () => {
   it("is advertised by introspection", async () => {
     const response = await buildRouter().handler(
-      new Request("https://example.com/api/upload")
+      new Request("https://example.com/api/upload"),
     );
 
     expect((await response.json()).protocolVersion).toBe(PROTOCOL_VERSION);
@@ -157,7 +159,7 @@ describe("protocol version", () => {
     ]) {
       const response = await router.handler(request);
       expect(response.headers.get(HEADER_PROTOCOL)).toBe(
-        String(PROTOCOL_VERSION)
+        String(PROTOCOL_VERSION),
       );
     }
   });
@@ -173,7 +175,7 @@ describe("no telemetry dependency", () => {
 
     const source = readFileSync(
       join(__dirname, "../core/protocol/telemetry.ts"),
-      "utf8"
+      "utf8",
     );
 
     expect(source).not.toMatch(/from ["']@opentelemetry/);

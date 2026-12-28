@@ -30,7 +30,8 @@ import { upload } from "@/lib/upload";
 import { auth } from "@/lib/auth"; // Better Auth instance
 
 const s3Router = upload.createRouter({
-  userFiles: upload.image()
+  userFiles: upload
+    .image()
     .maxSize("5MB")
     .middleware(async ({ req, metadata }) => {
       const session = await auth.api.getSession({ headers: req.headers });
@@ -58,7 +59,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
 const s3Router = upload.createRouter({
-  userFiles: upload.image()
+  userFiles: upload
+    .image()
     .maxSize("5MB")
     .middleware(async ({ req, metadata }) => {
       const session = await getServerSession(authOptions);
@@ -84,7 +86,8 @@ export const { GET, POST } = s3Router.handlers;
 import jwt from "jsonwebtoken";
 
 const s3Router = upload.createRouter({
-  protectedUploads: upload.file()
+  protectedUploads: upload
+    .file()
     .maxSize("10MB")
     .middleware(async ({ req, metadata }) => {
       const token = req.headers.get("authorization")?.replace("Bearer ", "");
@@ -112,9 +115,10 @@ const s3Router = upload.createRouter({
 
 ```typescript
 const s3Router = upload.createRouter({
-  apiKeyUploads: upload.file()
+  apiKeyUploads: upload
+    .file()
     .maxSize("25MB")
-    .accept(['application/pdf', 'application/msword'])
+    .accept(["application/pdf", "application/msword"])
     .middleware(async ({ req, metadata }) => {
       const apiKey = req.headers.get("x-api-key");
 
@@ -168,13 +172,12 @@ Throw an `UploadError` to choose the status and let the client see the message:
 import { UploadError } from "pushduck/server";
 
 const s3Router = upload.createRouter({
-  userFiles: upload.image()
-    .middleware(async ({ req }) => {
-      const user = await getUser(req);
-      if (!user) throw new UploadError("UNAUTHORIZED", "Please sign in"); // 401
-      if (!user.canUpload) throw new UploadError("FORBIDDEN"); // 403
-      return { userId: user.id };
-    }),
+  userFiles: upload.image().middleware(async ({ req }) => {
+    const user = await getUser(req);
+    if (!user) throw new UploadError("UNAUTHORIZED", "Please sign in"); // 401
+    if (!user.canUpload) throw new UploadError("FORBIDDEN"); // 403
+    return { userId: user.id };
+  }),
 });
 ```
 
@@ -194,16 +197,17 @@ return value is ignored.
 that work in a second middleware, after the one that authorises:
 
 ```typescript
-upload.file()
+upload
+  .file()
   .middleware(async ({ req, metadata }) => {
-    const user = await requireUser(req);              // every request
-    await assertMember(user.id, metadata.projectId);  // every request
+    const user = await requireUser(req); // every request
+    await assertMember(user.id, metadata.projectId); // every request
 
     return { userId: user.id, projectId: metadata.projectId };
   })
   .middleware(async ({ metadata, phase }) => {
     if (phase === "presign") {
-      await reserveQuota(metadata.userId);            // once
+      await reserveQuota(metadata.userId); // once
     }
 
     return metadata;
@@ -218,11 +222,11 @@ At presign, each middleware receives what the one before it returned. On later
 requests every middleware receives the client's original metadata instead, so
 use the earlier result only inside the `"presign"` check.
 
-| `phase` | When |
-| --- | --- |
-| `"presign"` | The upload is authorised and its key chosen. The return value becomes the upload's metadata. |
-| `"upload"` | A large file's parts are being signed, listed or aborted. |
-| `"complete"` | The upload is being finished; `onComplete` runs next. |
+| `phase`      | When                                                                                         |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| `"presign"`  | The upload is authorised and its key chosen. The return value becomes the upload's metadata. |
+| `"upload"`   | A large file's parts are being signed, listed or aborted.                                    |
+| `"complete"` | The upload is being finished; `onComplete` runs next.                                        |
 
 ## Simple Role Checking
 
@@ -230,15 +234,16 @@ For apps with admins vs regular users:
 
 ```typescript
 const s3Router = upload.createRouter({
-  adminUploads: upload.file()
+  adminUploads: upload
+    .file()
     .maxSize("100MB")
     .middleware(async ({ req, metadata }) => {
       const { userId, role } = await authenticateUser(req);
-      
+
       if (role !== "admin") {
         throw new UploadError("FORBIDDEN", "Admin access required");
       }
-      
+
       return { ...metadata, userId, role };
     }),
 });
@@ -254,11 +259,11 @@ That's it! For more complex permissions (multi-tenant, resource-based), see [adv
   <Card title="CORS Setup" href="/docs/guides/security/cors-and-acl">
     Configure cross-origin requests for your S3 bucket
   </Card>
-  
-  <Card title="Production Checklist" href="/docs/guides/production-checklist">
-    8 essential items to go live safely
-  </Card>
-  
+
+<Card title="Production Checklist" href="/docs/guides/production-checklist">
+  8 essential items to go live safely
+</Card>
+
   <Card title="Client Metadata" href="/docs/guides/client-metadata">
     Pass context from UI to server securely
   </Card>

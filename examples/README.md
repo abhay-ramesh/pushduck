@@ -25,7 +25,7 @@ This follows the pattern of popular repositories like Next.js, React, and tRPC.
 Additional examples:
 
 - 📱 **Basic Setup** - Minimal integration example
-- 🎨 **Custom UI** - Custom styled upload components  
+- 🎨 **Custom UI** - Custom styled upload components
 - 🔒 **Auth Protected** - Upload with authentication
 - 📊 **Progress Tracking** - Advanced progress indicators
 - 🌐 **Multi-provider** - AWS + Cloudflare + more

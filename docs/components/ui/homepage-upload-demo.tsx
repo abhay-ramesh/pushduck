@@ -19,18 +19,20 @@ export function HomepageUploadDemo() {
       file_types: filesToUpload.map((f) => f.type),
       total_size_bytes: filesToUpload.reduce((sum, f) => sum + f.size, 0),
     });
-    uploadFiles(filesToUpload).then(() => {
-      const succeeded = filesToUpload.length;
-      posthog.capture("homepage_upload_completed", {
-        file_count: succeeded,
+    uploadFiles(filesToUpload)
+      .then(() => {
+        const succeeded = filesToUpload.length;
+        posthog.capture("homepage_upload_completed", {
+          file_count: succeeded,
+        });
+      })
+      .catch((error) => {
+        posthog.capture("homepage_upload_failed", {
+          file_count: filesToUpload.length,
+          error_message: error instanceof Error ? error.message : String(error),
+        });
+        posthog.captureException(error);
       });
-    }).catch((error) => {
-      posthog.capture("homepage_upload_failed", {
-        file_count: filesToUpload.length,
-        error_message: error instanceof Error ? error.message : String(error),
-      });
-      posthog.captureException(error);
-    });
   };
 
   const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {

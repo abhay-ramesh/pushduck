@@ -17,15 +17,17 @@ import { UploadError, type ProblemDetails } from "../core/errors";
 import { uploadFiles, UploadBatchError } from "../core/upload";
 
 /** Builds a router whose middleware fails in a configurable way. */
-function buildRouter(options: {
-  middleware?: () => unknown;
-  debug?: boolean;
-  errorFormatter?: (ctx: {
-    error: UploadError;
-    problem: ProblemDetails;
-    request: Request;
-  }) => ProblemDetails | undefined;
-} = {}) {
+function buildRouter(
+  options: {
+    middleware?: () => unknown;
+    debug?: boolean;
+    errorFormatter?: (ctx: {
+      error: UploadError;
+      problem: ProblemDetails;
+      request: Request;
+    }) => ProblemDetails | undefined;
+  } = {},
+) {
   const builder = createUploadConfig().provider("aws", {
     bucket: "test-bucket",
     region: "us-east-1",
@@ -74,11 +76,13 @@ describe("server → wire: status reflects the failure", () => {
         body: JSON.stringify({
           files: [{ name: "a.jpg", size: 10, type: "image/jpeg" }],
         }),
-      })
+      }),
     );
 
     expect(response.status).toBe(401);
-    expect(response.headers.get("Content-Type")).toBe("application/problem+json");
+    expect(response.headers.get("Content-Type")).toBe(
+      "application/problem+json",
+    );
 
     const problem = await response.json();
     expect(problem.code).toBe("UNAUTHORIZED");
@@ -103,7 +107,7 @@ describe("server → wire: status reflects the failure", () => {
         body: JSON.stringify({
           files: [{ name: "a.jpg", size: 10, type: "image/jpeg" }],
         }),
-      })
+      }),
     );
 
     expect(response.status).toBe(429);
@@ -118,7 +122,7 @@ describe("server → wire: status reflects the failure", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ files: [] }),
-      })
+      }),
     );
 
     expect(response.status).toBe(404);
@@ -131,7 +135,7 @@ describe("server → wire: status reflects the failure", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ files: "not-an-array" }),
-      })
+      }),
     );
 
     expect(response.status).toBe(400);
@@ -154,7 +158,7 @@ describe("server → wire: status reflects the failure", () => {
         body: JSON.stringify({
           files: [{ name: "a.jpg", size: 10, type: "image/jpeg" }],
         }),
-      })
+      }),
     );
 
     expect(response.status).toBe(500);
@@ -178,7 +182,7 @@ describe("server → wire: status reflects the failure", () => {
         body: JSON.stringify({
           files: [{ name: "a.jpg", size: 10, type: "image/jpeg" }],
         }),
-      })
+      }),
     );
 
     expect((await response.json()).detail).toBe("connection refused");
@@ -193,7 +197,7 @@ describe("server → wire: status reflects the failure", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ files: [], padding: huge }),
-      })
+      }),
     );
 
     expect(response.status).toBe(413);
@@ -221,7 +225,7 @@ describe("errorFormatter", () => {
         body: JSON.stringify({
           files: [{ name: "a.jpg", size: 10, type: "image/jpeg" }],
         }),
-      })
+      }),
     );
 
     expect(response.status).toBe(403);
@@ -247,7 +251,7 @@ describe("errorFormatter", () => {
         body: JSON.stringify({
           files: [{ name: "a.jpg", size: 10, type: "image/jpeg" }],
         }),
-      })
+      }),
     );
 
     expect(response.status).toBe(403);
@@ -268,7 +272,9 @@ describe("wire → client: the typed error survives the hop", () => {
     let caught!: UploadBatchError;
     try {
       await uploadFiles({
-        files: [new File([new Uint8Array(10)], "a.jpg", { type: "image/jpeg" })],
+        files: [
+          new File([new Uint8Array(10)], "a.jpg", { type: "image/jpeg" }),
+        ],
         route: "imageUpload",
         endpoint: "/api/upload",
         fetcher: handlerAsFetcher(router),
@@ -303,7 +309,9 @@ describe("wire → client: the typed error survives the hop", () => {
 
     const attempt = async (router: ReturnType<typeof buildRouter>) =>
       uploadFiles({
-        files: [new File([new Uint8Array(10)], "a.jpg", { type: "image/jpeg" })],
+        files: [
+          new File([new Uint8Array(10)], "a.jpg", { type: "image/jpeg" }),
+        ],
         route: "imageUpload",
         endpoint: "/api/upload",
         fetcher: handlerAsFetcher(router),
@@ -369,7 +377,7 @@ describe("wire → client: the typed error survives the hop", () => {
       transport: async ({ signal }) =>
         new Promise((_, reject) => {
           signal?.addEventListener("abort", () =>
-            reject(new Error("Upload aborted"))
+            reject(new Error("Upload aborted")),
           );
           queueMicrotask(() => controller.abort());
         }),

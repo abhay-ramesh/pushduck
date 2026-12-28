@@ -23,14 +23,7 @@ dependencies = []
 #   pip install --group test   # pip >= 25.1
 #   python -m pytest
 [dependency-groups]
-test = [
-  "pytest",
-  "fastapi",
-  "starlette",
-  "httpx",
-  "flask",
-  "django",
-]
+test = ["pytest", "fastapi", "starlette", "httpx", "flask", "django"]
 
 [project.urls]
 Homepage = "https://pushduck.org"

@@ -144,7 +144,7 @@ export function UploadDemo({
                     <span className="font-medium text-fd-foreground">
                       {
                         currentUpload.files.filter(
-                          (f) => f.status === "success"
+                          (f) => f.status === "success",
                         ).length
                       }
                     </span>{" "}
@@ -248,8 +248,8 @@ export function UploadDemo({
                           file.status === "success"
                             ? "bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300"
                             : file.status === "error"
-                            ? "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300"
-                            : "bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300"
+                              ? "bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300"
+                              : "bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-300"
                         }`}
                       >
                         {file.status === "success" && "✅ Complete"}
@@ -351,7 +351,7 @@ export function UploadDemo({
                 (f) =>
                   f.status === "success" &&
                   f.presignedUrl &&
-                  f.type?.startsWith("image/")
+                  f.type?.startsWith("image/"),
               ).length > 0 && (
                 <div className="mt-4 p-4 rounded-md border bg-fd-muted/20 border-fd-border">
                   <h4 className="mb-3 text-sm font-medium text-fd-foreground">
@@ -363,7 +363,7 @@ export function UploadDemo({
                         (f) =>
                           f.status === "success" &&
                           f.presignedUrl &&
-                          f.type?.startsWith("image/")
+                          f.type?.startsWith("image/"),
                       )
                       .map((file) => (
                         <div key={file.id} className="group relative">

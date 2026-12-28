@@ -13,79 +13,55 @@ The Storage API provides direct access to file operations, metadata retrieval, a
 ## API Categories
 
 <Cards>
-  <Card 
-    title="Quick Reference" 
+  <Card
+    title="Quick Reference"
     description="Essential storage operations at a glance with code examples"
     href="/docs/api/storage/quick-reference"
   >
-    **Get started quickly** with common operations.
-    
-    - File listing and searching
-    - Basic upload/download operations
-    - Quick delete and metadata operations
-    - Essential API patterns
-    
-    **Perfect for** getting up to speed fast.
+    **Get started quickly** with common operations. - File listing and searching
+    - Basic upload/download operations - Quick delete and metadata operations -
+    Essential API patterns **Perfect for** getting up to speed fast.
   </Card>
-  
-  <Card 
-    title="🏗️ Storage Instance" 
-    description="Object-style API for organized storage operations"
-    href="/docs/api/storage/storage-instance"
-  >
-    **Structured API interface** with organized methods.
-    
-    - `storage.list.*` - File listing operations
-    - `storage.metadata.*` - File information
-    - `storage.delete.*` - Deletion operations
-    - `storage.download.*` - URL generation
-    
-    **Great for** organized code architecture.
-  </Card>
-  
-  <Card 
-    title="📁 File Operations" 
-    description="Comprehensive file management and manipulation"
-    href="/docs/api/storage/file-operations"
-  >
-    **Complete file management** capabilities.
-    
-    - List files with filtering and pagination
-    - Delete single files or batches
-    - Move and copy operations
-    - File metadata retrieval
-    
-    **Essential for** file management features.
-  </Card>
-  
-  <Card 
-    title="🔗 Presigned URLs" 
-    description="Secure URL generation for direct storage access"
-    href="/docs/api/storage/presigned-urls"
-  >
-    **Secure, temporary URLs** for storage operations.
-    
-    - Download presigned URLs
-    - Upload presigned URLs
-    - Custom expiration times
-    - Access control integration
-    
-    **Perfect for** secure file access.
-  </Card>
-  
-  <Card 
-    title="🔧 Troubleshooting" 
+
+<Card
+  title="🏗️ Storage Instance"
+  description="Object-style API for organized storage operations"
+  href="/docs/api/storage/storage-instance"
+>
+  **Structured API interface** with organized methods. - `storage.list.*` - File
+  listing operations - `storage.metadata.*` - File information -
+  `storage.delete.*` - Deletion operations - `storage.download.*` - URL
+  generation **Great for** organized code architecture.
+</Card>
+
+<Card
+  title="📁 File Operations"
+  description="Comprehensive file management and manipulation"
+  href="/docs/api/storage/file-operations"
+>
+  **Complete file management** capabilities. - List files with filtering and
+  pagination - Delete single files or batches - Move and copy operations - File
+  metadata retrieval **Essential for** file management features.
+</Card>
+
+<Card
+  title="🔗 Presigned URLs"
+  description="Secure URL generation for direct storage access"
+  href="/docs/api/storage/presigned-urls"
+>
+  **Secure, temporary URLs** for storage operations. - Download presigned URLs -
+  Upload presigned URLs - Custom expiration times - Access control integration
+  **Perfect for** secure file access.
+</Card>
+
+  <Card
+    title="🔧 Troubleshooting"
     description="Common storage issues and solutions"
     href="/docs/api/storage/troubleshooting"
   >
-    **Debug storage problems** effectively.
-    
-    - Access denied errors
-    - Empty file lists
-    - Presigned URL issues
-    - Performance optimization
-    
-    **When you need** to solve problems.
+    **Debug storage problems** effectively. - Access denied errors - Empty file
+    lists - Presigned URL issues - Performance optimization **When you need** to
+    solve problems.
   </Card>
 </Cards>
 
@@ -95,7 +71,7 @@ The Storage API provides direct access to file operations, metadata retrieval, a
 
 ```typescript
 // lib/upload.ts
-import { createUploadConfig } from 'pushduck/server'
+import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage, isConfigured } = createUploadConfig()
   .provider("cloudflareR2", () => ({
@@ -104,7 +80,7 @@ export const { upload, storage, isConfigured } = createUploadConfig()
     accountId: process.env.R2_ACCOUNT_ID,
     bucket: process.env.S3_BUCKET_NAME,
   }))
-  .build()
+  .build();
 ```
 
 `storage` comes from the same config as your upload routes — export it from the module that already builds that config rather than building a second one. Because the options are a function, they are read on the first `storage` call, not at import; use `isConfigured()` to check for them without throwing. See [when provider options are read](/docs/api/configuration/upload-config#when-provider-options-are-read).
@@ -113,31 +89,31 @@ export const { upload, storage, isConfigured } = createUploadConfig()
 
 ```typescript
 // app/api/files/route.ts
-import { storage } from '@/lib/upload'
+import { storage } from "@/lib/upload";
 
 export async function GET() {
   try {
-    const files = await storage.list.files()
-    return Response.json({ files })
+    const files = await storage.list.files();
+    return Response.json({ files });
   } catch (error) {
-    return Response.json({ error: 'Failed to list files' }, { status: 500 })
+    return Response.json({ error: "Failed to list files" }, { status: 500 });
   }
 }
 
 export async function DELETE(request: Request) {
-  const user = await requireUser(request)
-  const { key } = await request.json()
+  const user = await requireUser(request);
+  const { key } = await request.json();
 
   // Only delete files in the caller's folder
   if (!storage.keys.inScope(key, `users/${user.id}`)) {
-    return Response.json({ error: 'Not found' }, { status: 404 })
+    return Response.json({ error: "Not found" }, { status: 404 });
   }
 
   try {
-    await storage.delete.file(key)
-    return Response.json({ success: true })
+    await storage.delete.file(key);
+    return Response.json({ success: true });
   } catch (error) {
-    return Response.json({ error: 'Failed to delete file' }, { status: 500 })
+    return Response.json({ error: "Failed to delete file" }, { status: 500 });
   }
 }
 ```
@@ -150,26 +126,26 @@ export async function DELETE(request: Request) {
 // Get paginated file list
 const result = await storage.list.paginated({
   pageSize: 50,
-  prefix: 'uploads/',
-})
+  prefix: "uploads/",
+});
 
-console.log(`Found ${result.files.length} files`)
+console.log(`Found ${result.files.length} files`);
 if (result.isTruncated) {
   // Pass result.continuationToken to get the next page
-  console.log('More files available')
+  console.log("More files available");
 }
 ```
 
 ### Bulk File Operations
 
 ```typescript
-const keys = ['file1.jpg', 'file2.pdf', 'file3.png']
+const keys = ["file1.jpg", "file2.pdf", "file3.png"];
 
 // Get metadata for multiple files
-const results = await storage.metadata.getBatch(keys)
+const results = await storage.metadata.getBatch(keys);
 
 // Delete multiple files
-await storage.delete.files(keys)
+await storage.delete.files(keys);
 ```
 
 ### Secure Downloads
@@ -177,12 +153,12 @@ await storage.delete.files(keys)
 ```typescript
 // Generate secure download URL
 const downloadUrl = await storage.download.presignedUrl(
-  'private/document.pdf',
-  3600 // 1 hour expiration
-)
+  "private/document.pdf",
+  3600, // 1 hour expiration
+);
 
 // Return it from an API route, for the browser to open
-return Response.json({ url: downloadUrl })
+return Response.json({ url: downloadUrl });
 ```
 
 ## Replacing the AWS SDK
@@ -191,38 +167,43 @@ The `storage` instance covers the server-side calls apps typically keep
 `@aws-sdk/client-s3` or `aws4fetch` around for, against every provider
 pushduck supports, with no second client to configure:
 
-| AWS SDK | pushduck |
-|---|---|
-| `GetObjectCommand` → `Body` stream | `storage.download.get(key)` → `{ body, size, contentType, etag, lastModified }` |
-| `GetObjectCommand` + `Body.transformToByteArray()` / `transformToString()` | `storage.download.bytes(key)` / `storage.download.text(key)` |
-| A proxy route that pipes `GetObject` and sets headers | `return storage.download.response(key, { filename, cacheControl })` |
+| AWS SDK                                                                               | pushduck                                                                                |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `GetObjectCommand` → `Body` stream                                                    | `storage.download.get(key)` → `{ body, size, contentType, etag, lastModified }`         |
+| `GetObjectCommand` + `Body.transformToByteArray()` / `transformToString()`            | `storage.download.bytes(key)` / `storage.download.text(key)`                            |
+| A proxy route that pipes `GetObject` and sets headers                                 | `return storage.download.response(key, { filename, cacheControl })`                     |
 | `getSignedUrl(GetObjectCommand({ ResponseContentDisposition, ResponseContentType }))` | `storage.download.presignedUrl(key, { filename, disposition, contentType, expiresIn })` |
-| `CopyObjectCommand` (`CopySource`, `MetadataDirective: "REPLACE"`) | `storage.copy.file(from, to, { metadata })` |
-| `CopyObjectCommand` + `DeleteObjectCommand` | `storage.move.file(from, to)` |
-| `HeadObjectCommand` (catch `NotFound`) | `storage.validation.exists(key)` / `storage.metadata.getInfo(key)` |
-| `PutObjectCommand` (`ContentType`, `CacheControl`, `Metadata`) | `storage.upload.file(body, key, { contentType, cacheControl, metadata })` |
-| `DeleteObjectCommand` / `DeleteObjectsCommand` | `storage.delete.file(key)` / `storage.delete.files(keys)` |
-| `ListObjectsV2Command` | `storage.list.files()` / `storage.list.paginated()` |
+| `CopyObjectCommand` (`CopySource`, `MetadataDirective: "REPLACE"`)                    | `storage.copy.file(from, to, { metadata })`                                             |
+| `CopyObjectCommand` + `DeleteObjectCommand`                                           | `storage.move.file(from, to)`                                                           |
+| `HeadObjectCommand` (catch `NotFound`)                                                | `storage.validation.exists(key)` / `storage.metadata.getInfo(key)`                      |
+| `PutObjectCommand` (`ContentType`, `CacheControl`, `Metadata`)                        | `storage.upload.file(body, key, { contentType, cacheControl, metadata })`               |
+| `DeleteObjectCommand` / `DeleteObjectsCommand`                                        | `storage.delete.file(key)` / `storage.delete.files(keys)`                               |
+| `ListObjectsV2Command`                                                                | `storage.list.files()` / `storage.list.paginated()`                                     |
 
 ```typescript
 // Before: a second client just to serve a private file under its original name
-const url = await getSignedUrl(s3, new GetObjectCommand({
-  Bucket, Key: doc.key,
-  ResponseContentDisposition: `attachment; filename="${doc.name}"`,
-}), { expiresIn: 300 })
+const url = await getSignedUrl(
+  s3,
+  new GetObjectCommand({
+    Bucket,
+    Key: doc.key,
+    ResponseContentDisposition: `attachment; filename="${doc.name}"`,
+  }),
+  { expiresIn: 300 },
+);
 
 // After: same request, filename encoded safely for any Unicode name
 const url = await storage.download.presignedUrl(doc.key, {
   filename: doc.name,
   expiresIn: 300,
-})
+});
 ```
 
 <Callout type="info">
   `exists` returns `false` only for a 404. S3 and R2 answer **403** for a
   missing object when the credential lacks `s3:ListBucket`, and pushduck throws
-  `STORAGE_ACCESS_DENIED` for that rather than guessing — see
-  [File Existence](/docs/api/storage/file-operations#file-existence).
+  `STORAGE_ACCESS_DENIED` for that rather than guessing — see [File
+  Existence](/docs/api/storage/file-operations#file-existence).
 </Callout>
 
 ## Storage Instance Structure
@@ -247,23 +228,23 @@ Most operations throw when they fail. Reads, metadata, copies, moves and
 existence checks throw an `UploadError`, whose `code` says what happened:
 
 ```typescript
-import { isUploadError } from 'pushduck/server'
+import { isUploadError } from "pushduck/server";
 
 try {
-  const info = await storage.metadata.getInfo('uploads/report.pdf')
+  const info = await storage.metadata.getInfo("uploads/report.pdf");
 } catch (error) {
-  if (!isUploadError(error)) throw error
+  if (!isUploadError(error)) throw error;
 
   switch (error.code) {
-    case 'NOT_FOUND':
+    case "NOT_FOUND":
       // No object at this key
-      break
-    case 'STORAGE_ACCESS_DENIED':
+      break;
+    case "STORAGE_ACCESS_DENIED":
       // The credentials may not read it
-      break
-    case 'STORAGE_UNAVAILABLE':
+      break;
+    case "STORAGE_UNAVAILABLE":
       // Any other answer from the provider
-      break
+      break;
   }
 }
 ```
@@ -272,7 +253,8 @@ Other operations throw different error types. See
 [Storage Instance](/docs/api/storage/storage-instance#error-handling).
 
 <Callout type="info">
-  **TypeScript Support**: All storage operations are fully typed with intelligent autocomplete and error detection.
+  **TypeScript Support**: All storage operations are fully typed with
+  intelligent autocomplete and error detection.
 </Callout>
 
 ## Performance Considerations
@@ -281,16 +263,16 @@ Other operations throw different error types. See
 
 ```typescript
 // ❌ Inefficient - loads up to 1000 files
-const allFiles = await storage.list.files()
+const allFiles = await storage.list.files();
 
 // ✅ Efficient - use pagination
-const result = await storage.list.paginated({ pageSize: 50 })
+const result = await storage.list.paginated({ pageSize: 50 });
 
 // ✅ Even better - filter with prefix
-const userFiles = await storage.list.files({ 
+const userFiles = await storage.list.files({
   prefix: `users/${userId}/`,
-  maxFiles: 100 
-})
+  maxFiles: 100,
+});
 ```
 
 ### Batch Operations
@@ -298,11 +280,11 @@ const userFiles = await storage.list.files({
 ```typescript
 // ❌ Inefficient - multiple API calls
 for (const key of fileKeys) {
-  await storage.delete.file(key)
+  await storage.delete.file(key);
 }
 
 // ✅ Efficient - single batch operation
-await storage.delete.files(fileKeys)
+await storage.delete.files(fileKeys);
 ```
 
 ---
@@ -312,4 +294,4 @@ await storage.delete.files(fileKeys)
 - **New to storage?** Start with [Quick Reference](/docs/api/storage/quick-reference)
 - **Building file management?** See [File Operations](/docs/api/storage/file-operations)
 - **Need secure access?** Check [Presigned URLs](/docs/api/storage/presigned-urls)
-- **Having issues?** Visit [Troubleshooting](/docs/api/storage/troubleshooting) 
+- **Having issues?** Visit [Troubleshooting](/docs/api/storage/troubleshooting)

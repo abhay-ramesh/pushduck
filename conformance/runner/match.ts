@@ -59,7 +59,7 @@ function applyMatcher(
   matcher: Record<string, unknown>,
   actual: unknown,
   path: string,
-  out: Mismatch[]
+  out: Mismatch[],
 ): void {
   const [key] = Object.keys(matcher);
   const operand = matcher[key];
@@ -133,7 +133,7 @@ function applyMatcher(
 export function match(
   expected: unknown,
   actual: unknown,
-  path = ""
+  path = "",
 ): Mismatch[] {
   const out: Mismatch[] = [];
 
@@ -197,7 +197,9 @@ export function match(
 
     for (const [key, value] of Object.entries(expected)) {
       const child = path ? `${path}.${key}` : key;
-      out.push(...match(value, (actual as Record<string, unknown>)[key], child));
+      out.push(
+        ...match(value, (actual as Record<string, unknown>)[key], child),
+      );
     }
     return out;
   }

@@ -49,21 +49,21 @@ describe(".expiresIn() — validation", () => {
   it("throws for zero", () => {
     const { s3 } = makeS3();
     expect(() => s3.file().expiresIn(0)).toThrow(
-      "expiresIn must be between 1 and 604800"
+      "expiresIn must be between 1 and 604800",
     );
   });
 
   it("throws for negative values", () => {
     const { s3 } = makeS3();
     expect(() => s3.file().expiresIn(-1)).toThrow(
-      "expiresIn must be between 1 and 604800"
+      "expiresIn must be between 1 and 604800",
     );
   });
 
   it("throws above AWS 7-day maximum (604800)", () => {
     const { s3 } = makeS3();
     expect(() => s3.file().expiresIn(604801)).toThrow(
-      "expiresIn must be between 1 and 604800"
+      "expiresIn must be between 1 and 604800",
     );
   });
 

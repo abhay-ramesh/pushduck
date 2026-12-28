@@ -112,7 +112,7 @@ async function checkPresignOk(name: string, response: Response) {
   record(
     "Bun.serve — introspection",
     routes.routes?.[0]?.name === "imageUpload",
-    JSON.stringify(routes).slice(0, 200)
+    JSON.stringify(routes).slice(0, 200),
   );
 
   server.stop();
@@ -129,7 +129,7 @@ async function checkPresignOk(name: string, response: Response) {
   record(
     "Bun.serve — middleware rejection maps to 401",
     denied.status === 401 && problem.code === "UNAUTHORIZED",
-    `status ${denied.status} ${JSON.stringify(problem).slice(0, 150)}`
+    `status ${denied.status} ${JSON.stringify(problem).slice(0, 150)}`,
   );
 
   const allowed = await presign(server.url, { authorization: "Bearer t" });
@@ -143,7 +143,7 @@ async function checkPresignOk(name: string, response: Response) {
 {
   const router = buildRouter();
   const app = new Elysia().all("/api/upload", ({ request }) =>
-    router.handler(request)
+    router.handler(request),
   );
 
   const server = listen(app.fetch);
@@ -157,7 +157,7 @@ async function checkPresignOk(name: string, response: Response) {
   record(
     "Elysia .all — introspection",
     routes.routes?.[0]?.name === "imageUpload",
-    JSON.stringify(routes).slice(0, 200)
+    JSON.stringify(routes).slice(0, 200),
   );
 
   server.stop();
@@ -177,7 +177,7 @@ async function checkPresignOk(name: string, response: Response) {
 
   await checkPresignOk(
     "Elysia .get/.post — presign",
-    await presign(server.url)
+    await presign(server.url),
   );
 
   const introspection = await fetch(`${server.url}/api/upload`);
@@ -187,7 +187,7 @@ async function checkPresignOk(name: string, response: Response) {
   record(
     "Elysia .get/.post — introspection",
     routes.routes?.[0]?.name === "imageUpload",
-    JSON.stringify(routes).slice(0, 200)
+    JSON.stringify(routes).slice(0, 200),
   );
 
   server.stop();
@@ -213,7 +213,7 @@ async function checkPresignOk(name: string, response: Response) {
 {
   const router = buildRouter({ requireAuth: true });
   const app = new Elysia().all("/api/upload", ({ request }) =>
-    router.handler(request)
+    router.handler(request),
   );
   const server = listen(app.fetch);
 
@@ -222,7 +222,7 @@ async function checkPresignOk(name: string, response: Response) {
   record(
     "Elysia — middleware rejection maps to 401",
     denied.status === 401 && problem.code === "UNAUTHORIZED",
-    `status ${denied.status} ${JSON.stringify(problem).slice(0, 150)}`
+    `status ${denied.status} ${JSON.stringify(problem).slice(0, 150)}`,
   );
 
   server.stop();
@@ -256,7 +256,7 @@ async function checkPresignOk(name: string, response: Response) {
       entry?.success === false &&
       typeof entry.error === "string" &&
       entry.error.includes("exceeds maximum"),
-    `status ${tooBig.status} ${JSON.stringify(batch).slice(0, 200)}`
+    `status ${tooBig.status} ${JSON.stringify(batch).slice(0, 200)}`,
   );
 
   server.stop();

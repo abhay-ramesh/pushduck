@@ -146,7 +146,7 @@ bun run dev
 
 ### Code Documentation
 
-```typescript
+````typescript
 /**
  * Uploads a file to S3 with progress tracking
  * @param file - The file to upload
@@ -161,11 +161,11 @@ bun run dev
  */
 export async function uploadFile(
   file: File,
-  options: UploadOptions
+  options: UploadOptions,
 ): Promise<UploadResult> {
   // Implementation
 }
-```
+````
 
 ### Release Notes
 
@@ -238,7 +238,7 @@ Email security concerns to: [security@pushduck.org](mailto:security@pushduck.org
 ### Common Pitfalls to Avoid
 
 - ❌ Large PRs that change many things
-- ❌ Missing tests for new functionality  
+- ❌ Missing tests for new functionality
 - ❌ Breaking changes without major version bump
 - ❌ Inconsistent code style
 - ❌ Missing or unclear commit messages
@@ -302,7 +302,7 @@ By contributing, you agree that your contributions will be licensed under the MI
 All contributors are recognized in our:
 
 - GitHub contributors page
-- Release notes for significant contributions  
+- Release notes for significant contributions
 - Annual contributor appreciation posts
 
 Thank you for making Pushduck better! 🦆

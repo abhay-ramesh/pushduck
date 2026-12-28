@@ -62,9 +62,7 @@ export function ServerUploadDemo() {
       if (data.success) {
         addLog(`Upload successful! Key: ${data.result.key}`);
         addLog(
-          `File: ${data.result.filename} (${formatFileSize(
-            data.result.size
-          )})`
+          `File: ${data.result.filename} (${formatFileSize(data.result.size)})`,
         );
         addLog(`URL: ${data.result.url}`);
       } else {
@@ -77,7 +75,7 @@ export function ServerUploadDemo() {
       addLog(
         `Network error: ${
           error instanceof Error ? error.message : "Unknown error"
-        }`
+        }`,
       );
       setResult({
         success: false,
@@ -298,9 +296,7 @@ export function ServerUploadDemo() {
       {/* Logs */}
       {logs.length > 0 && (
         <div className="mt-6">
-          <h3 className="mb-3 text-lg font-medium text-gray-800">
-            Upload Log
-          </h3>
+          <h3 className="mb-3 text-lg font-medium text-gray-800">Upload Log</h3>
           <div className="p-3 bg-gray-900 text-green-400 rounded-lg text-sm font-mono max-h-64 overflow-y-auto">
             {logs.map((log, index) => (
               <div key={index} className="mb-1">

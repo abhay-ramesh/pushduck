@@ -18,7 +18,12 @@
  */
 
 import { UploadError } from "../errors";
-import { fromBase64Url, hmac, timingSafeEqual, toBase64Url } from "./token-crypto";
+import {
+  fromBase64Url,
+  hmac,
+  timingSafeEqual,
+  toBase64Url,
+} from "./token-crypto";
 
 /** What a session token asserts, once verified. */
 export interface MultipartSession {
@@ -37,9 +42,11 @@ export interface MultipartSession {
 /** Issues a signed token for a newly created multipart session. */
 export async function signSession(
   secret: string,
-  session: MultipartSession
+  session: MultipartSession,
 ): Promise<string> {
-  const payload = toBase64Url(new TextEncoder().encode(JSON.stringify(session)));
+  const payload = toBase64Url(
+    new TextEncoder().encode(JSON.stringify(session)),
+  );
   return `${payload}.${await hmac(secret, payload)}`;
 }
 
@@ -52,14 +59,12 @@ export async function signSession(
  */
 export async function verifySession(
   secret: string,
-  token: unknown
+  token: unknown,
 ): Promise<MultipartSession> {
   const reject = () => {
-    throw new UploadError(
-      "FORBIDDEN",
-      "Invalid or expired multipart session",
-      { meta: { reason: "session-token" } }
-    );
+    throw new UploadError("FORBIDDEN", "Invalid or expired multipart session", {
+      meta: { reason: "session-token" },
+    });
   };
 
   if (typeof token !== "string" || !token.includes(".")) reject();
@@ -71,7 +76,7 @@ export async function verifySession(
 
   try {
     const decoded = JSON.parse(
-      new TextDecoder().decode(fromBase64Url(payload))
+      new TextDecoder().decode(fromBase64Url(payload)),
     ) as MultipartSession;
 
     // A valid signature over a malformed payload should still not proceed.
@@ -90,7 +95,6 @@ export async function verifySession(
     return reject();
   }
 }
-
 
 // ========================================
 // Completion tokens
@@ -120,7 +124,7 @@ export interface CompletionClaim {
  */
 export async function signCompletion(
   secret: string,
-  claim: CompletionClaim
+  claim: CompletionClaim,
 ): Promise<string> {
   const payload = toBase64Url(new TextEncoder().encode(JSON.stringify(claim)));
   return `${payload}.${await hmac(`completion:${secret}`, payload)}`;
@@ -134,7 +138,7 @@ export async function signCompletion(
  */
 export async function verifyCompletion(
   secret: string,
-  token: unknown
+  token: unknown,
 ): Promise<CompletionClaim> {
   const reject = (): never => {
     throw new UploadError("FORBIDDEN", "Invalid completion token", {
@@ -147,13 +151,15 @@ export async function verifyCompletion(
   const [payload, signature] = (token as string).split(".");
   if (!payload || !signature) reject();
 
-  if (!timingSafeEqual(signature, await hmac(`completion:${secret}`, payload))) {
+  if (
+    !timingSafeEqual(signature, await hmac(`completion:${secret}`, payload))
+  ) {
     reject();
   }
 
   try {
     const decoded = JSON.parse(
-      new TextDecoder().decode(fromBase64Url(payload))
+      new TextDecoder().decode(fromBase64Url(payload)),
     ) as CompletionClaim;
 
     if (typeof decoded.key !== "string" || typeof decoded.route !== "string") {

@@ -125,7 +125,7 @@ export function createRangeChunkReader(options: {
   size: number;
   readRange: (
     start: number,
-    end: number
+    end: number,
   ) => Promise<Uint8Array<ArrayBuffer> | ArrayBuffer>;
   close?: () => Promise<void> | void;
 }): ChunkReader {
@@ -146,7 +146,7 @@ export function createRangeChunkReader(options: {
         throw new UploadError(
           "INTERNAL_ERROR",
           `Chunk read returned ${view.byteLength} bytes for a ${expected}-byte range at offset ${start}`,
-          { meta: { start, end, received: view.byteLength } }
+          { meta: { start, end, received: view.byteLength } },
         );
       }
 
@@ -186,9 +186,7 @@ export function decodeBase64(input: string): Uint8Array<ArrayBuffer> {
       ? clean.length - 1
       : clean.length;
 
-  const bytes = new Uint8Array(
-    new ArrayBuffer(Math.floor((unpadded * 3) / 4))
-  );
+  const bytes = new Uint8Array(new ArrayBuffer(Math.floor((unpadded * 3) / 4)));
 
   let byte = 0;
   let buffer = 0;

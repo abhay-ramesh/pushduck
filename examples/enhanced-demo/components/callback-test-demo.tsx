@@ -84,7 +84,7 @@ export function CallbackTestDemo() {
       addLog(
         `📏 Files sizes: ${files
           .map((f) => `${f.name}: ${(f.size / 1024 / 1024).toFixed(2)}MB`)
-          .join(", ")}`
+          .join(", ")}`,
       );
       void uploadForSizeLimit(files);
     }
@@ -156,10 +156,10 @@ export function CallbackTestDemo() {
                           file.status === "success"
                             ? "bg-green-100 text-green-800"
                             : file.status === "error"
-                            ? "bg-red-100 text-red-800"
-                            : file.status === "uploading"
-                            ? "bg-blue-100 text-blue-800"
-                            : "bg-gray-100 text-gray-800"
+                              ? "bg-red-100 text-red-800"
+                              : file.status === "uploading"
+                                ? "bg-blue-100 text-blue-800"
+                                : "bg-gray-100 text-gray-800"
                         }`}
                       >
                         {file.status} {file.progress}%
@@ -225,10 +225,10 @@ export function CallbackTestDemo() {
                           file.status === "success"
                             ? "bg-green-100 text-green-800"
                             : file.status === "error"
-                            ? "bg-red-100 text-red-800"
-                            : file.status === "uploading"
-                            ? "bg-blue-100 text-blue-800"
-                            : "bg-gray-100 text-gray-800"
+                              ? "bg-red-100 text-red-800"
+                              : file.status === "uploading"
+                                ? "bg-blue-100 text-blue-800"
+                                : "bg-gray-100 text-gray-800"
                         }`}
                       >
                         {file.status} {file.progress}%

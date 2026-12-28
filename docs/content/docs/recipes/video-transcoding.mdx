@@ -73,7 +73,10 @@ const router = upload.createRouter({
     })
     .onComplete(async ({ storagePath, metadata }) => {
       // Hand off and return immediately. Do not transcode here.
-      await queue.enqueue("transcode", { key: storagePath, userId: metadata.userId });
+      await queue.enqueue("transcode", {
+        key: storagePath,
+        userId: metadata.userId,
+      });
     }),
 });
 
@@ -81,9 +84,9 @@ export const { GET, POST } = router.handlers;
 ```
 
 <Callout type="warn">
-  `onComplete` runs inline with the client's completion request. Enqueue
-  the job and return. Transcoding inside the hook holds the request open for
-  minutes and will fail on any serverless timeout.
+  `onComplete` runs inline with the client's completion request. Enqueue the job
+  and return. Transcoding inside the hook holds the request open for minutes and
+  will fail on any serverless timeout.
 </Callout>
 
 Your worker then does the actual work — reading the original from the bucket and
@@ -111,14 +114,28 @@ async function transcode(source: string, height: number): Promise<Buffer> {
 
   try {
     await new Promise<void>((resolve, reject) => {
-      const ff = spawn("ffmpeg", [
-        "-i", source,
-        "-vf", `scale=-2:${height}`, // -2 keeps the aspect ratio, even width
-        "-c:v", "libx264", "-crf", "23", "-preset", "veryfast",
-        "-c:a", "aac",
-        "-movflags", "+faststart", // moov atom first, so it streams
-        "-y", out,
-      ], { stdio: ["ignore", "ignore", "pipe"] });
+      const ff = spawn(
+        "ffmpeg",
+        [
+          "-i",
+          source,
+          "-vf",
+          `scale=-2:${height}`, // -2 keeps the aspect ratio, even width
+          "-c:v",
+          "libx264",
+          "-crf",
+          "23",
+          "-preset",
+          "veryfast",
+          "-c:a",
+          "aac",
+          "-movflags",
+          "+faststart", // moov atom first, so it streams
+          "-y",
+          out,
+        ],
+        { stdio: ["ignore", "ignore", "pipe"] },
+      );
 
       let stderr = "";
       ff.stderr.on("data", (d) => (stderr += d));
@@ -126,7 +143,7 @@ async function transcode(source: string, height: number): Promise<Buffer> {
       ff.on("close", (code) =>
         code === 0
           ? resolve()
-          : reject(new Error(`ffmpeg exited ${code}: ${stderr.slice(-500)}`))
+          : reject(new Error(`ffmpeg exited ${code}: ${stderr.slice(-500)}`)),
       );
     });
 
@@ -152,7 +169,7 @@ function renditionKey(key: string, height: number) {
   before it fully downloads.
 </Callout>
 
-Note the worker mints its own download URL with the TTL *it* needs, rather than
+Note the worker mints its own download URL with the TTL _it_ needs, rather than
 relying on the one returned at completion. That is the pattern to copy: persist
 `storagePath`, mint URLs on demand.
 
@@ -184,12 +201,12 @@ source URL and handle renditions, thumbnails and delivery.
 
 ## Which to pick
 
-| | Browser | Your worker | Managed service |
-| --- | --- | --- | --- |
-| Server cost | none | yours | per-minute |
-| Upload size | reduced | full | full |
-| Large files | fails | fine | fine |
-| Setup | small | queue + worker | API key |
+|             | Browser | Your worker    | Managed service |
+| ----------- | ------- | -------------- | --------------- |
+| Server cost | none    | yours          | per-minute      |
+| Upload size | reduced | full           | full            |
+| Large files | fails   | fine           | fine            |
+| Setup       | small   | queue + worker | API key         |
 
 Start with **Option 2** unless bandwidth is your bottleneck. Move to **Option 3**
 when renditions, captions or adaptive streaming enter the picture.

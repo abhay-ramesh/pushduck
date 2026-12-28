@@ -49,7 +49,7 @@ export function PropertyBasedImageUpload() {
       setSelectedFiles([]);
       // Reset file input
       const input = document.querySelector(
-        "#property-image-input"
+        "#property-image-input",
       ) as HTMLInputElement;
       if (input) input.value = "";
     } catch (error) {
@@ -62,7 +62,7 @@ export function PropertyBasedImageUpload() {
     setSelectedFiles([]);
     setShowSuccess(false);
     const input = document.querySelector(
-      "#property-image-input"
+      "#property-image-input",
     ) as HTMLInputElement;
     if (input) input.value = "";
   };
@@ -250,7 +250,7 @@ export function PropertyBasedImageUpload() {
                 {Math.round(
                   (files.filter((f) => f.status === "success").length /
                     files.length) *
-                    100
+                    100,
                 )}
                 %
               </div>
@@ -268,17 +268,17 @@ export function PropertyBasedImageUpload() {
                     file.status === "success"
                       ? "bg-green-100 text-green-800"
                       : file.status === "pending" || file.status === "uploading"
-                      ? "bg-blue-100 text-blue-800"
-                      : "bg-red-100 text-red-800"
+                        ? "bg-blue-100 text-blue-800"
+                        : "bg-red-100 text-red-800"
                   }`}
                 >
                   {file.status === "success"
                     ? "✅ Complete"
                     : file.status === "pending"
-                    ? "⏳ Preparing..."
-                    : file.status === "uploading"
-                    ? `📤 ${file.progress}%`
-                    : "❌ Error"}
+                      ? "⏳ Preparing..."
+                      : file.status === "uploading"
+                        ? `📤 ${file.progress}%`
+                        : "❌ Error"}
                 </span>
               </div>
 
@@ -370,7 +370,7 @@ export function PropertyBasedDocumentUpload() {
       setSelectedFile(null);
       // Reset file input
       const input = document.querySelector(
-        "#property-doc-input"
+        "#property-doc-input",
       ) as HTMLInputElement;
       if (input) input.value = "";
     } catch (error) {
@@ -382,7 +382,7 @@ export function PropertyBasedDocumentUpload() {
     reset();
     setSelectedFile(null);
     const input = document.querySelector(
-      "#property-doc-input"
+      "#property-doc-input",
     ) as HTMLInputElement;
     if (input) input.value = "";
   };
@@ -479,17 +479,17 @@ export function PropertyBasedDocumentUpload() {
                     file.status === "success"
                       ? "bg-green-100 text-green-800"
                       : file.status === "pending" || file.status === "uploading"
-                      ? "bg-blue-100 text-blue-800"
-                      : "bg-red-100 text-red-800"
+                        ? "bg-blue-100 text-blue-800"
+                        : "bg-red-100 text-red-800"
                   }`}
                 >
                   {file.status === "success"
                     ? "✅ Complete"
                     : file.status === "pending"
-                    ? "⏳ Preparing..."
-                    : file.status === "uploading"
-                    ? `📤 ${file.progress}%`
-                    : "❌ Error"}
+                      ? "⏳ Preparing..."
+                      : file.status === "uploading"
+                        ? `📤 ${file.progress}%`
+                        : "❌ Error"}
                 </span>
               </div>
 

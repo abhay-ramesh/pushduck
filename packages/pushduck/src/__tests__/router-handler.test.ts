@@ -39,7 +39,7 @@ describe("router.handler", () => {
     const router = buildRouter();
 
     const response = await router.handler(
-      new Request("https://example.com/api/upload")
+      new Request("https://example.com/api/upload"),
     );
     const body = await response.json();
 
@@ -61,7 +61,7 @@ describe("router.handler", () => {
         body: JSON.stringify({
           files: [{ name: "photo.jpg", size: 1000, type: "image/jpeg" }],
         }),
-      })
+      }),
     );
     const body = await response.json();
 
@@ -76,7 +76,7 @@ describe("router.handler", () => {
     const router = buildRouter();
 
     const response = await router.handler(
-      new Request("https://example.com/api/upload", { method: "DELETE" })
+      new Request("https://example.com/api/upload", { method: "DELETE" }),
     );
 
     expect(response.status).toBe(405);
@@ -88,7 +88,7 @@ describe("router.handler", () => {
     const router = buildRouter();
 
     const response = await router.handler(
-      new Request("https://example.com/api/upload", { method: "get" })
+      new Request("https://example.com/api/upload", { method: "get" }),
     );
 
     expect(response.status).toBe(200);
@@ -109,7 +109,9 @@ describe("router.handler", () => {
     const router = buildRouter();
     const { handler } = router;
 
-    const response = await handler(new Request("https://example.com/api/upload"));
+    const response = await handler(
+      new Request("https://example.com/api/upload"),
+    );
     expect(response.status).toBe(200);
   });
 });

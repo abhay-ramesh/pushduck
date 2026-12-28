@@ -5,7 +5,11 @@
     "why": "Middleware rejection is a whole-request failure with the middleware's own status, not a per-file result.",
     "request": {
       "query": { "route": "privateUpload" },
-      "body": { "files": [{ "name": "a.bin", "size": 10, "type": "application/octet-stream" }] }
+      "body": {
+        "files": [
+          { "name": "a.bin", "size": 10, "type": "application/octet-stream" }
+        ]
+      }
     },
     "expect": {
       "status": 401,
@@ -18,7 +22,11 @@
     "request": {
       "query": { "route": "privateUpload" },
       "headers": { "authorization": "Bearer conformance-token" },
-      "body": { "files": [{ "name": "a.bin", "size": 10, "type": "application/octet-stream" }] }
+      "body": {
+        "files": [
+          { "name": "a.bin", "size": 10, "type": "application/octet-stream" }
+        ]
+      }
     },
     "expect": {
       "status": 200,
@@ -33,7 +41,15 @@
       "query": { "route": "privateUpload", "action": "complete" },
       "body": {
         "completions": [
-          { "key": "uploads/victim.bin", "file": { "name": "a.bin", "size": 10, "type": "application/octet-stream" }, "metadata": {} }
+          {
+            "key": "uploads/victim.bin",
+            "file": {
+              "name": "a.bin",
+              "size": 10,
+              "type": "application/octet-stream"
+            },
+            "metadata": {}
+          }
         ]
       }
     },

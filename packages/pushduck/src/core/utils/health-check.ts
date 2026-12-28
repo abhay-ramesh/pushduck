@@ -83,7 +83,7 @@ export class HealthChecker {
         this.addCheck(
           "Configuration",
           "warn",
-          "No configuration provided for validation"
+          "No configuration provided for validation",
         );
         return;
       }
@@ -96,7 +96,7 @@ export class HealthChecker {
           "Configuration",
           "fail",
           `Provider configuration invalid: ${providerValidation.errors.join(", ")}`,
-          { errors: providerValidation.errors }
+          { errors: providerValidation.errors },
         );
         return;
       }
@@ -106,7 +106,7 @@ export class HealthChecker {
       this.addCheck(
         "Configuration",
         "fail",
-        error instanceof Error ? error.message : "Configuration check failed"
+        error instanceof Error ? error.message : "Configuration check failed",
       );
     } finally {
       this.updateCheckDuration("Configuration", performance.now() - startTime);
@@ -128,19 +128,19 @@ export class HealthChecker {
         this.addCheck(
           "Node.js Version",
           "fail",
-          `Node.js ${nodeVersion} is not supported. Minimum version: 16.0.0`
+          `Node.js ${nodeVersion} is not supported. Minimum version: 16.0.0`,
         );
       } else if (majorVersion < 18) {
         this.addCheck(
           "Node.js Version",
           "warn",
-          `Node.js ${nodeVersion} is supported but consider upgrading to v18+ for better performance`
+          `Node.js ${nodeVersion} is supported but consider upgrading to v18+ for better performance`,
         );
       } else {
         this.addCheck(
           "Node.js Version",
           "pass",
-          `Node.js ${nodeVersion} is supported`
+          `Node.js ${nodeVersion} is supported`,
         );
       }
 
@@ -154,13 +154,13 @@ export class HealthChecker {
           "Memory Usage",
           "warn",
           `High memory usage: ${heapUsedMB}MB used of ${heapTotalMB}MB total`,
-          { memoryUsage }
+          { memoryUsage },
         );
       } else {
         this.addCheck(
           "Memory Usage",
           "pass",
-          `Memory usage is normal: ${heapUsedMB}MB used of ${heapTotalMB}MB total`
+          `Memory usage is normal: ${heapUsedMB}MB used of ${heapTotalMB}MB total`,
         );
       }
 
@@ -169,20 +169,20 @@ export class HealthChecker {
         this.addCheck(
           "Performance API",
           "warn",
-          "Performance API not available - metrics collection may be limited"
+          "Performance API not available - metrics collection may be limited",
         );
       } else {
         this.addCheck(
           "Performance API",
           "pass",
-          "Performance API is available"
+          "Performance API is available",
         );
       }
     } catch (error) {
       this.addCheck(
         "Environment",
         "fail",
-        error instanceof Error ? error.message : "Environment check failed"
+        error instanceof Error ? error.message : "Environment check failed",
       );
     } finally {
       this.updateCheckDuration("Environment", performance.now() - startTime);
@@ -205,26 +205,26 @@ export class HealthChecker {
         this.addCheck(
           "S3 Connectivity",
           "pass",
-          "Successfully connected to S3"
+          "Successfully connected to S3",
         );
       } else {
         this.addCheck(
           "S3 Connectivity",
           "fail",
           `Failed to connect to S3: ${result.error}`,
-          { error: result.error }
+          { error: result.error },
         );
       }
     } catch (error) {
       this.addCheck(
         "S3 Connectivity",
         "fail",
-        error instanceof Error ? error.message : "Connectivity check failed"
+        error instanceof Error ? error.message : "Connectivity check failed",
       );
     } finally {
       this.updateCheckDuration(
         "S3 Connectivity",
-        performance.now() - startTime
+        performance.now() - startTime,
       );
     }
   }
@@ -240,7 +240,7 @@ export class HealthChecker {
         this.addCheck(
           "Performance Metrics",
           "warn",
-          "Metrics collection is disabled"
+          "Metrics collection is disabled",
         );
         return;
       }
@@ -251,7 +251,7 @@ export class HealthChecker {
         this.addCheck(
           "Performance Metrics",
           "pass",
-          "No operations recorded yet"
+          "No operations recorded yet",
         );
         return;
       }
@@ -262,13 +262,13 @@ export class HealthChecker {
           "Success Rate",
           "warn",
           `Success rate is ${aggregatedMetrics.successRate.toFixed(1)}% (below 90%)`,
-          { metrics: aggregatedMetrics }
+          { metrics: aggregatedMetrics },
         );
       } else {
         this.addCheck(
           "Success Rate",
           "pass",
-          `Success rate is ${aggregatedMetrics.successRate.toFixed(1)}%`
+          `Success rate is ${aggregatedMetrics.successRate.toFixed(1)}%`,
         );
       }
 
@@ -278,25 +278,25 @@ export class HealthChecker {
           "Performance",
           "warn",
           `Average operation duration is ${aggregatedMetrics.averageDuration.toFixed(1)}ms (above 5s)`,
-          { metrics: aggregatedMetrics }
+          { metrics: aggregatedMetrics },
         );
       } else {
         this.addCheck(
           "Performance",
           "pass",
-          `Average operation duration is ${aggregatedMetrics.averageDuration.toFixed(1)}ms`
+          `Average operation duration is ${aggregatedMetrics.averageDuration.toFixed(1)}ms`,
         );
       }
     } catch (error) {
       this.addCheck(
         "Performance Metrics",
         "fail",
-        error instanceof Error ? error.message : "Performance check failed"
+        error instanceof Error ? error.message : "Performance check failed",
       );
     } finally {
       this.updateCheckDuration(
         "Performance Metrics",
-        performance.now() - startTime
+        performance.now() - startTime,
       );
     }
   }
@@ -305,7 +305,7 @@ export class HealthChecker {
     name: string,
     status: "pass" | "warn" | "fail",
     message: string,
-    details?: any
+    details?: any,
   ): void {
     this.checks.push({
       name,

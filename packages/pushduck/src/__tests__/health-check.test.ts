@@ -62,7 +62,7 @@ describe("health check configuration verdict", () => {
 
     expect(configurationCheck(result)).toMatchObject({ status: "fail" });
     expect(configurationCheck(result).message).toContain(
-      "MinIO Secret Access Key is required"
+      "MinIO Secret Access Key is required",
     );
   });
 });

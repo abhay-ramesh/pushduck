@@ -47,7 +47,11 @@ describe("UploadDropzone — rendering", () => {
     // A dropzone that silently rejects is worse than one that says the rule.
     installFetch();
     const { getByText } = render(
-      <UploadDropzone route="imageUpload" maxSize={5 * 1024 * 1024} maxFiles={3} />
+      <UploadDropzone
+        route="imageUpload"
+        maxSize={5 * 1024 * 1024}
+        maxFiles={3}
+      />,
     );
 
     expect(getByText("Max size: 5 MB")).toBeTruthy();
@@ -57,7 +61,7 @@ describe("UploadDropzone — rendering", () => {
   it("lists accepted types when constrained", () => {
     installFetch();
     const { getByText } = render(
-      <UploadDropzone route="imageUpload" accept="image/png" />
+      <UploadDropzone route="imageUpload" accept="image/png" />,
     );
     expect(getByText("Accepted: image/png")).toBeTruthy();
   });
@@ -67,7 +71,7 @@ describe("UploadDropzone — rendering", () => {
     const { getByText, queryByText } = render(
       <UploadDropzone route="imageUpload">
         <p>Drop your receipts</p>
-      </UploadDropzone>
+      </UploadDropzone>,
     );
 
     expect(getByText("Drop your receipts")).toBeTruthy();
@@ -80,7 +84,7 @@ describe("UploadDropzone — drag feedback", () => {
     // Without visible feedback a user cannot tell the zone is live.
     installFetch();
     const { container, getByText, queryByText } = render(
-      <UploadDropzone route="imageUpload" />
+      <UploadDropzone route="imageUpload" />,
     );
     const zone = zoneOf(container);
 
@@ -95,7 +99,7 @@ describe("UploadDropzone — drag feedback", () => {
   it("shows custom drag content when dragging", () => {
     installFetch();
     const { container, getByText } = render(
-      <UploadDropzone route="imageUpload" dragContent={<p>Let go!</p>} />
+      <UploadDropzone route="imageUpload" dragContent={<p>Let go!</p>} />,
     );
 
     fireEvent.dragOver(zoneOf(container));
@@ -105,7 +109,7 @@ describe("UploadDropzone — drag feedback", () => {
   it("gives no drag feedback when disabled", () => {
     installFetch();
     const { container, queryByText } = render(
-      <UploadDropzone route="imageUpload" disabled />
+      <UploadDropzone route="imageUpload" disabled />,
     );
 
     fireEvent.dragOver(zoneOf(container));
@@ -127,7 +131,7 @@ describe("UploadDropzone — accepting a drop", () => {
     installFetch();
     const onFilesAdded = vi.fn();
     const { container } = render(
-      <UploadDropzone route="imageUpload" onFilesAdded={onFilesAdded} />
+      <UploadDropzone route="imageUpload" onFilesAdded={onFilesAdded} />,
     );
 
     const file = makeFile("a.jpg");
@@ -140,7 +144,11 @@ describe("UploadDropzone — accepting a drop", () => {
     const fetchMock = installFetch();
     const onFilesAdded = vi.fn();
     const { container } = render(
-      <UploadDropzone route="imageUpload" disabled onFilesAdded={onFilesAdded} />
+      <UploadDropzone
+        route="imageUpload"
+        disabled
+        onFilesAdded={onFilesAdded}
+      />,
     );
 
     await drop(zoneOf(container), [makeFile()]);
@@ -154,7 +162,7 @@ describe("UploadDropzone — validation", () => {
   it("rejects a file over the size limit, and says which", async () => {
     const fetchMock = installFetch();
     const { container, getByText } = render(
-      <UploadDropzone route="imageUpload" maxSize={1000} />
+      <UploadDropzone route="imageUpload" maxSize={1000} />,
     );
 
     await drop(zoneOf(container), [makeFile("huge.jpg", 5000)]);
@@ -169,7 +177,7 @@ describe("UploadDropzone — validation", () => {
     // file that satisfies the documented limit un-uploadable.
     const fetchMock = installFetch();
     const { container } = render(
-      <UploadDropzone route="imageUpload" maxSize={1000} />
+      <UploadDropzone route="imageUpload" maxSize={1000} />,
     );
 
     await drop(zoneOf(container), [makeFile("exact.jpg", 1000)]);
@@ -180,7 +188,7 @@ describe("UploadDropzone — validation", () => {
   it("rejects more files than maxFiles allows", async () => {
     const fetchMock = installFetch();
     const { container, getByText } = render(
-      <UploadDropzone route="imageUpload" maxFiles={2} />
+      <UploadDropzone route="imageUpload" maxFiles={2} />,
     );
 
     await drop(zoneOf(container), [
@@ -196,7 +204,7 @@ describe("UploadDropzone — validation", () => {
   it("accepts exactly maxFiles", async () => {
     const fetchMock = installFetch();
     const { container } = render(
-      <UploadDropzone route="imageUpload" maxFiles={2} />
+      <UploadDropzone route="imageUpload" maxFiles={2} />,
     );
 
     await drop(zoneOf(container), [makeFile("a.jpg"), makeFile("b.jpg")]);
@@ -207,7 +215,7 @@ describe("UploadDropzone — validation", () => {
   it("rejects several files when multiple is off", async () => {
     const fetchMock = installFetch();
     const { container, getByText } = render(
-      <UploadDropzone route="imageUpload" multiple={false} />
+      <UploadDropzone route="imageUpload" multiple={false} />,
     );
 
     await drop(zoneOf(container), [makeFile("a.jpg"), makeFile("b.jpg")]);
@@ -219,7 +227,7 @@ describe("UploadDropzone — validation", () => {
   it("still accepts a single file when multiple is off", async () => {
     const fetchMock = installFetch();
     const { container } = render(
-      <UploadDropzone route="imageUpload" multiple={false} />
+      <UploadDropzone route="imageUpload" multiple={false} />,
     );
 
     await drop(zoneOf(container), [makeFile("a.jpg")]);
@@ -230,7 +238,7 @@ describe("UploadDropzone — validation", () => {
   it("rejects a MIME type outside the accept list", async () => {
     const fetchMock = installFetch();
     const { container, getByText } = render(
-      <UploadDropzone route="imageUpload" accept="image/png" />
+      <UploadDropzone route="imageUpload" accept="image/png" />,
     );
 
     await drop(zoneOf(container), [
@@ -246,7 +254,7 @@ describe("UploadDropzone — validation", () => {
     // turning the `*` into a regex, which is easy to get wrong.
     const fetchMock = installFetch();
     const { container } = render(
-      <UploadDropzone route="imageUpload" accept="image/*" />
+      <UploadDropzone route="imageUpload" accept="image/*" />,
     );
 
     await drop(zoneOf(container), [makeFile("a.png", 100, "image/png")]);
@@ -259,7 +267,7 @@ describe("UploadDropzone — validation", () => {
     // some sources arrives with an empty `type`.
     const fetchMock = installFetch();
     const { container } = render(
-      <UploadDropzone route="imageUpload" accept=".pdf" />
+      <UploadDropzone route="imageUpload" accept=".pdf" />,
     );
 
     await drop(zoneOf(container), [makeFile("report.pdf", 100, "")]);
@@ -270,7 +278,7 @@ describe("UploadDropzone — validation", () => {
   it("matches an extension case-insensitively", async () => {
     const fetchMock = installFetch();
     const { container } = render(
-      <UploadDropzone route="imageUpload" accept=".pdf" />
+      <UploadDropzone route="imageUpload" accept=".pdf" />,
     );
 
     await drop(zoneOf(container), [makeFile("REPORT.PDF", 100, "")]);
@@ -281,7 +289,10 @@ describe("UploadDropzone — validation", () => {
   it("accepts a file matching any entry in a list", async () => {
     const fetchMock = installFetch();
     const { container } = render(
-      <UploadDropzone route="imageUpload" accept="image/png, application/pdf" />
+      <UploadDropzone
+        route="imageUpload"
+        accept="image/png, application/pdf"
+      />,
     );
 
     await drop(zoneOf(container), [
@@ -301,7 +312,7 @@ describe("UploadDropzone — validation", () => {
             ? "Filenames cannot contain spaces"
             : null
         }
-      />
+      />,
     );
 
     await drop(zoneOf(container), [makeFile("my photo.jpg")]);
@@ -313,7 +324,7 @@ describe("UploadDropzone — validation", () => {
   it("reports every failing file, not just the first", async () => {
     installFetch();
     const { container, getByText } = render(
-      <UploadDropzone route="imageUpload" maxSize={1000} />
+      <UploadDropzone route="imageUpload" maxSize={1000} />,
     );
 
     await drop(zoneOf(container), [
@@ -330,7 +341,7 @@ describe("UploadDropzone — validation", () => {
     // no errors at all.
     installFetch();
     const { container, getByText, queryByText } = render(
-      <UploadDropzone route="imageUpload" maxSize={2000} />
+      <UploadDropzone route="imageUpload" maxSize={2000} />,
     );
     const zone = zoneOf(container);
 
@@ -347,7 +358,7 @@ describe("UploadDropzone — errors from the server", () => {
     installFetch({ fail: true });
     const onUploadError = vi.fn();
     const { container } = render(
-      <UploadDropzone route="imageUpload" onUploadError={onUploadError} />
+      <UploadDropzone route="imageUpload" onUploadError={onUploadError} />,
     );
 
     await drop(zoneOf(container), [makeFile()]);

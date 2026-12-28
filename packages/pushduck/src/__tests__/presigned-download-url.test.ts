@@ -6,7 +6,16 @@
  * frozen because X-Amz-Date has second granularity and one test compares
  * two signatures produced by separate calls.
  */
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { createS3RouterWithConfig } from "../core/router/router-v2";
 import {
@@ -51,10 +60,15 @@ describe("presigned download URLs (#168)", () => {
 
   it("signs against the S3 API host, not a configured custom domain", async () => {
     const { config } = createUploadConfig()
-      .provider("aws", { ...baseProvider, customDomain: "https://cdn.example.com" })
+      .provider("aws", {
+        ...baseProvider,
+        customDomain: "https://cdn.example.com",
+      })
       .build();
 
-    const url = new URL(await generatePresignedDownloadUrl(config, "uploads/a.jpg", 900));
+    const url = new URL(
+      await generatePresignedDownloadUrl(config, "uploads/a.jpg", 900),
+    );
 
     // host is part of the SigV4 canonical request and cannot be swapped after
     // signing, so the URL host must be the host the signature was computed for.
@@ -64,11 +78,18 @@ describe("presigned download URLs (#168)", () => {
 
   it("produces a credential scope that names the s3 service", async () => {
     const { config } = createUploadConfig()
-      .provider("aws", { ...baseProvider, customDomain: "https://cdn.example.com" })
+      .provider("aws", {
+        ...baseProvider,
+        customDomain: "https://cdn.example.com",
+      })
       .build();
 
-    const url = new URL(await generatePresignedDownloadUrl(config, "uploads/a.jpg", 900));
-    const credential = decodeURIComponent(url.searchParams.get("X-Amz-Credential")!);
+    const url = new URL(
+      await generatePresignedDownloadUrl(config, "uploads/a.jpg", 900),
+    );
+    const credential = decodeURIComponent(
+      url.searchParams.get("X-Amz-Credential")!,
+    );
 
     // Signing against a CDN host left this as ".../us-east-1//aws4_request",
     // because aws4fetch infers the service from the hostname.
@@ -78,19 +99,28 @@ describe("presigned download URLs (#168)", () => {
 
   it("is unaffected by whether a custom domain is configured", async () => {
     const { config: withDomain } = createUploadConfig()
-      .provider("aws", { ...baseProvider, customDomain: "https://cdn.example.com" })
+      .provider("aws", {
+        ...baseProvider,
+        customDomain: "https://cdn.example.com",
+      })
       .build();
-    const a = new URL(await generatePresignedDownloadUrl(withDomain, "uploads/a.jpg", 900));
+    const a = new URL(
+      await generatePresignedDownloadUrl(withDomain, "uploads/a.jpg", 900),
+    );
 
     resetS3Client();
-    const { config: plain } = createUploadConfig().provider("aws", baseProvider).build();
-    const b = new URL(await generatePresignedDownloadUrl(plain, "uploads/a.jpg", 900));
+    const { config: plain } = createUploadConfig()
+      .provider("aws", baseProvider)
+      .build();
+    const b = new URL(
+      await generatePresignedDownloadUrl(plain, "uploads/a.jpg", 900),
+    );
 
     expect(a.searchParams.get("X-Amz-SignedHeaders")).toContain("host");
     // Same key, credentials and expiry: the signature must not depend on a
     // custom domain that plays no part in the request being signed.
     expect(a.searchParams.get("X-Amz-Signature")).toBe(
-      b.searchParams.get("X-Amz-Signature")
+      b.searchParams.get("X-Amz-Signature"),
     );
   });
 
@@ -104,7 +134,9 @@ describe("presigned download URLs (#168)", () => {
       })
       .build();
 
-    const url = new URL(await generatePresignedDownloadUrl(config, "uploads/a.jpg", 900));
+    const url = new URL(
+      await generatePresignedDownloadUrl(config, "uploads/a.jpg", 900),
+    );
 
     // Cloudflare: "Presigned URLs work with the S3 API domain and cannot be
     // used with custom domains."
@@ -113,26 +145,37 @@ describe("presigned download URLs (#168)", () => {
   });
 
   it("still works when no custom domain is configured", async () => {
-    const { config } = createUploadConfig().provider("aws", baseProvider).build();
+    const { config } = createUploadConfig()
+      .provider("aws", baseProvider)
+      .build();
 
-    const url = new URL(await generatePresignedDownloadUrl(config, "uploads/a.jpg", 900));
+    const url = new URL(
+      await generatePresignedDownloadUrl(config, "uploads/a.jpg", 900),
+    );
 
     expect(url.host).toBe("test-bucket.s3.us-east-1.amazonaws.com");
     expect(url.searchParams.get("X-Amz-Signature")).toBeTruthy();
   });
 
   it("falls back to one hour when the route sets no expiry", async () => {
-    const { s3, config } = createUploadConfig().provider("aws", baseProvider).build();
+    const { s3, config } = createUploadConfig()
+      .provider("aws", baseProvider)
+      .build();
 
     const router = createS3RouterWithConfig(
-      { plain: s3.image().maxFileSize("1MB").middleware(async () => ({})) },
-      config
+      {
+        plain: s3
+          .image()
+          .maxFileSize("1MB")
+          .middleware(async () => ({})),
+      },
+      config,
     );
 
     const [issued] = await router.generatePresignedUrls(
       "plain" as never,
       new Request("http://localhost"),
-      [{ name: "b.jpg", size: 1024, type: "image/jpeg" }]
+      [{ name: "b.jpg", size: 1024, type: "image/jpeg" }],
     );
 
     const [result] = await router.handleUploadComplete(
@@ -145,10 +188,12 @@ describe("presigned download URLs (#168)", () => {
           file: { name: "b.jpg", size: 1024, type: "image/jpeg" },
           metadata: {},
         } as never,
-      ]
+      ],
     );
 
-    expect(new URL(result.presignedUrl!).searchParams.get("X-Amz-Expires")).toBe("3600");
+    expect(
+      new URL(result.presignedUrl!).searchParams.get("X-Amz-Expires"),
+    ).toBe("3600");
   });
 });
 
@@ -170,12 +215,14 @@ describe("expiresIn: upload and download lifetimes", () => {
    * and these expiry assertions would have nothing to read.
    */
   const completionFor = async (route: unknown, name: string) => {
-    const { config } = createUploadConfig().provider("aws", baseProvider).build();
+    const { config } = createUploadConfig()
+      .provider("aws", baseProvider)
+      .build();
     const router = createS3RouterWithConfig({ [name]: route } as never, config);
     const [issued] = await router.generatePresignedUrls(
       name as never,
       new Request("http://localhost"),
-      [{ name: "a.jpg", size: 1024, type: "image/jpeg" }]
+      [{ name: "a.jpg", size: 1024, type: "image/jpeg" }],
     );
     const [result] = await router.handleUploadComplete(
       name as never,
@@ -187,35 +234,46 @@ describe("expiresIn: upload and download lifetimes", () => {
           file: { name: "a.jpg", size: 1024, type: "image/jpeg" },
           metadata: {},
         } as never,
-      ]
+      ],
     );
     return result;
   };
 
   const presignFor = async (route: unknown, name: string) => {
-    const { config } = createUploadConfig().provider("aws", baseProvider).build();
+    const { config } = createUploadConfig()
+      .provider("aws", baseProvider)
+      .build();
     const router = createS3RouterWithConfig({ [name]: route } as never, config);
     const [result] = await router.generatePresignedUrls(
       name as never,
       new Request("http://localhost"),
-      [{ name: "a.jpg", size: 1024, type: "image/jpeg" }]
+      [{ name: "a.jpg", size: 1024, type: "image/jpeg" }],
     );
     return result;
   };
 
-  const s3For = () => createUploadConfig().provider("aws", baseProvider).build().s3;
+  const s3For = () =>
+    createUploadConfig().provider("aws", baseProvider).build().s3;
 
   it("a number sets the upload window and leaves download at the default", async () => {
     const s3 = s3For();
-    const route = s3.image().maxFileSize("1MB").expiresIn(60).middleware(async () => ({}));
+    const route = s3
+      .image()
+      .maxFileSize("1MB")
+      .expiresIn(60)
+      .middleware(async () => ({}));
 
     const upload = await presignFor(route, "numberForm");
-    expect(new URL(upload.presignedUrl!).searchParams.get("X-Amz-Expires")).toBe("60");
+    expect(
+      new URL(upload.presignedUrl!).searchParams.get("X-Amz-Expires"),
+    ).toBe("60");
 
     // The behaviour CodeRabbit flagged on #182: a tight upload window must not
     // silently shorten a download link that callers may hand to a browser.
     const completion = await completionFor(route, "numberForm");
-    expect(new URL(completion.presignedUrl!).searchParams.get("X-Amz-Expires")).toBe("3600");
+    expect(
+      new URL(completion.presignedUrl!).searchParams.get("X-Amz-Expires"),
+    ).toBe("3600");
   });
 
   it("the object form sets both independently", async () => {
@@ -227,10 +285,14 @@ describe("expiresIn: upload and download lifetimes", () => {
       .middleware(async () => ({}));
 
     const upload = await presignFor(route, "bothForm");
-    expect(new URL(upload.presignedUrl!).searchParams.get("X-Amz-Expires")).toBe("60");
+    expect(
+      new URL(upload.presignedUrl!).searchParams.get("X-Amz-Expires"),
+    ).toBe("60");
 
     const completion = await completionFor(route, "bothForm");
-    expect(new URL(completion.presignedUrl!).searchParams.get("X-Amz-Expires")).toBe("86400");
+    expect(
+      new URL(completion.presignedUrl!).searchParams.get("X-Amz-Expires"),
+    ).toBe("86400");
   });
 
   it("download alone can be set without touching the upload window", async () => {
@@ -242,25 +304,33 @@ describe("expiresIn: upload and download lifetimes", () => {
       .middleware(async () => ({}));
 
     const upload = await presignFor(route, "downloadOnly");
-    expect(new URL(upload.presignedUrl!).searchParams.get("X-Amz-Expires")).toBe("3600");
+    expect(
+      new URL(upload.presignedUrl!).searchParams.get("X-Amz-Expires"),
+    ).toBe("3600");
 
     const completion = await completionFor(route, "downloadOnly");
-    expect(new URL(completion.presignedUrl!).searchParams.get("X-Amz-Expires")).toBe("604800");
+    expect(
+      new URL(completion.presignedUrl!).searchParams.get("X-Amz-Expires"),
+    ).toBe("604800");
   });
 
   it("validates both forms against the 1..604800 range", () => {
     const s3 = s3For();
 
     expect(() => s3.image().expiresIn(0)).toThrow(/expiresIn must be between/);
-    expect(() => s3.image().expiresIn(604801)).toThrow(/expiresIn must be between/);
+    expect(() => s3.image().expiresIn(604801)).toThrow(
+      /expiresIn must be between/,
+    );
     expect(() => s3.image().expiresIn({ upload: 0 })).toThrow(
-      /expiresIn.upload must be between/
+      /expiresIn.upload must be between/,
     );
     expect(() => s3.image().expiresIn({ download: 604801 })).toThrow(
-      /expiresIn.download must be between/
+      /expiresIn.download must be between/,
     );
     // NaN previously slipped through: NaN <= 0 and NaN > 604800 are both false.
-    expect(() => s3.image().expiresIn(Number.NaN)).toThrow(/expiresIn must be between/);
+    expect(() => s3.image().expiresIn(Number.NaN)).toThrow(
+      /expiresIn must be between/,
+    );
   });
 });
 
@@ -324,8 +394,7 @@ describe("no signing path ever uses a custom domain", () => {
         createUploadConfig()
           .provider("neonStorage", {
             ...baseProvider,
-            endpoint:
-              "https://br-a1b2c3d4.storage.c-6.us-east-2.aws.neon.tech",
+            endpoint: "https://br-a1b2c3d4.storage.c-6.us-east-2.aws.neon.tech",
             region: "us-east-2",
             customDomain: CUSTOM_DOMAIN,
           })
@@ -336,7 +405,9 @@ describe("no signing path ever uses a custom domain", () => {
   for (const provider of providers) {
     it(`${provider.name}: download URL is not on the custom domain`, async () => {
       const { config } = provider.build();
-      const url = new URL(await generatePresignedDownloadUrl(config, "a.jpg", 900));
+      const url = new URL(
+        await generatePresignedDownloadUrl(config, "a.jpg", 900),
+      );
       expect(url.host).not.toBe("cdn.example.com");
       expect(url.searchParams.get("X-Amz-Signature")).toBeTruthy();
     });

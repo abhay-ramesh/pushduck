@@ -79,14 +79,17 @@ function build(options: { requireCompletionToken?: boolean } = {}) {
 
 async function presign(
   router: { handler: (request: Request) => Promise<Response> },
-  user: string
+  user: string,
 ) {
   const response = await router.handler(
-    new Request("http://localhost/api/upload?route=imageUpload&action=presign", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-user": user },
-      body: JSON.stringify({ files: [FILE] }),
-    })
+    new Request(
+      "http://localhost/api/upload?route=imageUpload&action=presign",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-user": user },
+        body: JSON.stringify({ files: [FILE] }),
+      },
+    ),
   );
   const body = await response.json();
   return body.results[0];
@@ -95,14 +98,17 @@ async function presign(
 async function complete(
   router: { handler: (request: Request) => Promise<Response> },
   user: string,
-  completion: Record<string, unknown>
+  completion: Record<string, unknown>,
 ) {
   return router.handler(
-    new Request("http://localhost/api/upload?route=imageUpload&action=complete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-user": user },
-      body: JSON.stringify({ completions: [completion] }),
-    })
+    new Request(
+      "http://localhost/api/upload?route=imageUpload&action=complete",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-user": user },
+        body: JSON.stringify({ completions: [completion] }),
+      },
+    ),
   );
 }
 
@@ -188,15 +194,21 @@ describe("a token that is present is verified", () => {
     const onUploadComplete = vi.fn();
     const router = s3.createRouter({
       publicUpload: s3.image().maxFileSize("5MB"),
-      privateUpload: s3.image().maxFileSize("5MB").onUploadComplete(onUploadComplete),
+      privateUpload: s3
+        .image()
+        .maxFileSize("5MB")
+        .onUploadComplete(onUploadComplete),
     });
 
     const response = await router.handler(
-      new Request("http://localhost/api/upload?route=publicUpload&action=presign", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ files: [FILE] }),
-      })
+      new Request(
+        "http://localhost/api/upload?route=publicUpload&action=presign",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ files: [FILE] }),
+        },
+      ),
     );
     const issued = (await response.json()).results[0];
 
@@ -216,8 +228,8 @@ describe("a token that is present is verified", () => {
               },
             ],
           }),
-        }
-      )
+        },
+      ),
     );
 
     expect(crossed.status).toBe(403);
@@ -297,8 +309,8 @@ describe("an untokened completion is refused by default", () => {
           body: JSON.stringify({
             completions: [{ key: "uploads/x.jpg", file: FILE, metadata: {} }],
           }),
-        }
-      )
+        },
+      ),
     );
 
     expect(response.status).toBe(200);
@@ -340,8 +352,8 @@ describe("an untokened completion is refused by default", () => {
               { key: "private/other-tenant/tax.pdf", file: FILE, metadata: {} },
             ],
           }),
-        }
-      )
+        },
+      ),
     );
 
     const body = await response.json();
@@ -380,8 +392,8 @@ describe("an untokened completion is refused by default", () => {
           body: JSON.stringify({
             completions: [{ key: "uploads/x.jpg", file: FILE, metadata: {} }],
           }),
-        }
-      )
+        },
+      ),
     );
 
     expect(response.status).toBe(403);
@@ -414,8 +426,8 @@ describe("an untokened completion is refused by default", () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ files: [FILE] }),
-        }
-      )
+        },
+      ),
     );
     const issued = (await presignResponse.json()).results[0];
 
@@ -435,15 +447,14 @@ describe("an untokened completion is refused by default", () => {
               },
             ],
           }),
-        }
-      )
+        },
+      ),
     );
 
     expect(response.status).toBe(200);
     expect(onUploadComplete).toHaveBeenCalledTimes(1);
   });
 });
-
 
 describe("the real client satisfies a strict route", () => {
   it("completes end-to-end against requireCompletionToken()", async () => {
@@ -472,7 +483,9 @@ describe("the real client satisfies a strict route", () => {
     });
 
     const result = await uploadFiles({
-      files: [new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" })],
+      files: [
+        new File([new Uint8Array(10)], "photo.jpg", { type: "image/jpeg" }),
+      ],
       route: "imageUpload",
       endpoint: "/api/upload",
       fetcher: async (input: RequestInfo, init?: RequestInit) =>
@@ -481,8 +494,8 @@ describe("the real client satisfies a strict route", () => {
             String(input).startsWith("http")
               ? String(input)
               : `http://localhost${String(input)}`,
-            init
-          )
+            init,
+          ),
         ),
       // The bytes leg is not what is under test here.
       transport: async () => ({ etag: '"e"' }),

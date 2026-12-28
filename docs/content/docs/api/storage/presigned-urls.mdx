@@ -14,13 +14,13 @@ Presigned URLs allow secure access to private S3 files without exposing credenti
 When a file is uploaded through pushduck, the result includes a presigned download URL:
 
 ```typescript
-const { uploadFiles } = useUploadRoute('fileUpload', {
+const { uploadFiles } = useUploadRoute("fileUpload", {
   onComplete: (results) => {
-    results.forEach(file => {
-      console.log('Storage path:', file.storagePath);  // Save this, to sign a new URL later
-      console.log('Download URL:', file.presignedUrl); // Temporary access (1 hour)
+    results.forEach((file) => {
+      console.log("Storage path:", file.storagePath); // Save this, to sign a new URL later
+      console.log("Download URL:", file.presignedUrl); // Temporary access (1 hour)
     });
-  }
+  },
 });
 ```
 
@@ -30,11 +30,14 @@ You can also generate presigned URLs manually using the storage API:
 
 ```typescript
 // Generate URL valid for 1 hour (default)
-const url = await storage.download.presignedUrl('private/document.pdf')
+const url = await storage.download.presignedUrl("private/document.pdf");
 
 // Custom expiration (in seconds)
-const imageUrl = await storage.download.presignedUrl('private/image.jpg', 300) // 5 minutes
-const videoUrl = await storage.download.presignedUrl('private/video.mp4', 86400) // 24 hours
+const imageUrl = await storage.download.presignedUrl("private/image.jpg", 300); // 5 minutes
+const videoUrl = await storage.download.presignedUrl(
+  "private/video.mp4",
+  86400,
+); // 24 hours
 ```
 
 ### Download with a Filename
@@ -46,20 +49,20 @@ no proxy route needed:
 ```typescript
 const url = await storage.download.presignedUrl(doc.key, {
   expiresIn: 300,
-  filename: doc.originalName,       // "Q3 報告.pdf" — any Unicode
-  disposition: 'attachment',        // or 'inline' to open in the browser
-  contentType: 'application/pdf',   // optional: override the stored type
-})
+  filename: doc.originalName, // "Q3 報告.pdf" — any Unicode
+  disposition: "attachment", // or 'inline' to open in the browser
+  contentType: "application/pdf", // optional: override the stored type
+});
 
-return Response.redirect(url, 302)
+return Response.redirect(url, 302);
 ```
 
-| Option | Default | Effect |
-|---|---|---|
-| `expiresIn` | `3600` | URL lifetime in seconds |
-| `filename` | — | Download name, encoded per RFC 6266 (`filename*=UTF-8''…` plus an ASCII fallback) |
-| `disposition` | `'attachment'` when `filename` is set | `'attachment'` saves, `'inline'` displays |
-| `contentType` | stored type | `Content-Type` the provider responds with |
+| Option        | Default                               | Effect                                                                            |
+| ------------- | ------------------------------------- | --------------------------------------------------------------------------------- |
+| `expiresIn`   | `3600`                                | URL lifetime in seconds                                                           |
+| `filename`    | —                                     | Download name, encoded per RFC 6266 (`filename*=UTF-8''…` plus an ASCII fallback) |
+| `disposition` | `'attachment'` when `filename` is set | `'attachment'` saves, `'inline'` displays                                         |
+| `contentType` | stored type                           | `Content-Type` the provider responds with                                         |
 
 These become the `response-content-disposition` and `response-content-type`
 query parameters, which are covered by the signature: changing them on the URL
@@ -72,7 +75,7 @@ signature.
 For public buckets, get direct URLs:
 
 ```typescript
-const publicUrl = storage.download.url('public/image.jpg')
+const publicUrl = storage.download.url("public/image.jpg");
 // Returns: https://bucket.s3.us-east-1.amazonaws.com/public/image.jpg
 // or, with customDomain: https://cdn.example.com/public/image.jpg
 ```
@@ -83,24 +86,24 @@ const publicUrl = storage.download.url('public/image.jpg')
 
 ```typescript
 const signed = await storage.upload.presignedUrl({
-  key: 'uploads/new-file.jpg',
-  contentType: 'image/jpeg',
+  key: "uploads/new-file.jpg",
+  contentType: "image/jpeg",
   contentLength: file.size, // storage refuses a body of any other size
   expiresIn: 300, // 5 minutes
-})
+});
 
-console.log(signed.url)              // Presigned URL for a PUT request
-console.log(signed.requiredHeaders)  // Headers to send with it
+console.log(signed.url); // Presigned URL for a PUT request
+console.log(signed.requiredHeaders); // Headers to send with it
 ```
 
 Send the file with a `PUT` and those headers:
 
 ```typescript
 await fetch(signed.url, {
-  method: 'PUT',
+  method: "PUT",
   headers: signed.requiredHeaders,
   body: file,
-})
+});
 ```
 
 There is no maximum-size option. `contentLength` signs the exact size, so check
@@ -111,16 +114,16 @@ the size your client declares before you sign it. An upload
 
 ```typescript
 const requests = [
-  { key: 'file1.jpg', contentType: 'image/jpeg' },
-  { key: 'file2.pdf', contentType: 'application/pdf' },
-  { key: 'file3.mp4', contentType: 'video/mp4' }
-]
+  { key: "file1.jpg", contentType: "image/jpeg" },
+  { key: "file2.pdf", contentType: "application/pdf" },
+  { key: "file3.mp4", contentType: "video/mp4" },
+];
 
-const urls = await storage.upload.presignedBatch(requests)
+const urls = await storage.upload.presignedBatch(requests);
 
 urls.forEach((result) => {
-  console.log(`Upload URL for ${result.key}:`, result.url)
-})
+  console.log(`Upload URL for ${result.key}:`, result.url);
+});
 ```
 
 Results are in the order of the requests. If any URL cannot be signed, the call
@@ -132,22 +135,22 @@ throws.
 
 ```typescript
 // API Route (app/api/files/[...key]/route.ts)
-import { storage } from '@/lib/upload'
-import { NextRequest, NextResponse } from 'next/server'
+import { storage } from "@/lib/upload";
+import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ key: string[] }> }
+  { params }: { params: Promise<{ key: string[] }> },
 ) {
-  const key = (await params).key.join('/')
+  const key = (await params).key.join("/");
 
   // Check that the user may read this key first (see Access Control below)
 
   if (!(await storage.validation.exists(key))) {
-    return NextResponse.json({ error: 'File not found' }, { status: 404 })
+    return NextResponse.json({ error: "File not found" }, { status: 404 });
   }
 
-  return NextResponse.redirect(await storage.download.presignedUrl(key, 3600))
+  return NextResponse.redirect(await storage.download.presignedUrl(key, 3600));
 }
 ```
 
@@ -157,48 +160,50 @@ exist. That is why the route checks `exists` first.
 ### File Viewer Component
 
 ```tsx
-'use client'
+"use client";
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect } from "react";
 
 interface FileViewerProps {
-  fileKey: string
+  fileKey: string;
 }
 
 export function FileViewer({ fileKey }: FileViewerProps) {
-  const [url, setUrl] = useState<string>()
-  const [loading, setLoading] = useState(true)
+  const [url, setUrl] = useState<string>();
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function getUrl() {
       try {
-        const response = await fetch('/api/presigned', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ key: fileKey })
-        })
-        
+        const response = await fetch("/api/presigned", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: fileKey }),
+        });
+
         if (response.ok) {
-          const { url } = await response.json()
-          setUrl(url)
+          const { url } = await response.json();
+          setUrl(url);
         }
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
     }
 
-    getUrl()
-  }, [fileKey])
+    getUrl();
+  }, [fileKey]);
 
-  if (loading) return <div>Loading...</div>
-  if (!url) return <div>Failed to load file</div>
+  if (loading) return <div>Loading...</div>;
+  if (!url) return <div>Failed to load file</div>;
 
   return (
     <div>
       <img src={url} alt="File preview" />
-      <a href={url} download>Download File</a>
+      <a href={url} download>
+        Download File
+      </a>
     </div>
-  )
+  );
 }
 ```
 
@@ -206,24 +211,24 @@ export function FileViewer({ fileKey }: FileViewerProps) {
 
 ```typescript
 // app/api/presigned/route.ts
-import { storage } from '@/lib/upload'
-import { NextRequest, NextResponse } from 'next/server'
+import { storage } from "@/lib/upload";
+import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
-  const user = await getAuthenticatedUser(request)
+  const user = await getAuthenticatedUser(request);
   if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { key } = await request.json()
+  const { key } = await request.json();
 
   // Only sign keys in the caller's folder
   if (!storage.keys.inScope(key, `users/${user.id}`)) {
-    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const url = await storage.download.presignedUrl(key, 3600)
-  return NextResponse.json({ url })
+  const url = await storage.download.presignedUrl(key, 3600);
+  return NextResponse.json({ url });
 }
 ```
 
@@ -238,13 +243,16 @@ Choose appropriate expiration times:
 
 ```typescript
 // Short-lived for sensitive files
-const sensitiveUrl = await storage.download.presignedUrl('private/sensitive.pdf', 300) // 5 minutes
+const sensitiveUrl = await storage.download.presignedUrl(
+  "private/sensitive.pdf",
+  300,
+); // 5 minutes
 
 // Medium-lived for user content
-const userUrl = await storage.download.presignedUrl('user/profile.jpg', 3600) // 1 hour
+const userUrl = await storage.download.presignedUrl("user/profile.jpg", 3600); // 1 hour
 
 // Longer-lived for large downloads
-const videoUrl = await storage.download.presignedUrl('user/video.mp4', 86400) // 24 hours
+const videoUrl = await storage.download.presignedUrl("user/video.mp4", 86400); // 24 hours
 ```
 
 ### Access Control
@@ -255,21 +263,21 @@ Implement proper access control before generating URLs:
 // API Route with authentication
 export async function POST(request: NextRequest) {
   // Verify user authentication
-  const user = await getAuthenticatedUser(request)
+  const user = await getAuthenticatedUser(request);
   if (!user) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { key } = await request.json()
+  const { key } = await request.json();
 
   // Check if user can access this file
   if (!canUserAccessFile(user.id, key)) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   // Generate presigned URL
-  const url = await storage.download.presignedUrl(key, 3600)
-  return NextResponse.json({ url })
+  const url = await storage.download.presignedUrl(key, 3600);
+  return NextResponse.json({ url });
 }
 ```
 
@@ -277,22 +285,22 @@ export async function POST(request: NextRequest) {
 
 ```typescript
 interface PresignedDownloadOptions {
-  expiresIn?: number
-  disposition?: 'inline' | 'attachment'
-  filename?: string
-  contentType?: string
+  expiresIn?: number;
+  disposition?: "inline" | "attachment";
+  filename?: string;
+  contentType?: string;
 }
 
 interface PresignedUrlOptions {
-  key: string
-  contentType?: string
-  contentLength?: number // exact body size in bytes, signed into the URL
-  expiresIn?: number // seconds, default 3600
+  key: string;
+  contentType?: string;
+  contentLength?: number; // exact body size in bytes, signed into the URL
+  expiresIn?: number; // seconds, default 3600
 }
 
 interface PresignedUrlResult {
-  url: string
-  key: string
-  requiredHeaders?: Record<string, string> // send these with the PUT
+  url: string;
+  key: string;
+  requiredHeaders?: Record<string, string>; // send these with the PUT
 }
-``` 
+```

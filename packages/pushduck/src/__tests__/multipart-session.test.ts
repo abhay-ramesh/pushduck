@@ -61,18 +61,19 @@ describe("forgery", () => {
       .replace(/=+$/, "");
 
     await expect(
-      verifySession(SECRET, `${payload}.${signature}`)
+      verifySession(SECRET, `${payload}.${signature}`),
     ).rejects.toThrow(UploadError);
   });
 
   it("rejects a tampered signature", async () => {
     const token = await signSession(SECRET, session);
     const [payload, signature] = token.split(".");
-    const flipped = signature.slice(0, -1) + (signature.endsWith("A") ? "B" : "A");
+    const flipped =
+      signature.slice(0, -1) + (signature.endsWith("A") ? "B" : "A");
 
-    await expect(verifySession(SECRET, `${payload}.${flipped}`)).rejects.toThrow(
-      UploadError
-    );
+    await expect(
+      verifySession(SECRET, `${payload}.${flipped}`),
+    ).rejects.toThrow(UploadError);
   });
 
   it("rejects malformed and missing tokens", async () => {
@@ -88,15 +89,14 @@ describe("forgery", () => {
       .replace(/\//g, "_")
       .replace(/=+$/, "");
 
-    const { signSession: sign } = await import(
-      "../core/router/multipart-session"
-    );
+    const { signSession: sign } =
+      await import("../core/router/multipart-session");
     // Re-sign the bogus payload the same way the real signer would.
     const token = await sign(SECRET, {} as MultipartSession);
     const signature = token.split(".")[1];
 
     await expect(
-      verifySession(SECRET, `${payload}.${signature}`)
+      verifySession(SECRET, `${payload}.${signature}`),
     ).rejects.toThrow(UploadError);
   });
 
@@ -105,9 +105,13 @@ describe("forgery", () => {
     // payload decoded, whether the shape was right, and so on.
     const messages = new Set<string>();
 
-    for (const bad of ["not-a-token", "a.b", `${"x".repeat(20)}.${"y".repeat(20)}`]) {
+    for (const bad of [
+      "not-a-token",
+      "a.b",
+      `${"x".repeat(20)}.${"y".repeat(20)}`,
+    ]) {
       const error = await verifySession(SECRET, bad).catch(
-        (e: UploadError) => e
+        (e: UploadError) => e,
       );
       messages.add((error as UploadError).message);
     }
@@ -117,7 +121,7 @@ describe("forgery", () => {
 
   it("classifies failures as FORBIDDEN, not INTERNAL_ERROR", async () => {
     const error = await verifySession(SECRET, "bogus").catch(
-      (e: UploadError) => e
+      (e: UploadError) => e,
     );
 
     expect((error as UploadError).code).toBe("FORBIDDEN");
@@ -140,7 +144,10 @@ describe("binding", () => {
     // Without partSize and totalSize on the token, the server would have to
     // trust a client-supplied part number and could sign a write past the end
     // of the object.
-    const verified = await verifySession(SECRET, await signSession(SECRET, session));
+    const verified = await verifySession(
+      SECRET,
+      await signSession(SECRET, session),
+    );
 
     expect(verified.partSize).toBe(session.partSize);
     expect(verified.totalSize).toBe(session.totalSize);

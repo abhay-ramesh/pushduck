@@ -34,7 +34,7 @@ export function SimpleImageUpload() {
       setSelectedFiles([]);
       // Reset file input
       const input = document.querySelector(
-        'input[type="file"]'
+        'input[type="file"]',
       ) as HTMLInputElement;
       if (input) input.value = "";
     } catch (error) {
@@ -46,7 +46,7 @@ export function SimpleImageUpload() {
     reset();
     setSelectedFiles([]);
     const input = document.querySelector(
-      'input[type="file"]'
+      'input[type="file"]',
     ) as HTMLInputElement;
     if (input) input.value = "";
   };
@@ -203,7 +203,7 @@ export function SimpleImageUpload() {
                 {Math.round(
                   (files.filter((f) => f.status === "success").length /
                     files.length) *
-                    100
+                    100,
                 )}
                 %
               </div>
@@ -221,17 +221,17 @@ export function SimpleImageUpload() {
                     file.status === "success"
                       ? "bg-green-100 text-green-800"
                       : file.status === "pending" || file.status === "uploading"
-                      ? "bg-blue-100 text-blue-800"
-                      : "bg-red-100 text-red-800"
+                        ? "bg-blue-100 text-blue-800"
+                        : "bg-red-100 text-red-800"
                   }`}
                 >
                   {file.status === "success"
                     ? "Complete"
                     : file.status === "pending"
-                    ? "⏳ Preparing..."
-                    : file.status === "uploading"
-                    ? `📤 ${file.progress}%`
-                    : "❌ Error"}
+                      ? "⏳ Preparing..."
+                      : file.status === "uploading"
+                        ? `📤 ${file.progress}%`
+                        : "❌ Error"}
                 </span>
               </div>
 
@@ -345,7 +345,7 @@ export function SimpleDocumentUpload() {
       setSelectedFiles([]);
       // Reset file input
       const input = document.querySelector(
-        'input[type="file"][accept*="pdf"]'
+        'input[type="file"][accept*="pdf"]',
       ) as HTMLInputElement;
       if (input) input.value = "";
     } catch (error) {
@@ -357,7 +357,7 @@ export function SimpleDocumentUpload() {
     reset();
     setSelectedFiles([]);
     const input = document.querySelector(
-      'input[type="file"][accept*="pdf"]'
+      'input[type="file"][accept*="pdf"]',
     ) as HTMLInputElement;
     if (input) input.value = "";
   };
@@ -369,9 +369,7 @@ export function SimpleDocumentUpload() {
   return (
     <div className="p-6 bg-white rounded-lg shadow-md">
       <div className="flex gap-2 items-center mb-4">
-        <h2 className="text-xl font-semibold text-gray-800">
-          Document Upload
-        </h2>
+        <h2 className="text-xl font-semibold text-gray-800">Document Upload</h2>
         <div className="px-2 py-1 text-xs font-medium text-blue-800 bg-blue-100 rounded-full">
           Overall Progress
         </div>
@@ -514,7 +512,7 @@ export function SimpleDocumentUpload() {
                 {Math.round(
                   (files.filter((f) => f.status === "success").length /
                     files.length) *
-                    100
+                    100,
                 )}
                 %
               </div>
@@ -532,17 +530,17 @@ export function SimpleDocumentUpload() {
                     file.status === "success"
                       ? "bg-green-100 text-green-800"
                       : file.status === "pending" || file.status === "uploading"
-                      ? "bg-blue-100 text-blue-800"
-                      : "bg-red-100 text-red-800"
+                        ? "bg-blue-100 text-blue-800"
+                        : "bg-red-100 text-red-800"
                   }`}
                 >
                   {file.status === "success"
                     ? "Complete"
                     : file.status === "pending"
-                    ? "⏳ Preparing..."
-                    : file.status === "uploading"
-                    ? `📤 ${file.progress}%`
-                    : "❌ Error"}
+                      ? "⏳ Preparing..."
+                      : file.status === "uploading"
+                        ? `📤 ${file.progress}%`
+                        : "❌ Error"}
                 </span>
               </div>
 
@@ -648,7 +646,7 @@ export function SingleImageUpload() {
       setSelectedFile(null);
       // Reset file input
       const input = document.querySelector(
-        'input[type="file"][accept="image/*"]:not([multiple])'
+        'input[type="file"][accept="image/*"]:not([multiple])',
       ) as HTMLInputElement;
       if (input) input.value = "";
     } catch (error) {
@@ -660,7 +658,7 @@ export function SingleImageUpload() {
     reset();
     setSelectedFile(null);
     const input = document.querySelector(
-      'input[type="file"][accept="image/*"]:not([multiple])'
+      'input[type="file"][accept="image/*"]:not([multiple])',
     ) as HTMLInputElement;
     if (input) input.value = "";
   };
@@ -733,17 +731,17 @@ export function SingleImageUpload() {
                     file.status === "success"
                       ? "bg-green-100 text-green-800"
                       : file.status === "pending" || file.status === "uploading"
-                      ? "bg-blue-100 text-blue-800"
-                      : "bg-red-100 text-red-800"
+                        ? "bg-blue-100 text-blue-800"
+                        : "bg-red-100 text-red-800"
                   }`}
                 >
                   {file.status === "success"
                     ? "Complete"
                     : file.status === "pending"
-                    ? "⏳ Preparing..."
-                    : file.status === "uploading"
-                    ? `📤 ${file.progress}%`
-                    : "❌ Error"}
+                      ? "⏳ Preparing..."
+                      : file.status === "uploading"
+                        ? `📤 ${file.progress}%`
+                        : "❌ Error"}
                 </span>
               </div>
 

@@ -46,7 +46,8 @@ function makeFile(size: number, name = "big.bin"): File {
 function createServer(partSize = 5 * MIB) {
   return vi.fn(async (input: RequestInfo, init?: RequestInit) => {
     const action =
-      new URL(String(input), "http://x").searchParams.get("action") ?? "presign";
+      new URL(String(input), "http://x").searchParams.get("action") ??
+      "presign";
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     const reply = (payload: unknown) =>
       new Response(JSON.stringify(payload), {
@@ -70,7 +71,7 @@ function createServer(partSize = 5 * MIB) {
           body.partNumbers.map((partNumber: number) => ({
             partNumber,
             url: `https://storage.example/part/${partNumber}`,
-          }))
+          })),
         );
       case "multipart-complete":
         return reply({
@@ -119,7 +120,7 @@ function expectNonDecreasing(values: number[], label: string) {
   for (let i = 1; i < values.length; i++) {
     expect(
       values[i],
-      `${label} went backwards at step ${i}: ${values[i - 1]} → ${values[i]}`
+      `${label} went backwards at step ${i}: ${values[i - 1]} → ${values[i]}`,
     ).toBeGreaterThanOrEqual(values[i - 1]);
   }
 }
@@ -268,7 +269,10 @@ describe("multipart progress never retreats", () => {
     });
 
     const seen = trackProgress(engine);
-    await engine.upload([makeFile(12 * MIB, "a.bin"), makeFile(20 * MIB, "b.bin")]);
+    await engine.upload([
+      makeFile(12 * MIB, "a.bin"),
+      makeFile(20 * MIB, "b.bin"),
+    ]);
 
     expectNonDecreasing(seen.aggregate, "batch progress");
   });
@@ -332,18 +336,18 @@ describe("truthfulness is preserved where it belongs", () => {
       (sample, i) =>
         i > 0 &&
         sample.progress === samples[i - 1].progress &&
-        sample.eta > samples[i - 1].eta
+        sample.eta > samples[i - 1].eta,
     );
 
     expect(
       heldSteadyWhileEtaGrew,
-      `no sample held progress while the ETA grew: ${JSON.stringify(samples)}`
+      `no sample held progress while the ETA grew: ${JSON.stringify(samples)}`,
     ).toBe(true);
 
     // And the percentage itself still never retreated.
     expectNonDecreasing(
       samples.map((sample) => sample.progress),
-      "file progress"
+      "file progress",
     );
   });
 
@@ -446,7 +450,7 @@ describe("truthfulness is preserved where it belongs", () => {
               },
             ].slice(0, isPresign ? 2 : 2),
           }),
-          { status: 200, headers: { "Content-Type": "application/json" } }
+          { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }),
       transport,
@@ -454,7 +458,10 @@ describe("truthfulness is preserved where it belongs", () => {
     });
 
     const seen = trackProgress(engine);
-    await engine.upload([makeFile(1000, "small.bin"), makeFile(8000, "large.bin")]);
+    await engine.upload([
+      makeFile(1000, "small.bin"),
+      makeFile(8000, "large.bin"),
+    ]);
 
     const series = [...seen.perFile.values()];
     expect(series).toHaveLength(2);
@@ -520,7 +527,8 @@ describe("monotonicity under adversarial event sequences", () => {
 
       const values: number[] = [];
       engine.subscribe(() => {
-        const file = engine.getSnapshot().files[0] as S3UploadedFile | undefined;
+        const file = engine.getSnapshot().files[0] as
+          S3UploadedFile | undefined;
         if (file) values.push(file.progress);
       });
 

@@ -66,9 +66,9 @@ successfully and assembly fails.
 ```
 
 <Callout type="warn">
-  This is the single most common multipart misconfiguration. pushduck detects
-  it and raises an error naming this fix rather than letting the upload fail
-  later with an opaque `InvalidPart`, but the bucket still has to be corrected.
+  This is the single most common multipart misconfiguration. pushduck detects it
+  and raises an error naming this fix rather than letting the upload fail later
+  with an opaque `InvalidPart`, but the bucket still has to be corrected.
 </Callout>
 
 </Step>
@@ -119,15 +119,15 @@ const { uploadFiles } = upload.videoUpload({
 });
 ```
 
-| Option | Default | What moving it costs you |
-| --- | --- | --- |
-| `threshold` | 100 MiB | Lower means more small files pay three extra round trips. |
-| `partSize` | 5 MiB | Larger parts mean fewer requests but more to re-send on a failure. |
-| `concurrency` | 4 | Higher saturates a fast link, and starves a slow one. |
-| `maxAttempts` | 3 | Higher survives flakier networks, at the cost of failing slower. |
-| `enabled` | `true` | `false` keeps every file on a single `PUT`. |
+| Option        | Default | What moving it costs you                                           |
+| ------------- | ------- | ------------------------------------------------------------------ |
+| `threshold`   | 100 MiB | Lower means more small files pay three extra round trips.          |
+| `partSize`    | 5 MiB   | Larger parts mean fewer requests but more to re-send on a failure. |
+| `concurrency` | 4       | Higher saturates a fast link, and starves a slow one.              |
+| `maxAttempts` | 3       | Higher survives flakier networks, at the cost of failing slower.   |
+| `enabled`     | `true`  | `false` keeps every file on a single `PUT`.                        |
 
-`enabled: false` is an opt-out from multipart as an *optimisation*. A file
+`enabled: false` is an opt-out from multipart as an _optimisation_. A file
 above the 5 GiB single-`PUT` ceiling still splits, because at that size a
 single `PUT` is not a legal request — honouring the opt-out there would turn it
 into a rejected upload rather than a slower one.
@@ -186,7 +186,7 @@ const store: UploadStore = {
   async set(record) {
     await AsyncStorage.setItem(
       `upload:${record.fingerprint}`,
-      JSON.stringify(record)
+      JSON.stringify(record),
     );
   },
   async delete(fingerprint) {
@@ -207,15 +207,15 @@ but there is no reason to keep them.
 
 ### What resume does and does not survive
 
-| Situation | Resumes? |
-| --- | --- |
-| Network drop, tunnel, wifi-to-cellular handoff | Yes |
-| Page reload, with `createWebStore()` | Yes |
-| App backgrounded briefly | Yes |
-| Server or storage returning an error | Yes, on the next attempt |
-| The OS killing a suspended app | Only with a persistent store — see below |
-| Cancelling the upload | No, by design: the session is aborted |
-| The provider expiring the session | No — restarts cleanly |
+| Situation                                      | Resumes?                                 |
+| ---------------------------------------------- | ---------------------------------------- |
+| Network drop, tunnel, wifi-to-cellular handoff | Yes                                      |
+| Page reload, with `createWebStore()`           | Yes                                      |
+| App backgrounded briefly                       | Yes                                      |
+| Server or storage returning an error           | Yes, on the next attempt                 |
+| The OS killing a suspended app                 | Only with a persistent store — see below |
+| Cancelling the upload                          | No, by design: the session is aborted    |
+| The provider expiring the session              | No — restarts cleanly                    |
 
 In-memory is the default, so resume survives a network drop within the same
 page or app session but not a reload. `createWebStore()` and an `AsyncStorage`
@@ -228,11 +228,12 @@ implementation both survive the process dying.
   two files together — which would otherwise complete successfully and produce
   a corrupt object.
 
-  This is a fingerprint, not a hash: a replacement file with an identical name,
-  size *and* timestamp would not be caught. Hashing multiple gigabytes on a
-  phone to close that gap costs more than it is worth, but if your app can
-  replace a file's contents while preserving all three, supply your own store
-  keyed on something stronger.
+This is a fingerprint, not a hash: a replacement file with an identical name,
+size _and_ timestamp would not be caught. Hashing multiple gigabytes on a
+phone to close that gap costs more than it is worth, but if your app can
+replace a file's contents while preserving all three, supply your own store
+keyed on something stronger.
+
 </Callout>
 
 ## Large files from React Native
@@ -260,7 +261,7 @@ const { uploadFiles } = useUploadRoute<AppRouter>("videoUpload", {
                   encoding: FileSystem.EncodingType.Base64,
                   position: start,
                   length: end - start,
-                })
+                }),
               ),
           })
         : undefined,
@@ -275,9 +276,9 @@ web codebase.
 <Callout type="info">
   pushduck does not depend on expo-file-system. It is one of several React
   Native file APIs, it cannot be bundled for web, and every web consumer would
-  otherwise pay for a dependency they cannot use. `createRangeChunkReader`
-  works with any function that can return a byte range —
-  `react-native-fs`, `react-native-blob-util`, or your own native module.
+  otherwise pay for a dependency they cannot use. `createRangeChunkReader` works
+  with any function that can return a byte range — `react-native-fs`,
+  `react-native-blob-util`, or your own native module.
 </Callout>
 
 `decodeBase64` is exported because every React Native file API that reads a

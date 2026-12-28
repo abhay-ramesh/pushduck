@@ -9,7 +9,7 @@ description: Essential pushduck storage API operations at a glance. Quick exampl
 
 ```typescript
 // lib/upload.ts
-import { createUploadConfig } from 'pushduck/server'
+import { createUploadConfig } from "pushduck/server";
 
 const { storage } = createUploadConfig()
   .provider("cloudflareR2", () => ({
@@ -18,101 +18,117 @@ const { storage } = createUploadConfig()
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
     bucket: process.env.S3_BUCKET_NAME,
   }))
-  .build()
+  .build();
 
-export { storage }
+export { storage };
 ```
 
 ## Essential Operations
 
 ### List Files
+
 ```typescript
-const files = await storage.list.files({ prefix: 'uploads/', maxFiles: 50 })
-const paginated = await storage.list.paginated({ pageSize: 20 })
-const images = await storage.list.byExtension('jpg')
+const files = await storage.list.files({ prefix: "uploads/", maxFiles: 50 });
+const paginated = await storage.list.paginated({ pageSize: 20 });
+const images = await storage.list.byExtension("jpg");
 ```
 
 ### File Info
+
 ```typescript
-const info = await storage.metadata.getInfo('file.jpg')
-const exists = await storage.validation.exists('file.jpg')
+const info = await storage.metadata.getInfo("file.jpg");
+const exists = await storage.validation.exists("file.jpg");
 ```
 
 ### Read Files
+
 ```typescript
-const { body, size, contentType } = await storage.download.get('file.pdf')
-const bytes = await storage.download.bytes('photo.jpg')
-const text = await storage.download.text('data.csv')
-return storage.download.response('file.pdf', { filename: 'Report.pdf' }) // from a route handler
+const { body, size, contentType } = await storage.download.get("file.pdf");
+const bytes = await storage.download.bytes("photo.jpg");
+const text = await storage.download.text("data.csv");
+return storage.download.response("file.pdf", { filename: "Report.pdf" }); // from a route handler
 ```
 
 ### Copy and Move
+
 ```typescript
-await storage.copy.file('drafts/a.pdf', 'published/a.pdf')
-await storage.move.file('tmp/a.jpg', 'users/123/a.jpg') // copy + delete, not atomic
+await storage.copy.file("drafts/a.pdf", "published/a.pdf");
+await storage.move.file("tmp/a.jpg", "users/123/a.jpg"); // copy + delete, not atomic
 ```
 
 ### Server-side Upload
+
 ```typescript
-await storage.upload.file(buffer, 'reports/q3.pdf', {
-  contentType: 'application/pdf',
-  cacheControl: 'private, max-age=3600',
-})
+await storage.upload.file(buffer, "reports/q3.pdf", {
+  contentType: "application/pdf",
+  cacheControl: "private, max-age=3600",
+});
 ```
 
 ### Ownership Check
+
 ```typescript
-storage.keys.inScope(key, `users/${user.id}`) // segment-aware; false on `..` or users/10/…
+storage.keys.inScope(key, `users/${user.id}`); // segment-aware; false on `..` or users/10/…
 ```
 
 ### Delete Files
+
 ```typescript
-await storage.delete.file('old-file.jpg')
-await storage.delete.files(['file1.jpg', 'file2.pdf'])
-await storage.delete.byPrefix('temp/')
+await storage.delete.file("old-file.jpg");
+await storage.delete.files(["file1.jpg", "file2.pdf"]);
+await storage.delete.byPrefix("temp/");
 ```
 
 ### Presigned URLs
+
 ```typescript
-const downloadUrl = await storage.download.presignedUrl('private/file.pdf', 3600)
-const namedUrl = await storage.download.presignedUrl('private/file.pdf', { filename: 'Invoice.pdf' })
-const uploadUrl = await storage.upload.presignedUrl({ key: 'new-file.jpg', contentType: 'image/jpeg' })
+const downloadUrl = await storage.download.presignedUrl(
+  "private/file.pdf",
+  3600,
+);
+const namedUrl = await storage.download.presignedUrl("private/file.pdf", {
+  filename: "Invoice.pdf",
+});
+const uploadUrl = await storage.upload.presignedUrl({
+  key: "new-file.jpg",
+  contentType: "image/jpeg",
+});
 ```
 
 ## API Route Example
 
 ```typescript
 // app/api/files/route.ts
-import { storage } from '@/lib/upload'
+import { storage } from "@/lib/upload";
 
 export async function GET() {
-  const files = await storage.list.files()
-  return Response.json({ files })
+  const files = await storage.list.files();
+  return Response.json({ files });
 }
 
 export async function DELETE(request: Request) {
-  const user = await requireUser(request)
-  const { key } = await request.json()
+  const user = await requireUser(request);
+  const { key } = await request.json();
 
   if (!storage.keys.inScope(key, `users/${user.id}`)) {
-    return new Response('Not found', { status: 404 })
+    return new Response("Not found", { status: 404 });
   }
 
-  await storage.delete.file(key) // throws if the delete fails
-  return new Response(null, { status: 204 })
+  await storage.delete.file(key); // throws if the delete fails
+  return new Response(null, { status: 204 });
 }
 ```
 
 ## Error Handling
 
 ```typescript
-import { isUploadError } from 'pushduck/server'
+import { isUploadError } from "pushduck/server";
 
 try {
-  await storage.metadata.getInfo('file.jpg')
+  await storage.metadata.getInfo("file.jpg");
 } catch (error) {
   if (isUploadError(error)) {
-    console.log(error.code) // 'NOT_FOUND', 'STORAGE_ACCESS_DENIED', ...
+    console.log(error.code); // 'NOT_FOUND', 'STORAGE_ACCESS_DENIED', ...
   }
 }
 ```
@@ -123,9 +139,9 @@ Deletes and presigning throw a `PushduckError`, and listing throws a plain
 ## Types
 
 ```typescript
-import type { 
-  FileInfo, 
-  ListFilesOptions, 
-  ValidationRules 
-} from 'pushduck/server'
-``` 
+import type {
+  FileInfo,
+  ListFilesOptions,
+  ValidationRules,
+} from "pushduck/server";
+```

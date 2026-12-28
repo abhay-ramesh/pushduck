@@ -9,14 +9,14 @@ import { Card, Cards } from "fumadocs-ui/components/card";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Steps, Step } from "fumadocs-ui/components/steps";
 
-
-
 ## Using pushduck with Elysia
 
 Elysia is a TypeScript-first web framework designed for Bun. Since Elysia uses Web Standard `Request` objects natively, pushduck handlers work directly without any adapters!
 
 <Callout type="info">
-  **Web Standards Native**: Elysia exposes `context.request` as a Web Standard `Request` object, making pushduck integration straightforward with zero overhead.
+  **Web Standards Native**: Elysia exposes `context.request` as a Web Standard
+  `Request` object, making pushduck integration straightforward with zero
+  overhead.
 </Callout>
 
 ## Quick Setup
@@ -72,6 +72,7 @@ Elysia is a TypeScript-first web framework designed for Bun. Since Elysia uses W
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -89,6 +90,7 @@ Elysia is a TypeScript-first web framework designed for Bun. Since Elysia uses W
 
     app.listen(3000);
     ```
+
   </Step>
 </Steps>
 
@@ -97,13 +99,13 @@ Elysia is a TypeScript-first web framework designed for Bun. Since Elysia uses W
 ### Simple Upload Route
 
 ```typescript title="server.ts"
-import { Elysia } from 'elysia';
-import { uploadRouter } from './lib/upload';
+import { Elysia } from "elysia";
+import { uploadRouter } from "./lib/upload";
 
 const app = new Elysia();
 
 // One handler for both methods
-app.all('/api/upload', ({ request }) => uploadRouter.handler(request));
+app.all("/api/upload", ({ request }) => uploadRouter.handler(request));
 
 app.listen(3000);
 ```
@@ -112,14 +114,14 @@ Splitting the methods works too, if you prefer to be explicit or need
 different middleware on each:
 
 ```typescript title="server.ts"
-app.get('/api/upload', ({ request }) => uploadRouter.handlers.GET(request));
-app.post('/api/upload', ({ request }) => uploadRouter.handlers.POST(request));
+app.get("/api/upload", ({ request }) => uploadRouter.handlers.GET(request));
+app.post("/api/upload", ({ request }) => uploadRouter.handlers.POST(request));
 ```
 
 Or use Elysia's `.mount`, which hosts any Web-standard handler:
 
 ```typescript title="server.ts"
-const app = new Elysia().mount('/api/upload', uploadRouter.handler);
+const app = new Elysia().mount("/api/upload", uploadRouter.handler);
 ```
 
 <Callout type="info">
@@ -130,24 +132,26 @@ const app = new Elysia().mount('/api/upload', uploadRouter.handler);
 ### With Middleware and CORS
 
 ```typescript title="server.ts"
-import { Elysia } from 'elysia';
-import { cors } from '@elysiajs/cors';
-import { uploadRouter } from './lib/upload';
+import { Elysia } from "elysia";
+import { cors } from "@elysiajs/cors";
+import { uploadRouter } from "./lib/upload";
 
 const app = new Elysia()
-  .use(cors({
-    origin: ['http://localhost:3000', 'https://your-domain.com'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-    methods: ['GET', 'POST']
-  }))
-  
+  .use(
+    cors({
+      origin: ["http://localhost:3000", "https://your-domain.com"],
+      allowedHeaders: ["Content-Type", "Authorization"],
+      methods: ["GET", "POST"],
+    }),
+  )
+
   // Upload routes
-  .get('/api/upload', ({ request }) => uploadRouter.handlers.GET(request))
-  .post('/api/upload', ({ request }) => uploadRouter.handlers.POST(request))
-  
+  .get("/api/upload", ({ request }) => uploadRouter.handlers.GET(request))
+  .post("/api/upload", ({ request }) => uploadRouter.handlers.POST(request))
+
   // Health check
-  .get('/health', () => ({ status: 'ok' }))
-  
+  .get("/health", () => ({ status: "ok" }))
+
   .listen(3000);
 
 console.log(`🦊 Elysia is running at http://localhost:3000`);
@@ -158,18 +162,18 @@ console.log(`🦊 Elysia is running at http://localhost:3000`);
 ### Authentication with JWT
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig, UploadError } from 'pushduck/server';
-import jwt from 'jsonwebtoken';
+import { createUploadConfig, UploadError } from "pushduck/server";
+import jwt from "jsonwebtoken";
 
 const { upload } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -178,32 +182,38 @@ export const uploadRouter = upload.createRouter({
     .image()
     .maxSize("5MB")
     .middleware(async ({ req }) => {
-      const authHeader = req.headers.get('authorization');
-      if (!authHeader?.startsWith('Bearer ')) {
-        throw new UploadError('UNAUTHORIZED', 'Authorization required');
+      const authHeader = req.headers.get("authorization");
+      if (!authHeader?.startsWith("Bearer ")) {
+        throw new UploadError("UNAUTHORIZED", "Authorization required");
       }
 
       const token = authHeader.substring(7);
-      
+
       try {
         // Use your JWT verification logic here
-        const payload = jwt.verify(token, process.env.JWT_SECRET!) as { sub: string; role: string };
+        const payload = jwt.verify(token, process.env.JWT_SECRET!) as {
+          sub: string;
+          role: string;
+        };
         return {
           userId: payload.sub,
-          userRole: payload.role
+          userRole: payload.role,
         };
       } catch (error) {
-        throw new UploadError('UNAUTHORIZED', 'Invalid token');
+        throw new UploadError("UNAUTHORIZED", "Invalid token");
       }
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Public uploads (no auth)
   publicUpload: upload
     .image()
     .maxSize("2MB")
     // No middleware = public access
-    .paths({ prefix: "public", name: "unique" })
+    .paths({ prefix: "public", name: "unique" }),
 });
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -212,51 +222,60 @@ export type AppUploadRouter = typeof uploadRouter;
 ### Full Production Setup
 
 ```typescript title="server.ts"
-import { Elysia } from 'elysia';
-import { cors } from '@elysiajs/cors';
-import { rateLimit } from 'elysia-rate-limit';
-import { swagger } from '@elysiajs/swagger';
-import { uploadRouter } from './lib/upload';
+import { Elysia } from "elysia";
+import { cors } from "@elysiajs/cors";
+import { rateLimit } from "elysia-rate-limit";
+import { swagger } from "@elysiajs/swagger";
+import { uploadRouter } from "./lib/upload";
 
 const app = new Elysia()
   // Swagger documentation
-  .use(swagger({
-    documentation: {
-      info: {
-        title: 'Upload API',
-        version: '1.0.0'
-      }
-    }
-  }))
-  
+  .use(
+    swagger({
+      documentation: {
+        info: {
+          title: "Upload API",
+          version: "1.0.0",
+        },
+      },
+    }),
+  )
+
   // CORS
-  .use(cors({
-    origin: process.env.NODE_ENV === 'production' 
-      ? ['https://your-domain.com'] 
-      : true,
-    allowedHeaders: ['Content-Type', 'Authorization'],
-    methods: ['GET', 'POST']
-  }))
-  
+  .use(
+    cors({
+      origin:
+        process.env.NODE_ENV === "production"
+          ? ["https://your-domain.com"]
+          : true,
+      allowedHeaders: ["Content-Type", "Authorization"],
+      methods: ["GET", "POST"],
+    }),
+  )
+
   // Rate limiting
-  .use(rateLimit({
-    max: 100,
-    duration: 15 * 60 * 1000, // 15 minutes
-  }))
-  
+  .use(
+    rateLimit({
+      max: 100,
+      duration: 15 * 60 * 1000, // 15 minutes
+    }),
+  )
+
   // Upload routes
-  .get('/api/upload', ({ request }) => uploadRouter.handlers.GET(request))
-  .post('/api/upload', ({ request }) => uploadRouter.handlers.POST(request))
-  
+  .get("/api/upload", ({ request }) => uploadRouter.handlers.GET(request))
+  .post("/api/upload", ({ request }) => uploadRouter.handlers.POST(request))
+
   // Health check
-  .get('/health', () => ({ 
-    status: 'ok', 
-    timestamp: new Date().toISOString() 
+  .get("/health", () => ({
+    status: "ok",
+    timestamp: new Date().toISOString(),
   }))
-  
+
   .listen(process.env.PORT || 3000);
 
-console.log(`🦊 Elysia is running at http://localhost:${process.env.PORT || 3000}`);
+console.log(
+  `🦊 Elysia is running at http://localhost:${process.env.PORT || 3000}`,
+);
 ```
 
 ## TypeScript Integration
@@ -264,12 +283,12 @@ console.log(`🦊 Elysia is running at http://localhost:${process.env.PORT || 30
 ### Type-Safe Client
 
 ```typescript title="lib/upload-client.ts"
-import { createUploadClient } from 'pushduck/client';
-import type { AppUploadRouter } from './upload';
+import { createUploadClient } from "pushduck/client";
+import type { AppUploadRouter } from "./upload";
 
 export const uploadClient = createUploadClient<AppUploadRouter>({
   // Use the full URL when the API runs on another origin
-  endpoint: 'http://localhost:3000/api/upload'
+  endpoint: "http://localhost:3000/api/upload",
 });
 ```
 
@@ -315,19 +334,22 @@ Client metadata is untrusted. Take the user's identity from the request in
 
 <Cards>
   <Card title="Zero Overhead" description="Direct Web Standards integration">
-    No adapter layer means zero performance overhead - pushduck handlers run directly in Elysia.
+    No adapter layer means zero performance overhead - pushduck handlers run
+    directly in Elysia.
   </Card>
-  
-  <Card title="Bun Performance" description="Ultra-fast JavaScript runtime">
-    Built for Bun's exceptional performance, perfect for high-throughput upload APIs.
-  </Card>
-  
-  <Card title="TypeScript First" description="End-to-end type safety">
-    Full TypeScript support from server to client with compile-time safety.
-  </Card>
-  
+
+<Card title="Bun Performance" description="Ultra-fast JavaScript runtime">
+  Built for Bun's exceptional performance, perfect for high-throughput upload
+  APIs.
+</Card>
+
+<Card title="TypeScript First" description="End-to-end type safety">
+  Full TypeScript support from server to client with compile-time safety.
+</Card>
+
   <Card title="Plugin Ecosystem" description="Rich middleware support">
-    Extensive plugin ecosystem for authentication, validation, rate limiting, and more.
+    Extensive plugin ecosystem for authentication, validation, rate limiting,
+    and more.
   </Card>
 </Cards>
 
@@ -362,5 +384,7 @@ docker run -p 3000:3000 my-upload-api
 ---
 
 <Callout type="success">
-  **Perfect TypeScript Integration**: Elysia's TypeScript-first approach combined with pushduck's type-safe design creates an exceptional developer experience with full end-to-end type safety.
-</Callout> 
+  **Perfect TypeScript Integration**: Elysia's TypeScript-first approach
+  combined with pushduck's type-safe design creates an exceptional developer
+  experience with full end-to-end type safety.
+</Callout>

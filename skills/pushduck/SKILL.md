@@ -52,13 +52,24 @@ const router = upload.createRouter({
       if (!user) throw new UploadError("UNAUTHORIZED", "Unauthorized");
       return { userId: user.id };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" })
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    })
     .onComplete(async ({ storagePath, metadata, uploadId }) => {
       // Save storagePath (permanent). uploadId is a stable idempotency key.
-      await saveUpload({ id: uploadId, userId: metadata.userId, key: storagePath }); // the app's own persistence
+      await saveUpload({
+        id: uploadId,
+        userId: metadata.userId,
+        key: storagePath,
+      }); // the app's own persistence
     }),
 
-  documentUpload: upload.file().accept(["application/pdf"]).maxSize("20MB").maxFiles(5),
+  documentUpload: upload
+    .file()
+    .accept(["application/pdf"])
+    .maxSize("20MB")
+    .maxFiles(5),
 });
 
 export const { GET, POST } = router.handlers;
@@ -71,15 +82,15 @@ Use `upload` from `build()`. `s3` is a deprecated alias.
 
 Pick the `.provider(...)` call for the user's storage. Env var names are the ones `npx @pushduck/cli` reads, so its `test` and `cors` commands work without flags.
 
-| Provider | `.provider(` id | Options → env vars |
-|---|---|---|
-| AWS S3 | `"aws"` | `bucket` S3_BUCKET · `region` AWS_REGION · `accessKeyId` AWS_ACCESS_KEY_ID · `secretAccessKey` AWS_SECRET_ACCESS_KEY |
-| Cloudflare R2 | `"cloudflareR2"` | `bucket` R2_BUCKET · `accountId` CLOUDFLARE_ACCOUNT_ID · `accessKeyId` CLOUDFLARE_R2_ACCESS_KEY_ID · `secretAccessKey` CLOUDFLARE_R2_SECRET_ACCESS_KEY · optional `jurisdiction: "eu"` for EU buckets |
-| Google Cloud Storage | `"gcs"` | `bucket` GCS_BUCKET · `accessKeyId` GCS_ACCESS_KEY_ID · `secretAccessKey` GCS_SECRET_ACCESS_KEY. Uses an **HMAC key** (Cloud Storage → Settings → Interoperability), not a service-account JSON |
-| DigitalOcean Spaces | `"digitalOceanSpaces"` | `bucket` DO_SPACES_BUCKET · `region` DO_SPACES_REGION · `accessKeyId` DO_SPACES_ACCESS_KEY_ID · `secretAccessKey` DO_SPACES_SECRET_ACCESS_KEY |
-| MinIO | `"minio"` | `bucket` MINIO_BUCKET · `endpoint` MINIO_ENDPOINT · `accessKeyId` MINIO_ACCESS_KEY_ID · `secretAccessKey` MINIO_SECRET_ACCESS_KEY |
-| Neon Object Storage | `"neonStorage"` | `bucket` NEON_STORAGE_BUCKET · `endpoint` AWS_ENDPOINT_URL_S3 · `accessKeyId` AWS_ACCESS_KEY_ID · `secretAccessKey` AWS_SECRET_ACCESS_KEY |
-| Other S3-compatible | `"s3Compatible"` | `bucket` · `endpoint` · `accessKeyId` · `secretAccessKey` |
+| Provider             | `.provider(` id        | Options → env vars                                                                                                                                                                                    |
+| -------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AWS S3               | `"aws"`                | `bucket` S3_BUCKET · `region` AWS_REGION · `accessKeyId` AWS_ACCESS_KEY_ID · `secretAccessKey` AWS_SECRET_ACCESS_KEY                                                                                  |
+| Cloudflare R2        | `"cloudflareR2"`       | `bucket` R2_BUCKET · `accountId` CLOUDFLARE_ACCOUNT_ID · `accessKeyId` CLOUDFLARE_R2_ACCESS_KEY_ID · `secretAccessKey` CLOUDFLARE_R2_SECRET_ACCESS_KEY · optional `jurisdiction: "eu"` for EU buckets |
+| Google Cloud Storage | `"gcs"`                | `bucket` GCS_BUCKET · `accessKeyId` GCS_ACCESS_KEY_ID · `secretAccessKey` GCS_SECRET_ACCESS_KEY. Uses an **HMAC key** (Cloud Storage → Settings → Interoperability), not a service-account JSON       |
+| DigitalOcean Spaces  | `"digitalOceanSpaces"` | `bucket` DO_SPACES_BUCKET · `region` DO_SPACES_REGION · `accessKeyId` DO_SPACES_ACCESS_KEY_ID · `secretAccessKey` DO_SPACES_SECRET_ACCESS_KEY                                                         |
+| MinIO                | `"minio"`              | `bucket` MINIO_BUCKET · `endpoint` MINIO_ENDPOINT · `accessKeyId` MINIO_ACCESS_KEY_ID · `secretAccessKey` MINIO_SECRET_ACCESS_KEY                                                                     |
+| Neon Object Storage  | `"neonStorage"`        | `bucket` NEON_STORAGE_BUCKET · `endpoint` AWS_ENDPOINT_URL_S3 · `accessKeyId` AWS_ACCESS_KEY_ID · `secretAccessKey` AWS_SECRET_ACCESS_KEY                                                             |
+| Other S3-compatible  | `"s3Compatible"`       | `bucket` · `endpoint` · `accessKeyId` · `secretAccessKey`                                                                                                                                             |
 
 Add the variables to the env file the framework loads (`.env.local` for Next.js) and to the deploy target. Never expose them to the client: no `NEXT_PUBLIC_`, `VITE_` or `PUBLIC_` prefix.
 
@@ -95,24 +106,34 @@ React (Next.js, Remix, Vite), `lib/upload-client.ts`:
 import { createUploadClient } from "pushduck/client";
 import type { AppRouter } from "@/app/api/upload/route"; // type-only: no server code reaches the browser
 
-export const upload = createUploadClient<AppRouter>({ endpoint: "/api/upload" });
+export const upload = createUploadClient<AppRouter>({
+  endpoint: "/api/upload",
+});
 ```
 
 In a component (`"use client"` in Next.js):
 
 ```tsx
-const { uploadFiles, files, isUploading, errors, cancelAll } = upload.imageUpload();
+const { uploadFiles, files, isUploading, errors, cancelAll } =
+  upload.imageUpload();
 
-<input type="file" accept="image/*" multiple disabled={isUploading}
-  onChange={(e) => uploadFiles(Array.from(e.target.files ?? []))} />
+<input
+  type="file"
+  accept="image/*"
+  multiple
+  disabled={isUploading}
+  onChange={(e) => uploadFiles(Array.from(e.target.files ?? []))}
+/>;
 
-{files.map((f) => (
-  <div key={f.id}>
-    {f.name}: {f.status} {f.progress}%
-    {f.status === "success" && <img src={f.presignedUrl} alt={f.name} />}
-    {f.status === "error" && <span>{f.error}</span>}
-  </div>
-))}
+{
+  files.map((f) => (
+    <div key={f.id}>
+      {f.name}: {f.status} {f.progress}%
+      {f.status === "success" && <img src={f.presignedUrl} alt={f.name} />}
+      {f.status === "error" && <span>{f.error}</span>}
+    </div>
+  ));
+}
 ```
 
 Each file has `storagePath` (permanent: store it), `presignedUrl` (expires in about an hour: display only, never store), `publicUrl` (only if the bucket is public), and on failure `error` and a stable `errorCode`. `url` and `key` are deprecated.

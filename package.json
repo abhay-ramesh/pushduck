@@ -12,7 +12,7 @@
     "type-check": "bun run --filter \"*\" type-check && bun check -p conformance",
     "size-check": "bun run --cwd packages/pushduck size-check",
     "clean": "bun run --filter \"*\" clean",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "format": "bun fmt --no-script",
     "docs": "bun run --cwd docs dev",
     "release": "bun run release:prepare && bun run release:publish",
     "release:prepare": "node scripts/release-prepare.js",
@@ -27,11 +27,11 @@
     "release-notes": "node scripts/release-notes.mjs",
     "test:release-notes": "node --test scripts/release-notes.test.mjs",
     "lint:fix": "bun lint --no-script --fix",
-    "check:docs": "bun scripts/check-docs-code.ts"
+    "check:docs": "bun scripts/check-docs-code.ts",
+    "format:check": "bun fmt --no-script --check"
   },
   "devDependencies": {
-    "@types/bun": "^1.5.0",
-    "prettier": "^3.9.6"
+    "@types/bun": "^1.5.0"
   },
   "packageManager": "bun@1.5.0",
   "version": "0.1.9",

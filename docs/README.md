@@ -41,12 +41,12 @@ docs/                        # Full Fumadocs app (root level)
 
 ## Content
 
-| Route                     | Description                                            |
-| ------------------------- | ------------------------------------------------------ |
-| `app/(home)`              | Landing page and marketing content                     |
-| `app/docs`                | Documentation layout and pages                         |
-| `app/api/search/route.ts` | Search functionality for docs                          |
-| `content/docs/`           | All documentation markdown/MDX files                   |
+| Route                     | Description                          |
+| ------------------------- | ------------------------------------ |
+| `app/(home)`              | Landing page and marketing content   |
+| `app/docs`                | Documentation layout and pages       |
+| `app/api/search/route.ts` | Search functionality for docs        |
+| `content/docs/`           | All documentation markdown/MDX files |
 
 ## Features
 

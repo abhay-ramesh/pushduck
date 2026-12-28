@@ -4,7 +4,9 @@
     "spec": "Response headers",
     "request": {
       "query": { "route": "imageUpload" },
-      "body": { "files": [{ "name": "a.jpg", "size": 10, "type": "image/jpeg" }] }
+      "body": {
+        "files": [{ "name": "a.jpg", "size": 10, "type": "image/jpeg" }]
+      }
     },
     "expect": { "status": 200, "headers": { "x-pushduck-protocol": "1" } }
   },
@@ -20,9 +22,14 @@
     "spec": "Response headers",
     "request": {
       "query": { "route": "imageUpload" },
-      "body": { "files": [{ "name": "a.jpg", "size": 10, "type": "image/jpeg" }] }
+      "body": {
+        "files": [{ "name": "a.jpg", "size": 10, "type": "image/jpeg" }]
+      }
     },
-    "expect": { "status": 200, "headers": { "x-pushduck-route": "imageUpload" } }
+    "expect": {
+      "status": 200,
+      "headers": { "x-pushduck-route": "imageUpload" }
+    }
   },
   {
     "name": "presign is the default action",
@@ -30,7 +37,9 @@
     "why": "Omitting action must mean presign, or every client has to send a parameter that has only one sensible value.",
     "request": {
       "query": { "route": "imageUpload" },
-      "body": { "files": [{ "name": "a.jpg", "size": 10, "type": "image/jpeg" }] }
+      "body": {
+        "files": [{ "name": "a.jpg", "size": 10, "type": "image/jpeg" }]
+      }
     },
     "expect": { "status": 200, "body": { "success": true } }
   }

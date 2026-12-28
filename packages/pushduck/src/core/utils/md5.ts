@@ -14,7 +14,7 @@ export function md5Base64(content: string): string {
   const msgBits = len * 8;
 
   // Pad to 56 mod 64 bytes, then append 8-byte little-endian bit length
-  const padLen = ((55 - len) % 64 + 64) % 64 + 1;
+  const padLen = ((((55 - len) % 64) + 64) % 64) + 1;
   const padded = new Uint8Array(len + padLen + 8);
   padded.set(bytes);
   padded[len] = 0x80;
@@ -57,7 +57,10 @@ export function md5Base64(content: string): string {
       M[i] = dv.getUint32(offset + i * 4, true);
     }
 
-    const aa = a, bb = b, cc = c, dd = d;
+    const aa = a,
+      bb = b,
+      cc = c,
+      dd = d;
 
     for (let i = 0; i < 64; i++) {
       let f: number, g: number;
@@ -68,10 +71,10 @@ export function md5Base64(content: string): string {
         f = (d & b) | (~d & c); // G
         g = (5 * i + 1) % 16;
       } else if (i < 48) {
-        f = b ^ c ^ d;           // H
+        f = b ^ c ^ d; // H
         g = (3 * i + 5) % 16;
       } else {
-        f = c ^ (b | ~d);        // I
+        f = c ^ (b | ~d); // I
         g = (7 * i) % 16;
       }
       const tmp = d;

@@ -14,7 +14,9 @@ import { Steps, Step } from "fumadocs-ui/components/steps";
 Fastify is a high-performance Node.js web framework that uses custom `request`/`reply` objects. Pushduck provides a simple adapter that converts Web Standard handlers to Fastify handler format.
 
 <Callout type="info">
-  **Custom Request/Response API**: Fastify uses `request`/`reply` objects instead of Web Standards, so pushduck provides the `toFastifyHandler` adapter for straightforward integration.
+  **Custom Request/Response API**: Fastify uses `request`/`reply` objects
+  instead of Web Standards, so pushduck provides the `toFastifyHandler` adapter
+  for straightforward integration.
 </Callout>
 
 ## Quick Setup
@@ -70,6 +72,7 @@ Fastify is a high-performance Node.js web framework that uses custom `request`/`
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -97,6 +100,7 @@ Fastify is a high-performance Node.js web framework that uses custom `request`/`
 
     start();
     ```
+
   </Step>
 </Steps>
 
@@ -105,40 +109,40 @@ Fastify is a high-performance Node.js web framework that uses custom `request`/`
 ### Simple Upload Route
 
 ```typescript title="server.ts"
-import Fastify from 'fastify';
-import cors from '@fastify/cors';
-import { uploadRouter } from './lib/upload';
-import { toFastifyHandler } from 'pushduck/adapters';
+import Fastify from "fastify";
+import cors from "@fastify/cors";
+import { uploadRouter } from "./lib/upload";
+import { toFastifyHandler } from "pushduck/adapters";
 
-const fastify = Fastify({ 
+const fastify = Fastify({
   logger: {
-    level: 'info',
+    level: "info",
     transport: {
-      target: 'pino-pretty'
-    }
-  }
+      target: "pino-pretty",
+    },
+  },
 });
 
 // Register CORS
 await fastify.register(cors, {
-  origin: ['http://localhost:3000', 'https://your-domain.com']
+  origin: ["http://localhost:3000", "https://your-domain.com"],
 });
 
 // Upload routes using adapter
-fastify.all('/api/upload', toFastifyHandler(uploadRouter.handlers));
+fastify.all("/api/upload", toFastifyHandler(uploadRouter.handlers));
 
 // Health check
-fastify.get('/health', async (request, reply) => {
-  return { 
-    status: 'healthy', 
+fastify.get("/health", async (request, reply) => {
+  return {
+    status: "healthy",
     timestamp: new Date().toISOString(),
-    framework: 'Fastify'
+    framework: "Fastify",
   };
 });
 
 const start = async () => {
   try {
-    await fastify.listen({ port: 3000, host: '0.0.0.0' });
+    await fastify.listen({ port: 3000, host: "0.0.0.0" });
   } catch (err) {
     fastify.log.error(err);
     process.exit(1);
@@ -151,22 +155,22 @@ start();
 ### With Authentication Hook
 
 ```typescript title="server.ts"
-import Fastify from 'fastify';
-import jwt from '@fastify/jwt';
-import { uploadRouter } from './lib/upload';
-import { toFastifyHandler } from 'pushduck/adapters';
+import Fastify from "fastify";
+import jwt from "@fastify/jwt";
+import { uploadRouter } from "./lib/upload";
+import { toFastifyHandler } from "pushduck/adapters";
 
 const fastify = Fastify({ logger: true });
 
 // Register JWT
 await fastify.register(jwt, {
-  secret: process.env.JWT_SECRET!
+  secret: process.env.JWT_SECRET!,
 });
 
 // Authentication hook
-fastify.addHook('preHandler', async (request, reply) => {
+fastify.addHook("preHandler", async (request, reply) => {
   // Only protect upload routes
-  if (request.url.startsWith('/api/upload')) {
+  if (request.url.startsWith("/api/upload")) {
     try {
       await request.jwtVerify();
     } catch (err) {
@@ -176,7 +180,7 @@ fastify.addHook('preHandler', async (request, reply) => {
 });
 
 // Every upload route is protected by the hook
-fastify.all('/api/upload', toFastifyHandler(uploadRouter.handlers));
+fastify.all("/api/upload", toFastifyHandler(uploadRouter.handlers));
 
 const start = async () => {
   try {
@@ -201,17 +205,17 @@ Fastify's `request`, so read the header or cookie again there.
 ### Per-Route Authentication
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig, UploadError } from 'pushduck/server';
+import { createUploadConfig, UploadError } from "pushduck/server";
 
 const { upload } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -222,21 +226,24 @@ export const uploadRouter = upload.createRouter({
     .maxFiles(1)
     .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ req }) => {
-      const authHeader = req.headers.get('authorization');
-      if (!authHeader?.startsWith('Bearer ')) {
-        throw new UploadError('UNAUTHORIZED', 'Authentication required');
+      const authHeader = req.headers.get("authorization");
+      if (!authHeader?.startsWith("Bearer ")) {
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
 
       const token = authHeader.substring(7);
       const user = await verifyJWT(token);
-      
+
       return {
         userId: user.id,
         userRole: user.role,
-        category: "profile"
+        category: "profile",
       };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Document uploads for authenticated users
   documents: upload
@@ -247,23 +254,26 @@ export const uploadRouter = upload.createRouter({
       "application/pdf",
       "application/msword",
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "text/plain"
+      "text/plain",
     ])
     .middleware(async ({ req }) => {
-      const authHeader = req.headers.get('authorization');
-      if (!authHeader?.startsWith('Bearer ')) {
-        throw new UploadError('UNAUTHORIZED', 'Authentication required');
+      const authHeader = req.headers.get("authorization");
+      if (!authHeader?.startsWith("Bearer ")) {
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
 
       const token = authHeader.substring(7);
       const user = await verifyJWT(token);
-      
+
       return {
         userId: user.id,
-        category: "documents"
+        category: "documents",
       };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Public uploads (no authentication)
   publicImages: upload
@@ -272,12 +282,12 @@ export const uploadRouter = upload.createRouter({
     .maxFiles(1)
     .accept(["image/jpeg", "image/png"])
     // No middleware = public access
-    .paths({ prefix: "public", name: "unique" })
+    .paths({ prefix: "public", name: "unique" }),
 });
 
 async function verifyJWT(token: string) {
   // Your JWT verification logic
-  const jwt = await import('jsonwebtoken');
+  const jwt = await import("jsonwebtoken");
   return jwt.verify(token, process.env.JWT_SECRET!) as any;
 }
 
@@ -287,77 +297,82 @@ export type AppUploadRouter = typeof uploadRouter;
 ### Complete Fastify Application
 
 ```typescript title="server.ts"
-import Fastify from 'fastify';
-import cors from '@fastify/cors';
-import helmet from '@fastify/helmet';
-import rateLimit from '@fastify/rate-limit';
-import { uploadRouter } from './lib/upload';
-import { toFastifyHandler } from 'pushduck/adapters';
+import Fastify from "fastify";
+import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
+import rateLimit from "@fastify/rate-limit";
+import { uploadRouter } from "./lib/upload";
+import { toFastifyHandler } from "pushduck/adapters";
 
 const fastify = Fastify({
   logger: {
-    level: process.env.NODE_ENV === 'production' ? 'warn' : 'info',
-    transport: process.env.NODE_ENV !== 'production' ? {
-      target: 'pino-pretty'
-    } : undefined
-  }
+    level: process.env.NODE_ENV === "production" ? "warn" : "info",
+    transport:
+      process.env.NODE_ENV !== "production"
+        ? {
+            target: "pino-pretty",
+          }
+        : undefined,
+  },
 });
 
 // Security middleware
 await fastify.register(helmet, {
-  contentSecurityPolicy: false
+  contentSecurityPolicy: false,
 });
 
 // CORS configuration
 await fastify.register(cors, {
-  origin: process.env.NODE_ENV === 'production' 
-    ? ['https://your-domain.com'] 
-    : true,
-  credentials: true
+  origin:
+    process.env.NODE_ENV === "production" ? ["https://your-domain.com"] : true,
+  credentials: true,
 });
 
 // Rate limiting
 await fastify.register(rateLimit, {
   max: 100,
-  timeWindow: '15 minutes',
+  timeWindow: "15 minutes",
   errorResponseBuilder: (request, context) => ({
-    error: 'Rate limit exceeded',
+    error: "Rate limit exceeded",
     message: `Too many requests from ${request.ip}. Try again later.`,
-    retryAfter: Math.round(context.ttl / 1000)
-  })
+    retryAfter: Math.round(context.ttl / 1000),
+  }),
 });
 
 // Request logging
-fastify.addHook('onRequest', async (request, reply) => {
-  request.log.info({ url: request.url, method: request.method }, 'incoming request');
+fastify.addHook("onRequest", async (request, reply) => {
+  request.log.info(
+    { url: request.url, method: request.method },
+    "incoming request",
+  );
 });
 
 // Health check endpoint
-fastify.get('/health', async (request, reply) => {
+fastify.get("/health", async (request, reply) => {
   return {
-    status: 'healthy',
+    status: "healthy",
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
     memory: process.memoryUsage(),
-    version: process.env.npm_package_version || '1.0.0',
-    framework: 'Fastify'
+    version: process.env.npm_package_version || "1.0.0",
+    framework: "Fastify",
   };
 });
 
 // API info endpoint
-fastify.get('/api', async (request, reply) => {
+fastify.get("/api", async (request, reply) => {
   return {
-    name: 'Fastify Upload API',
-    version: '1.0.0',
+    name: "Fastify Upload API",
+    version: "1.0.0",
     endpoints: {
-      health: '/health',
-      upload: '/api/upload'
+      health: "/health",
+      upload: "/api/upload",
     },
     uploadTypes: [
-      'profilePicture - Single profile picture (2MB max)',
-      'documents - PDF, Word, text files (10MB max, 5 files)',
-      'publicImages - Public images (1MB max)'
-    ]
+      "profilePicture - Single profile picture (2MB max)",
+      "documents - PDF, Word, text files (10MB max, 5 files)",
+      "publicImages - Public images (1MB max)",
+    ],
   };
 });
 
@@ -365,52 +380,58 @@ fastify.get('/api', async (request, reply) => {
 fastify.register(async function (fastify) {
   await fastify.register(rateLimit, {
     max: 50,
-    timeWindow: '15 minutes'
+    timeWindow: "15 minutes",
   });
-  
-  fastify.all('/api/upload', toFastifyHandler(uploadRouter.handlers));
+
+  fastify.all("/api/upload", toFastifyHandler(uploadRouter.handlers));
 });
 
 // 404 handler
 fastify.setNotFoundHandler(async (request, reply) => {
   reply.status(404).send({
-    error: 'Not Found',
+    error: "Not Found",
     message: `Route ${request.method} ${request.url} not found`,
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
   });
 });
 
 // Error handler
 fastify.setErrorHandler(async (error, request, reply) => {
-  request.log.error(error, 'Fastify error');
-  
+  request.log.error(error, "Fastify error");
+
   reply.status(500).send({
-    error: 'Internal Server Error',
-    message: process.env.NODE_ENV === 'development' ? error.message : 'Something went wrong',
-    timestamp: new Date().toISOString()
+    error: "Internal Server Error",
+    message:
+      process.env.NODE_ENV === "development"
+        ? error.message
+        : "Something went wrong",
+    timestamp: new Date().toISOString(),
   });
 });
 
 // Graceful shutdown
 const gracefulShutdown = () => {
-  fastify.log.info('Shutting down gracefully...');
-  fastify.close().then(() => {
-    fastify.log.info('Server closed');
-    process.exit(0);
-  }).catch((err) => {
-    fastify.log.error(err, 'Error during shutdown');
-    process.exit(1);
-  });
+  fastify.log.info("Shutting down gracefully...");
+  fastify
+    .close()
+    .then(() => {
+      fastify.log.info("Server closed");
+      process.exit(0);
+    })
+    .catch((err) => {
+      fastify.log.error(err, "Error during shutdown");
+      process.exit(1);
+    });
 };
 
-process.on('SIGTERM', gracefulShutdown);
-process.on('SIGINT', gracefulShutdown);
+process.on("SIGTERM", gracefulShutdown);
+process.on("SIGINT", gracefulShutdown);
 
 const start = async () => {
   try {
     const port = Number(process.env.PORT) || 3000;
-    const host = process.env.HOST || '0.0.0.0';
-    
+    const host = process.env.HOST || "0.0.0.0";
+
     await fastify.listen({ port, host });
     fastify.log.info(`Fastify server running on http://${host}:${port}`);
     fastify.log.info(`📁 Upload endpoint: http://${host}:${port}/api/upload`);
@@ -428,24 +449,24 @@ start();
 ### Upload Plugin
 
 ```typescript title="plugins/upload.ts"
-import { FastifyPluginAsync } from 'fastify';
-import { uploadRouter } from '../lib/upload';
-import { toFastifyHandler } from 'pushduck/adapters';
+import { FastifyPluginAsync } from "fastify";
+import { uploadRouter } from "../lib/upload";
+import { toFastifyHandler } from "pushduck/adapters";
 
 const uploadPlugin: FastifyPluginAsync = async (fastify) => {
   // Upload routes
-  fastify.all('/upload', toFastifyHandler(uploadRouter.handlers));
-  
+  fastify.all("/upload", toFastifyHandler(uploadRouter.handlers));
+
   // Upload status endpoint
-  fastify.get('/upload-status', async (request, reply) => {
+  fastify.get("/upload-status", async (request, reply) => {
     return {
-      status: 'ready',
-      routes: ['profilePicture', 'documents', 'publicImages'],
+      status: "ready",
+      routes: ["profilePicture", "documents", "publicImages"],
       maxSizes: {
-        profilePicture: '2MB',
-        documents: '10MB',
-        publicImages: '1MB'
-      }
+        profilePicture: "2MB",
+        documents: "10MB",
+        publicImages: "1MB",
+      },
     };
   });
 };
@@ -456,13 +477,13 @@ export default uploadPlugin;
 ### Main Server with Plugins
 
 ```typescript title="server.ts"
-import Fastify from 'fastify';
-import uploadPlugin from './plugins/upload';
+import Fastify from "fastify";
+import uploadPlugin from "./plugins/upload";
 
 const fastify = Fastify({ logger: true });
 
 // Register upload plugin
-await fastify.register(uploadPlugin, { prefix: '/api' });
+await fastify.register(uploadPlugin, { prefix: "/api" });
 
 const start = async () => {
   try {
@@ -481,21 +502,21 @@ start();
 The client-side integration is identical regardless of your backend framework:
 
 ```typescript title="client/upload-client.ts"
-import { createUploadClient } from 'pushduck/client';
-import type { AppUploadRouter } from '../lib/upload';
+import { createUploadClient } from "pushduck/client";
+import type { AppUploadRouter } from "../lib/upload";
 
 export const upload = createUploadClient<AppUploadRouter>({
-  endpoint: 'http://localhost:3000/api/upload',
+  endpoint: "http://localhost:3000/api/upload",
   // Runs on every request to your server, so the token is always current
   fetcher: (input, init) => {
     const headers = new Headers(init?.headers);
-    headers.set('Authorization', `Bearer ${getAuthToken()}`);
+    headers.set("Authorization", `Bearer ${getAuthToken()}`);
     return fetch(input, { ...init, headers });
-  }
+  },
 });
 
 function getAuthToken(): string {
-  return localStorage.getItem('auth-token') || '';
+  return localStorage.getItem("auth-token") || "";
 }
 ```
 
@@ -615,24 +636,29 @@ R2_ACCOUNT_ID=your-account-id
 
 <Cards>
   <Card title="High Performance" description="Fastify's speed advantage">
-    Fastify is one of the fastest Node.js frameworks, perfect for high-throughput upload APIs.
+    Fastify is one of the fastest Node.js frameworks, perfect for
+    high-throughput upload APIs.
   </Card>
-  
-  <Card title="Plugin Ecosystem" description="Rich plugin architecture">
-    Leverage Fastify's extensive plugin ecosystem alongside pushduck's upload capabilities.
-  </Card>
-  
-  <Card title="TypeScript Support" description="First-class TypeScript">
-    Excellent TypeScript support with full type safety for both Fastify and pushduck.
-  </Card>
-  
+
+<Card title="Plugin Ecosystem" description="Rich plugin architecture">
+  Leverage Fastify's extensive plugin ecosystem alongside pushduck's upload
+  capabilities.
+</Card>
+
+<Card title="TypeScript Support" description="First-class TypeScript">
+  Excellent TypeScript support with full type safety for both Fastify and
+  pushduck.
+</Card>
+
   <Card title="Production Ready" description="Enterprise features">
-    Built-in schema validation, logging, and error handling for production deployments.
+    Built-in schema validation, logging, and error handling for production
+    deployments.
   </Card>
 </Cards>
 
 ---
 
 <Callout type="success">
-  **Fastify + Pushduck**: High-performance file uploads with Fastify's speed and pushduck's universal design, connected through a simple adapter.
-</Callout> 
+  **Fastify + Pushduck**: High-performance file uploads with Fastify's speed and
+  pushduck's universal design, connected through a simple adapter.
+</Callout>

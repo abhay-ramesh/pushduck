@@ -13,7 +13,7 @@ The `storage` instance comes from your upload configuration, not created separat
 
 ```typescript
 // lib/upload.ts
-import { createUploadConfig } from 'pushduck/server'
+import { createUploadConfig } from "pushduck/server";
 
 const { storage, upload } = createUploadConfig()
   .provider("cloudflareR2", () => ({
@@ -22,22 +22,22 @@ const { storage, upload } = createUploadConfig()
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
     bucket: process.env.S3_BUCKET_NAME,
   }))
-  .paths({ prefix: 'uploads' })
-  .build()
+  .paths({ prefix: "uploads" })
+  .build();
 
 // Export both: one config backs your routes and your file operations
-export { storage, upload }
+export { storage, upload };
 ```
 
 Then use it in your API routes:
 
 ```typescript
 // app/api/files/route.ts
-import { storage } from '@/lib/upload'
+import { storage } from "@/lib/upload";
 
 export async function GET() {
-  const files = await storage.list.files()
-  return Response.json({ files })
+  const files = await storage.list.files();
+  return Response.json({ files });
 }
 ```
 
@@ -64,8 +64,8 @@ storage.keys.*       // Key checks, no request: keys.inScope(key, prefix)
 Get the current configuration (read-only):
 
 ```typescript
-const config = storage.getConfig()
-console.log(config.provider.bucket) // 'my-bucket'
+const config = storage.getConfig();
+console.log(config.provider.bucket); // 'my-bucket'
 ```
 
 ### getProviderInfo()
@@ -73,7 +73,7 @@ console.log(config.provider.bucket) // 'my-bucket'
 Get provider information:
 
 ```typescript
-const info = storage.getProviderInfo()
+const info = storage.getProviderInfo();
 // Returns: { provider: 'aws', bucket: 'my-bucket', region: 'us-east-1' }
 ```
 
@@ -85,15 +85,15 @@ answered: `NOT_FOUND` (404), `STORAGE_ACCESS_DENIED` (403) or
 `STORAGE_UNAVAILABLE` (anything else).
 
 ```typescript
-import { isUploadError } from 'pushduck/server'
+import { isUploadError } from "pushduck/server";
 
 try {
-  return await storage.download.response(key)
+  return await storage.download.response(key);
 } catch (error) {
-  if (isUploadError(error) && error.code === 'NOT_FOUND') {
-    return new Response('Not found', { status: 404 })
+  if (isUploadError(error) && error.code === "NOT_FOUND") {
+    return new Response("Not found", { status: 404 });
   }
-  throw error
+  throw error;
 }
 ```
 
@@ -101,15 +101,15 @@ try {
 `PushduckError`:
 
 ```typescript
-import { isPushduckError } from 'pushduck/server'
+import { isPushduckError } from "pushduck/server";
 
 try {
-  await storage.delete.file('uploads/old.jpg')
+  await storage.delete.file("uploads/old.jpg");
 } catch (error) {
   if (isPushduckError(error)) {
-    console.log(error.code)     // 'S3_CONNECTION_FAILED'
-    console.log(error.message)  // 'Failed to delete file: ... 403 Forbidden'
-    console.log(error.context)  // { operation, key, originalError }
+    console.log(error.code); // 'S3_CONNECTION_FAILED'
+    console.log(error.message); // 'Failed to delete file: ... 403 Forbidden'
+    console.log(error.context); // { operation, key, originalError }
   }
 }
 ```
@@ -126,12 +126,12 @@ not throw. They report failures in their result.
 The storage instance is fully typed. Import types as needed:
 
 ```typescript
-import type { FileInfo, ListFilesOptions } from 'pushduck/server'
+import type { FileInfo, ListFilesOptions } from "pushduck/server";
 
 const options: ListFilesOptions = {
-  prefix: 'uploads/',
-  maxFiles: 100
-}
+  prefix: "uploads/",
+  maxFiles: 100,
+};
 
-const files: FileInfo[] = await storage.list.files(options)
-``` 
+const files: FileInfo[] = await storage.list.files(options);
+```

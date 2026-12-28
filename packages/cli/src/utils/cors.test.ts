@@ -40,27 +40,29 @@ function rule(partial: Partial<CorsRule>): CorsRule {
 
 describe("normalizeOrigin", () => {
   it("lowercases and drops a trailing slash", () => {
-    expect(normalizeOrigin("HTTPS://App.Example.com/", { allowPattern: false })).toBe(
-      "https://app.example.com"
-    );
+    expect(
+      normalizeOrigin("HTTPS://App.Example.com/", { allowPattern: false }),
+    ).toBe("https://app.example.com");
   });
 
   it("rejects a URL with a path — no browser sends one as Origin", () => {
     expect(() =>
-      normalizeOrigin("https://app.example.com/upload", { allowPattern: false })
+      normalizeOrigin("https://app.example.com/upload", {
+        allowPattern: false,
+      }),
     ).toThrow(/not an origin/);
   });
 
   it("accepts a pattern only where a rule is written", () => {
-    expect(normalizeOrigin("https://*.example.com", { allowPattern: true })).toBe(
-      "https://*.example.com"
-    );
+    expect(
+      normalizeOrigin("https://*.example.com", { allowPattern: true }),
+    ).toBe("https://*.example.com");
     expect(normalizeOrigin("*", { allowPattern: true })).toBe("*");
     expect(() =>
-      normalizeOrigin("https://*.example.com", { allowPattern: false })
+      normalizeOrigin("https://*.example.com", { allowPattern: false }),
     ).toThrow(/pattern/);
     expect(() =>
-      normalizeOrigin("https://*.*.example.com", { allowPattern: true })
+      normalizeOrigin("https://*.*.example.com", { allowPattern: true }),
     ).toThrow(/more than one/);
   });
 });
@@ -71,8 +73,13 @@ describe("evaluateRules", () => {
   });
 
   it("fails a dev server on another port and says why", () => {
-    const [upload] = evaluateRules([rule({})], "http://localhost:51234", [UPLOAD]);
-    expect(upload).toMatchObject({ ruleIndex: -1, reason: "no rule allows this origin" });
+    const [upload] = evaluateRules([rule({})], "http://localhost:51234", [
+      UPLOAD,
+    ]);
+    expect(upload).toMatchObject({
+      ruleIndex: -1,
+      reason: "no rule allows this origin",
+    });
   });
 
   it("matches one * in an origin pattern", () => {
@@ -84,9 +91,9 @@ describe("evaluateRules", () => {
   it("names a header the rule does not allow", () => {
     const rules = [rule({ allowedHeaders: ["content-type"] })];
     // x-amz-acl is sent where ACLs are signed in (AWS), not on R2
-    expect(evaluateRules(rules, "http://localhost:3000", [UPLOAD])[0].reason).toBe(
-      "no rule for this origin allows the x-amz-acl header"
-    );
+    expect(
+      evaluateRules(rules, "http://localhost:3000", [UPLOAD])[0].reason,
+    ).toBe("no rule for this origin allows the x-amz-acl header");
     expect(rulesAllow(rules, "http://localhost:3000", R2)).toBe(true);
   });
 
@@ -106,9 +113,9 @@ describe("evaluateRules", () => {
 
   it("reports a method no rule for the origin allows", () => {
     const rules = [rule({ allowedMethods: ["GET"] })];
-    expect(evaluateRules(rules, "http://localhost:3000", [UPLOAD])[0].reason).toBe(
-      "no rule for this origin allows PUT"
-    );
+    expect(
+      evaluateRules(rules, "http://localhost:3000", [UPLOAD])[0].reason,
+    ).toBe("no rule for this origin allows PUT");
   });
 });
 
@@ -129,7 +136,11 @@ describe("mergeOrigins", () => {
   });
 
   it("adds pushduck's rule first and keeps unrelated rules as they were", () => {
-    const { rules, added } = mergeOrigins([unrelated], ["https://app.example.com"], R2);
+    const { rules, added } = mergeOrigins(
+      [unrelated],
+      ["https://app.example.com"],
+      R2,
+    );
 
     expect(added).toEqual(["https://app.example.com"]);
     expect(rules).toEqual([
@@ -146,8 +157,15 @@ describe("mergeOrigins", () => {
   });
 
   it("extends pushduck's existing rule instead of adding another, moving it first", () => {
-    const own = { ...rule({ allowedOrigins: ["http://localhost:3000"] }), id: "pushduck" };
-    const { rules } = mergeOrigins([unrelated, own], ["https://app.example.com"], AWS);
+    const own = {
+      ...rule({ allowedOrigins: ["http://localhost:3000"] }),
+      id: "pushduck",
+    };
+    const { rules } = mergeOrigins(
+      [unrelated, own],
+      ["https://app.example.com"],
+      AWS,
+    );
 
     expect(rules).toHaveLength(2);
     expect(rules[0]).toMatchObject({
@@ -161,7 +179,11 @@ describe("mergeOrigins", () => {
 
   it("fixes an origin an earlier rule serves without ETag — by going before it", () => {
     const hidesEtag = rule({ exposeHeaders: [] });
-    const { rules, added } = mergeOrigins([hidesEtag], ["http://localhost:3000"], R2);
+    const { rules, added } = mergeOrigins(
+      [hidesEtag],
+      ["http://localhost:3000"],
+      R2,
+    );
 
     expect(added).toEqual(["http://localhost:3000"]);
     expect(rulesAllow(rules, "http://localhost:3000", R2)).toBe(true);
@@ -169,16 +191,30 @@ describe("mergeOrigins", () => {
   });
 
   it("leaves every given origin passing", () => {
-    const origins = ["http://localhost:3000", "http://localhost:51234", "https://app.example.com"];
-    const { rules } = mergeOrigins([unrelated, rule({ exposeHeaders: [] })], origins, AWS);
-    for (const origin of origins) expect(rulesAllow(rules, origin, AWS)).toBe(true);
+    const origins = [
+      "http://localhost:3000",
+      "http://localhost:51234",
+      "https://app.example.com",
+    ];
+    const { rules } = mergeOrigins(
+      [unrelated, rule({ exposeHeaders: [] })],
+      origins,
+      AWS,
+    );
+    for (const origin of origins)
+      expect(rulesAllow(rules, origin, AWS)).toBe(true);
     expect(rulesAllow(rules, "https://other.example.com", AWS)).toBe(false);
   });
 });
 
 describe("S3 shape", () => {
   it("round-trips a rule and leaves out empty lists", () => {
-    const original = { ID: "x", AllowedOrigins: ["*"], AllowedMethods: ["GET"], MaxAgeSeconds: 10 };
+    const original = {
+      ID: "x",
+      AllowedOrigins: ["*"],
+      AllowedMethods: ["GET"],
+      MaxAgeSeconds: 10,
+    };
     expect(toS3Rule(fromS3Rule(original))).toEqual(original);
   });
 });
@@ -186,7 +222,11 @@ describe("S3 shape", () => {
 describe("diffRules", () => {
   it("marks added and removed lines, keeping the rest as context", () => {
     const before = [rule({ allowedOrigins: ["http://localhost:3000"] })];
-    const after = [rule({ allowedOrigins: ["http://localhost:3000", "https://app.example.com"] })];
+    const after = [
+      rule({
+        allowedOrigins: ["http://localhost:3000", "https://app.example.com"],
+      }),
+    ];
     const lines = diffRules(before, after);
 
     expect(lines.filter((l) => l.startsWith("+ "))).toEqual([
@@ -212,27 +252,41 @@ describe("readPreflight", () => {
   };
 
   it("accepts what a browser accepts", () => {
-    expect(readPreflight(ok, origin, UPLOAD)).toEqual({ allowed: true, detail: "preflight allowed" });
+    expect(readPreflight(ok, origin, UPLOAD)).toEqual({
+      allowed: true,
+      detail: "preflight allowed",
+    });
   });
 
   it("rejects a 403, as R2 sends for an origin with no rule", () => {
-    expect(readPreflight({ status: 403, headers: {} }, origin, UPLOAD).detail).toBe(
-      "preflight rejected (HTTP 403)"
-    );
+    expect(
+      readPreflight({ status: 403, headers: {} }, origin, UPLOAD).detail,
+    ).toBe("preflight rejected (HTTP 403)");
   });
 
   it("rejects a success status without CORS headers, as MinIO answers an unlisted origin", () => {
-    expect(readPreflight({ status: 204, headers: {} }, origin, UPLOAD).detail).toBe(
-      "preflight does not allow this origin"
-    );
+    expect(
+      readPreflight({ status: 204, headers: {} }, origin, UPLOAD).detail,
+    ).toBe("preflight does not allow this origin");
   });
 
   it("rejects a missing method or header", () => {
-    const noPut = { ...ok, headers: { ...ok.headers, "access-control-allow-methods": "GET" } };
-    expect(readPreflight(noPut, origin, UPLOAD).detail).toBe("preflight does not allow PUT");
-    const noAcl = { ...ok, headers: { ...ok.headers, "access-control-allow-headers": "content-type" } };
+    const noPut = {
+      ...ok,
+      headers: { ...ok.headers, "access-control-allow-methods": "GET" },
+    };
+    expect(readPreflight(noPut, origin, UPLOAD).detail).toBe(
+      "preflight does not allow PUT",
+    );
+    const noAcl = {
+      ...ok,
+      headers: {
+        ...ok.headers,
+        "access-control-allow-headers": "content-type",
+      },
+    };
     expect(readPreflight(noAcl, origin, UPLOAD).detail).toBe(
-      "preflight does not allow the x-amz-acl header"
+      "preflight does not allow the x-amz-acl header",
     );
   });
 
@@ -251,7 +305,9 @@ describe("readPreflight", () => {
 
 describe("readExposed", () => {
   it("says nothing about a response without CORS headers", () => {
-    expect(readExposed({ status: 403, headers: {} }, "http://a.test", ["etag"])).toBeUndefined();
+    expect(
+      readExposed({ status: 403, headers: {} }, "http://a.test", ["etag"]),
+    ).toBeUndefined();
   });
 
   it("lists what is hidden — MinIO exposes Etag by default", () => {
@@ -283,7 +339,10 @@ describe("reportOrigin", () => {
       preflights: [allowed("PUT"), allowed("GET")],
       actual: {
         status: 403,
-        headers: { "access-control-allow-origin": origin, "access-control-expose-headers": "ETag" },
+        headers: {
+          "access-control-allow-origin": origin,
+          "access-control-expose-headers": "ETag",
+        },
       },
     });
 
@@ -298,7 +357,10 @@ describe("reportOrigin", () => {
       actual: { status: 403, headers: {} },
     });
 
-    expect(lines[1]).toMatchObject({ label: "ETag readable after upload", status: "fail" });
+    expect(lines[1]).toMatchObject({
+      label: "ETag readable after upload",
+      status: "fail",
+    });
     expect(lines[1].detail).toMatch(/multipart uploads fail/);
   });
 
@@ -312,6 +374,9 @@ describe("reportOrigin", () => {
       rules: [rule({ allowedOrigins: ["http://localhost:3000"] })],
       preflights: [undefined],
     });
-    expect(lines[0]).toMatchObject({ status: "fail", detail: "no rule allows this origin" });
+    expect(lines[0]).toMatchObject({
+      status: "fail",
+      detail: "no rule allows this origin",
+    });
   });
 });

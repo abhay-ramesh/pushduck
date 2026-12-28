@@ -102,9 +102,11 @@ export function newUploadId(): string {
 /** Seals a receipt into the opaque token handed to the client. */
 export async function sealReceipt(
   secret: string,
-  receipt: UploadReceipt
+  receipt: UploadReceipt,
 ): Promise<string> {
-  const payload = toBase64Url(new TextEncoder().encode(JSON.stringify(receipt)));
+  const payload = toBase64Url(
+    new TextEncoder().encode(JSON.stringify(receipt)),
+  );
   return `${payload}.${await hmac(`${PURPOSE}:${secret}`, payload)}`;
 }
 
@@ -119,14 +121,16 @@ export async function sealReceipt(
 export async function openReceipt(
   secret: string,
   token: unknown,
-  now: number = Date.now()
+  now: number = Date.now(),
 ): Promise<UploadReceipt | null> {
   if (typeof token !== "string") return null;
 
   const [payload, signature, extra] = token.split(".");
   if (!payload || !signature || extra !== undefined) return null;
 
-  if (!timingSafeEqual(signature, await hmac(`${PURPOSE}:${secret}`, payload))) {
+  if (
+    !timingSafeEqual(signature, await hmac(`${PURPOSE}:${secret}`, payload))
+  ) {
     return null;
   }
 
@@ -141,7 +145,7 @@ export async function openReceipt(
   let receipt: UploadReceipt;
   try {
     receipt = JSON.parse(
-      new TextDecoder().decode(fromBase64Url(payload))
+      new TextDecoder().decode(fromBase64Url(payload)),
     ) as UploadReceipt;
   } catch {
     return refuse();

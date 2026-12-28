@@ -14,7 +14,8 @@ Get file uploads working in **3 simple steps**. No overwhelming configuration, j
 <SetupPrompt />
 
 <Callout type="info">
-  **Prefer a CLI?** `npx @pushduck/cli init` scaffolds the route and client for Next.js. This guide is the manual path.
+  **Prefer a CLI?** `npx @pushduck/cli init` scaffolds the route and client for
+  Next.js. This guide is the manual path.
 </Callout>
 
 <Steps>
@@ -36,7 +37,7 @@ npm install pushduck
 One file with your S3 config and upload route:
 
 ```ts title="app/api/upload/route.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig } from "pushduck/server";
 
 const { upload } = createUploadConfig()
   .provider("aws", () => ({
@@ -48,7 +49,7 @@ const { upload } = createUploadConfig()
   .build();
 
 const router = upload.createRouter({
-  imageUpload: upload.image().maxSize('5MB'),
+  imageUpload: upload.image().maxSize("5MB"),
 });
 
 export const { GET, POST } = router.handlers;
@@ -56,11 +57,17 @@ export type AppRouter = typeof router;
 ```
 
 <Callout type="info">
-  **Environment variables**: Add your S3 credentials to `.env.local`. See [Provider Setup](/docs/providers) for getting credentials. Passing the options as a function means they are read on the first upload, not at import, so `next build` works without them. See [when provider options are read](/docs/api/configuration/upload-config#when-provider-options-are-read).
+  **Environment variables**: Add your S3 credentials to `.env.local`. See
+  [Provider Setup](/docs/providers) for getting credentials. Passing the options
+  as a function means they are read on the first upload, not at import, so `next
+  build` works without them. See [when provider options are
+  read](/docs/api/configuration/upload-config#when-provider-options-are-read).
 </Callout>
 
 <Callout type="tip">
-  **File paths**: By default, files are uploaded with just the filename (e.g., `photo.jpg`). To organize files into folders, see [Path Configuration](/docs/api/configuration/path-configuration).
+  **File paths**: By default, files are uploaded with just the filename (e.g.,
+  `photo.jpg`). To organize files into folders, see [Path
+  Configuration](/docs/api/configuration/path-configuration).
 </Callout>
 
 </Step>
@@ -71,20 +78,19 @@ export type AppRouter = typeof router;
 
 Create a reusable client and use it in your components:
 
-
 ```ts title="lib/upload-client.ts"
-import { createUploadClient } from 'pushduck/client';
-import type { AppRouter } from '@/app/api/upload/route';
+import { createUploadClient } from "pushduck/client";
+import type { AppRouter } from "@/app/api/upload/route";
 
 export const upload = createUploadClient<AppRouter>({
-  endpoint: '/api/upload'
+  endpoint: "/api/upload",
 });
 ```
 
 ```tsx title="app/upload-demo.tsx"
-'use client';
+"use client";
 
-import { upload } from '@/lib/upload-client';
+import { upload } from "@/lib/upload-client";
 
 export function UploadDemo() {
   const { uploadFiles, files, isUploading } = upload.imageUpload();
@@ -102,7 +108,9 @@ export function UploadDemo() {
       {files.map((file) => (
         <div key={file.id}>
           {file.name} - {file.progress}%
-          {file.status === 'success' && <img src={file.presignedUrl} alt={file.name} />}
+          {file.status === "success" && (
+            <img src={file.presignedUrl} alt={file.name} />
+          )}
         </div>
       ))}
     </div>
@@ -129,19 +137,23 @@ For production apps, you'll want to add authentication and custom paths:
 
 ```ts title="app/api/upload/route.ts"
 const { upload } = createUploadConfig()
-  .provider("aws", { /* ... */ })
-  .paths({ prefix: 'uploads' })
+  .provider("aws", {/* ... */})
+  .paths({ prefix: "uploads" })
   .build();
 
 const router = upload.createRouter({
-  imageUpload: upload.image()
-    .maxSize('5MB')
+  imageUpload: upload
+    .image()
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
       const user = await getUser(req);
-      if (!user) throw new UploadError('UNAUTHORIZED', 'Unauthorized');
+      if (!user) throw new UploadError("UNAUTHORIZED", "Unauthorized");
       return { userId: user.id };
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 });
 ```
 

@@ -42,7 +42,7 @@ export class PushduckError extends Error {
   constructor(
     code: PushduckErrorCode,
     message: string,
-    context: PushduckErrorContext = {}
+    context: PushduckErrorContext = {},
   ) {
     super(message);
     this.name = "PushduckError";
@@ -122,23 +122,23 @@ export class PushduckError extends Error {
 // Factory functions for common errors
 export const createConfigError = (
   message: string,
-  context?: PushduckErrorContext
+  context?: PushduckErrorContext,
 ) => new PushduckError("CONFIG_INVALID", message, context);
 
 export const createS3Error = (
   message: string,
-  context?: PushduckErrorContext
+  context?: PushduckErrorContext,
 ) => new PushduckError("S3_CONNECTION_FAILED", message, context);
 
 export const createFileError = (
   code: PushduckErrorCode,
   message: string,
-  context?: PushduckErrorContext
+  context?: PushduckErrorContext,
 ) => new PushduckError(code, message, context);
 
 export const createNetworkError = (
   message: string,
-  context?: PushduckErrorContext
+  context?: PushduckErrorContext,
 ) => new PushduckError("NETWORK_ERROR", message, context);
 
 // Type guards
@@ -172,7 +172,7 @@ export const createSuccessResult = <T>(data: T): PushduckResult<T> => ({
 });
 
 export const createErrorResult = <T>(
-  error: PushduckError
+  error: PushduckError,
 ): PushduckResult<T> => ({
   success: false,
   error,
@@ -182,7 +182,7 @@ export const createErrorResult = <T>(
 export const wrapAsync = async <T>(
   operation: () => Promise<T>,
   errorCode: PushduckErrorCode,
-  context?: PushduckErrorContext
+  context?: PushduckErrorContext,
 ): Promise<PushduckResult<T>> => {
   try {
     const data = await operation();
@@ -197,7 +197,7 @@ export const wrapAsync = async <T>(
             {
               ...context,
               originalError: error instanceof Error ? error : undefined,
-            }
+            },
           );
     return createErrorResult(pushduckError);
   }

@@ -62,7 +62,10 @@ const AGENTS: Array<[RegExp, Agent]> = [
 
   // Generic HTTP clients.
   [/^curl\//i, { name: "curl", kind: "script" }],
-  [/python-requests|python-httpx|aiohttp|python-urllib/i, { name: "Python", kind: "script" }],
+  [
+    /python-requests|python-httpx|aiohttp|python-urllib/i,
+    { name: "Python", kind: "script" },
+  ],
   [/node-fetch|undici|axios|got\b|\bnode\b/i, { name: "Node", kind: "script" }],
   [/Go-http-client/i, { name: "Go", kind: "script" }],
   [/^Wget/i, { name: "wget", kind: "script" }],

@@ -75,7 +75,10 @@ describe("test harness integrity", () => {
     it("fetch is not globally stubbed", () => {
       // Old setup: `global.fetch = vi.fn()` for every test, unconditionally.
       // Tests that need a fake fetch should stub it themselves.
-      expect((globalThis.fetch as unknown as { _isMockFunction?: boolean })._isMockFunction).toBeUndefined();
+      expect(
+        (globalThis.fetch as unknown as { _isMockFunction?: boolean })
+          ._isMockFunction,
+      ).toBeUndefined();
     });
   });
 });

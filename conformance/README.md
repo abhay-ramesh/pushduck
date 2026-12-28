@@ -5,7 +5,7 @@ A language-neutral test suite for pushduck **server** implementations.
 The wire protocol is specified in prose at
 [`docs/content/docs/protocol.mdx`](../docs/content/docs/protocol.mdx). Prose is
 necessary and not sufficient: the specification says that a file failing
-validation is reported *per file* as a `200` with `results[].success: false`,
+validation is reported _per file_ as a `200` with `results[].success: false`,
 not as a `4xx` for the whole request — and while writing the Bun test suite the
 author of this repository read that rule, implemented the assertion backwards,
 and only discovered it because the reference server disagreed.
@@ -37,12 +37,12 @@ The suite exercises the routes below, so an implementation under test must
 expose them. This is deliberately part of the contract: without a fixed route
 surface, no fixture could assert anything about validation.
 
-| Route          | Constraint                            |
-| -------------- | ------------------------------------- |
-| `imageUpload`  | images only, max 5 MB                 |
-| `fileUpload`   | any type, max 50 MB                   |
-| `privateUpload`| any type, max 5 MB, requires auth     |
-| `strictUpload` | any type, max 5 MB, requires auth, handler returns **no** metadata |
+| Route           | Constraint                                                         |
+| --------------- | ------------------------------------------------------------------ |
+| `imageUpload`   | images only, max 5 MB                                              |
+| `fileUpload`    | any type, max 50 MB                                                |
+| `privateUpload` | any type, max 5 MB, requires auth                                  |
+| `strictUpload`  | any type, max 5 MB, requires auth, handler returns **no** metadata |
 
 `privateUpload` must reject a request without `Authorization` with a `401`
 `UNAUTHORIZED` problem document, and accept `Authorization: Bearer conformance-token`.
@@ -50,7 +50,7 @@ surface, no fixture could assert anything about validation.
 `strictUpload` takes the same credential, but its handler returns nothing. That
 distinction exists to pin down a rule an implementation can get wrong in a way
 nothing else notices: a handler that authenticates and returns no metadata must
-leave the upload with *no* metadata, not with whatever the client sent. Treating
+leave the upload with _no_ metadata, not with whatever the client sent. Treating
 "returned nothing" as "keep the client's claims" silently promotes untrusted
 input to authoritative — which is the shape of an authorisation bug, not a
 formatting one.
@@ -62,16 +62,16 @@ contains whatever the implementation's key generator produced. None of that can
 be compared by equality across implementations, and requiring it to match would
 specify things the protocol deliberately leaves open.
 
-So `expect.body` is a *pattern*. Plain values must match exactly; objects and
+So `expect.body` is a _pattern_. Plain values must match exactly; objects and
 arrays are matched recursively; and these matchers describe the rest:
 
-| Matcher                     | Passes when                                  |
-| --------------------------- | -------------------------------------------- |
-| `{"$type": "string"}`       | the value has that JSON type                 |
-| `{"$contains": "X-Amz-"}`   | a string contains that substring             |
-| `{"$matches": "^https://"}` | a string matches that regular expression     |
-| `{"$absent": true}`         | the key is missing or `null`                 |
-| `{"$any": true}`            | the key is present with any value            |
+| Matcher                     | Passes when                              |
+| --------------------------- | ---------------------------------------- |
+| `{"$type": "string"}`       | the value has that JSON type             |
+| `{"$contains": "X-Amz-"}`   | a string contains that substring         |
+| `{"$matches": "^https://"}` | a string matches that regular expression |
+| `{"$absent": true}`         | the key is missing or `null`             |
+| `{"$any": true}`            | the key is present with any value        |
 
 Unlisted response keys are ignored, so an implementation may return additional
 fields — that is what makes the protocol extensible without breaking this suite.
@@ -101,11 +101,11 @@ its response and use them in a later step:
 
 Besides `request`, a step can be:
 
-| Step | Does |
-| --- | --- |
+| Step                                     | Does                                                               |
+| ---------------------------------------- | ------------------------------------------------------------------ |
 | `{"upload": {"url", "headers", "size"}}` | `PUT`s `size` bytes to a URL the server issued, as a browser would |
-| `{"store": {"key", "size", "type"}}` | writes an object straight to the bucket, bypassing the server |
-| `{"head": {"key"}}` | asks the bucket whether an object exists |
+| `{"store": {"key", "size", "type"}}`     | writes an object straight to the bucket, bypassing the server      |
+| `{"head": {"key"}}`                      | asks the bucket whether an object exists                           |
 
 `store` and `head` need the bucket the server writes to. So do cases that
 check what completion does with a stored object. Such a case says
@@ -124,10 +124,10 @@ bun run conformance --url http://localhost:4320/api/upload \
 servers share one token format, the receipt (see `protocol.mdx`). Two values
 build such tokens:
 
-| Value | Becomes |
-| --- | --- |
-| `{"$seal": { …claim }}` | a receipt sealed with the server's secret: `--receipt-secret`, else the `--storage` secret, else `conformance-secret` |
-| `{"$tamper": {"token", "set": { … }}}` | the token's claim with fields replaced, under its original signature |
+| Value                                  | Becomes                                                                                                               |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `{"$seal": { …claim }}`                | a receipt sealed with the server's secret: `--receipt-secret`, else the `--storage` secret, else `conformance-secret` |
+| `{"$tamper": {"token", "set": { … }}}` | the token's claim with fields replaced, under its original signature                                                  |
 
 Every such case still holds for a server with a different token. That server
 has never issued these tokens, so it refuses them with the same `403` the
@@ -145,7 +145,11 @@ Fixtures are ordinary JSON, so adding one requires no code:
 {
   "name": "rejects an unknown route with 404",
   "spec": "Endpoint and dispatch",
-  "request": { "method": "POST", "query": { "route": "noSuchRoute" }, "body": { "files": [] } },
+  "request": {
+    "method": "POST",
+    "query": { "route": "noSuchRoute" },
+    "body": { "files": [] }
+  },
   "expect": { "status": 404, "body": { "code": "NOT_FOUND" } }
 }
 ```

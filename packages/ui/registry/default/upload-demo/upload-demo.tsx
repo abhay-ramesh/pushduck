@@ -66,7 +66,7 @@ export function UploadDemo({
       setFiles((prev) =>
         prev.map((file) => {
           const result = results.find(
-            (r) => r.name === file.name && r.status !== "error"
+            (r) => r.name === file.name && r.status !== "error",
           );
           return result
             ? {
@@ -76,12 +76,12 @@ export function UploadDemo({
                 progress: 100,
               }
             : file;
-        })
+        }),
       );
 
       onUploadComplete?.(results);
     },
-    [onUploadComplete]
+    [onUploadComplete],
   );
 
   const handleUploadError = React.useCallback(
@@ -90,13 +90,13 @@ export function UploadDemo({
         prev.map((file) =>
           file.status === "uploading" || file.status === "pending"
             ? { ...file, status: "error" as const, error: error.message }
-            : file
-        )
+            : file,
+        ),
       );
 
       onUploadError?.(error);
     },
-    [onUploadError]
+    [onUploadError],
   );
 
   const handleRemoveFile = React.useCallback((fileId: string) => {
@@ -113,8 +113,8 @@ export function UploadDemo({
               error: undefined,
               progress: 0,
             }
-          : file
-      )
+          : file,
+      ),
     );
   }, []);
 

@@ -30,9 +30,15 @@ describe("MinIO endpoint", () => {
   it.each([
     [{ endpoint: "localhost:9000" }, "http://localhost:9000"],
     [{ endpoint: "minio.internal", port: 9010 }, "http://minio.internal:9010"],
-    [{ endpoint: "minio.example.com", useSSL: true }, "https://minio.example.com"],
+    [
+      { endpoint: "minio.example.com", useSSL: true },
+      "https://minio.example.com",
+    ],
     // A full URL is used as written; useSSL and port do not second-guess it.
-    [{ endpoint: "https://minio.example.com:9443", useSSL: false }, "https://minio.example.com:9443"],
+    [
+      { endpoint: "https://minio.example.com:9443", useSSL: false },
+      "https://minio.example.com:9443",
+    ],
     [{ endpoint: "http://127.0.0.1:9010/" }, "http://127.0.0.1:9010"],
   ])("%o sends requests to %s", async (options, origin) => {
     const config = build(options);

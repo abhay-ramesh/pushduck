@@ -37,11 +37,13 @@ If your backend is in **Python, Go, Rust, Ruby, PHP, Java, Elixir, or anything e
 - Use the `createUploadClient` on the frontend with `endpoint: "/api/upload"` pointing to your non-TS backend, and handle the `presign` / `complete` actions manually on the server side.
 
 You lose:
+
 - Typesafe route names
 - Automatic metadata inference
 - The file schema validation built into `upload.image()` / `upload.file()` chains
 
 You keep:
+
 - XHR-based progress tracking
 - Multi-file uploads
 - The presigned URL flow
@@ -82,7 +84,7 @@ Pushduck's core upload flow is **client → presigned URL → S3 directly**. The
 If you need to:
 
 - Accept a multipart upload in a Node server handler and stream it to S3, or
-- Upload a file *from* your Node server *to* S3 (e.g. image processing pipelines)
+- Upload a file _from_ your Node server _to_ S3 (e.g. image processing pipelines)
 
 you want the native `@aws-sdk/client-s3` `Upload` helper or `aws4fetch` directly. Pushduck's storage API (`s3.put`, `s3.delete`, `s3.list`) supports server-side one-shot operations, but it is not optimized for streaming large files through your Node process.
 
@@ -95,7 +97,7 @@ Pushduck uses a **single PUT request per file** to a presigned URL. This is the 
 - **No automatic retry.** Pushduck does not retry failed uploads. If an upload errors, `onError` fires and the file is marked failed. Retry logic is yours to build on top (call `uploadFiles` again with the same file).
 - **No progress persistence across page reloads.** Refresh the tab mid-upload and the upload state is gone — there is no IndexedDB queue, no background sync worker, no service worker fallback.
 
-**Why this is deliberate:** S3 multipart uploads *do* support resumable transfer, but they require orchestrating ~5MB chunks, tracking part numbers, committing/aborting the multipart session, and handling partial-state cleanup when a browser tab dies. That's a different library shape from what Pushduck is — it would roughly double the surface area and complicate the auth/middleware story.
+**Why this is deliberate:** S3 multipart uploads _do_ support resumable transfer, but they require orchestrating ~5MB chunks, tracking part numbers, committing/aborting the multipart session, and handling partial-state cleanup when a browser tab dies. That's a different library shape from what Pushduck is — it would roughly double the surface area and complicate the auth/middleware story.
 
 **What you can still do:**
 

@@ -34,7 +34,7 @@ const RUNNERS: Record<string, string[]> = {
  */
 export async function addComponentCommand(
   component: string | undefined,
-  options: AddOptions = {}
+  options: AddOptions = {},
 ): Promise<void> {
   const registry = (options.registry ?? REGISTRY_URL).replace(/\/+$/, "");
   const name = component ?? (await pickComponent(registry));
@@ -59,7 +59,9 @@ async function pickComponent(registry: string): Promise<string> {
   const url = `${registry}/index.json`;
   const response = await fetch(url);
   if (!response.ok) {
-    throw new Error(`Could not list components: ${url} returned ${response.status}`);
+    throw new Error(
+      `Could not list components: ${url} returned ${response.status}`,
+    );
   }
   const { items } = (await response.json()) as RegistryIndex;
 

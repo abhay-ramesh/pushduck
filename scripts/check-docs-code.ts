@@ -71,9 +71,17 @@ let skipped = 0;
  * come from. `upload` is the server's builder or the client, whichever the
  * block uses it as.
  */
-const AMBIENT: Array<[name: RegExp, declaration: string | ((code: string) => string)]> = [
-  [/\bcreateUploadConfig\b/, 'import { createUploadConfig } from "pushduck/server";'],
-  [/\bcreateUploadClient\b/, 'import { createUploadClient } from "pushduck/client";'],
+const AMBIENT: Array<
+  [name: RegExp, declaration: string | ((code: string) => string)]
+> = [
+  [
+    /\bcreateUploadConfig\b/,
+    'import { createUploadConfig } from "pushduck/server";',
+  ],
+  [
+    /\bcreateUploadClient\b/,
+    'import { createUploadClient } from "pushduck/client";',
+  ],
   [/\bUploadError\b/, 'import { UploadError } from "pushduck/server";'],
   [/\buseUploadRoute\b/, 'import { useUploadRoute } from "pushduck/client";'],
   [
@@ -83,7 +91,10 @@ const AMBIENT: Array<[name: RegExp, declaration: string | ((code: string) => str
         ? 'declare const upload: import("pushduck/server").UploadInitResult["upload"];'
         : 'declare const upload: Record<string, (options?: import("pushduck/core").UploadClientConfig) => import("pushduck/client").S3RouteUploadResult>;',
   ],
-  [/(?<![\w.'"`/-])storage(?=\s*\.)/, 'declare const storage: import("pushduck/server").UploadInitResult["storage"];'],
+  [
+    /(?<![\w.'"`/-])storage(?=\s*\.)/,
+    'declare const storage: import("pushduck/server").UploadInitResult["storage"];',
+  ],
 ];
 
 /** What to append so the block's use of pushduck is typed, or "" for none. */
@@ -92,12 +103,12 @@ function preamble(code: string): string {
     const used = name.exec(code)?.[0];
     if (!used) return false;
     const declared = new RegExp(
-      `(?:import[^;]*?|const|let|var|function|\\(|,)\\s*\\{?[^;=()]*\\b${used}\\b[^;=()]*(?:\\}|=|:|\\)|from)`
+      `(?:import[^;]*?|const|let|var|function|\\(|,)\\s*\\{?[^;=()]*\\b${used}\\b[^;=()]*(?:\\}|=|:|\\)|from)`,
     );
     return !declared.test(code);
   })
     .map(([, declaration]) =>
-      typeof declaration === "string" ? declaration : declaration(code)
+      typeof declaration === "string" ? declaration : declaration(code),
     )
     .join(" ");
 }
@@ -109,7 +120,8 @@ await mkdir(OUT, { recursive: true });
 for (const pattern of SOURCES) {
   for await (const file of new Glob(pattern).scan(ROOT)) {
     const text = await Bun.file(join(ROOT, file)).text();
-    const fence = /^([ \t]*)```(typescript|ts|tsx)\b[^\n]*\n([\s\S]*?)^[ \t]*```/gm;
+    const fence =
+      /^([ \t]*)```(typescript|ts|tsx)\b[^\n]*\n([\s\S]*?)^[ \t]*```/gm;
     for (const match of text.matchAll(fence)) {
       const code = match[3];
       const ambient = preamble(code);
@@ -128,7 +140,9 @@ for (const pattern of SOURCES) {
 }
 
 if (blocks.size < 50) {
-  console.error(`Only ${blocks.size} blocks extracted; the pattern must be broken.`);
+  console.error(
+    `Only ${blocks.size} blocks extracted; the pattern must be broken.`,
+  );
   process.exit(1);
 }
 
@@ -150,12 +164,12 @@ await Bun.write(
       },
     },
     include: ["*.ts", "*.tsx"],
-  })
+  }),
 );
 
 const check = Bun.spawnSync(
   ["bun", "check", "--no-script", "--no-pretty", "--all", "-p", OUT],
-  { cwd: ROOT }
+  { cwd: ROOT },
 );
 const output = check.stdout.toString() + check.stderr.toString();
 
@@ -171,7 +185,9 @@ for (const line of output.split("\n")) {
   // A missing module is only the page's business when it is ours.
   const ours = code === 2307 && /'pushduck[/']/.test(match[4]);
   if (FRAGMENT.has(code) && !ours) continue;
-  problems.push(`${block.file}:${block.line + Number(match[2])}  TS${code} ${match[4]}`);
+  problems.push(
+    `${block.file}:${block.line + Number(match[2])}  TS${code} ${match[4]}`,
+  );
 }
 if (!checked) {
   console.error(output);
@@ -179,10 +195,11 @@ if (!checked) {
   process.exit(1);
 }
 
-if (!process.argv.includes("--keep")) await rm(OUT, { recursive: true, force: true });
+if (!process.argv.includes("--keep"))
+  await rm(OUT, { recursive: true, force: true });
 
 for (const problem of problems) console.error(problem);
 console.log(
-  `${blocks.size} blocks checked, ${skipped} partial ones skipped, ${problems.length} problems`
+  `${blocks.size} blocks checked, ${skipped} partial ones skipped, ${problems.length} problems`,
 );
 process.exit(problems.length > 0 ? 1 : 0);

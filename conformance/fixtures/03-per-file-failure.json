@@ -5,7 +5,11 @@
     "why": "This is the rule most likely to be implemented backwards. A file that violates a route constraint is reported inside results with success:false and an HTTP 200, because the other files in the same batch may be perfectly valid.",
     "request": {
       "query": { "route": "imageUpload" },
-      "body": { "files": [{ "name": "huge.jpg", "size": 52428800, "type": "image/jpeg" }] }
+      "body": {
+        "files": [
+          { "name": "huge.jpg", "size": 52428800, "type": "image/jpeg" }
+        ]
+      }
     },
     "expect": {
       "status": 200,
@@ -19,11 +23,17 @@
     "spec": "Per-file versus whole-request failure",
     "request": {
       "query": { "route": "imageUpload" },
-      "body": { "files": [{ "name": "notes.pdf", "size": 100, "type": "application/pdf" }] }
+      "body": {
+        "files": [
+          { "name": "notes.pdf", "size": 100, "type": "application/pdf" }
+        ]
+      }
     },
     "expect": {
       "status": 200,
-      "body": { "results": [{ "success": false, "error": { "$type": "string" } }] }
+      "body": {
+        "results": [{ "success": false, "error": { "$type": "string" } }]
+      }
     }
   },
   {
@@ -43,7 +53,10 @@
       "status": 200,
       "body": {
         "results": [
-          { "success": true, "presignedUrl": { "$contains": "X-Amz-Signature" } },
+          {
+            "success": true,
+            "presignedUrl": { "$contains": "X-Amz-Signature" }
+          },
           { "success": false }
         ]
       }

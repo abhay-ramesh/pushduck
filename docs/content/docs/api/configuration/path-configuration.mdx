@@ -40,8 +40,8 @@ Call `.paths()` after `.middleware()`: the `prefix` and `name` functions then
 receive the middleware's output as `metadata`, typed, with no cast.
 
 <Callout type="warn">
-  **The default name is the filename.** Without `name: "unique"`, two uploads
-  of `photo.jpg` under the same prefix write the same object, and the second
+  **The default name is the filename.** Without `name: "unique"`, two uploads of
+  `photo.jpg` under the same prefix write the same object, and the second
   silently replaces the first. Use `"unique"` unless overwriting is what you
   want, such as a fixed avatar per user.
 </Callout>
@@ -66,11 +66,11 @@ The folder a route's keys live under, nested below the global prefix.
 
 The last part of the key.
 
-| `name` | `Q3 report.pdf` becomes | Use when |
-| --- | --- | --- |
-| `"original"` (default) | `Q3_report.pdf` | The name is meaningful and overwriting is intended |
-| `"unique"` | `Q3_report-k3x9m2a7qp.pdf` | Almost always: no upload replaces another |
-| `(ctx) => string` | whatever you return, sanitised | You need a specific name or extra folders |
+| `name`                 | `Q3 report.pdf` becomes        | Use when                                           |
+| ---------------------- | ------------------------------ | -------------------------------------------------- |
+| `"original"` (default) | `Q3_report.pdf`                | The name is meaningful and overwriting is intended |
+| `"unique"`             | `Q3_report-k3x9m2a7qp.pdf`     | Almost always: no upload replaces another          |
+| `(ctx) => string`      | whatever you return, sanitised | You need a specific name or extra folders          |
 
 `"unique"` keeps the sanitised filename readable in a bucket listing and adds a
 random 10-character base32 id before the extension, so the extension stays
@@ -93,7 +93,7 @@ A prefix every route shares, set once on the config:
 
 ```typescript title="lib/upload.ts"
 const { upload } = createUploadConfig()
-  .provider("cloudflareR2", { /* ... */ })
+  .provider("cloudflareR2", {/* ... */})
   .paths({ prefix: "uploads" })
   .build();
 ```
@@ -165,7 +165,8 @@ check it against the same prefix with
 [`storage.keys.inScope`](/docs/api/storage/file-operations#ownership-checks):
 
 ```typescript
-if (!storage.keys.inScope(key, `users/${user.id}`)) throw new Error("Not found");
+if (!storage.keys.inScope(key, `users/${user.id}`))
+  throw new Error("Not found");
 ```
 
 It compares whole segments (`users/1` does not contain `users/10/…`) and
@@ -178,7 +179,8 @@ answers `false` for any key with a `..` or empty segment.
 <TypeTable
   type={{
     prefix: {
-      description: "Folder for this route's keys, nested under the global prefix",
+      description:
+        "Folder for this route's keys, nested under the global prefix",
       type: "string | (ctx: PathContext) => string",
     },
     name: {
@@ -187,7 +189,8 @@ answers `false` for any key with a `..` or empty segment.
       default: '"original"',
     },
     generateKey: {
-      description: "Escape hatch: returns the whole key; prefixes are not applied",
+      description:
+        "Escape hatch: returns the whole key; prefixes are not applied",
       type: "(ctx: PathContext) => string",
     },
   }}
@@ -202,7 +205,8 @@ answers `false` for any key with a `..` or empty segment.
       type: "string",
     },
     generateKey: {
-      description: "The part of the key below the prefixes, for routes that do not set `name`",
+      description:
+        "The part of the key below the prefixes, for routes that do not set `name`",
       type: "(file, metadata) => string",
     },
   }}

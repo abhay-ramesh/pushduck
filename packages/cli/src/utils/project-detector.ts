@@ -56,13 +56,13 @@ export interface ProjectInfo {
 }
 
 export async function detectProject(
-  cwd: string = process.cwd()
+  cwd: string = process.cwd(),
 ): Promise<ProjectInfo> {
   const packageJsonPath = path.join(cwd, "package.json");
 
   if (!(await fs.pathExists(packageJsonPath))) {
     throw new Error(
-      "No package.json found. Please run this command in a Next.js project root."
+      "No package.json found. Please run this command in a Next.js project root.",
     );
   }
 

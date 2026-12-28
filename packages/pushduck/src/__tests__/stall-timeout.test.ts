@@ -101,7 +101,9 @@ describe("stall watchdog", () => {
     await vi.advanceTimersByTimeAsync(30_001);
 
     const error = await transfer;
-    expect(String((error as Error).message)).toMatch(/stall|no data|timed out/i);
+    expect(String((error as Error).message)).toMatch(
+      /stall|no data|timed out/i,
+    );
     // The socket must actually be released, not merely reported as failed.
     expect(xhr().aborted).toBe(true);
 

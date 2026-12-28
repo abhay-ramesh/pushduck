@@ -23,7 +23,7 @@ interface KeyCases {
 }
 
 const cases: KeyCases = JSON.parse(
-  readFileSync(new URL("./fixtures/key-cases.json", import.meta.url), "utf8")
+  readFileSync(new URL("./fixtures/key-cases.json", import.meta.url), "utf8"),
 );
 
 function rejection(fragment: string) {
@@ -40,25 +40,24 @@ describe("resolveKey: the shared case table", () => {
     "accepts %j",
     (_label, { fragment, key }) => {
       expect(resolveKey(fragment)).toBe(key);
-    }
+    },
   );
 
-  it.each(cases.reject.map((c) => [c.rule, c.fragment.slice(0, 40), c] as const))(
-    "rejects (%s) %j",
-    (_rule, _label, { fragment }) => {
-      const error = rejection(fragment);
-      expect(isUploadError(error)).toBe(true);
-      // Reported against the one file, like any other per-file rejection.
-      expect((error as { code: string }).code).toBe("VALIDATION_FAILED");
-      expect((error as Error).message).toContain("Object key");
-    }
-  );
+  it.each(
+    cases.reject.map((c) => [c.rule, c.fragment.slice(0, 40), c] as const),
+  )("rejects (%s) %j", (_rule, _label, { fragment }) => {
+    const error = rejection(fragment);
+    expect(isUploadError(error)).toBe(true);
+    // Reported against the one file, like any other per-file rejection.
+    expect((error as { code: string }).code).toBe("VALIDATION_FAILED");
+    expect((error as Error).message).toContain("Object key");
+  });
 
   it.each(cases.default.map((c) => [c.name.slice(0, 40), c] as const))(
     "gives %j its default key",
     (_label, { name, key }) => {
       expect(sanitizeFilename(name)).toBe(key);
-    }
+    },
   );
 });
 
@@ -70,23 +69,38 @@ describe("resolveKey", () => {
   });
 
   it("rejects a key that is not a string, as a generateKey bug would return", () => {
-    expect(() => resolveKey(undefined as unknown as string)).toThrow(/must be a string/);
+    expect(() => resolveKey(undefined as unknown as string)).toThrow(
+      /must be a string/,
+    );
   });
 
   it("names the fragment and the rule in the message", () => {
     expect(() => resolveKey("users/../admin/x.png")).toThrow(
-      `Object key "users/../admin/x.png" contains an empty, '.' or '..' segment`
+      `Object key "users/../admin/x.png" contains an empty, '.' or '..' segment`,
     );
   });
 
   it("re-sanitises each segment exactly as the default key would be", () => {
-    for (const name of ["写真 photo.png", "Отчёт.pdf", "a  b__c.png", "***.png"]) {
-      expect(resolveKey(`tenant/${name}`)).toBe(`tenant/${sanitizeFilename(name)}`);
+    for (const name of [
+      "写真 photo.png",
+      "Отчёт.pdf",
+      "a  b__c.png",
+      "***.png",
+    ]) {
+      expect(resolveKey(`tenant/${name}`)).toBe(
+        `tenant/${sanitizeFilename(name)}`,
+      );
     }
   });
 
   it("leaves every default key unchanged", () => {
-    for (const name of ["photo.jpg", "my photo.jpg", "文档.pdf", ".gitignore", "???.pdf"]) {
+    for (const name of [
+      "photo.jpg",
+      "my photo.jpg",
+      "文档.pdf",
+      ".gitignore",
+      "???.pdf",
+    ]) {
       const key = sanitizeFilename(name);
       expect(resolveKey(key)).toBe(key);
     }
@@ -123,7 +137,8 @@ describe("routes pass every key through resolveKey", () => {
           folder: String((metadata as { folder?: unknown })?.folder ?? ""),
         }))
         .paths({
-          generateKey: ({ file, metadata }) => `tenants/${metadata.folder}/${file.name}`,
+          generateKey: ({ file, metadata }) =>
+            `tenants/${metadata.folder}/${file.name}`,
         }),
       plain: s3.file(),
     });
@@ -133,14 +148,14 @@ describe("routes pass every key through resolveKey", () => {
     router: ReturnType<typeof build>,
     route: string,
     files: Array<{ name: string; size: number; type: string }>,
-    metadata?: Record<string, unknown>
+    metadata?: Record<string, unknown>,
   ) {
     const response = await router.handler(
       new Request(`http://localhost/api/upload?route=${route}&action=presign`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ files, metadata }),
-      })
+      }),
     );
     return { status: response.status, body: await response.json() };
   }
@@ -154,15 +169,22 @@ describe("routes pass every key through resolveKey", () => {
 
     expect(status).toBe(200);
     expect(body.results[0].success).toBe(false);
-    expect(body.results[0].error).toContain(`"tenants/../../other-tenant/report.pdf"`);
+    expect(body.results[0].error).toContain(
+      `"tenants/../../other-tenant/report.pdf"`,
+    );
     expect(body.results[0].code).toBe("VALIDATION_FAILED");
     expect(body.results[0].presignedUrl).toBeUndefined();
   });
 
   it("re-sanitises a generateKey's segments", async () => {
-    const { body } = await presign(build(), "folder", [{ ...file, name: "my report.pdf" }], {
-      folder: "acme corp",
-    });
+    const { body } = await presign(
+      build(),
+      "folder",
+      [{ ...file, name: "my report.pdf" }],
+      {
+        folder: "acme corp",
+      },
+    );
 
     expect(body.results[0].key).toBe("tenants/acme_corp/my_report.pdf");
   });
@@ -174,11 +196,14 @@ describe("routes pass every key through resolveKey", () => {
       build(),
       "folder",
       [{ ...file, name: "../../escape.pdf" }, file],
-      { folder: "acme" }
+      { folder: "acme" },
     );
 
     expect(status).toBe(200);
-    expect(body.results.map((r: { success: boolean }) => r.success)).toEqual([false, true]);
+    expect(body.results.map((r: { success: boolean }) => r.success)).toEqual([
+      false,
+      true,
+    ]);
     expect(body.results[1].key).toBe("tenants/acme/report.pdf");
   });
 
@@ -191,7 +216,9 @@ describe("routes pass every key through resolveKey", () => {
   });
 
   it("keeps the default key as the sanitised filename", async () => {
-    const { body } = await presign(build(), "plain", [{ ...file, name: "../../etc/passwd" }]);
+    const { body } = await presign(build(), "plain", [
+      { ...file, name: "../../etc/passwd" },
+    ]);
 
     expect(body.results[0].success).toBe(true);
     expect(body.results[0].key).toBe(sanitizeFilename("../../etc/passwd"));

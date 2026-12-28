@@ -34,7 +34,7 @@ import { describe, expect, it } from "bun:test";
 
 const PACKAGE_ROOT = resolve(__dirname, "../..");
 const pkg = JSON.parse(
-  readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8")
+  readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8"),
 ) as {
   name: string;
   files: string[];
@@ -51,14 +51,19 @@ const built = existsSync(DIST);
 
 if (!built) {
   console.warn(
-    "[packaging] dist/ not present — file-existence checks SKIPPED. Run `bun run build` first."
+    "[packaging] dist/ not present — file-existence checks SKIPPED. Run `bun run build` first.",
   );
 }
 
 /** Subpath exports, excluding the bare `./package.json` passthrough. */
 const codeEntries = Object.entries(pkg.exports).filter(
-  ([subpath]) => subpath !== "./package.json"
-) as Array<[string, { import?: Record<string, string>; require?: Record<string, string> }]>;
+  ([subpath]) => subpath !== "./package.json",
+) as Array<
+  [
+    string,
+    { import?: Record<string, string>; require?: Record<string, string> },
+  ]
+>;
 
 describe("exports map", () => {
   it("exposes package.json, which tooling resolves directly", () => {
@@ -74,7 +79,10 @@ describe("exports map", () => {
     // users, and the half it breaks depends on their bundler.
     for (const [subpath, conditions] of codeEntries) {
       expect(conditions.import, `${subpath} is missing "import"`).toBeDefined();
-      expect(conditions.require, `${subpath} is missing "require"`).toBeDefined();
+      expect(
+        conditions.require,
+        `${subpath} is missing "require"`,
+      ).toBeDefined();
     }
   });
 
@@ -88,9 +96,12 @@ describe("exports map", () => {
         if (!block) continue;
         expect(
           Object.keys(block)[0],
-          `${subpath}.${mode} must list "types" first`
+          `${subpath}.${mode} must list "types" first`,
         ).toBe("types");
-        expect(block.default, `${subpath}.${mode} has no default`).toBeDefined();
+        expect(
+          block.default,
+          `${subpath}.${mode} has no default`,
+        ).toBeDefined();
       }
     }
   });
@@ -101,7 +112,7 @@ describe("exports map", () => {
     for (const [subpath, conditions] of codeEntries) {
       expect(
         conditions.import?.default,
-        `${subpath} serves one file to both conditions`
+        `${subpath} serves one file to both conditions`,
       ).not.toBe(conditions.require?.default);
     }
   });
@@ -126,15 +137,16 @@ describe("typesVersions", () => {
 
   it("agrees with the exports map about where the types live", () => {
     for (const [subpath, target] of Object.entries(
-      pkg.typesVersions?.["*"] ?? {}
+      pkg.typesVersions?.["*"] ?? {},
     )) {
       const fromExports = (
         pkg.exports[`./${subpath}`] as { require?: { types?: string } }
       )?.require?.types;
 
-      expect(target[0], `typesVersions["${subpath}"] disagrees with exports`).toBe(
-        fromExports as string
-      );
+      expect(
+        target[0],
+        `typesVersions["${subpath}"] disagrees with exports`,
+      ).toBe(fromExports as string);
     }
   });
 });
@@ -154,7 +166,7 @@ describe("published files", () => {
       ].filter(Boolean) as string[]) {
         const top = target.replace(/^\.\//, "").split("/")[0];
         expect(patterns, `${subpath} → ${target} is not in "files"`).toContain(
-          top
+          top,
         );
       }
     }
@@ -170,7 +182,7 @@ describe("published files", () => {
       ].filter(Boolean) as string[]) {
         expect(
           existsSync(join(PACKAGE_ROOT, target)),
-          `${subpath} → ${target} does not exist`
+          `${subpath} → ${target} does not exist`,
         ).toBe(true);
       }
     }
@@ -178,11 +190,11 @@ describe("published files", () => {
 
   it.skipIf(!built)("has a real file behind every typesVersions entry", () => {
     for (const [subpath, target] of Object.entries(
-      pkg.typesVersions?.["*"] ?? {}
+      pkg.typesVersions?.["*"] ?? {},
     )) {
       expect(
         existsSync(join(PACKAGE_ROOT, target[0])),
-        `typesVersions["${subpath}"] → ${target[0]} does not exist`
+        `typesVersions["${subpath}"] → ${target[0]} does not exist`,
       ).toBe(true);
     }
   });
@@ -197,7 +209,7 @@ describe("dependencies", () => {
     for (const peer of Object.keys(pkg.peerDependencies ?? {})) {
       expect(
         pkg.peerDependenciesMeta?.[peer]?.optional,
-        `peer "${peer}" is not marked optional`
+        `peer "${peer}" is not marked optional`,
       ).toBe(true);
     }
   });
@@ -223,12 +235,14 @@ describe("dependencies", () => {
         ...Object.keys(pkg.peerDependencies ?? {}),
       ]
         // A type-only package satisfies the import of the package it types.
-        .map((name) => name.replace(/^@types\/(?:(.+)__)?(.+)$/, (_, scope, n) =>
-          scope ? `@${scope}/${n}` : n
-        ));
+        .map((name) =>
+          name.replace(/^@types\/(?:(.+)__)?(.+)$/, (_, scope, n) =>
+            scope ? `@${scope}/${n}` : n,
+          ),
+        );
 
       expect([...new Set(declared)].sort()).toEqual([...imported].sort());
-    }
+    },
   );
 
   it("keeps runtime dependencies to the minimum", () => {
@@ -242,7 +256,14 @@ describe("dependencies", () => {
     // A framework in `dependencies` rather than `peerDependencies` installs a
     // second copy for every consumer — which for React means "Invalid hook
     // call" in an app that did nothing wrong.
-    const frameworks = ["react", "react-dom", "vue", "svelte", "solid-js", "next"];
+    const frameworks = [
+      "react",
+      "react-dom",
+      "vue",
+      "svelte",
+      "solid-js",
+      "next",
+    ];
     for (const framework of frameworks) {
       expect(pkg.dependencies ?? {}).not.toHaveProperty(framework);
     }
@@ -286,7 +307,7 @@ function bareSpecifiersOf(file: string): string[] {
     (s) =>
       !s.startsWith(".") &&
       !s.startsWith("node:") &&
-      !builtinModules.includes(packageNameOf(s))
+      !builtinModules.includes(packageNameOf(s)),
   );
 }
 

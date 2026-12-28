@@ -21,7 +21,7 @@ program
   .description("Initialize S3 upload configuration in your Next.js project")
   .option(
     "--provider <type>",
-    "Skip provider selection (aws|cloudflare-r2|digitalocean|minio|neon|gcs)"
+    "Skip provider selection (aws|cloudflare-r2|digitalocean|minio|neon|gcs)",
   )
   .option("--skip-examples", "Don't generate example components")
   .option("--skip-bucket", "Don't create S3 bucket automatically")
@@ -43,18 +43,16 @@ const PROVIDER_OPTION = [
 
 const cors = program
   .command("cors")
-  .description(
-    "Check or fix the bucket CORS rules browser uploads need"
-  );
+  .description("Check or fix the bucket CORS rules browser uploads need");
 
 cors
   .command("check")
   .description(
-    "Report whether browser uploads and downloads from each origin pass the bucket's CORS"
+    "Report whether browser uploads and downloads from each origin pass the bucket's CORS",
   )
   .requiredOption(
     "--origin <origins...>",
-    "Origins the app is served from, e.g. http://localhost:3000 https://app.example.com"
+    "Origins the app is served from, e.g. http://localhost:3000 https://app.example.com",
   )
   .option(...PROVIDER_OPTION)
   .action(async (options) => {
@@ -64,11 +62,11 @@ cors
 cors
   .command("apply")
   .description(
-    "Add origins to the bucket's CORS rules, keeping the rules already there"
+    "Add origins to the bucket's CORS rules, keeping the rules already there",
   )
   .requiredOption(
     "--origin <origins...>",
-    "Origins to allow; one * is allowed, e.g. https://*.example.com"
+    "Origins to allow; one * is allowed, e.g. https://*.example.com",
   )
   .option(...PROVIDER_OPTION)
   .option("-y, --yes", "Apply without asking for confirmation")

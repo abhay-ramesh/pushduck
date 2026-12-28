@@ -20,7 +20,6 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
 ## Install Pushduck
 
-
 ```npm
 npm install pushduck
 ```
@@ -50,7 +49,9 @@ AWS_S3_BUCKET_NAME=your-bucket-name
 ```
 
 <Callout type="info">
-  **Don't have credentials yet?** Follow our [Provider setup guide](/docs/providers) to create a bucket and get your credentials in 2 minutes.
+  **Don't have credentials yet?** Follow our [Provider setup
+  guide](/docs/providers) to create a bucket and get your credentials in 2
+  minutes.
 </Callout>
 
 </Step>
@@ -66,8 +67,8 @@ First, create your upload configuration:
 import { createUploadConfig } from "pushduck/server";
 
 // Configure your S3-compatible storage
-export const { upload, storage } = createUploadConfig()  
-  .provider("cloudflareR2",{
+export const { upload, storage } = createUploadConfig()
+  .provider("cloudflareR2", {
     accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
     secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
     region: "auto",
@@ -97,7 +98,14 @@ const s3Router = upload.createRouter({
     .maxSize("10MB")
     .accept(["image/jpeg", "image/png", "image/webp"]),
 
-  documentUpload: upload.file().maxSize("50MB").accept(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]),
+  documentUpload: upload
+    .file()
+    .maxSize("50MB")
+    .accept([
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ]),
 });
 
 export const { GET, POST } = s3Router.handlers;
@@ -107,10 +115,11 @@ export type Router = typeof s3Router;
 ```
 
 <Callout type="info">
-  **What's happening here?** - `upload.createRouter()` creates a type-safe upload
-  handler - `upload.image()` and `upload.file()` provide validation and TypeScript
-  inference - The router automatically handles presigned URLs, validation, and
-  errors - Exporting the type enables full client-side type safety
+  **What's happening here?** - `upload.createRouter()` creates a type-safe
+  upload handler - `upload.image()` and `upload.file()` provide validation and
+  TypeScript inference - The router automatically handles presigned URLs,
+  validation, and errors - Exporting the type enables full client-side type
+  safety
 </Callout>
 
 </Step>
@@ -248,7 +257,9 @@ You now have **production-ready file uploads** working in your Next.js app! Here
 - **Multiple file support** with image preview
 
 <Callout type="warn">
-**Turbo Mode Issue:** If you're using `next dev --turbo` and experiencing upload issues, try removing the `--turbo` flag from your dev script. There's a known compatibility issue with Turbo mode that can affect file uploads.
+  **Turbo Mode Issue:** If you're using `next dev --turbo` and experiencing
+  upload issues, try removing the `--turbo` flag from your dev script. There's a
+  known compatibility issue with Turbo mode that can affect file uploads.
 </Callout>
 
 ## What's Next?
@@ -272,7 +283,7 @@ Now that you have the basics working, explore these advanced features:
 {" "}
 
 <div className="p-4 border rounded-lg">
-    <h3 className="font-semibold mb-2">Custom Validation</h3>
+  <h3 className="font-semibold mb-2">Custom Validation</h3>
   <p className="text-sm text-gray-600 mb-3">
     Add authentication, custom metadata, and middleware
   </p>
@@ -287,7 +298,7 @@ Now that you have the basics working, explore these advanced features:
 {" "}
 
 <div className="p-4 border rounded-lg">
-    <h3 className="font-semibold mb-2">Other Providers</h3>
+  <h3 className="font-semibold mb-2">Other Providers</h3>
   <p className="text-sm text-gray-600 mb-3">
     Try Cloudflare R2 for better performance, or AWS S3, DigitalOcean, MinIO
   </p>
@@ -322,7 +333,5 @@ Now that you have the basics working, explore these advanced features:
 
 <Callout type="info">
   **Find Pushduck useful?** Star us on
-  [GitHub](https://github.com/abhay-ramesh/pushduck) and help spread the
-  word!
+  [GitHub](https://github.com/abhay-ramesh/pushduck) and help spread the word!
 </Callout>
-

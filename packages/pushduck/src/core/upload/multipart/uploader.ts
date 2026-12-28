@@ -108,7 +108,7 @@ const DEFAULT_MAX_ATTEMPTS = 3;
 async function serverCall<T>(
   fetcher: MultipartUploadOptions["fetcher"],
   url: string,
-  body: unknown
+  body: unknown,
 ): Promise<T> {
   const response = await fetcher(url, {
     method: "POST",
@@ -134,7 +134,7 @@ async function serverCall<T>(
  * expires them on its own.
  */
 export async function uploadFileMultipart(
-  options: MultipartUploadOptions
+  options: MultipartUploadOptions,
 ): Promise<MultipartUploadResult> {
   const {
     blob,
@@ -164,7 +164,7 @@ export async function uploadFileMultipart(
   if (!reader) {
     throw new UploadError(
       "INTERNAL_ERROR",
-      "Multipart upload requires either `blob` or `reader`"
+      "Multipart upload requires either `blob` or `reader`",
     );
   }
 
@@ -177,7 +177,7 @@ export async function uploadFileMultipart(
     throw new UploadError(
       "INTERNAL_ERROR",
       `File size (${file.size}) does not match the byte source (${reader.size}); the file may have changed since it was selected`,
-      { meta: { declaredSize: file.size, readerSize: reader.size } }
+      { meta: { declaredSize: file.size, readerSize: reader.size } },
     );
   }
 
@@ -255,7 +255,7 @@ export async function uploadFileMultipart(
       ? await serverCall<{ parts: CompletedPart[] }>(
           fetcher,
           `${base}&action=multipart-parts`,
-          { session: init.session }
+          { session: init.session },
         )
           .then((r) => r.parts ?? [])
           .catch(() => [])
@@ -298,7 +298,7 @@ export async function uploadFileMultipart(
         throw new UploadError(
           "INTERNAL_ERROR",
           `Server did not return an upload URL for part ${part.partNumber}`,
-          { meta: { partNumber: part.partNumber } }
+          { meta: { partNumber: part.partNumber } },
         );
       }
 
@@ -334,7 +334,7 @@ export async function uploadFileMultipart(
         parts: completed.sort((a, b) => a.partNumber - b.partNumber),
         file,
         metadata: init.metadata,
-      }
+      },
     );
 
     // The session is finished; a stale record would resume into an upload that
@@ -453,7 +453,7 @@ async function transferPart(options: {
           "CONFIG_INVALID",
           "The storage response did not expose an ETag, which multipart uploads require. " +
             'Add `"ExposeHeaders": ["ETag"]` to the bucket\'s CORS configuration.',
-          { meta: { url } }
+          { meta: { url } },
         );
       }
 
@@ -489,7 +489,7 @@ async function transferPart(options: {
 async function runWithConcurrency<T>(
   items: readonly T[],
   limit: number,
-  run: (item: T) => Promise<void>
+  run: (item: T) => Promise<void>,
 ): Promise<void> {
   const queue = [...items];
   const workers: Promise<void>[] = [];

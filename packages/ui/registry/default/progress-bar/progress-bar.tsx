@@ -57,14 +57,14 @@ export function ProgressBar({
       <div
         className={cn(
           "w-full bg-muted rounded-full overflow-hidden",
-          sizeClasses[size]
+          sizeClasses[size],
         )}
       >
         <div
           className={cn(
             "h-full rounded-full transition-all duration-300 ease-out",
             animated && "transition-all",
-            variantClasses[variant]
+            variantClasses[variant],
           )}
           style={{ width: `${percentage}%` }}
         />

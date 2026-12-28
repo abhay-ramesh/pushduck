@@ -3,18 +3,19 @@ title: CLI Reference
 description: Complete reference for the pushduck CLI tool with all commands, options, and examples
 ---
 
-import { Callout } from 'fumadocs-ui/components/callout'
-import { Card, Cards } from 'fumadocs-ui/components/card'
-import { Steps, Step } from 'fumadocs-ui/components/steps'
-import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
-import { Files, Folder, File } from 'fumadocs-ui/components/files'
+import { Callout } from "fumadocs-ui/components/callout";
+import { Card, Cards } from "fumadocs-ui/components/card";
+import { Steps, Step } from "fumadocs-ui/components/steps";
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+import { Files, Folder, File } from "fumadocs-ui/components/files";
 
 <Callout type="success">
-**🚀 Recommended**: Use our CLI for the fastest setup experience
+  **🚀 Recommended**: Use our CLI for the fastest setup experience
 </Callout>
 
 <Callout type="warning">
-**Next.js Only**: The pushduck CLI currently only supports Next.js projects. Support for other frameworks is coming soon.
+  **Next.js Only**: The pushduck CLI currently only supports Next.js projects.
+  Support for other frameworks is coming soon.
 </Callout>
 
 ## Quick Start
@@ -26,6 +27,7 @@ npx @pushduck/cli@latest init
 ```
 
 The CLI will automatically:
+
 - 🔍 **Detect your package manager** (npm, pnpm, yarn, bun)
 - 📦 **Install dependencies** using your preferred package manager
 - ☁️ **Set up your storage provider** (Cloudflare R2, AWS S3, etc.)
@@ -35,29 +37,35 @@ The CLI will automatically:
 ## What the CLI Does
 
 <Cards>
-  <Card title="Project Detection" description="Automatically detects your Next.js setup">
-    - Detects App Router vs Pages Router
-    - Finds existing TypeScript configuration
-    - Checks for existing upload implementations
-    - Validates project structure
+  <Card
+    title="Project Detection"
+    description="Automatically detects your Next.js setup"
+  >
+    - Detects App Router vs Pages Router - Finds existing TypeScript
+    configuration - Checks for existing upload implementations - Validates
+    project structure
   </Card>
-  
-  <Card title="Provider Setup" description="Configures your chosen cloud storage provider">
-    - AWS S3, Cloudflare R2, DigitalOcean Spaces
-    - Google Cloud Storage, MinIO, Neon Object Storage
-    - Automatic bucket creation
-    - Bucket CORS checked and applied with `pushduck cors`
-  </Card>
-  
-  <Card title="Code Generation" description="Creates production-ready code">
-    - Type-safe API routes
-    - Upload client configuration
-    - Example components
-    - Environment variable templates
-  </Card>
-  
-  <Card title="Interactive Setup" description="Guided configuration with smart defaults">
-    The CLI walks you through each step, asking only what's necessary for your specific setup.
+
+<Card
+  title="Provider Setup"
+  description="Configures your chosen cloud storage provider"
+>
+  - AWS S3, Cloudflare R2, DigitalOcean Spaces - Google Cloud Storage, MinIO,
+  Neon Object Storage - Automatic bucket creation - Bucket CORS checked and
+  applied with `pushduck cors`
+</Card>
+
+<Card title="Code Generation" description="Creates production-ready code">
+  - Type-safe API routes - Upload client configuration - Example components -
+  Environment variable templates
+</Card>
+
+  <Card
+    title="Interactive Setup"
+    description="Guided configuration with smart defaults"
+  >
+    The CLI walks you through each step, asking only what's necessary for your
+    specific setup.
   </Card>
 </Cards>
 
@@ -322,63 +330,65 @@ After running the CLI, your project will have:
 
 ```typescript title="app/api/upload/route.ts"
 // No longer needed - use uploadRouter.handlers directly
-import { upload } from '@/lib/upload'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { upload } from "@/lib/upload";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 
 const s3Router = upload.createRouter({
   // Image uploads for profile pictures
-  imageUpload: upload.image()
+  imageUpload: upload
+    .image()
     .maxSize("5MB")
     .maxFiles(1)
     .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ req, metadata }) => {
-      const session = await getServerSession(authOptions)
-      
+      const session = await getServerSession(authOptions);
+
       if (!session?.user?.id) {
-        throw new UploadError("UNAUTHORIZED", "Authentication required")
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
-      
+
       return {
         ...metadata,
         userId: session.user.id,
-        folder: `uploads/${session.user.id}`
-      }
+        folder: `uploads/${session.user.id}`,
+      };
     }),
 
   // Document uploads
-  documentUpload: upload.file()
+  documentUpload: upload
+    .file()
     .maxSize("10MB")
     .maxFiles(5)
     .accept(["application/pdf", "text/plain", "application/msword"])
     .middleware(async ({ req, metadata }) => {
-      const session = await getServerSession(authOptions)
-      
+      const session = await getServerSession(authOptions);
+
       if (!session?.user?.id) {
-        throw new UploadError("UNAUTHORIZED", "Authentication required")
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
-      
+
       return {
         ...metadata,
         userId: session.user.id,
-        folder: `documents/${session.user.id}`
-      }
-    })
-})
+        folder: `documents/${session.user.id}`,
+      };
+    }),
+});
 
-export type AppRouter = typeof s3Router
-export const { GET, POST } = s3Router.handlers
+export type AppRouter = typeof s3Router;
+export const { GET, POST } = s3Router.handlers;
 ```
 
 ### Generated Upload Client
 
 ```typescript title="lib/upload-client.ts"
-import { createUploadClient } from 'pushduck/client'
-import type { AppRouter } from '@/app/api/upload/route'
+import { createUploadClient } from "pushduck/client";
+import type { AppRouter } from "@/app/api/upload/route";
 
 export const upload = createUploadClient<AppRouter>({
-  endpoint: '/api/upload'
-})
+  endpoint: "/api/upload",
+});
 ```
 
 ### Generated Example Page
@@ -609,5 +619,6 @@ npx @pushduck/cli@latest init \
 ---
 
 <Callout type="success">
-**Complete CLI Reference**: This guide covers all CLI commands, options, and use cases. For a quick start, see our [Quick Start guide](/docs/quick-start).
+  **Complete CLI Reference**: This guide covers all CLI commands, options, and
+  use cases. For a quick start, see our [Quick Start guide](/docs/quick-start).
 </Callout>

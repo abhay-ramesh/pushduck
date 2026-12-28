@@ -15,7 +15,9 @@ import { File, Folder, Files } from "fumadocs-ui/components/files";
 Nuxt.js is the intuitive Vue.js framework for building full-stack web applications. It uses Web Standards APIs and provides excellent performance with server-side rendering. pushduck handlers take a Web `Request`, and h3's `toWebRequest(event)` gives you one, so no adapter is needed.
 
 <Callout type="info">
-  **Pass a Web `Request`**: `event.node.req` is Node's request object, which pushduck cannot read. Use `toWebRequest(event)`, which Nuxt auto-imports in server routes.
+  **Pass a Web `Request`**: `event.node.req` is Node's request object, which
+  pushduck cannot read. Use `toWebRequest(event)`, which Nuxt auto-imports in
+  server routes.
 </Callout>
 
 ## Quick Setup
@@ -52,6 +54,7 @@ Nuxt.js is the intuitive Vue.js framework for building full-stack web applicatio
 
     export type AppUploadRouter = typeof uploadRouter;
     ```
+
   </Step>
 
   <Step>
@@ -65,6 +68,7 @@ Nuxt.js is the intuitive Vue.js framework for building full-stack web applicatio
       return uploadRouter.handler(toWebRequest(event));
     });
     ```
+
   </Step>
 </Steps>
 
@@ -73,7 +77,7 @@ Nuxt.js is the intuitive Vue.js framework for building full-stack web applicatio
 ### Simple Upload Route
 
 ```typescript title="server/api/upload/[...path].ts"
-import { uploadRouter } from '~/server/utils/upload';
+import { uploadRouter } from "~/server/utils/upload";
 
 // Method 1: Combined handler (recommended)
 export default defineEventHandler(async (event) => {
@@ -86,13 +90,13 @@ export default defineEventHandler({
     // Add middleware here if needed
   ],
   handler: async (event) => {
-    if (event.node.req.method === 'GET') {
+    if (event.node.req.method === "GET") {
       return uploadRouter.handlers.GET(toWebRequest(event));
     }
-    if (event.node.req.method === 'POST') {
+    if (event.node.req.method === "POST") {
       return uploadRouter.handlers.POST(toWebRequest(event));
     }
-  }
+  },
 });
 ```
 
@@ -100,14 +104,14 @@ export default defineEventHandler({
 
 ```typescript title="server/middleware/cors.ts"
 export default defineEventHandler(async (event) => {
-  if (event.node.req.url?.startsWith('/api/upload')) {
+  if (event.node.req.url?.startsWith("/api/upload")) {
     // Handle CORS for upload routes
-    setHeader(event, 'Access-Control-Allow-Origin', '*');
-    setHeader(event, 'Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    setHeader(event, 'Access-Control-Allow-Headers', 'Content-Type');
-    
-    if (event.node.req.method === 'OPTIONS') {
-      return '';
+    setHeader(event, "Access-Control-Allow-Origin", "*");
+    setHeader(event, "Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    setHeader(event, "Access-Control-Allow-Headers", "Content-Type");
+
+    if (event.node.req.method === "OPTIONS") {
+      return "";
     }
   }
 });
@@ -118,18 +122,18 @@ export default defineEventHandler(async (event) => {
 ### Authentication with Nuxt
 
 ```typescript title="server/utils/upload.ts"
-import { createUploadConfig, UploadError } from 'pushduck/server';
-import jwt from 'jsonwebtoken';
+import { createUploadConfig, UploadError } from "pushduck/server";
+import jwt from "jsonwebtoken";
 
 export const { upload, storage } = createUploadConfig()
-  .provider("cloudflareR2",{
+  .provider("cloudflareR2", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
   })
-  .paths({ prefix: 'uploads' })
+  .paths({ prefix: "uploads" })
   .build();
 
 export const uploadRouter = upload.createRouter({
@@ -138,31 +142,34 @@ export const uploadRouter = upload.createRouter({
     .image()
     .maxSize("5MB")
     .middleware(async ({ req }) => {
-      const authHeader = req.headers.get('authorization');
-      if (!authHeader?.startsWith('Bearer ')) {
-        throw new UploadError('UNAUTHORIZED', 'Authorization required');
+      const authHeader = req.headers.get("authorization");
+      if (!authHeader?.startsWith("Bearer ")) {
+        throw new UploadError("UNAUTHORIZED", "Authorization required");
       }
 
       const token = authHeader.substring(7);
-      
+
       try {
         const payload = jwt.verify(token, process.env.JWT_SECRET!) as any;
         return {
           userId: payload.sub,
-          userRole: payload.role
+          userRole: payload.role,
         };
       } catch (error) {
-        throw new UploadError('UNAUTHORIZED', 'Invalid token');
+        throw new UploadError("UNAUTHORIZED", "Invalid token");
       }
     })
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}`,
+      name: "unique",
+    }),
 
   // Public uploads (no auth)
   publicUpload: upload
     .image()
     .maxSize("2MB")
     // No middleware = public access
-    .paths({ prefix: "public", name: "unique" })
+    .paths({ prefix: "public", name: "unique" }),
 });
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -217,7 +224,9 @@ function onSelect(event: Event) {
       <button v-if="file.status === 'uploading'" @click="cancel(file.id)">
         Cancel
       </button>
-      <a v-if="file.presignedUrl" :href="file.presignedUrl" target="_blank">View</a>
+      <a v-if="file.presignedUrl" :href="file.presignedUrl" target="_blank"
+        >View</a
+      >
     </div>
 
     <p v-for="error in errors" :key="error" class="text-red-600">{{ error }}</p>
@@ -275,40 +284,41 @@ function onSelect(event: Event) {
   `userId` or `role` — derive those from the authenticated session instead.
 </Callout>
 
-
 ## File Management
 
 ### Server-Side File API
 
 ```typescript title="server/api/files.get.ts"
-import { storage } from '~/server/utils/upload';
+import { storage } from "~/server/utils/upload";
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event);
   // In a real app, take the user from the session, not the query string
   const userId = query.userId as string;
-  
+
   if (!userId) {
     throw createError({
       statusCode: 400,
-      statusMessage: 'User ID required'
+      statusMessage: "User ID required",
     });
   }
-  
+
   // Fetch files from database
-  const files = await $fetch('/api/database/files', {
-    query: { userId }
+  const files = await $fetch("/api/database/files", {
+    query: { userId },
   });
-  
+
   return {
-    files: await Promise.all(files.map(async (file: any) => ({
-      id: file.id,
-      name: file.name,
-      // Store `storagePath` and sign on read: a presigned URL expires
-      url: await storage.download.presignedUrl(file.storagePath, 3600),
-      size: file.size,
-      uploadedAt: file.createdAt,
-    }))),
+    files: await Promise.all(
+      files.map(async (file: any) => ({
+        id: file.id,
+        name: file.name,
+        // Store `storagePath` and sign on read: a presigned URL expires
+        url: await storage.download.presignedUrl(file.storagePath, 3600),
+        size: file.size,
+        uploadedAt: file.createdAt,
+      })),
+    ),
   };
 });
 ```
@@ -319,26 +329,28 @@ export default defineEventHandler(async (event) => {
 <template>
   <div class="container mx-auto px-4 py-8">
     <h1 class="text-3xl font-bold mb-8">My Files</h1>
-    
+
     <div class="mb-8">
       <FileUpload />
     </div>
-    
+
     <div>
       <h2 class="text-2xl font-semibold mb-4">Uploaded Files</h2>
-      
+
       <div v-if="pending" class="text-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
+        <div
+          class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"
+        ></div>
         <p class="mt-2 text-gray-500">Loading files...</p>
       </div>
-      
+
       <div v-else-if="!data?.files?.length" class="text-gray-500">
         No files uploaded yet.
       </div>
-      
+
       <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div 
-          v-for="file in data.files" 
+        <div
+          v-for="file in data.files"
           :key="file.id"
           class="border rounded-lg p-4 hover:shadow-md transition-shadow"
         >
@@ -369,18 +381,18 @@ export default defineEventHandler(async (event) => {
 import FileUpload from "~/components/FileUpload.vue";
 
 useHead({
-  title: 'My Files'
+  title: "My Files",
 });
 
-const { data, pending } = await useFetch('/api/files', {
-  query: { userId: 'current-user' }
+const { data, pending } = await useFetch("/api/files", {
+  query: { userId: "current-user" },
 });
 
 function formatFileSize(bytes: number): string {
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  if (bytes === 0) return '0 Bytes';
+  const sizes = ["Bytes", "KB", "MB", "GB"];
+  if (bytes === 0) return "0 Bytes";
   const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+  return Math.round((bytes / Math.pow(1024, i)) * 100) / 100 + " " + sizes[i];
 }
 </script>
 ```
@@ -475,9 +487,18 @@ NUXT_PUBLIC_UPLOAD_ENDPOINT=http://localhost:3000/api/upload
 ## Performance Benefits
 
 <Cards>
-  <Card title="Universal Rendering" description="SSR, SPA, or static generation for optimal performance" />
-  <Card title="Web Standards" description="No adapter overhead - direct Request/Response usage" />
-  <Card title="Auto Imports" description="Automatic imports for components and composables" />
+  <Card
+    title="Universal Rendering"
+    description="SSR, SPA, or static generation for optimal performance"
+  />
+  <Card
+    title="Web Standards"
+    description="No adapter overhead - direct Request/Response usage"
+  />
+  <Card
+    title="Auto Imports"
+    description="Automatic imports for components and composables"
+  />
   <Card title="Edge Ready" description="Works on edge runtimes with Nitro" />
 </Cards>
 
@@ -524,12 +545,11 @@ function onSelect(event: Event) {
 ## Troubleshooting
 
 <Callout type="warn">
-  **Common Issues**
-  
-  1. **Route not found**: Ensure your route is `server/api/upload/[...path].ts`
-  2. **Build errors**: Check that pushduck is properly installed
-  3. **CORS issues**: Use server middleware for CORS configuration
-  4. **Runtime config**: Make sure environment variables are properly configured
+  **Common Issues** 1. **Route not found**: Ensure your route is
+  `server/api/upload/[...path].ts` 2. **Build errors**: Check that pushduck is
+  properly installed 3. **CORS issues**: Use server middleware for CORS
+  configuration 4. **Runtime config**: Make sure environment variables are
+  properly configured
 </Callout>
 
 ### Debug Mode
@@ -555,17 +575,17 @@ which receives `req` and `file`.
 export default defineNuxtConfig({
   nitro: {
     experimental: {
-      wasm: true
+      wasm: true,
     },
     // Enable debugging in development
     devProxy: {
-      '/api/upload': {
-        target: 'http://localhost:3000/api/upload',
-        changeOrigin: true
-      }
-    }
-  }
+      "/api/upload": {
+        target: "http://localhost:3000/api/upload",
+        changeOrigin: true,
+      },
+    },
+  },
 });
 ```
 
-Nuxt.js provides an excellent foundation for building full-stack Vue.js applications with pushduck, combining the power of Vue's reactive framework with Web Standards APIs and Nitro's universal deployment capabilities. 
+Nuxt.js provides an excellent foundation for building full-stack Vue.js applications with pushduck, combining the power of Vue's reactive framework with Web Standards APIs and Nitro's universal deployment capabilities.

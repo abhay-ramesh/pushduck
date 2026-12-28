@@ -41,6 +41,9 @@ jobs:
       - name: 🏗️ Build packages
         run: bun run build:packages
 
+      - name: 🎨 Format
+        run: bun run format:check
+
       - name: 🔍 Lint
         run: bun run lint
 

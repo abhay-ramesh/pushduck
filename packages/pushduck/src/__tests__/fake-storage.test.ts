@@ -54,7 +54,10 @@ describe("fake storage", () => {
     storage = installFakeStorage({ bucket: "test-bucket" });
 
     await expect(getFileInfo(config, "missing.jpg")).rejects.toThrow();
-    expect(storage.requests.at(-1)).toMatchObject({ method: "HEAD", key: "missing.jpg" });
+    expect(storage.requests.at(-1)).toMatchObject({
+      method: "HEAD",
+      key: "missing.jpg",
+    });
   });
 
   it("never reaches another host", async () => {
@@ -68,21 +71,36 @@ describe("fake storage", () => {
 describe("fake storage — multipart", () => {
   it("assembles parts in order into one object", async () => {
     storage = installFakeStorage({ bucket: "test-bucket" });
-    const { createMultipartUpload, presignUploadPart, completeMultipartUpload } =
-      await import("../core/storage/multipart");
+    const {
+      createMultipartUpload,
+      presignUploadPart,
+      completeMultipartUpload,
+    } = await import("../core/storage/multipart");
 
     const { uploadId } = await createMultipartUpload(config, {
       key: "big.bin",
       contentType: "application/octet-stream",
     });
     const parts = [];
-    for (const [partNumber, fill] of [[2, 2], [1, 1]] as const) {
-      const url = await presignUploadPart(config, { key: "big.bin", uploadId, partNumber });
-      const response = await fetch(url, { method: "PUT", body: new Uint8Array(3).fill(fill) });
+    for (const [partNumber, fill] of [
+      [2, 2],
+      [1, 1],
+    ] as const) {
+      const url = await presignUploadPart(config, {
+        key: "big.bin",
+        uploadId,
+        partNumber,
+      });
+      const response = await fetch(url, {
+        method: "PUT",
+        body: new Uint8Array(3).fill(fill),
+      });
       parts.push({ partNumber, etag: response.headers.get("etag")! });
     }
     await completeMultipartUpload(config, { key: "big.bin", uploadId, parts });
 
-    expect([...storage.objects.get("big.bin")!.body]).toEqual([1, 1, 1, 2, 2, 2]);
+    expect([...storage.objects.get("big.bin")!.body]).toEqual([
+      1, 1, 1, 2, 2, 2,
+    ]);
   });
 });

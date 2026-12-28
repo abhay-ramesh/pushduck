@@ -77,7 +77,7 @@ export async function initCommand(options: InitOptions = {}) {
 │   Let's get your file uploads working in 2 minutes!         │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
-`)
+`),
   );
 
   try {
@@ -93,19 +93,21 @@ export async function initCommand(options: InitOptions = {}) {
         projectInfo.framework === "react"
           ? "React"
           : projectInfo.framework === "vue"
-          ? "Vue"
-          : projectInfo.framework === "svelte"
-          ? "Svelte"
-          : "Unknown framework";
+            ? "Vue"
+            : projectInfo.framework === "svelte"
+              ? "Svelte"
+              : "Unknown framework";
 
-      console.log(chalk.yellow(`\nWarning: ${frameworkName} Not Supported by CLI`));
       console.log(
-        chalk.gray("This CLI currently only works with Next.js projects.")
+        chalk.yellow(`\nWarning: ${frameworkName} Not Supported by CLI`),
+      );
+      console.log(
+        chalk.gray("This CLI currently only works with Next.js projects."),
       );
       console.log(
         chalk.gray(
-          `For ${frameworkName.toLowerCase()} projects, please use manual setup.\n`
-        )
+          `For ${frameworkName.toLowerCase()} projects, please use manual setup.\n`,
+        ),
       );
 
       console.log(chalk.cyan("Manual Setup Documentation:"));
@@ -120,11 +122,11 @@ export async function initCommand(options: InitOptions = {}) {
         console.log("  Vue: https://pushduck.org/docs/integrations/overview");
       } else if (projectInfo.framework === "svelte") {
         console.log(
-          "  Svelte: https://pushduck.org/docs/integrations/overview"
+          "  Svelte: https://pushduck.org/docs/integrations/overview",
         );
       } else {
         console.log(
-          "  General: https://pushduck.org/docs/integrations/overview"
+          "  General: https://pushduck.org/docs/integrations/overview",
         );
       }
 
@@ -151,8 +153,8 @@ export async function initCommand(options: InitOptions = {}) {
       if (!overwrite) {
         console.log(
           chalk.yellow(
-            "Setup cancelled. Use --force to overwrite existing configuration."
-          )
+            "Setup cancelled. Use --force to overwrite existing configuration.",
+          ),
         );
         return;
       }
@@ -179,7 +181,7 @@ export async function initCommand(options: InitOptions = {}) {
     // Prompt for missing credentials
     const credentials = await promptForMissingCredentials(
       provider,
-      existingCredentials
+      existingCredentials,
     );
 
     // Step 4: Bucket creation (optional)
@@ -202,16 +204,16 @@ export async function initCommand(options: InitOptions = {}) {
           console.log(
             chalk.blue(
               "  [DRY RUN] Would create S3 bucket:",
-              credentials.bucket
-            )
+              credentials.bucket,
+            ),
           );
         } else {
           const bucketCreated = await createS3Bucket(credentials, provider);
           if (!bucketCreated) {
             console.log(
               chalk.yellow(
-                "⚠ Bucket creation failed, but you can continue with manual setup"
-              )
+                "⚠ Bucket creation failed, but you can continue with manual setup",
+              ),
             );
           }
         }
@@ -320,13 +322,13 @@ export async function initCommand(options: InitOptions = {}) {
     if (!projectInfo.hasExistingUpload) {
       await installDependencies(
         projectInfo.packageManager,
-        projectInfo.rootDir
+        projectInfo.rootDir,
       );
     } else if (generateExamples) {
       // Install dependencies if we're generating examples but pushduck already exists
       await installDependencies(
         projectInfo.packageManager,
-        projectInfo.rootDir
+        projectInfo.rootDir,
       );
     }
 
@@ -337,17 +339,17 @@ export async function initCommand(options: InitOptions = {}) {
     console.log(
       `  ├── ${finalApiPath.replace(
         "/api/",
-        "app/api/"
-      )}/route.ts        # Upload API endpoint`
+        "app/api/",
+      )}/route.ts        # Upload API endpoint`,
     );
     console.log(`  ├── lib/upload-config.ts           # Upload configuration`);
 
     if (generateExamples) {
       console.log(
-        `  ├── components/ui/upload-zone.tsx  # Drag & drop component`
+        `  ├── components/ui/upload-zone.tsx  # Drag & drop component`,
       );
       console.log(
-        `  ├── components/ui/file-list.tsx   # Upload progress display`
+        `  ├── components/ui/file-list.tsx   # Upload progress display`,
       );
       console.log(`  ├── app/upload/page.tsx           # Example upload page`);
     }
@@ -381,19 +383,19 @@ export async function initCommand(options: InitOptions = {}) {
       if (connectionWorks) {
         console.log(
           chalk.green(
-            "\n🎉 Everything looks good! Your upload system is ready."
-          )
+            "\n🎉 Everything looks good! Your upload system is ready.",
+          ),
         );
       } else {
         console.log(
           chalk.yellow(
-            "\n⚠ Connection test failed. Please check your credentials and try again."
-          )
+            "\n⚠ Connection test failed. Please check your credentials and try again.",
+          ),
         );
         console.log(
           chalk.gray(
-            "You can test your configuration anytime with: npx @pushduck/cli test"
-          )
+            "You can test your configuration anytime with: npx @pushduck/cli test",
+          ),
         );
       }
     }
@@ -404,14 +406,21 @@ export async function initCommand(options: InitOptions = {}) {
     console.log(chalk.cyan("\n🔒 Bucket CORS"));
     console.log(
       chalk.gray(
-        "Browsers upload straight to the bucket, so it must allow your app's origin."
-      )
+        "Browsers upload straight to the bucket, so it must allow your app's origin.",
+      ),
     );
-    console.log(chalk.gray("  Check:  ") + "npx @pushduck/cli cors check --origin http://localhost:3000");
-    console.log(chalk.gray("  Fix:    ") + "npx @pushduck/cli cors apply --origin http://localhost:3000");
     console.log(
-      chalk.gray("  Add your production origin with another --origin. Guide: ") +
-        getCORSLinks(provider).corsSetup
+      chalk.gray("  Check:  ") +
+        "npx @pushduck/cli cors check --origin http://localhost:3000",
+    );
+    console.log(
+      chalk.gray("  Fix:    ") +
+        "npx @pushduck/cli cors apply --origin http://localhost:3000",
+    );
+    console.log(
+      chalk.gray(
+        "  Add your production origin with another --origin. Guide: ",
+      ) + getCORSLinks(provider).corsSetup,
     );
   } catch (error) {
     console.error(chalk.red("\n❌ Setup failed:"), error);
@@ -422,8 +431,8 @@ export async function initCommand(options: InitOptions = {}) {
 
     console.log(
       chalk.gray(
-        "\nFor help, visit: https://pushduck.org/docs/api/troubleshooting"
-      )
+        "\nFor help, visit: https://pushduck.org/docs/api/troubleshooting",
+      ),
     );
     process.exit(1);
   }

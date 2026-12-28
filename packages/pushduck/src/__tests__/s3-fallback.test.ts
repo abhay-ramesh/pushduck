@@ -28,7 +28,7 @@ describe("S3 Fallback Behavior", () => {
     testCases.forEach((key) => {
       const fileUrl = getFileUrl(config, key);
       expect(fileUrl).toBe(
-        `https://test-bucket.s3.us-east-1.amazonaws.com/${key}`
+        `https://test-bucket.s3.us-east-1.amazonaws.com/${key}`,
       );
     });
   });
@@ -51,7 +51,7 @@ describe("S3 Fallback Behavior", () => {
 
     // The presigned URL should use S3 endpoint, not custom domain
     expect(result.url).toContain(
-      "https://test-bucket.s3.us-east-1.amazonaws.com/uploads/test-image.jpg"
+      "https://test-bucket.s3.us-east-1.amazonaws.com/uploads/test-image.jpg",
     );
   });
 
@@ -69,12 +69,12 @@ describe("S3 Fallback Behavior", () => {
     const presignedUrl = await generatePresignedDownloadUrl(
       config,
       "uploads/test-image.jpg",
-      3600
+      3600,
     );
 
     // The presigned URL should use S3 endpoint, not custom domain
     expect(presignedUrl).toContain(
-      "https://test-bucket.s3.us-east-1.amazonaws.com/uploads/test-image.jpg"
+      "https://test-bucket.s3.us-east-1.amazonaws.com/uploads/test-image.jpg",
     );
   });
 
@@ -94,7 +94,7 @@ describe("S3 Fallback Behavior", () => {
 
       const fileUrl = getFileUrl(config, "uploads/test.jpg");
       expect(fileUrl).toBe(
-        `https://test-bucket.s3.${region}.amazonaws.com/uploads/test.jpg`
+        `https://test-bucket.s3.${region}.amazonaws.com/uploads/test.jpg`,
       );
     });
   });
@@ -120,7 +120,7 @@ describe("S3 Fallback Behavior", () => {
 
       const fileUrl = getFileUrl(config, "uploads/test.jpg");
       expect(fileUrl).toBe(
-        `https://${bucket}.s3.us-east-1.amazonaws.com/uploads/test.jpg`
+        `https://${bucket}.s3.us-east-1.amazonaws.com/uploads/test.jpg`,
       );
     });
   });
@@ -139,7 +139,7 @@ describe("S3 Fallback Behavior", () => {
 
     const fileUrl = getFileUrl(config, "uploads/test.jpg");
     expect(fileUrl).toBe(
-      "https://s3.us-east-1.amazonaws.com/test-bucket/uploads/test.jpg"
+      "https://s3.us-east-1.amazonaws.com/test-bucket/uploads/test.jpg",
     );
   });
 
@@ -156,7 +156,7 @@ describe("S3 Fallback Behavior", () => {
 
     const fileUrl = getFileUrl(config, "uploads/test.jpg");
     expect(fileUrl).toBe(
-      "https://test-bucket.s3.us-east-1.amazonaws.com/uploads/test.jpg"
+      "https://test-bucket.s3.us-east-1.amazonaws.com/uploads/test.jpg",
     );
   });
 
@@ -181,7 +181,7 @@ describe("S3 Fallback Behavior", () => {
     complexPaths.forEach((path) => {
       const fileUrl = getFileUrl(config, path);
       expect(fileUrl).toBe(
-        `https://test-bucket.s3.us-east-1.amazonaws.com/${path}`
+        `https://test-bucket.s3.us-east-1.amazonaws.com/${path}`,
       );
     });
   });

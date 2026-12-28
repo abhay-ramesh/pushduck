@@ -46,7 +46,7 @@ import type {
 function useTypedRoute<TRouter extends S3Router<any>>(
   routeName: string,
   config: ClientConfig,
-  routeOptions?: UploadRouteConfig & UploadAdvancedConfig
+  routeOptions?: UploadRouteConfig & UploadAdvancedConfig,
 ): TypedRouteHook<TRouter> {
   /**
    * Delegates wholesale to `useUploadRoute` rather than re-deriving its result.
@@ -162,13 +162,13 @@ function useTypedRoute<TRouter extends S3Router<any>>(
  * @see {@link https://pushduck.org/docs/guides/advanced/client-metadata} for metadata guide
  */
 export function createUploadClient<TRouter extends S3Router<any>>(
-  config: ClientConfig
+  config: ClientConfig,
 ): InferClientRouter<TRouter> {
   return new Proxy({} as any, {
     get(target, prop) {
       if (typeof prop !== "string") {
         throw new Error(
-          `Invalid route access: Routes must be strings, got ${typeof prop}`
+          `Invalid route access: Routes must be strings, got ${typeof prop}`,
         );
       }
 

@@ -13,7 +13,7 @@ export const revalidate = false;
 export async function GET() {
   const skill = await readFile(
     join(process.cwd(), "..", "skills", "pushduck", "SKILL.md"),
-    "utf8"
+    "utf8",
   );
 
   return new Response(skill, {

@@ -13,104 +13,86 @@ import { Steps, Step } from "fumadocs-ui/components/steps";
 Learn how to build robust file upload features with pushduck through comprehensive guides covering everything from basic uploads to advanced production patterns.
 
 <Callout type="info">
-  **Progressive Learning**: These guides are organized from basic concepts to advanced patterns. Start with client approaches and work your way up to production deployment.
+  **Progressive Learning**: These guides are organized from basic concepts to
+  advanced patterns. Start with client approaches and work your way up to
+  production deployment.
 </Callout>
 
 ## Getting Started
 
 <Cards>
-  <Card 
-    title="Client-Side Approaches" 
+  <Card
+    title="Client-Side Approaches"
     description="Compare different ways to implement file uploads in your frontend"
     href="/docs/guides/client-approaches"
   >
-    - Hook-based vs Property-based clients
-    - When to use each approach
-    - Migration strategies
-    - Performance considerations
-    
-    **Perfect for**: Understanding client patterns
+    - Hook-based vs Property-based clients - When to use each approach -
+    Migration strategies - Performance considerations **Perfect for**:
+    Understanding client patterns
   </Card>
 </Cards>
 
 ## Upload Patterns
 
 <Cards>
-  <Card 
-    title="Image Uploads" 
+  <Card
+    title="Image Uploads"
     description="Validate images and connect the tools that process them"
     href="/docs/guides/image-uploads"
   >
-    - Image validation
-    - Resizing before upload
-    - Processing with Sharp or an image CDN
-    - Progressive loading patterns
-    
-    **Perfect for**: Photo sharing, profile pictures, galleries
+    - Image validation - Resizing before upload - Processing with Sharp or an
+    image CDN - Progressive loading patterns **Perfect for**: Photo sharing,
+    profile pictures, galleries
   </Card>
 </Cards>
 
 ## Security & Authentication
 
 <Cards>
-  <Card 
-    title="Authentication & Authorization" 
+  <Card
+    title="Authentication & Authorization"
     description="Secure your uploads with proper authentication patterns"
     href="/docs/guides/security/authentication"
   >
-    - User authentication strategies
-    - Role-based access control
-    - JWT integration
-    - Session management
-    
-    **Essential for**: Secure applications
+    - User authentication strategies - Role-based access control - JWT
+    integration - Session management **Essential for**: Secure applications
   </Card>
-  
-  <Card 
-    title="CORS & ACL Configuration" 
+
+  <Card
+    title="CORS & ACL Configuration"
     description="Configure cross-origin requests and access control"
     href="/docs/guides/security/cors-and-acl"
   >
-    - CORS setup for different providers
-    - Access Control Lists (ACL)
-    - Public vs private uploads
-    - Security best practices
-    
-    **Essential for**: Production deployments
+    - CORS setup for different providers - Access Control Lists (ACL) - Public
+    vs private uploads - Security best practices **Essential for**: Production
+    deployments
   </Card>
 </Cards>
 
 ## Migration & Upgrades
 
 <Cards>
-  <Card 
-    title="Enhanced Client Migration" 
+  <Card
+    title="Enhanced Client Migration"
     description="Migrate from hook-based to property-based client"
     href="/docs/guides/migrate-to-enhanced-client"
   >
-    - Step-by-step migration process
-    - Breaking changes and compatibility
-    - Performance improvements
-    - Type safety enhancements
-    
-    **Perfect for**: Upgrading existing projects
+    - Step-by-step migration process - Breaking changes and compatibility -
+    Performance improvements - Type safety enhancements **Perfect for**:
+    Upgrading existing projects
   </Card>
 </Cards>
 
 ## Production Deployment
 
 <Cards>
-  <Card 
-    title="Production Checklist" 
+  <Card
+    title="Production Checklist"
     description="Essential checklist for deploying pushduck to production"
     href="/docs/guides/production-checklist"
   >
-    - Environment configuration
-    - Security considerations
-    - Performance optimization
-    - Monitoring and logging
-    
-    **Essential for**: Going live safely
+    - Environment configuration - Security considerations - Performance
+    optimization - Monitoring and logging **Essential for**: Going live safely
   </Card>
 </Cards>
 
@@ -132,6 +114,7 @@ Learn how to build robust file upload features with pushduck through comprehensi
 
     export const { GET, POST } = uploadRouter.handlers;
     ```
+
   </Step>
   
   <Step>
@@ -163,14 +146,18 @@ Learn how to build robust file upload features with pushduck through comprehensi
 ```typescript
 // Server: Add authentication middleware to the route
 const uploadRouter = upload.createRouter({
-  userAvatar: upload.image()
+  userAvatar: upload
+    .image()
     .maxSize("2MB")
     .middleware(async ({ req }) => {
       const user = await authenticate(req);
-      if (!user) throw new UploadError('UNAUTHORIZED', 'Unauthorized');
+      if (!user) throw new UploadError("UNAUTHORIZED", "Unauthorized");
       return { userId: user.id };
     })
-    .paths({ prefix: ({ metadata }) => `avatars/${metadata.userId}`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `avatars/${metadata.userId}`,
+      name: "unique",
+    }),
 });
 ```
 
@@ -178,11 +165,11 @@ Cookies are sent with the request, so session auth needs nothing on the client. 
 
 ```typescript
 // Client: Include auth headers
-const { uploadFiles } = useUploadRoute('userAvatar', {
-  endpoint: '/api/upload',
+const { uploadFiles } = useUploadRoute("userAvatar", {
+  endpoint: "/api/upload",
   fetcher: (input, init) => {
     const headers = new Headers(init?.headers);
-    headers.set('Authorization', `Bearer ${token}`);
+    headers.set("Authorization", `Bearer ${token}`);
     return fetch(input, { ...init, headers });
   },
 });
@@ -193,21 +180,21 @@ const { uploadFiles } = useUploadRoute('userAvatar', {
 ### Different Storage per Environment
 
 ```typescript
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig } from "pushduck/server";
 
 const config =
-  process.env.NODE_ENV === 'production'
-    ? createUploadConfig().provider('aws', () => ({
+  process.env.NODE_ENV === "production"
+    ? createUploadConfig().provider("aws", () => ({
         region: process.env.AWS_REGION,
         bucket: process.env.S3_BUCKET_NAME,
         accessKeyId: process.env.AWS_ACCESS_KEY_ID,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
       }))
-    : createUploadConfig().provider('minio', {
-        endpoint: 'localhost:9000',
-        bucket: 'uploads',
-        accessKeyId: 'minioadmin',
-        secretAccessKey: 'minioadmin',
+    : createUploadConfig().provider("minio", {
+        endpoint: "localhost:9000",
+        bucket: "uploads",
+        accessKeyId: "minioadmin",
+        secretAccessKey: "minioadmin",
       });
 
 // Your routes remain the same
@@ -219,18 +206,24 @@ export const { upload, storage } = config.build();
 ```typescript
 const uploadRouter = upload.createRouter({
   // Anyone can upload: no middleware
-  feedbackImages: upload.image()
+  feedbackImages: upload
+    .image()
     .maxSize("5MB")
     .paths({ prefix: "feedback", name: "unique" }),
 
   // User-specific uploads
-  userDocuments: upload.file()
+  userDocuments: upload
+    .file()
     .maxSize("10MB")
     .middleware(async ({ req }) => ({ userId: await requireUserId(req) }))
-    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}/documents`, name: "unique" }),
+    .paths({
+      prefix: ({ metadata }) => `users/${metadata.userId}/documents`,
+      name: "unique",
+    }),
 
   // Admin uploads
-  adminAssets: upload.file()
+  adminAssets: upload
+    .file()
     .maxSize("50MB")
     .middleware(async ({ req }) => ({ adminId: await requireAdminId(req) }))
     .paths({ prefix: "assets" }),
@@ -240,22 +233,21 @@ const uploadRouter = upload.createRouter({
 ## Performance Tips
 
 <Callout type="tip">
-  **Optimization Strategies**:
-  - Use appropriate file size limits for your use case
-  - Implement client-side validation before upload
-  - Resize or compress images in the browser before upload
-  - Enable CDN for frequently accessed files
-  - Large files are split into parts automatically, see [Large Files](/docs/guides/large-files)
+  **Optimization Strategies**: - Use appropriate file size limits for your use
+  case - Implement client-side validation before upload - Resize or compress
+  images in the browser before upload - Enable CDN for frequently accessed files
+  - Large files are split into parts automatically, see [Large
+  Files](/docs/guides/large-files)
 </Callout>
 
 ## Troubleshooting Quick Links
 
-| Issue | Solution |
-|-------|----------|
-| **CORS errors** | Check [CORS Configuration](/docs/guides/security/cors-and-acl) |
-| **Auth failures** | Review [Authentication Guide](/docs/guides/security/authentication) |
-| **Slow uploads** | See [Production Checklist](/docs/guides/production-checklist) |
-| **Type errors** | Check [Enhanced Client Migration](/docs/guides/migrate-to-enhanced-client) |
+| Issue             | Solution                                                                   |
+| ----------------- | -------------------------------------------------------------------------- |
+| **CORS errors**   | Check [CORS Configuration](/docs/guides/security/cors-and-acl)             |
+| **Auth failures** | Review [Authentication Guide](/docs/guides/security/authentication)        |
+| **Slow uploads**  | See [Production Checklist](/docs/guides/production-checklist)              |
+| **Type errors**   | Check [Enhanced Client Migration](/docs/guides/migrate-to-enhanced-client) |
 
 ## What's Next?
 
@@ -266,5 +258,6 @@ const uploadRouter = upload.createRouter({
 5. **Need help?** → Visit our [troubleshooting guide](/docs/api/troubleshooting)
 
 <Callout type="note">
-  **Community Guides**: Have a useful pattern or solution? Consider contributing to our documentation to help other developers!
-</Callout> 
+  **Community Guides**: Have a useful pattern or solution? Consider contributing
+  to our documentation to help other developers!
+</Callout>

@@ -25,20 +25,9 @@ When uploading files directly from the browser to Cloudflare R2, you may encount
       "http://localhost:3000",
       "https://your-domain.com"
     ],
-    "AllowedMethods": [
-      "GET",
-      "PUT",
-      "POST",
-      "DELETE",
-      "HEAD"
-    ],
-    "AllowedHeaders": [
-      "*"
-    ],
-    "ExposeHeaders": [
-      "ETag",
-      "x-amz-meta-*"
-    ],
+    "AllowedMethods": ["GET", "PUT", "POST", "DELETE", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag", "x-amz-meta-*"],
     "MaxAgeSeconds": 3600
   }
 ]
@@ -62,20 +51,9 @@ npm install -g wrangler
       "http://localhost:3000",
       "https://your-domain.com"
     ],
-    "AllowedMethods": [
-      "GET",
-      "PUT",
-      "POST",
-      "DELETE",
-      "HEAD"
-    ],
-    "AllowedHeaders": [
-      "*"
-    ],
-    "ExposeHeaders": [
-      "ETag",
-      "x-amz-meta-*"
-    ],
+    "AllowedMethods": ["GET", "PUT", "POST", "DELETE", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag", "x-amz-meta-*"],
     "MaxAgeSeconds": 3600
   }
 ]
@@ -108,18 +86,9 @@ aws configure set region auto
         "http://localhost:3000",
         "https://your-domain.com"
       ],
-      "AllowedMethods": [
-        "GET",
-        "PUT",
-        "POST",
-        "DELETE",
-        "HEAD"
-      ],
+      "AllowedMethods": ["GET", "PUT", "POST", "DELETE", "HEAD"],
       "AllowedHeaders": ["*"],
-      "ExposeHeaders": [
-        "ETag",
-        "x-amz-meta-*"
-      ],
+      "ExposeHeaders": ["ETag", "x-amz-meta-*"],
       "MaxAgeSeconds": 3600
     }
   ]

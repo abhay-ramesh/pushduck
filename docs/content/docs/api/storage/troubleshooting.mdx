@@ -14,22 +14,27 @@ description: Solve storage API issues including access denied errors, empty file
 **Solutions**:
 
 1. **Check credentials**:
+
 ```typescript
 // Verify your environment variables are set
-console.log('Access Key:', process.env.AWS_ACCESS_KEY_ID?.substring(0, 5) + '...')
-console.log('Bucket:', process.env.S3_BUCKET_NAME)
+console.log(
+  "Access Key:",
+  process.env.AWS_ACCESS_KEY_ID?.substring(0, 5) + "...",
+);
+console.log("Bucket:", process.env.S3_BUCKET_NAME);
 ```
 
 2. **Test the credentials**:
+
 ```typescript
 try {
-  await storage.list.files({ maxFiles: 1 })
+  await storage.list.files({ maxFiles: 1 });
 } catch (error) {
-  console.log('Listing failed:', error) // e.g. "Failed to list files: 403 Forbidden"
+  console.log("Listing failed:", error); // e.g. "Failed to list files: 403 Forbidden"
 }
 ```
 
-   `npx @pushduck/cli test` runs a similar check from the terminal.
+`npx @pushduck/cli test` runs a similar check from the terminal.
 
 3. **Verify bucket permissions**:
    - Ensure your access key has `s3:ListBucket`, `s3:GetObject`, `s3:DeleteObject` permissions
@@ -48,20 +53,22 @@ try {
 **Solutions**:
 
 1. **Check prefix**:
+
 ```typescript
 // Try without prefix first
-const allFiles = await storage.list.files()
-console.log('Files (up to 1000):', allFiles.length)
+const allFiles = await storage.list.files();
+console.log("Files (up to 1000):", allFiles.length);
 
 // Then with specific prefix
-const prefixFiles = await storage.list.files({ prefix: 'uploads/' })
-console.log('Prefix files:', prefixFiles.length)
+const prefixFiles = await storage.list.files({ prefix: "uploads/" });
+console.log("Prefix files:", prefixFiles.length);
 ```
 
 2. **Verify bucket name**:
+
 ```typescript
-const info = storage.getProviderInfo()
-console.log('Current bucket:', info.bucket)
+const info = storage.getProviderInfo();
+console.log("Current bucket:", info.bucket);
 ```
 
 ### Presigned URL Errors
@@ -71,16 +78,18 @@ console.log('Current bucket:', info.bucket)
 **Solutions**:
 
 1. **Check expiration time**:
+
 ```typescript
 // Use longer expiration for testing
-const url = await storage.download.presignedUrl('file.jpg', 3600) // 1 hour
+const url = await storage.download.presignedUrl("file.jpg", 3600); // 1 hour
 ```
 
 2. **Verify file exists**:
+
 ```typescript
-const exists = await storage.validation.exists('file.jpg')
+const exists = await storage.validation.exists("file.jpg");
 if (!exists) {
-  console.log('File does not exist')
+  console.log("File does not exist");
 }
 ```
 
@@ -95,26 +104,29 @@ if (!exists) {
 **Solutions**:
 
 1. **Use pagination**:
+
 ```typescript
 // Instead of loading all files at once
-const allFiles = await storage.list.files() // ❌ Slow, and stops at 1000
+const allFiles = await storage.list.files(); // ❌ Slow, and stops at 1000
 
 // Use pagination
-const result = await storage.list.paginated({ pageSize: 100 }) // ✅ Better
+const result = await storage.list.paginated({ pageSize: 100 }); // ✅ Better
 ```
 
 2. **Use async generators for processing**:
+
 ```typescript
 for await (const batch of storage.list.paginatedGenerator({ pageSize: 50 })) {
-  console.log(`Processing ${batch.length} files`)
+  console.log(`Processing ${batch.length} files`);
   // batch is a FileInfo[]
 }
 ```
 
 3. **Batch operations**:
+
 ```typescript
 // Splits into requests of 1000 keys for you
-const { deleted, errors } = await storage.delete.files(filesToDelete)
+const { deleted, errors } = await storage.delete.files(filesToDelete);
 ```
 
 ## Error Handling Patterns
@@ -122,24 +134,24 @@ const { deleted, errors } = await storage.delete.files(filesToDelete)
 ### Graceful Degradation
 
 ```typescript
-import { isUploadError } from 'pushduck/server'
+import { isUploadError } from "pushduck/server";
 
 async function getInfoSafely(key: string) {
   try {
-    return { success: true, info: await storage.metadata.getInfo(key) }
+    return { success: true, info: await storage.metadata.getInfo(key) };
   } catch (error) {
     if (isUploadError(error)) {
-      if (error.code === 'NOT_FOUND') {
-        return { success: false, error: 'File not found' }
+      if (error.code === "NOT_FOUND") {
+        return { success: false, error: "File not found" };
       }
 
-      if (error.code === 'STORAGE_ACCESS_DENIED') {
-        return { success: false, error: 'Access denied' }
+      if (error.code === "STORAGE_ACCESS_DENIED") {
+        return { success: false, error: "Access denied" };
       }
     }
 
     // Fallback for unknown errors
-    return { success: false, error: 'Unknown error' }
+    return { success: false, error: "Unknown error" };
   }
 }
 ```
@@ -154,25 +166,25 @@ each operation throws.
 async function withRetry<T>(
   operation: () => Promise<T>,
   maxRetries = 3,
-  delay = 1000
+  delay = 1000,
 ): Promise<T> {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      return await operation()
+      return await operation();
     } catch (error) {
-      if (attempt === maxRetries) throw error
-      
-      console.log(`Attempt ${attempt} failed, retrying in ${delay}ms...`)
-      await new Promise(resolve => setTimeout(resolve, delay))
-      delay *= 2 // Exponential backoff
+      if (attempt === maxRetries) throw error;
+
+      console.log(`Attempt ${attempt} failed, retrying in ${delay}ms...`);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      delay *= 2; // Exponential backoff
     }
   }
-  
-  throw new Error('Max retries exceeded')
+
+  throw new Error("Max retries exceeded");
 }
 
 // Usage
-const files = await withRetry(() => storage.list.files())
+const files = await withRetry(() => storage.list.files());
 ```
 
 ## Performance Optimization
@@ -181,52 +193,53 @@ const files = await withRetry(() => storage.list.files())
 
 ```typescript
 // ❌ Inefficient - loads up to 1000 files
-const allFiles = await storage.list.files()
+const allFiles = await storage.list.files();
 
 // ✅ Efficient - only get what you need
 const files = await storage.list.files({
   prefix: `users/${userId}/`,
   maxFiles: 50,
-})
+});
 
 // ✅ Even better - use pagination for large datasets
-const result = await storage.list.paginated({ pageSize: 20 })
+const result = await storage.list.paginated({ pageSize: 20 });
 ```
 
 ### Batch Metadata Retrieval
 
 ```typescript
 // ❌ Slow - one request at a time
-const fileInfos = []
+const fileInfos = [];
 for (const key of fileKeys) {
-  const info = await storage.metadata.getInfo(key)
-  fileInfos.push(info)
+  const info = await storage.metadata.getInfo(key);
+  fileInfos.push(info);
 }
 
 // ✅ Faster - one request per file, all in parallel
-const results = await storage.metadata.getBatch(fileKeys)
+const results = await storage.metadata.getBatch(fileKeys);
 ```
 
 ### Smart Caching
 
 ```typescript
 // Cache file lists for a short time
-const cache = new Map()
+const cache = new Map();
 
 async function getCachedFiles(prefix?: string) {
-  const cacheKey = `files:${prefix || 'all'}`
-  
+  const cacheKey = `files:${prefix || "all"}`;
+
   if (cache.has(cacheKey)) {
-    const { data, timestamp } = cache.get(cacheKey)
-    if (Date.now() - timestamp < 60000) { // 1 minute cache
-      return data
+    const { data, timestamp } = cache.get(cacheKey);
+    if (Date.now() - timestamp < 60000) {
+      // 1 minute cache
+      return data;
     }
   }
-  
-  const files = await storage.list.files({ prefix })
-  cache.set(cacheKey, { data: files, timestamp: Date.now() })
-  
-  return files
+
+  const files = await storage.list.files({ prefix });
+  cache.set(cacheKey, { data: files, timestamp: Date.now() });
+
+  return files;
 }
 ```
 
@@ -236,15 +249,15 @@ async function getCachedFiles(prefix?: string) {
 
 ```typescript
 // lib/upload.ts
-import { createUploadConfig } from 'pushduck/server'
+import { createUploadConfig } from "pushduck/server";
 
 export const { upload, storage } = createUploadConfig()
-  .provider("aws", () => ({ /* options */ }))
+  .provider("aws", () => ({/* options */}))
   .debug() // logs storage operations and signed URLs
-  .build()
+  .build();
 
 // Check whether it is on
-console.log('Debug mode:', storage.getConfig().debug)
+console.log("Debug mode:", storage.getConfig().debug);
 ```
 
 Turn it off in production: presigned URLs end up in your logs.
@@ -253,32 +266,35 @@ Turn it off in production: presigned URLs end up in your logs.
 
 ```typescript
 // Check your current configuration
-const config = storage.getConfig()
-console.log('Provider:', config.provider.provider)
-console.log('Bucket:', config.provider.bucket)
-console.log('Region:', config.provider.region)
+const config = storage.getConfig();
+console.log("Provider:", config.provider.provider);
+console.log("Bucket:", config.provider.bucket);
+console.log("Region:", config.provider.region);
 
 // Check provider info
-const info = storage.getProviderInfo()
-console.log('Provider info:', info)
+const info = storage.getProviderInfo();
+console.log("Provider info:", info);
 ```
 
 ### Test Individual Operations
 
 ```typescript
 // Test each operation individually
-console.log('Testing connection...')
-const connection = await storage.validation.connection()
-console.log('Endpoint reachable:', connection.success ? 'yes' : connection.error)
+console.log("Testing connection...");
+const connection = await storage.validation.connection();
+console.log(
+  "Endpoint reachable:",
+  connection.success ? "yes" : connection.error,
+);
 
-console.log('Testing file listing...')
-const files = await storage.list.files({ maxFiles: 1 }) // throws on bad credentials
-console.log('Files found:', files.length)
+console.log("Testing file listing...");
+const files = await storage.list.files({ maxFiles: 1 }); // throws on bad credentials
+console.log("Files found:", files.length);
 
-console.log('Testing file existence...')
+console.log("Testing file existence...");
 if (files.length > 0) {
-  const exists = await storage.validation.exists(files[0].key)
-  console.log('First file exists:', exists)
+  const exists = await storage.validation.exists(files[0].key);
+  console.log("First file exists:", exists);
 }
 ```
 
@@ -290,4 +306,4 @@ If you're still experiencing issues:
 2. **Verify environment variables** - Ensure all required variables are set
 3. **Test with minimal configuration** - Start with basic setup and add complexity gradually
 4. **Check provider documentation** - Verify your bucket/account settings
-5. **Use health check** - Run `npx @pushduck/cli test` to verify your credentials and bucket 
+5. **Use health check** - Run `npx @pushduck/cli test` to verify your credentials and bucket

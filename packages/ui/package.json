@@ -1,67 +1,67 @@
 {
-    "name": "@pushduck/ui",
-    "version": "0.1.7",
-    "type": "module",
-    "description": "React UI components for pushduck - File upload components you can copy and paste into your apps",
-    "author": "Abhay Ramesh",
-    "license": "MIT",
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/abhay-ramesh/pushduck.git",
-        "directory": "packages/ui"
-    },
-    "homepage": "https://pushduck.org",
-    "keywords": [
-        "react",
-        "components",
-        "ui",
-        "file-upload",
-        "s3",
-        "nextjs",
-        "tailwind",
-        "typescript",
-        "pushduck",
-        "shadcn",
-        "registry"
-    ],
-    "scripts": {
-        "dev": "npx shadcn@canary build",
-        "build": "bun run build:registry",
-        "build:registry": "npx shadcn@canary build",
-        "type-check": "bun check --no-script",
-        "test": "bun test",
-        "test:watch": "bun test --watch",
-        "test:coverage": "bun test --coverage"
-    },
-    "files": [
-        "public/r/**/*",
-        "registry.json",
-        "README.md"
-    ],
-    "dependencies": {
-        "clsx": "^2.1.1",
-        "lucide-react": "^1.96.0",
-        "pushduck": "workspace:*",
-        "tailwind-merge": "^3.7.3"
-    },
-    "devDependencies": {
-        "@testing-library/react": "^16.3.3",
-        "@testing-library/user-event": "^14.6.15",
-        "@types/bun": "^1.5.0",
-        "@types/node": "^26.6.12",
-        "@types/react": "^19.3.4",
-        "@types/react-dom": "^19.3.0",
-        "happy-dom": "^21.0.4",
-        "react": "^19.3.1",
-        "react-dom": "^19.3.1",
-        "tailwindcss": "^4.3.5"
-    },
-    "peerDependencies": {
-        "react": ">=18.0.0",
-        "react-dom": ">=18.0.0",
-        "tailwindcss": ">=3.0.0"
-    },
-    "publishConfig": {
-        "access": "public"
-    }
+  "name": "@pushduck/ui",
+  "version": "0.1.7",
+  "type": "module",
+  "description": "React UI components for pushduck - File upload components you can copy and paste into your apps",
+  "author": "Abhay Ramesh",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/abhay-ramesh/pushduck.git",
+    "directory": "packages/ui"
+  },
+  "homepage": "https://pushduck.org",
+  "keywords": [
+    "react",
+    "components",
+    "ui",
+    "file-upload",
+    "s3",
+    "nextjs",
+    "tailwind",
+    "typescript",
+    "pushduck",
+    "shadcn",
+    "registry"
+  ],
+  "scripts": {
+    "dev": "npx shadcn@canary build",
+    "build": "bun run build:registry",
+    "build:registry": "npx shadcn@canary build",
+    "type-check": "bun check --no-script",
+    "test": "bun test",
+    "test:watch": "bun test --watch",
+    "test:coverage": "bun test --coverage"
+  },
+  "files": [
+    "public/r/**/*",
+    "registry.json",
+    "README.md"
+  ],
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.96.0",
+    "pushduck": "workspace:*",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "happy-dom": "^21.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0",
+    "tailwindcss": ">=3.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

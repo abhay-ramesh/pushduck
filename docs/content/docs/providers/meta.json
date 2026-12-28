@@ -1,12 +1,12 @@
 {
-    "title": "Storage Providers",
-    "pages": [
-        "cloudflare-r2",
-        "aws-s3",
-        "digitalocean-spaces",
-        "google-cloud",
-        "minio",
-        "neon-object-storage",
-        "s3-compatible"
-    ]
+  "title": "Storage Providers",
+  "pages": [
+    "cloudflare-r2",
+    "aws-s3",
+    "digitalocean-spaces",
+    "google-cloud",
+    "minio",
+    "neon-object-storage",
+    "s3-compatible"
+  ]
 }

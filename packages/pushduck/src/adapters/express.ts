@@ -38,7 +38,7 @@ export function toExpressHandler(handlers: {
 }) {
   return async (
     req: ExpressRequestLike,
-    res: ExpressResponseLike
+    res: ExpressResponseLike,
   ): Promise<void> => {
     try {
       const method = req.method as "GET" | "POST";
@@ -109,7 +109,7 @@ function convertExpressToWebRequest(req: ExpressRequestLike): Request {
  */
 async function convertWebResponseToExpress(
   response: Response,
-  res: ExpressResponseLike
+  res: ExpressResponseLike,
 ): Promise<void> {
   // Set status code
   res.status(response.status);

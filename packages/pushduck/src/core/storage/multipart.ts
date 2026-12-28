@@ -64,7 +64,7 @@ async function signedApiRequest(
     method: "GET" | "POST" | "DELETE";
     query: Record<string, string>;
     body?: string;
-  }
+  },
 ): Promise<Response> {
   // Imported lazily to avoid a module cycle: client.ts already imports from
   // this module's siblings, and the helpers below are internal to it.
@@ -88,7 +88,7 @@ async function signedApiRequest(
 async function expectOk(
   response: Response,
   operation: string,
-  key: string
+  key: string,
 ): Promise<string> {
   const text = await response.text();
 
@@ -112,7 +112,7 @@ async function expectOk(
     {
       status: response.status === 404 ? 404 : 502,
       meta: { key, operation, providerCode, providerMessage },
-    }
+    },
   );
 }
 
@@ -124,31 +124,35 @@ async function expectOk(
  */
 function extractTag(xml: string, tag: string): string | undefined {
   const match = xml.match(
-    new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`)
+    new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`),
   );
   return match ? decodeXmlText(match[1]) : undefined;
 }
 
 /** Reverses the five XML predefined entities. */
 function decodeXmlText(value: string): string {
-  return value
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    // `&amp;` last: decoding it first would corrupt `&amp;lt;`.
-    .replace(/&amp;/g, "&");
+  return (
+    value
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'")
+      // `&amp;` last: decoding it first would corrupt `&amp;lt;`.
+      .replace(/&amp;/g, "&")
+  );
 }
 
 /** Escapes text for inclusion in an XML element. */
 function encodeXmlText(value: string): string {
-  return value
-    // `&` first, for the mirror-image reason.
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
+  return (
+    value
+      // `&` first, for the mirror-image reason.
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;")
+  );
 }
 
 /**
@@ -161,7 +165,7 @@ function encodeXmlText(value: string): string {
  */
 export async function createMultipartUpload(
   uploadConfig: UploadConfig,
-  options: { key: string; contentType?: string }
+  options: { key: string; contentType?: string },
 ): Promise<CreatedMultipartUpload> {
   const response = await signedApiRequest(uploadConfig, {
     key: options.key,
@@ -177,7 +181,7 @@ export async function createMultipartUpload(
     throw new UploadError(
       "STORAGE_UNAVAILABLE",
       "Provider did not return an uploadId when starting a multipart upload",
-      { meta: { key: options.key } }
+      { meta: { key: options.key } },
     );
   }
 
@@ -202,7 +206,7 @@ export async function presignUploadPart(
      */
     contentLength?: number;
     expiresIn?: number;
-  }
+  },
 ): Promise<string> {
   const { presignApiRequest } = await import("./client");
 
@@ -234,18 +238,18 @@ export async function presignUploadPart(
  */
 export async function completeMultipartUpload(
   uploadConfig: UploadConfig,
-  options: { key: string; uploadId: string; parts: UploadedPart[] }
+  options: { key: string; uploadId: string; parts: UploadedPart[] },
 ): Promise<{ etag?: string; location?: string }> {
   if (options.parts.length === 0) {
     throw new UploadError(
       "BAD_REQUEST",
       "Cannot complete a multipart upload with no parts",
-      { meta: { key: options.key, uploadId: options.uploadId } }
+      { meta: { key: options.key, uploadId: options.uploadId } },
     );
   }
 
   const ordered = [...options.parts].sort(
-    (a, b) => a.partNumber - b.partNumber
+    (a, b) => a.partNumber - b.partNumber,
   );
 
   const body =
@@ -254,7 +258,7 @@ export async function completeMultipartUpload(
       .map(
         (part) =>
           `<Part><PartNumber>${part.partNumber}</PartNumber>` +
-          `<ETag>${encodeXmlText(part.etag)}</ETag></Part>`
+          `<ETag>${encodeXmlText(part.etag)}</ETag></Part>`,
       )
       .join("") +
     `</CompleteMultipartUpload>`;
@@ -276,7 +280,7 @@ export async function completeMultipartUpload(
     throw new UploadError(
       "STORAGE_UNAVAILABLE",
       `Multipart complete failed: ${extractTag(xml, "Message") ?? errorCode}`,
-      { status: 502, meta: { key: options.key, providerCode: errorCode } }
+      { status: 502, meta: { key: options.key, providerCode: errorCode } },
     );
   }
 
@@ -294,7 +298,7 @@ export async function completeMultipartUpload(
  */
 export async function abortMultipartUpload(
   uploadConfig: UploadConfig,
-  options: { key: string; uploadId: string }
+  options: { key: string; uploadId: string },
 ): Promise<void> {
   const response = await signedApiRequest(uploadConfig, {
     key: options.key,
@@ -317,7 +321,7 @@ export async function abortMultipartUpload(
  */
 export async function listUploadedParts(
   uploadConfig: UploadConfig,
-  options: { key: string; uploadId: string }
+  options: { key: string; uploadId: string },
 ): Promise<UploadedPart[]> {
   const parts: UploadedPart[] = [];
   let partNumberMarker: string | undefined;

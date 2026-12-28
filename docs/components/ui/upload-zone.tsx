@@ -11,21 +11,22 @@ interface UploadZoneProps {
   maxFiles?: number;
 }
 
-export function UploadZone({ 
-  onDrop, 
-  disabled, 
-  className, 
+export function UploadZone({
+  onDrop,
+  disabled,
+  className,
   accept,
-  maxFiles = 10 
+  maxFiles = 10,
 }: UploadZoneProps) {
   const handleDrop = useCallback((files: File[]) => onDrop(files), [onDrop]);
-  
-  const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({
-    onDrop: handleDrop,
-    disabled,
-    accept,
-    maxFiles,
-  });
+
+  const { getRootProps, getInputProps, isDragActive, isDragReject } =
+    useDropzone({
+      onDrop: handleDrop,
+      disabled,
+      accept,
+      maxFiles,
+    });
 
   return (
     <div

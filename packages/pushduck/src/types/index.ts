@@ -245,7 +245,7 @@ export interface S3RouteUploadResult {
    */
   uploadFiles: (
     files: UploadInput[],
-    metadata?: unknown
+    metadata?: unknown,
   ) => Promise<S3UploadedFile[]>;
 
   /**
@@ -270,7 +270,7 @@ export interface S3RouteUploadResult {
    */
   uploadFilesAsync: (
     files: UploadInput[],
-    metadata?: unknown
+    metadata?: unknown,
   ) => Promise<{ files: S3UploadedFile[]; failedFiles: S3UploadedFile[] }>;
 
   /** Reset upload state and clear files */
@@ -393,7 +393,6 @@ export interface TypedRouteHook<
   routeName: TRouteName;
 }
 
-
 // ========================================
 // Template Literal Types
 // ========================================
@@ -412,12 +411,12 @@ export type RouterRouteNames<T> =
 // Each route property returns a hook factory function that accepts optional configuration
 export type InferClientRouter<T> =
   T extends S3Router<infer TRoutes>
-  ? {
-    readonly [K in keyof TRoutes]: (
-      options?: RouteUploadOptions
-    ) => TypedRouteHook<T, K extends string ? K : string>;
-  }
-  : never;
+    ? {
+        readonly [K in keyof TRoutes]: (
+          options?: RouteUploadOptions,
+        ) => TypedRouteHook<T, K extends string ? K : string>;
+      }
+    : never;
 
 // ========================================
 // Provider-Neutral Type Aliases
@@ -428,7 +427,9 @@ export type InferClientRouter<T> =
  * Works regardless of whether you use AWS S3, Cloudflare R2, MinIO, or any other provider.
  * @alias S3Router
  */
-export type UploadRouter<TRoutes extends Record<string, any> = Record<string, any>> = S3Router<TRoutes>;
+export type UploadRouter<
+  TRoutes extends Record<string, any> = Record<string, any>,
+> = S3Router<TRoutes>;
 
 /**
  * Provider-neutral alias for S3UploadedFile.

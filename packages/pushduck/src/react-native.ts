@@ -105,7 +105,10 @@ import type {
  * Identical to `S3RouteUploadResult` except `uploadFiles` accepts `UploadInput[]`
  * instead of `File[]`.
  */
-export interface RNRouteUploadResult extends Omit<S3RouteUploadResult, "uploadFiles"> {
+export interface RNRouteUploadResult extends Omit<
+  S3RouteUploadResult,
+  "uploadFiles"
+> {
   uploadFiles: (files: UploadInput[], metadata?: any) => Promise<void>;
 }
 
@@ -125,7 +128,7 @@ type RNInferClientRouter<T> =
   T extends S3Router<infer TRoutes>
     ? {
         readonly [K in keyof TRoutes]: (
-          options?: RouteUploadOptions
+          options?: RouteUploadOptions,
         ) => RNTypedRouteHook<T, K extends string ? K : string>;
       }
     : never;
@@ -141,20 +144,24 @@ type RNInferClientRouter<T> =
  */
 export function useUploadRoute<TRouter extends S3Router<any>>(
   routeName: RouterRouteNames<TRouter>,
-  config?: RouteUploadOptions
+  config?: RouteUploadOptions,
 ): RNRouteUploadResult;
 export function useUploadRoute(
   routeName: string,
-  config?: RouteUploadOptions
+  config?: RouteUploadOptions,
 ): RNRouteUploadResult;
 export function useUploadRoute(
   routeName: string,
-  config?: RouteUploadOptions
+  config?: RouteUploadOptions,
 ): RNRouteUploadResult {
-  if (typeof __DEV__ !== 'undefined' && __DEV__ && (!config?.endpoint || config.endpoint.startsWith("/"))) {
+  if (
+    typeof __DEV__ !== "undefined" &&
+    __DEV__ &&
+    (!config?.endpoint || config.endpoint.startsWith("/"))
+  ) {
     console.warn(
-      "[pushduck/react-native] `endpoint` must be an absolute URL (e.g. \"https://api.example.com/api/s3-upload\"). " +
-      "Relative URLs do not work in React Native and will cause a network error."
+      '[pushduck/react-native] `endpoint` must be an absolute URL (e.g. "https://api.example.com/api/s3-upload"). ' +
+        "Relative URLs do not work in React Native and will cause a network error.",
     );
   }
   return _useUploadRoute(routeName, config) as unknown as RNRouteUploadResult;
@@ -167,7 +174,7 @@ export function useUploadRoute(
  * factory. The difference: `uploadFiles` on each hook accepts `UploadInput[]`.
  */
 export function createUploadClient<TRouter extends S3Router<any>>(
-  config: ClientConfig
+  config: ClientConfig,
 ): RNInferClientRouter<TRouter> {
   return _createUploadClient<TRouter>(config);
 }
@@ -259,7 +266,10 @@ export {
   createRangeChunkReader,
   decodeBase64,
 } from "./core/upload/multipart/chunk-reader";
-export type { ChunkBody, ChunkReader } from "./core/upload/multipart/chunk-reader";
+export type {
+  ChunkBody,
+  ChunkReader,
+} from "./core/upload/multipart/chunk-reader";
 
 /**
  * Remembering an interrupted upload.

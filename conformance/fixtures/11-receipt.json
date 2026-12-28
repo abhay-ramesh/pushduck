@@ -7,7 +7,15 @@
       {
         "request": {
           "query": { "route": "fileUpload" },
-          "body": { "files": [{ "name": "conformance-forged.bin", "size": 10, "type": "application/octet-stream" }] }
+          "body": {
+            "files": [
+              {
+                "name": "conformance-forged.bin",
+                "size": 10,
+                "type": "application/octet-stream"
+              }
+            ]
+          }
         },
         "expect": { "status": 200 },
         "save": { "key": "results.0.key", "token": "results.0.completionToken" }
@@ -19,8 +27,17 @@
             "completions": [
               {
                 "key": "${key}",
-                "file": { "name": "conformance-forged.bin", "size": 10, "type": "application/octet-stream" },
-                "completionToken": { "$tamper": { "token": "${token}", "set": { "metadata": { "userId": "admin" } } } }
+                "file": {
+                  "name": "conformance-forged.bin",
+                  "size": 10,
+                  "type": "application/octet-stream"
+                },
+                "completionToken": {
+                  "$tamper": {
+                    "token": "${token}",
+                    "set": { "metadata": { "userId": "admin" } }
+                  }
+                }
               }
             ]
           }
@@ -39,14 +56,22 @@
         "completions": [
           {
             "key": "conformance-expired.bin",
-            "file": { "name": "conformance-expired.bin", "size": 10, "type": "application/octet-stream" },
+            "file": {
+              "name": "conformance-expired.bin",
+              "size": 10,
+              "type": "application/octet-stream"
+            },
             "completionToken": {
               "$seal": {
                 "v": 2,
                 "id": "conformance-expired",
                 "route": "fileUpload",
                 "key": "conformance-expired.bin",
-                "file": { "name": "conformance-expired.bin", "size": 10, "type": "application/octet-stream" },
+                "file": {
+                  "name": "conformance-expired.bin",
+                  "size": 10,
+                  "type": "application/octet-stream"
+                },
                 "input": {},
                 "metadata": {},
                 "exp": 1
@@ -66,7 +91,15 @@
       {
         "request": {
           "query": { "route": "fileUpload" },
-          "body": { "files": [{ "name": "conformance-cross-route.png", "size": 10, "type": "image/png" }] }
+          "body": {
+            "files": [
+              {
+                "name": "conformance-cross-route.png",
+                "size": 10,
+                "type": "image/png"
+              }
+            ]
+          }
         },
         "expect": { "status": 200 },
         "save": { "key": "results.0.key", "token": "results.0.completionToken" }
@@ -78,7 +111,11 @@
             "completions": [
               {
                 "key": "${key}",
-                "file": { "name": "conformance-cross-route.png", "size": 10, "type": "image/png" },
+                "file": {
+                  "name": "conformance-cross-route.png",
+                  "size": 10,
+                  "type": "image/png"
+                },
                 "completionToken": "${token}"
               }
             ]
@@ -97,7 +134,15 @@
       {
         "request": {
           "query": { "route": "fileUpload" },
-          "body": { "files": [{ "name": "conformance-never-uploaded.bin", "size": 10, "type": "application/octet-stream" }] }
+          "body": {
+            "files": [
+              {
+                "name": "conformance-never-uploaded.bin",
+                "size": 10,
+                "type": "application/octet-stream"
+              }
+            ]
+          }
         },
         "expect": { "status": 200 },
         "save": { "key": "results.0.key", "token": "results.0.completionToken" }
@@ -109,7 +154,11 @@
             "completions": [
               {
                 "key": "${key}",
-                "file": { "name": "conformance-never-uploaded.bin", "size": 10, "type": "application/octet-stream" },
+                "file": {
+                  "name": "conformance-never-uploaded.bin",
+                  "size": 10,
+                  "type": "application/octet-stream"
+                },
                 "completionToken": "${token}"
               }
             ]
@@ -117,7 +166,15 @@
         },
         "expect": {
           "status": 200,
-          "body": { "results": [{ "success": false, "key": "${key}", "error": { "$type": "string" } }] }
+          "body": {
+            "results": [
+              {
+                "success": false,
+                "key": "${key}",
+                "error": { "$type": "string" }
+              }
+            ]
+          }
         }
       }
     ]
@@ -131,7 +188,15 @@
       {
         "request": {
           "query": { "route": "imageUpload" },
-          "body": { "files": [{ "name": "conformance-oversize.png", "size": 1000, "type": "image/png" }] }
+          "body": {
+            "files": [
+              {
+                "name": "conformance-oversize.png",
+                "size": 1000,
+                "type": "image/png"
+              }
+            ]
+          }
         },
         "expect": { "status": 200 },
         "save": { "key": "results.0.key", "token": "results.0.completionToken" }
@@ -147,7 +212,11 @@
             "completions": [
               {
                 "key": "${key}",
-                "file": { "name": "conformance-oversize.png", "size": 1000, "type": "image/png" },
+                "file": {
+                  "name": "conformance-oversize.png",
+                  "size": 1000,
+                  "type": "image/png"
+                },
                 "completionToken": "${token}"
               }
             ]
@@ -155,7 +224,15 @@
         },
         "expect": {
           "status": 200,
-          "body": { "results": [{ "success": false, "key": "${key}", "error": { "$type": "string" } }] }
+          "body": {
+            "results": [
+              {
+                "success": false,
+                "key": "${key}",
+                "error": { "$type": "string" }
+              }
+            ]
+          }
         }
       },
       {
@@ -173,7 +250,15 @@
       {
         "request": {
           "query": { "route": "fileUpload" },
-          "body": { "files": [{ "name": "conformance-uploaded.bin", "size": 11, "type": "application/octet-stream" }] }
+          "body": {
+            "files": [
+              {
+                "name": "conformance-uploaded.bin",
+                "size": 11,
+                "type": "application/octet-stream"
+              }
+            ]
+          }
         },
         "expect": { "status": 200 },
         "save": {
@@ -194,7 +279,11 @@
             "completions": [
               {
                 "key": "${key}",
-                "file": { "name": "conformance-uploaded.bin", "size": 11, "type": "application/octet-stream" },
+                "file": {
+                  "name": "conformance-uploaded.bin",
+                  "size": 11,
+                  "type": "application/octet-stream"
+                },
                 "completionToken": "${token}"
               }
             ]
