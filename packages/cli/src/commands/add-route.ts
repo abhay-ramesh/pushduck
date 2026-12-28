@@ -35,49 +35,32 @@ export async function addRouteCommand() {
     ]);
 
     console.log(chalk.green("\nRoute configuration generated!\n"));
-    console.log(chalk.cyan("Add this to your upload-config.ts:"));
+    console.log(chalk.cyan("Add this inside upload.createRouter({ ... }) in your upload route:"));
     console.log(chalk.gray("----------------------------------------"));
 
     const routeConfig = generateRouteConfig(routeName, fileType);
     console.log(routeConfig);
 
     console.log(chalk.gray("----------------------------------------"));
-    console.log(
-      chalk.blue("\nDon't forget to update your TypeScript types!")
-    );
   } catch (error) {
     console.error(chalk.red("Failed to generate route:"), error);
   }
 }
 
-function generateRouteConfig(routeName: string, fileType: string): string {
-  const baseConfig = `  ${routeName}: createUploadConfig()
-    .aws() // or your provider
-    .${fileType}()`;
-
-  switch (fileType) {
-    case "image":
-      return `${baseConfig}
-    .maxSize("5MB")
-    .allowedTypes(["image/jpeg", "image/png", "image/webp"])
-    .build(),`;
-
-    case "document":
-      return `${baseConfig}
+export function generateRouteConfig(routeName: string, fileType: string): string {
+  const schema: Record<string, string> = {
+    image: `upload.image().maxSize("5MB")`,
+    document: `upload
+    .file()
     .maxSize("10MB")
-    .allowedTypes(["application/pdf", "application/msword", "text/plain"])
-    .build(),`;
-
-    case "file":
-      return `${baseConfig}
-    .maxSize("50MB")
-    .allowedTypes(["*"])
-    .build(),`;
-
-    default:
-      return `${baseConfig}
+    .accept(["application/pdf", "application/msword", "text/plain"])`,
+    file: `upload.file().maxSize("50MB")`,
+  };
+  return `  ${routeName}: ${
+    schema[fileType] ??
+    `upload
+    .file()
     .maxSize("10MB")
-    .allowedTypes(["your/mime-type"])
-    .build(),`;
-  }
+    .accept(["your/mime-type"])`
+  },`;
 }

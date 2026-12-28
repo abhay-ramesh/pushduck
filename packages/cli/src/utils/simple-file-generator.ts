@@ -9,7 +9,7 @@ import { generateEnvVariables } from "./provider-setup";
 function resolveImportPath(
   projectInfo: ProjectInfo,
   targetPath: string, // e.g., "lib/upload-config"
-  fromPath: string // e.g., "src/app/api/upload" or "app/api/upload"
+  fromDir: string // the importing file's folder, e.g. "src/app/api/upload"
 ): string {
   const { pathMappings, useSrcDir } = projectInfo;
 
@@ -31,7 +31,9 @@ function resolveImportPath(
             target === "./*"; // ./* works for both
 
           if (shouldUseAlias) {
-            return `"@/${targetPath}"`;
+            // `./*` starts at the project root, so it does not include src/.
+            const root = useSrcDir && target === "./*" ? "src/" : "";
+            return `"@/${root}${targetPath}"`;
           }
         }
       }
@@ -39,8 +41,6 @@ function resolveImportPath(
   }
 
   // Fall back to relative imports
-  const fromDir = path.dirname(fromPath);
-
   // Calculate the correct target path based on the actual file structure
   let targetFullPath: string;
   if (targetPath.startsWith("lib/")) {
@@ -93,10 +93,6 @@ export async function generateFiles(
     verbose,
   } = options;
 
-  // Create directories
-  await createDirectories(projectInfo, apiPath, generateExamples);
-
-  // Create files
   await createApiRoute(projectInfo, apiPath, verbose);
   await createUploadConfig(projectInfo, provider, credentials, verbose);
   await createUploadClient(projectInfo, apiPath, verbose);
@@ -105,31 +101,6 @@ export async function generateFiles(
   if (generateExamples) {
     await createComponents(projectInfo, verbose);
     await createExamplePage(projectInfo, apiPath, verbose);
-  }
-}
-
-async function createDirectories(
-  projectInfo: ProjectInfo,
-  apiPath: string,
-  generateExamples: boolean
-): Promise<void> {
-  const { rootDir, router, useSrcDir } = projectInfo;
-
-  if (router === "app") {
-    const appDir = useSrcDir ? "src/app" : "app";
-    await fs.ensureDir(path.join(rootDir, `${appDir}${apiPath}`));
-  }
-
-  const libDir = useSrcDir ? "src/lib" : "lib";
-  await fs.ensureDir(path.join(rootDir, libDir));
-
-  if (generateExamples) {
-    const componentsDir = useSrcDir ? "src/components/ui" : "components/ui";
-    await fs.ensureDir(path.join(rootDir, componentsDir));
-    if (router === "app") {
-      const appDir = useSrcDir ? "src/app" : "app";
-      await fs.ensureDir(path.join(rootDir, `${appDir}/upload`));
-    }
   }
 }
 
@@ -152,82 +123,67 @@ async function createApiRoute(
       "lib/upload-config",
       `${appDir}${apiPath}`
     );
-    content = `import { s3 } from ${uploadConfigImport}; 
+    content = `import { upload } from ${uploadConfigImport};
 
-// Define upload routes with proper validation and lifecycle hooks  
-const uploadRouter = s3.createRouter({
-  // Image upload route with size and format validation
-  imageUpload: s3
-    .image()
-    .maxFileSize("5MB")
-    .accept(["image/jpeg", "image/png", "image/webp"])
-    .middleware(async ({ file, metadata }) => {
-      console.log("Processing image upload:", file.name);
-      return {
-        ...metadata,
-        userId: "demo-user", // Replace with actual auth
-        uploadedAt: new Date().toISOString(),
-        category: "images",
-      };
-    })
-    .onUploadComplete(async ({ file, url, metadata }) => {
-      console.log(\`Image upload complete: \${file.name} -> \${url}\`, metadata);
-    }),
-
-  // File upload route  
-  fileUpload: s3
-    .file()
-    .maxFileSize("10MB")
-    .accept([
-      "application/pdf",
-      "application/msword", 
-      "text/plain",
-      "image/*"
-    ])
-    .middleware(async ({ file, metadata }) => {
-      console.log("Processing file upload:", file.name);
-      return {
-        ...metadata,
-        userId: "demo-user", // Replace with actual auth
-        uploadedAt: new Date().toISOString(),
-        category: "documents",
-      };
-    })
-    .onUploadComplete(async ({ file, url, metadata }) => {
-      console.log(\`File upload complete: \${file.name} -> \${url}\`, metadata);
-    }),
-});
-
-// Export router type for enhanced client type inference
-export type AppUploadRouter = typeof uploadRouter;
-
-// Export the HTTP handlers
+${uploadRouter(typescript)}
 export const { GET, POST } = uploadRouter.handlers;
 `;
   } else {
     const pagesDir = useSrcDir ? "src/pages" : "pages";
     filePath = path.join(rootDir, `${pagesDir}${apiPath}.${ext}`);
-    const importPath = useSrcDir
-      ? "../../lib/upload-config"
-      : "../lib/upload-config";
-    content = `import { s3 } from "${importPath}";
+    const uploadConfigImport = resolveImportPath(
+      projectInfo,
+      "lib/upload-config",
+      path.dirname(`${pagesDir}${apiPath}`)
+    );
+    content = `import { toNextJsPagesHandler } from "pushduck/adapters/nextjs-pages";
+import { upload } from ${uploadConfigImport};
 
-const uploadRouter = s3.createRouter({
-      imageUpload: s3.image().maxFileSize("5MB").accept(["image/jpeg", "image/png", "image/webp"]),
-      fileUpload: s3.file().maxFileSize("10MB").accept(["application/pdf", "text/plain", "image/*"]),
-});
-
-export type AppUploadRouter = typeof uploadRouter;
-
-export const { GET, POST } = uploadRouter.handlers;
+${uploadRouter(typescript)}
+export default toNextJsPagesHandler(uploadRouter.handlers);
 `;
   }
 
-  await fs.writeFile(filePath, content);
+  await fs.outputFile(filePath, content);
 
   if (verbose) {
     console.log(chalk.gray(`  Created: ${path.relative(rootDir, filePath)}`));
   }
+}
+
+/** The routes both routers mount. */
+function uploadRouter(typescript: boolean): string {
+  return `const uploadRouter = upload.createRouter({
+  imageUpload: upload
+    .image()
+    .maxSize("5MB")
+    .accept(["image/jpeg", "image/png", "image/webp"])
+    .middleware(async () => {
+      // Check who is uploading here, and throw to refuse:
+      //   throw new UploadError("UNAUTHORIZED", "Sign in to upload")
+      return { userId: "demo-user" };
+    })
+    .paths({ prefix: ({ metadata }) => \`users/\${metadata.userId}\`, name: "unique" })
+    .onComplete(async ({ file, storagePath }) => {
+      // Save storagePath: it identifies the file and never expires.
+      console.log("Stored", file.name, "at", storagePath);
+    }),
+
+  fileUpload: upload
+    .file()
+    .maxSize("10MB")
+    .accept(["application/pdf", "application/msword", "text/plain"])
+    .middleware(async () => ({ userId: "demo-user" }))
+    .paths({ prefix: ({ metadata }) => \`users/\${metadata.userId}\`, name: "unique" }),
+});
+${
+  typescript
+    ? `
+// The client imports this type, so routes and their options are typed there.
+export type AppUploadRouter = typeof uploadRouter;
+`
+    : ""
+}`;
 }
 
 async function createUploadConfig(
@@ -249,7 +205,7 @@ async function createUploadConfig(
 // One config for upload routes and server-side storage calls. The provider
 // options are a function, so they are read on the first upload rather than at
 // import — \`next build\` and other build steps run without credentials.
-const { s3, config } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("${providerKey}", () => ({
     ${envVars}
   }))
@@ -257,11 +213,9 @@ const { s3, config } = createUploadConfig()
     maxFileSize: "10MB",
   })
   .build();
-
-export { s3, config };
 `;
 
-  await fs.writeFile(filePath, content);
+  await fs.outputFile(filePath, content);
 
   if (verbose) {
     console.log(chalk.gray(`  Created: ${path.relative(rootDir, filePath)}`));
@@ -296,31 +250,26 @@ async function createUploadClient(
     }"`;
   }
 
-  const content = `/**
- * Enhanced Upload Client with Property-Based Access
- * 
- * This provides type-safe upload functionality with enhanced developer experience.
- */
-
-import { createUploadClient } from "pushduck/client";
+  const content = typescript
+    ? `import { createUploadClient } from "pushduck/client";
 import type { AppUploadRouter } from ${routePath};
 
-/**
- * Type-safe upload client with property-based access
- * 
- * Usage:
- * const { uploadFiles, files, isUploading, reset } = upload.imageUpload();
- * const { uploadFiles, files, isUploading, reset } = upload.fileUpload();
- */
+// One hook per route:
+//   const { uploadFiles, files, isUploading } = upload.imageUpload();
 export const upload = createUploadClient<AppUploadRouter>({
   endpoint: "${apiPath}",
 });
+`
+    : `import { createUploadClient } from "pushduck/client";
 
-// Export types for manual usage
-export type { AppUploadRouter };
+// One hook per route:
+//   const { uploadFiles, files, isUploading } = upload.imageUpload();
+export const upload = createUploadClient({
+  endpoint: "${apiPath}",
+});
 `;
 
-  await fs.writeFile(filePath, content);
+  await fs.outputFile(filePath, content);
 
   if (verbose) {
     console.log(chalk.gray(`  Created: ${path.relative(rootDir, filePath)}`));
@@ -345,7 +294,9 @@ async function createComponents(
 import { useCallback } from "react";
 import { useDropzone } from "react-dropzone";
 
-interface UploadZoneProps {
+${
+    typescript
+      ? `interface UploadZoneProps {
   onDrop: (files: File[]) => void;
   disabled?: boolean;
   className?: string;
@@ -353,14 +304,16 @@ interface UploadZoneProps {
   maxFiles?: number;
 }
 
-export function UploadZone({ 
+`
+      : ""
+  }export function UploadZone({ 
   onDrop, 
   disabled, 
   className, 
   accept,
   maxFiles = 10 
-}: UploadZoneProps) {
-  const handleDrop = useCallback((files: File[]) => onDrop(files), [onDrop]);
+}${typescript ? ": UploadZoneProps" : ""}) {
+  const handleDrop = useCallback((files${typescript ? ": File[]" : ""}) => onDrop(files), [onDrop]);
   
   const { getRootProps, getInputProps, isDragActive, isDragReject } = useDropzone({
     onDrop: handleDrop,
@@ -400,7 +353,7 @@ export function UploadZone({
 }
 `;
 
-  await fs.writeFile(uploadZonePath, uploadZoneContent);
+  await fs.outputFile(uploadZonePath, uploadZoneContent);
 
   // Enhanced File List with progress and status
   const fileListPath = path.join(rootDir, `${componentsDir}/file-list.${ext}`);
@@ -408,22 +361,17 @@ export function UploadZone({
 
 import { formatETA, formatUploadSpeed } from "pushduck";
 
+${
+    typescript
+      ? `import type { S3UploadedFile } from "pushduck/client";
+
 interface FileListProps {
-  files: Array<{
-    id: string;
-    name: string;
-    size: number;
-    status: 'pending' | 'uploading' | 'success' | 'error';
-    progress: number;
-    url?: string;
-    error?: string;
-    uploadSpeed?: number;
-    eta?: number;
-  }>;
-  onRemove?: (fileId: string) => void;
+  files: S3UploadedFile[];
 }
 
-export function FileList({ files, onRemove }: FileListProps) {
+`
+      : ""
+  }export function FileList({ files }${typescript ? ": FileListProps" : ""}) {
   if (!files.length) return null;
 
   return (
@@ -454,15 +402,6 @@ export function FileList({ files, onRemove }: FileListProps) {
                 {file.status === "uploading" && \`📤 \${file.progress}%\`}
                 {file.status === "pending" && "⏳ Pending"}
               </span>
-              
-              {onRemove && file.status !== "uploading" && (
-                <button
-                  onClick={() => onRemove(file.id)}
-                  className="text-sm text-red-500 hover:text-red-700"
-                >
-                  Remove
-                </button>
-              )}
             </div>
           </div>
 
@@ -485,9 +424,9 @@ export function FileList({ files, onRemove }: FileListProps) {
           )}
 
           {/* Success State */}
-          {file.status === "success" && file.url && (
+          {file.status === "success" && file.presignedUrl && (
             <a
-              href={file.url}
+              href={file.presignedUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="text-sm text-blue-600 underline hover:text-blue-800"
@@ -507,7 +446,7 @@ export function FileList({ files, onRemove }: FileListProps) {
 }
 `;
 
-  await fs.writeFile(fileListPath, fileListContent);
+  await fs.outputFile(fileListPath, fileListContent);
 
   if (verbose) {
     console.log(
@@ -572,7 +511,7 @@ import { UploadZone } from ${uploadZoneImport};
 import { FileList } from ${fileListImport};
 
 export default function UploadPage() {
-  const [activeTab, setActiveTab] = useState<"images" | "files">("images");
+  const [activeTab, setActiveTab] = useState${typescript ? `<"images" | "files">` : ""}("images");
   
   // Enhanced type-safe hooks with property-based access
   const imageUpload = upload.imageUpload();
@@ -580,7 +519,7 @@ export default function UploadPage() {
   
   const currentUpload = activeTab === "images" ? imageUpload : fileUpload;
 
-  const handleUpload = async (files: File[]) => {
+  const handleUpload = async (files${typescript ? ": File[]" : ""}) => {
     try {
       await currentUpload.uploadFiles(files);
     } catch (error) {
@@ -669,15 +608,11 @@ export default function UploadPage() {
         {/* File List */}
         <FileList 
           files={currentUpload.files}
-          onRemove={(fileId) => {
-            // Custom remove logic if needed
-            console.log("Remove file:", fileId);
-          }}
         />
         
         {/* Image Gallery */}
         {activeTab === "images" &&
-          currentUpload.files.filter((f) => f.status === "success" && f.url)
+          currentUpload.files.filter((f) => f.status === "success" && f.presignedUrl)
             .length > 0 && (
             <div className="space-y-4">
               <h3 className="text-lg font-semibold text-gray-800">
@@ -685,14 +620,14 @@ export default function UploadPage() {
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {currentUpload.files
-                  .filter((f) => f.status === "success" && f.url)
+                  .filter((f) => f.status === "success" && f.presignedUrl)
                   .map((file) => (
                     <div
                       key={file.id}
                       className="group relative aspect-square border border-gray-200 rounded-lg overflow-hidden bg-gray-50 hover:border-gray-300 transition-colors"
                     >
                       <img
-                        src={file.url}
+                        src={file.presignedUrl}
                         alt={file.name}
                         className="w-full h-full object-cover transition-transform group-hover:scale-105"
                         loading="lazy"
@@ -707,7 +642,7 @@ export default function UploadPage() {
                         </p>
                       </div>
                       <a
-                        href={file.url}
+                        href={file.presignedUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 hover:bg-white rounded-full p-1.5"
@@ -752,7 +687,7 @@ export default function UploadPage() {
 }
 `;
 
-  await fs.writeFile(filePath, content);
+  await fs.outputFile(filePath, content);
 
   if (verbose) {
     console.log(chalk.gray(`  Created: ${path.relative(rootDir, filePath)}`));
@@ -785,7 +720,7 @@ async function updateEnvFile(
     }
   });
 
-  await fs.writeFile(envPath, content);
+  await fs.outputFile(envPath, content);
 
   if (verbose) {
     console.log(chalk.gray(`  Updated: .env.local`));
