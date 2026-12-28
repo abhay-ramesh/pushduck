@@ -3,9 +3,11 @@ title: Upload Configuration
 description: Complete guide to configuring pushduck with the createUploadConfig builder
 ---
 
+import { Callout } from "fumadocs-ui/components/callout";
+
 ## Router Configuration Options
 
-The `createUploadConfig()` builder provides a fluent API for configuring your S3 uploads with providers, security, paths, and lifecycle hooks.
+The `createUploadConfig()` builder provides a fluent API for connecting your storage provider and setting what all routes share. File limits, authentication and lifecycle hooks are set on each [route](/docs/api/s3-router).
 
 ## Basic Setup
 
@@ -22,7 +24,7 @@ export const { upload, storage, isConfigured } = createUploadConfig()
   .build()
 
 export const router = upload.createRouter({
-  avatar: upload.image().maxFileSize('5MB'),
+  avatar: upload.image().maxSize('5MB'),
 })
 ```
 
@@ -49,18 +51,17 @@ export async function POST(request: Request) {
 
 **As an object**, they are validated immediately, and `.provider()` throws if one is missing. Use this when the values are known at startup and you want the process to fail fast — a local MinIO, a test.
 
-## Provider Configuration
+## Provider Options
 
-The `createUploadConfig().provider()` method provides full TypeScript type safety for provider configurations. When you specify a provider type, TypeScript will automatically infer the correct configuration interface and provide autocomplete and type checking.
+`.provider(name, options)` is typed per provider: once you name a provider, TypeScript knows which options it takes.
 
 Every provider below accepts the same options in either form: wrap the object in `() => ({ ... })` to read it on first use.
 
 ### Features
 
 - **Provider name autocomplete**: TypeScript suggests valid provider names
-- **Configuration property validation**: Only valid properties for each provider are accepted  
-- **Required field checking**: TypeScript ensures all required fields are provided
-- **Property type validation**: Each property must be the correct type
+- **Option checking**: Options a provider does not have, and options of the wrong type, are type errors
+- **Required options**: Checked at runtime, not by TypeScript, because `process.env` values may be undefined. A missing one is reported by name
 
 ## Provider Configuration
 
@@ -68,12 +69,11 @@ Every provider below accepts the same options in either form: wrap the object in
 
 ```typescript title="Cloudflare R2 Configuration"
 createUploadConfig().provider("cloudflareR2",{ // [!code highlight]
-  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-  region: 'auto', // Always 'auto' for R2
-  endpoint: process.env.AWS_ENDPOINT_URL,
-  bucket: process.env.S3_BUCKET_NAME,
   accountId: process.env.R2_ACCOUNT_ID, // Required for R2 // [!code highlight]
+  accessKeyId: process.env.R2_ACCESS_KEY_ID,
+  secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+  bucket: process.env.R2_BUCKET,
+  // endpoint is built from accountId; region is always "auto" and is not an option
   // Optional: Custom domain for public files
   customDomain: process.env.R2_CUSTOM_DOMAIN,
 })
@@ -154,33 +154,46 @@ createUploadConfig().provider("s3Compatible",{
 
 ### .defaults()
 
-Set default file constraints and options:
+Settings for every route, unless the route sets its own:
 
 ```typescript
-.defaults({
-  maxFileSize: '10MB',
-  allowedFileTypes: ['image/*', 'application/pdf', 'text/*'],
-  acl: 'public-read', // or 'private'
-  metadata: {
-    uploadedBy: 'system',
-    environment: process.env.NODE_ENV,
-  },
-})
+createUploadConfig()
+  .provider("aws", () => ({ /* options */ }))
+  .defaults({
+    maxFileSize: '10MB',                              // routes without .maxSize()
+    allowedFileTypes: ['image/*', 'application/pdf'], // routes without .accept()
+    metadata: { app: 'crm' },                         // middleware's result wins
+    acl: 'private',                                   // overrides the provider's acl
+  })
 ```
+
+The limits are checked when an upload is signed and again on the stored object
+when it completes. `upload.image()` already limits a route to images, so
+`allowedFileTypes` doesn't apply to it.
+
+Providers without per-object ACLs (R2, MinIO, GCS, Neon) ignore `acl` and log a
+warning. See [CORS & ACL](/docs/guides/security/cors-and-acl#understanding-acls).
+
+<Callout type="warn">
+  Up to version 0.8.0 only `acl` had any effect. On those versions, set limits
+  on each route.
+</Callout>
 
 ### .paths()
 
 Set the folder every key lives under:
 
 ```typescript
-.paths({ prefix: 'uploads' })
+createUploadConfig()
+  .provider("aws", () => ({ /* options */ }))
+  .paths({ prefix: 'uploads' })
 ```
 
 Routes nest below it and choose their own folder and naming, with typed
 metadata:
 
 ```typescript
-s3.image()
+upload.image()
   .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
   .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: 'unique' })
 // → uploads/users/42/avatar-k3x9m2a7qp.png
@@ -190,67 +203,80 @@ The global `.paths()` also takes `generateKey: (file, metadata) => string`,
 returning the part of the key below the prefixes for routes that do not set
 `name`. See [Path Configuration](/docs/api/configuration/path-configuration).
 
-### .security()
+### .debug()
 
-Configure security and access control:
+Log what pushduck does and include full error details in responses. Keep it off
+in production:
 
 ```typescript
-.security({
-  requireAuth: true,
-  allowedOrigins: [
-    'http://localhost:3000',
-    'https://your-domain.com',
-  ],
-  rateLimiting: {
-    maxUploads: 10,
-    windowMs: 60000, // 1 minute
-  },
-})
+createUploadConfig()
+  .provider("aws", () => ({ /* options */ }))
+  .debug(process.env.NODE_ENV === 'development')
 ```
+
+### .errorFormatter()
+
+Change an error response before it is sent, or report it:
+
+```typescript
+createUploadConfig()
+  .provider("aws", () => ({ /* options */ }))
+  .errorFormatter(({ error, problem }) => {
+    if (!error.isClientError) reportError(error)
+    return problem
+  })
+```
+
+### .maxRequestBodyBytes()
+
+Limit the size of a request to the upload route, which carries file names and
+client metadata, not file contents. The default is 100 KB.
 
 ### .hooks()
 
-Add lifecycle hooks for upload events:
+Run code for every route. Each hook runs before the route's own `.onStart()`,
+`.onComplete()` or `.onError()`, with the same context:
 
 ```typescript
-.hooks({
-  onUploadStart: async ({ file, metadata }) => {
-    console.log(`Upload started: ${file.name}`)
-    // Log to analytics, validate user, etc.
-  },
-  
-  onUploadComplete: async ({ file, url, metadata }) => {
-    console.log(`✅ Upload completed: ${file.name} -> ${url}`)
-    
-    // Save to database
-    await db.files.create({
-      filename: file.name,
-      url,
-      userId: metadata.userId,
-      size: file.size,
-    })
-    
-    // Send notifications
-    await notificationService.send({
-      type: 'upload_complete',
-      userId: metadata.userId,
-      filename: file.name,
-    })
-  },
-  
-  onUploadError: async ({ file, error, metadata }) => {
-    console.error(`❌ Upload failed: ${file.name}`, error)
-    
-    // Log to error tracking service
-    await errorService.log({
-      operation: 'file_upload',
-      error: error.message,
-      userId: metadata.userId,
-      filename: file.name,
-    })
-  },
-})
+createUploadConfig()
+  .provider("aws", () => ({ /* options */ }))
+  .hooks({
+    onUploadComplete: async ({ file, storagePath }) => {
+      console.log(`Stored ${file.name} at ${storagePath}`)
+    },
+    onUploadError: async ({ file, error }) => {
+      console.error(`${file.name} failed:`, error)
+    },
+  })
 ```
+
+### .security()
+
+```typescript
+createUploadConfig()
+  .provider("aws", () => ({ /* options */ }))
+  .security({
+    requireAuth: true,
+    allowedOrigins: ['https://admin.example.com', 'https://*.preview.example.com'],
+  })
+```
+
+- **`requireAuth`** makes `createRouter()` throw if a route has no
+  `.middleware()`, so a route can't be left open by forgetting one. The
+  middleware still does the authenticating: see
+  [Authentication](/docs/guides/security/authentication).
+- **`allowedOrigins`** answers browser requests from other sites with a 403. The
+  app's own origin always passes, and so do requests with no `Origin` header,
+  which only browsers send. This is about the upload endpoint; which sites may
+  send bytes to the bucket is a
+  [CORS rule on the bucket](/docs/guides/security/cors-and-acl#cors-configuration).
+
+For rate limits, count in `.middleware()` or `.onStart()`: see
+[Rate limiting](/docs/recipes/rate-limiting).
+
+<Callout type="warn">
+  Up to version 0.8.0, `.hooks()` and `.security()` had no effect.
+</Callout>
 
 ## Complete Example
 
@@ -258,61 +284,52 @@ Add lifecycle hooks for upload events:
 // lib/upload.ts
 import { createUploadConfig } from 'pushduck/server'
 
-const { storage, s3, config } = createUploadConfig()
-  .provider("cloudflareR2",{
+export const { storage, upload } = createUploadConfig()
+  .provider("aws", () => ({
+    region: process.env.AWS_REGION,
+    bucket: process.env.AWS_S3_BUCKET,
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-    region: 'auto',
-    endpoint: process.env.AWS_ENDPOINT_URL,
-    bucket: process.env.S3_BUCKET_NAME,
-    accountId: process.env.R2_ACCOUNT_ID,
-  })
-  .defaults({
-    maxFileSize: '10MB',
-    acl: 'public-read',
-  })
+  }))
+  .defaults({ acl: 'private' })
   .paths({ prefix: 'uploads' })
-  .security({
-    allowedOrigins: [
-      'http://localhost:3000',
-      'https://your-domain.com',
-    ],
-    rateLimiting: {
-      maxUploads: 20,
-      windowMs: 60000,
-    },
-  })
-  .hooks({
-    onUploadComplete: async ({ file, url, metadata }) => {
+  .build()
+
+export const router = upload.createRouter({
+  documents: upload
+    .file()
+    .maxSize('10MB')
+    .accept(['image/*', 'application/pdf'])
+    .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
+    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: 'unique' })
+    .onComplete(async ({ file, storagePath, metadata }) => {
       // Save to your database
       await saveFileRecord({
         filename: file.name,
-        url,
+        key: storagePath,
         userId: metadata.userId,
         uploadedAt: new Date(),
       })
-    },
-  })
-  .build()
-
-export { storage, s3 }
+    }),
+})
 ```
 
 ## Environment Variables
 
-The configuration automatically reads from environment variables:
+pushduck does not read environment variables itself. These are the names the examples on this page pass to `.provider()`:
 
 ```bash
 # .env.local
 
 # Cloudflare R2
-AWS_ACCESS_KEY_ID=your_access_key
-AWS_SECRET_ACCESS_KEY=your_secret_key
-AWS_ENDPOINT_URL=https://your-account-id.r2.cloudflarestorage.com
-S3_BUCKET_NAME=your-bucket
 R2_ACCOUNT_ID=your-account-id
+R2_ACCESS_KEY_ID=your_access_key
+R2_SECRET_ACCESS_KEY=your_secret_key
+R2_BUCKET=your-bucket
 
 # AWS S3 (alternative)
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_SECRET_ACCESS_KEY=your_secret_key
 AWS_REGION=us-east-1
 AWS_S3_BUCKET=your-s3-bucket
 
@@ -331,8 +348,7 @@ NEON_STORAGE_BUCKET=your-bucket
 S3_CUSTOM_DOMAIN=https://cdn.yourdomain.com
 DO_SPACES_CUSTOM_DOMAIN=https://cdn.yourdomain.com
 MINIO_CUSTOM_DOMAIN=https://uploads.yourdomain.com
-GCS_CUSTOM_DOMAIN=https://storage.yourdomain.com
-CLOUDFLARE_R2_CUSTOM_DOMAIN=https://uploads.yourdomain.com
+R2_CUSTOM_DOMAIN=https://uploads.yourdomain.com
 ```
 
 ## Custom Domain Configuration
@@ -348,13 +364,13 @@ When `customDomain` is configured, public URLs will use your custom domain inste
 
 ```typescript
 // Without custom domain
-file.url = "https://bucket.s3.region.amazonaws.com/path/file.jpg"
+file.publicUrl // "https://bucket.s3.region.amazonaws.com/path/file.jpg"
 
 // With custom domain
-file.url = "https://cdn.yourdomain.com/path/file.jpg"
+file.publicUrl // "https://cdn.yourdomain.com/path/file.jpg"
 ```
 
-**Note**: Internal operations (upload, delete) still use the storage provider's endpoints. Only public URLs are affected by the custom domain.
+**Note**: Internal operations (upload, delete) still use the storage provider's endpoints. Presigned URLs do too, because a custom domain cannot verify their signature. Only public URLs are affected by the custom domain.
 
 ### Accepted forms
 
@@ -383,12 +399,12 @@ After successful upload completion, clients receive file objects with both perma
 ```typescript
 // Client-side usage
 const { uploadFiles } = useUploadRoute('fileUpload', {
-  onSuccess: (results) => {
+  onComplete: (results) => {
     results.forEach(file => {
       console.log('File:', file.name);
-      console.log('Public URL:', file.url);           // Permanent access
+      console.log('Storage path:', file.storagePath);  // Key in the bucket
+      console.log('Public URL:', file.publicUrl);      // Permanent, if the bucket is public
       console.log('Download URL:', file.presignedUrl); // Temporary access (1 hour)
-      console.log('S3 Key:', file.key);               // Object key/path
     });
   }
 });
@@ -396,14 +412,11 @@ const { uploadFiles } = useUploadRoute('fileUpload', {
 
 ### URL Types
 
-- **`url`** - Permanent URL for public file access, CDN caching, and embedding
-- **`presignedUrl`** - Temporary download URL (expires in 1 hour) for secure access
-- **`key`** - S3 object key/path for direct storage operations
+- **`storagePath`** - The object's key. Save this in your database and use it with the storage API
+- **`publicUrl`** - Permanent URL. It works only if the bucket (or the object's ACL) allows public reads
+- **`presignedUrl`** - Temporary download URL (expires in 1 hour), for private files
 
-Use the appropriate URL based on your access requirements:
-- Public files: Use `url` for permanent access
-- Private files: Use `presignedUrl` for time-limited access
-- File operations: Use `key` with storage API
+`url` and `key` are deprecated names for `publicUrl` and `storagePath`.
 
 ## Type Definitions
 
@@ -411,10 +424,7 @@ Use the appropriate URL based on your access requirements:
 interface UploadConfig {
   provider: ProviderConfig
   defaults?: {
-    maxFileSize?: string | number
-    allowedFileTypes?: string[]
-    acl?: 'public-read' | 'private'
-    metadata?: Record<string, any>
+    acl?: S3AclValue // 'private', 'public-read', ...
   }
   paths?: {
     prefix?: string
@@ -423,26 +433,12 @@ interface UploadConfig {
       metadata: any
     ) => string
   }
-  security?: {
-    requireAuth?: boolean
-    allowedOrigins?: string[]
-    rateLimiting?: {
-      maxUploads?: number
-      windowMs?: number
-    }
-  }
-  hooks?: {
-    onUploadStart?: (ctx: { file: any; metadata: any }) => Promise<void> | void
-    onUploadComplete?: (ctx: {
-      file: any
-      url: string          // Permanent file URL
-      metadata: any
-    }) => Promise<void> | void
-    onUploadError?: (ctx: {
-      file: any
-      error: Error
-      metadata: any
-    }) => Promise<void> | void
-  }
+  debug?: boolean
+  maxRequestBodyBytes?: number // default 102400
+  errorFormatter?: (context: {
+    error: UploadError
+    problem: ProblemDetails
+    request: Request
+  }) => ProblemDetails | undefined
 }
-``` 
+```

@@ -36,7 +36,7 @@ The `upload.ts` file initializes the configuration and returns configured instan
 import { createUploadConfig } from "pushduck/server";
 
 // Initialize and get configured instances
-const { s3, config } = createUploadConfig()
+const { upload, config } = createUploadConfig()
   .provider("cloudflareR2", {
     // Provider auto-detected from env vars
     accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
@@ -49,7 +49,7 @@ const { s3, config } = createUploadConfig()
   .build();
 
 // Export the configured instances
-export { s3 }; 
+export { upload }; 
 ```
 
 ### 3. API Route (`app/api/s3-upload/route.ts`)
@@ -57,11 +57,11 @@ export { s3 };
 The API route imports the pre-configured instances:
 
 ```typescript
-import { s3 } from "../../../upload";
+import { upload } from "../../../upload";
 
-const s3Router = s3.createRouter({
-  imageUpload: s3.image().maxFileSize("5MB").accept(["image/jpeg", "image/png"]),
-  documentUpload: s3.file().maxFileSize("10MB").accept(["application/pdf"]),
+const s3Router = upload.createRouter({
+  imageUpload: upload.image().maxSize("5MB").accept(["image/jpeg", "image/png"]),
+  documentUpload: upload.file().maxSize("10MB").accept(["application/pdf"]),
 });
 
 // Uses the configuration from upload.ts automatically!
@@ -82,7 +82,7 @@ Change providers by updating environment variables or the config:
 
 ```typescript
 // Explicit provider configuration
-const { s3 } = createUploadConfig()
+const { upload } = createUploadConfig()
     .cloudflareR2() // or .aws(), .digitalOceanSpaces(), .minio()
     .defaults({ maxFileSize: "10MB" })
     .build()

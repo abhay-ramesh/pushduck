@@ -12,10 +12,10 @@ import { File, Folder, Files } from "fumadocs-ui/components/files";
 
 ## Using pushduck with Nitro/H3
 
-Nitro is a universal web server framework that powers Nuxt.js, built on top of H3 (HTTP framework). It uses Web Standards APIs and provides excellent performance with universal deployment. Since Nitro/H3 uses standard `Request`/`Response` objects, pushduck handlers work directly without any adapters!
+Nitro is a universal web server framework that powers Nuxt.js, built on top of H3 (HTTP framework). It uses Web Standards APIs and provides excellent performance with universal deployment. pushduck handlers take a Web `Request`, and h3's `toWebRequest(event)` gives you one, so no adapter is needed.
 
 <Callout type="info">
-  **Web Standards Native**: Nitro/H3 uses Web Standard `Request`/`Response` objects, making pushduck integration straightforward with zero overhead and universal deployment capabilities.
+  **Pass a Web `Request`**: `event.node.req` is Node's request object, which pushduck cannot read. On h3 v1, which Nitro 2 uses, convert with `toWebRequest(event)`. On h3 v2, `event.req` already is a Web `Request`.
 </Callout>
 
 ## Quick Setup
@@ -54,20 +54,19 @@ Nitro is a universal web server framework that powers Nuxt.js, built on top of H
     ```typescript title="lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    export const { upload, storage } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: process.env.AWS_ENDPOINT_URL!,
         bucket: process.env.S3_BUCKET_NAME!,
         accountId: process.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -82,7 +81,7 @@ Nitro is a universal web server framework that powers Nuxt.js, built on top of H
 
     // Direct usage - no adapter needed!
     export default defineEventHandler(async (event) => {
-      return uploadRouter.handler(event.node.req);
+      return uploadRouter.handler(toWebRequest(event));
     });
     ```
   </Step>
@@ -97,7 +96,7 @@ import { uploadRouter } from '~/lib/upload';
 
 // Method 1: Combined handler (recommended)
 export default defineEventHandler(async (event) => {
-  return uploadRouter.handler(event.node.req);
+  return uploadRouter.handler(toWebRequest(event));
 });
 
 // Method 2: Method-specific handlers
@@ -105,11 +104,11 @@ export default defineEventHandler(async (event) => {
   const method = getMethod(event);
   
   if (method === 'GET') {
-    return uploadRouter.handlers.GET(event.node.req);
+    return uploadRouter.handlers.GET(toWebRequest(event));
   }
   
   if (method === 'POST') {
-    return uploadRouter.handlers.POST(event.node.req);
+    return uploadRouter.handlers.POST(toWebRequest(event));
   }
   
   throw createError({
@@ -127,6 +126,7 @@ import {
   defineEventHandler, 
   getMethod, 
   setHeader, 
+  toWebRequest, 
   createError 
 } from 'h3';
 
@@ -142,7 +142,7 @@ export default defineEventHandler(async (event) => {
   }
   
   try {
-    return await uploadRouter.handler(event.node.req);
+    return await uploadRouter.handler(toWebRequest(event));
   } catch (error) {
     throw createError({
       statusCode: 500,
@@ -158,14 +158,12 @@ export default defineEventHandler(async (event) => {
 ### Authentication with H3
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
-import { getCookie } from 'h3';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 
-const { s3, createS3Router } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
@@ -173,22 +171,22 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Private uploads with session authentication
-  privateUpload: s3
+  privateUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
-      const cookies = req.headers.cookie;
+      const cookies = req.headers.get('cookie');
       const sessionId = parseCookie(cookies)?.sessionId;
       
       if (!sessionId) {
-        throw new Error('Authentication required');
+        throw new UploadError('UNAUTHORIZED', 'Authentication required');
       }
       
       const user = await getUserFromSession(sessionId);
       if (!user) {
-        throw new Error('Invalid session');
+        throw new UploadError('UNAUTHORIZED', 'Invalid session');
       }
       
       return {
@@ -199,9 +197,9 @@ export const uploadRouter = createS3Router({
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no auth)
-  publicUpload: s3
+  publicUpload: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     // No middleware = public access
     .paths({ prefix: "public", name: "unique" })
 });
@@ -209,7 +207,7 @@ export const uploadRouter = createS3Router({
 export type AppUploadRouter = typeof uploadRouter;
 
 // Helper functions
-function parseCookie(cookieString: string | undefined) {
+function parseCookie(cookieString: string | null) {
   if (!cookieString) return {};
   return Object.fromEntries(
     cookieString.split('; ').map(c => {
@@ -251,14 +249,14 @@ export default defineNitroConfig({
 ### Server Entry Point
 
 ```typescript title="server/index.ts"
-import { createApp, toNodeListener } from 'h3';
+import { createApp, defineEventHandler, toNodeListener, toWebRequest } from 'h3';
 import { uploadRouter } from './lib/upload';
 
 const app = createApp();
 
 // Upload routes
-app.use('/api/upload/**', defineEventHandler(async (event) => {
-  return uploadRouter.handler(event.node.req);
+app.use('/api/upload', defineEventHandler(async (event) => {
+  return uploadRouter.handler(toWebRequest(event));
 }));
 
 // Health check
@@ -369,9 +367,11 @@ await engine.upload(files, { albumId: "vacation-2026", visibility: "private" });
 
 ```typescript title="routes/api/files.get.ts"
 import { defineEventHandler, getQuery, createError } from 'h3';
+import { storage } from '~/lib/upload';
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event);
+  // In a real app, take the user from the session, not the query string
   const userId = query.userId as string;
   
   if (!userId) {
@@ -385,17 +385,26 @@ export default defineEventHandler(async (event) => {
   const files = await getFilesForUser(userId);
   
   return {
-    files: files.map(file => ({
+    files: await Promise.all(files.map(async (file) => ({
       id: file.id,
       name: file.name,
-      url: file.url,
+      // Store `storagePath` and sign on read: a presigned URL expires
+      url: await storage.download.presignedUrl(file.storagePath, 3600),
       size: file.size,
       uploadedAt: file.createdAt,
-    })),
+    }))),
   };
 });
 
-async function getFilesForUser(userId: string) {
+interface StoredFile {
+  id: string;
+  name: string;
+  storagePath: string;
+  size: number;
+  createdAt: Date;
+}
+
+async function getFilesForUser(userId: string): Promise<StoredFile[]> {
   // Implement your database query logic
   return [];
 }
@@ -467,7 +476,7 @@ async function getFilesForUser(userId: string) {
     const engine = createUploadEngine({
       endpoint: '/api/upload',
       route: 'imageUpload',
-      onSuccess: (files) => {
+      onComplete: (files) => {
         console.log('Files uploaded:', files);
         loadFiles(); // Refresh file list
       },
@@ -535,11 +544,12 @@ async function getFilesForUser(userId: string) {
 ## Environment Variables
 
 ```bash title=".env"
-# AWS Configuration
-AWS_REGION=us-east-1
+# Cloudflare R2
 AWS_ACCESS_KEY_ID=your_access_key
 AWS_SECRET_ACCESS_KEY=your_secret_key
-AWS_S3_BUCKET=your-bucket-name
+AWS_ENDPOINT_URL=https://your-account-id.r2.cloudflarestorage.com
+S3_BUCKET_NAME=your-bucket-name
+R2_ACCOUNT_ID=your-account-id
 
 # Nitro
 NITRO_PORT=3000
@@ -583,95 +593,6 @@ export default async (nitroApp) => {
 };
 ```
 
-## Real-Time Upload Progress
-
-```html title="public/advanced-upload.html"
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Advanced Upload</title>
-</head>
-<body>
-  <div class="upload-container">
-    <input type="file" id="fileInput" multiple />
-    <div id="progressContainer" style="display: none;">
-      <div id="progressBar"></div>
-      <p id="progressText">0% uploaded</p>
-    </div>
-  </div>
-
-  <script>
-    const fileInput = document.getElementById('fileInput');
-    const progressContainer = document.getElementById('progressContainer');
-    const progressBar = document.getElementById('progressBar');
-    const progressText = document.getElementById('progressText');
-    
-    fileInput.addEventListener('change', async (event) => {
-      const files = event.target.files;
-      
-      if (!files || files.length === 0) return;
-      
-      progressContainer.style.display = 'block';
-      
-      try {
-        // Simulate upload progress
-        for (let i = 0; i <= 100; i += 10) {
-          progressBar.style.width = `${i}%`;
-          progressText.textContent = `${i}% uploaded`;
-          await new Promise(resolve => setTimeout(resolve, 100));
-        }
-        
-        alert('Upload completed!');
-      } catch (error) {
-        console.error('Upload failed:', error);
-        alert('Upload failed!');
-      } finally {
-        progressContainer.style.display = 'none';
-        progressBar.style.width = '0%';
-      }
-    });
-  </script>
-  
-  <style>
-    .upload-container {
-      max-width: 400px;
-      margin: 0 auto;
-      padding: 20px;
-    }
-    
-    #fileInput {
-      width: 100%;
-      padding: 12px;
-      border: 2px dashed #ccc;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    
-    #progressContainer {
-      margin-top: 16px;
-    }
-    
-    #progressBar {
-      height: 8px;
-      background-color: #4CAF50;
-      border-radius: 4px;
-      transition: width 0.3s ease;
-      width: 0%;
-    }
-    
-    #progressText {
-      text-align: center;
-      margin-top: 8px;
-      font-size: 14px;
-      color: #666;
-    }
-  </style>
-</body>
-</html>
-```
-
 ## Troubleshooting
 
 <Callout type="warn">
@@ -685,19 +606,20 @@ export default async (nitroApp) => {
 
 ### Debug Mode
 
-Enable debug logging:
+Turn on debug logging in the config:
 
 ```typescript title="lib/upload.ts"
-export const uploadRouter = createS3Router({
-  // ... routes
-}).middleware(async ({ req, file }) => {
-  if (process.env.NODE_ENV === "development") {
-    console.log("Upload request:", req.url);
-    console.log("File:", file.name, file.size);
-  }
-  return {};
-});
+export const { upload, storage } = createUploadConfig()
+  .provider("cloudflareR2", {
+    // ... your options
+  })
+  .debug(process.env.NODE_ENV === "development")
+  .build();
 ```
+
+Debug mode also puts internal error details in responses, so keep it off in
+production. To log each request yourself, do it in a route's `.middleware()`,
+which receives `req` and `file`.
 
 ### Nitro Configuration
 

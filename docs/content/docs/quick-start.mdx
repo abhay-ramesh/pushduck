@@ -48,7 +48,7 @@ const { upload } = createUploadConfig()
   .build();
 
 const router = upload.createRouter({
-  imageUpload: upload.image().maxFileSize('5MB'),
+  imageUpload: upload.image().maxSize('5MB'),
 });
 
 export const { GET, POST } = router.handlers;
@@ -135,10 +135,10 @@ const { upload } = createUploadConfig()
 
 const router = upload.createRouter({
   imageUpload: upload.image()
-    .maxFileSize('5MB')
+    .maxSize('5MB')
     .middleware(async ({ req }) => {
       const user = await getUser(req);
-      if (!user) throw new Error('Unauthorized');
+      if (!user) throw new UploadError('UNAUTHORIZED', 'Unauthorized');
       return { userId: user.id };
     })
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),

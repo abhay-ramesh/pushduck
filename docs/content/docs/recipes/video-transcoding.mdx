@@ -23,12 +23,16 @@ becomes 720p before a byte is uploaded. Costs you nothing in server compute.
 ```typescript
 "use client";
 
-import { upload } from "@/lib/upload-client";
+import { uploadFiles } from "pushduck/client";
 
 async function handleFiles(files: File[]) {
   // Your transcoder of choice — Mediabunny and ffmpeg.wasm both run in-browser.
   const prepared = await Promise.all(files.map((file) => transcode(file)));
-  await upload.videoUpload().uploadFiles(prepared);
+  await uploadFiles({
+    files: prepared,
+    route: "videoUpload",
+    endpoint: "/api/upload",
+  });
 }
 ```
 
@@ -49,25 +53,27 @@ the work.
 // app/api/upload/route.ts
 import { createUploadConfig } from "pushduck/server";
 
-const { s3 } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("aws", {
-    bucket: process.env.AWS_BUCKET_NAME!,
+    bucket: process.env.S3_BUCKET!,
     region: process.env.AWS_REGION!,
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
   })
   .build();
 
-const router = s3.createRouter({
-  videoUpload: s3
+const router = upload.createRouter({
+  videoUpload: upload
     .file()
     .accept(["video/*"])
-    .maxFileSize("500MB")
+    .maxSize("500MB")
     .middleware(async ({ req }) => {
       const user = await authenticate(req);
       return { userId: user.id };
     })
-    .onUploadComplete(async ({ key, metadata }) => {
+    .onComplete(async ({ storagePath, metadata }) => {
       // Hand off and return immediately. Do not transcode here.
-      await queue.enqueue("transcode", { key, userId: metadata.userId });
+      await queue.enqueue("transcode", { key: storagePath, userId: metadata.userId });
     }),
 });
 
@@ -75,7 +81,7 @@ export const { GET, POST } = router.handlers;
 ```
 
 <Callout type="warn">
-  `onUploadComplete` runs inline with the client's completion request. Enqueue
+  `onComplete` runs inline with the client's completion request. Enqueue
   the job and return. Transcoding inside the hook holds the request open for
   minutes and will fail on any serverless timeout.
 </Callout>
@@ -148,7 +154,7 @@ function renditionKey(key: string, height: number) {
 
 Note the worker mints its own download URL with the TTL *it* needs, rather than
 relying on the one returned at completion. That is the pattern to copy: persist
-the `key`, mint URLs on demand.
+`storagePath`, mint URLs on demand.
 
 <Callout type="warn">
   Everything above assumes an `ffmpeg` binary on `PATH` in whatever runs your
@@ -162,9 +168,11 @@ If video is central to your product, a managed pipeline will beat anything you
 assemble. The hook is identical — you're enqueuing to someone else's queue.
 
 ```typescript
-.onUploadComplete(async ({ key }) => {
+.onComplete(async ({ storagePath }) => {
+  if (!storagePath) return;
+
   await mux.video.assets.create({
-    inputs: [{ url: await storage.download.presignedUrl(key, 3600) }],
+    inputs: [{ url: await storage.download.presignedUrl(storagePath, 3600) }],
     playback_policy: ["signed"],
   });
 })

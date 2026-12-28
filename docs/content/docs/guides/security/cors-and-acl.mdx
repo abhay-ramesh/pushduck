@@ -148,26 +148,35 @@ ACLs are permission sets that determine:
 
 ### Common ACL Types
 
-#### Public Access Levels
+#### Canned ACLs
+
+pushduck sends a canned ACL, one of these names, with each upload:
 
 - **`public-read`**: Anyone can download the file
 - **`public-read-write`**: Anyone can download and upload
 - **`private`**: Only bucket owner has access
 - **`authenticated-read`**: Only authenticated users can read
 
-#### AWS S3 ACL Examples
+#### Setting the ACL
+
+Set it on the provider, or in `.defaults()`, which takes precedence. It applies
+to every file uploaded with that config:
 
 ```typescript
-// Using PushDuck with S3 ACLs
-const uploadConfig = createUploadConfig({
-  provider: s3({
-    bucket: "my-bucket",
-    region: "us-east-1",
-    acl: "public-read" // File will be publicly accessible
-  }),
-  // ... other config
-});
+import { createUploadConfig } from "pushduck/server";
+
+const { upload } = createUploadConfig()
+  .provider("aws", () => ({
+    bucket: process.env.S3_BUCKET_NAME,
+    region: process.env.AWS_REGION,
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    acl: "public-read", // Files will be publicly accessible
+  }))
+  .build();
 ```
+
+Without it, uploads to providers that take ACLs are `private`.
 
 ### Provider-Specific ACL Differences
 
@@ -182,73 +191,46 @@ const uploadConfig = createUploadConfig({
 On providers marked "No", pushduck never sends `x-amz-acl` (they reject it) and
 logs a warning when `acl` is set, either as a provider option or in
 `.defaults()`. Objects get the bucket's access settings. Set `customDomain` to
-the bucket's public URL so `file.url` points at it.
+the bucket's public URL so `file.publicUrl` points at it.
 
 #### AWS S3
-- **Full ACL Support**: Comprehensive ACL system
-- **Canned ACLs**: Predefined permission sets
-- **Custom ACLs**: Granular user/group permissions
-- **Bucket Policies**: Override ACL settings
-
-```typescript
-// S3 supports traditional ACLs
-const s3Config = s3({
-  bucket: "my-bucket",
-  acl: "public-read", // ✅ Supported
-  // Custom ACL with specific permissions
-  customAcl: {
-    Owner: { ID: "owner-id", DisplayName: "Owner" },
-    Grants: [
-      {
-        Grantee: { Type: "Group", URI: "http://acs.amazonaws.com/groups/global/AllUsers" },
-        Permission: "READ"
-      }
-    ]
-  }
-});
-```
+- **Canned ACLs**: `acl` takes any S3 canned ACL name
+- **No custom grants**: pushduck does not set per-user or per-group grants. Use a bucket policy for those
+- **ACLs may be disabled**: New buckets have ACLs turned off (Object Ownership is "Bucket owner enforced") and reject `public-read`. Turn ACLs on for the bucket, or make files public with a bucket policy instead
 
 #### Cloudflare R2
-- **Limited ACL Support**: Basic public/private only
-- **No Canned ACLs**: Doesn't support AWS-style ACL names
-- **Bucket-Level Permissions**: Access controlled at bucket level
+- **No ACLs**: Access is set on the whole bucket
+- **Public files**: Connect a custom domain or enable the r2.dev URL, then set `customDomain`
 
 ```typescript
-// R2 has limited ACL support
-const r2Config = cloudflareR2({
-  bucket: "my-bucket",
-  // ❌ acl: "public-read" // Not supported
-  // Access controlled via Cloudflare dashboard or API
-});
+createUploadConfig().provider("cloudflareR2", () => ({
+  accountId: process.env.R2_ACCOUNT_ID,
+  accessKeyId: process.env.R2_ACCESS_KEY_ID,
+  secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+  bucket: process.env.R2_BUCKET,
+  customDomain: "https://files.example.com", // The bucket's public URL
+}));
 ```
 
 #### DigitalOcean Spaces
-- **S3-Compatible ACLs**: Supports most S3 ACL types
-- **Public/Private Toggle**: Simple public access control
-- **CDN Integration**: Automatic CDN for public files
+- **Canned ACLs**: `private` and `public-read`
 
 ```typescript
-// Spaces supports basic S3 ACLs
-const spacesConfig = digitalOceanSpaces({
+createUploadConfig().provider("digitalOceanSpaces", () => ({
+  region: "nyc3",
   bucket: "my-space",
-  acl: "public-read", // ✅ Supported
-  region: "nyc3"
-});
+  accessKeyId: process.env.DO_SPACES_ACCESS_KEY_ID,
+  secretAccessKey: process.env.DO_SPACES_SECRET_ACCESS_KEY,
+  acl: "public-read",
+}));
 ```
 
 #### MinIO (Self-Hosted)
 - **Policy-Based**: Uses bucket policies instead of ACLs
-- **No Traditional ACLs**: Custom permission system
-- **IAM Integration**: Role-based access control
 
-```typescript
-// MinIO uses policies, not ACLs
-const minioConfig = minio({
-  endpoint: "https://minio.yourdomain.com",
-  bucket: "my-bucket",
-  // ❌ acl: "public-read" // Not supported
-  // Access controlled via MinIO policies
-});
+```bash
+# Let anyone download from the bucket
+mc anonymous set download myminio/my-bucket
 ```
 
 ### ACL Best Practices
@@ -263,33 +245,39 @@ const minioConfig = minio({
 #### Implementation Strategy
 
 ```typescript
-// Environment-based ACL configuration
-const getAcl = () => {
-  if (process.env.NODE_ENV === 'development') {
-    return 'public-read'; // Easy testing
-  }
-  
-  if (process.env.FILE_TYPE === 'profile-images') {
-    return 'public-read'; // Profile images need public access
-  }
-  
-  return 'private'; // Default to private
-};
+import { createUploadConfig } from "pushduck/server";
 
-const uploadConfig = createUploadConfig({
-  provider: s3({
-    bucket: process.env.S3_BUCKET!,
-    acl: getAcl()
-  })
+const provider = () => ({
+  bucket: process.env.S3_BUCKET_NAME,
+  region: process.env.AWS_REGION,
+  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
 });
+
+// Invoices, documents: read them with presigned URLs
+export const privateFiles = createUploadConfig()
+  .provider("aws", provider)
+  .defaults({ acl: "private" })
+  .paths({ prefix: "private" })
+  .build();
+
+// Avatars, product images: read them at publicUrl
+export const publicFiles = createUploadConfig()
+  .provider("aws", provider)
+  .defaults({ acl: "public-read" })
+  .paths({ prefix: "public" })
+  .build();
 ```
+
+The ACL belongs to the config, not the route. To mix public and private files,
+build two configs and give each its own router.
 
 ## Provider-Specific Considerations
 
 ### AWS S3
-- **Bucket Policies Override ACLs**: Bucket policies take precedence
+- **Bucket Policies and ACLs**: Either can grant access. An explicit deny in a bucket policy wins
 - **Block Public Access**: May prevent ACL-based public access
-- **IAM Permissions**: Required for ACL operations
+- **IAM Permissions**: Uploading with an ACL needs `s3:PutObjectAcl`
 
 ### Cloudflare R2
 - **Dashboard Configuration**: Set public access via Cloudflare dashboard
@@ -328,35 +316,35 @@ The rule that serves your origin does not expose `ETag`, which multipart uploads
 
 **Solution:**
 1. Check if bucket has "Block Public Access" enabled
-2. Verify ACL permissions match requirements
+2. Check that `acl` is `public-read`, or that a bucket policy allows public reads
 3. Review bucket policies for conflicts
 
 #### Symptom: ACL settings ignored
 
 **Solution:**
-1. Provider may not support ACLs (R2, MinIO)
-2. Bucket policies may override ACL settings
-3. Check IAM permissions for ACL operations
+1. Provider may not support ACLs (R2, MinIO, GCS, Neon). `acl` is ignored and a warning is logged
+2. `.defaults({ acl })` takes precedence over the provider's `acl`
+3. A bucket policy may deny access
 
 ### Mixed Issues
 
 #### Symptom: Uploads succeed but files have wrong permissions
 
 **Solution:**
+
+Files that should be public can be checked as they arrive:
+
 ```typescript
-// Ensure ACL is set correctly for your provider
-const config = createUploadConfig({
-  provider: s3({
-    bucket: "my-bucket",
-    acl: "public-read", // Only for S3-compatible providers
-  }),
-  onUploadComplete: async ({ file, url }) => {
+const router = upload.createRouter({
+  publicImages: upload.image().onComplete(async ({ publicUrl }) => {
+    if (!publicUrl) return;
+
     // Verify file accessibility
-    const response = await fetch(url, { method: 'HEAD' });
+    const response = await fetch(publicUrl, { method: "HEAD" });
     if (!response.ok) {
-      console.error('File not publicly accessible:', response.status);
+      console.error("File not publicly accessible:", response.status);
     }
-  }
+  }),
 });
 ```
 
@@ -375,7 +363,6 @@ const config = createUploadConfig({
 |---------|---------|---------------|---------------------|-------|
 | Bucket CORS (`PutBucketCors`) | ✅ Yes | ✅ Yes (admin token) | ✅ Yes | ❌ Server-wide only |
 | Canned ACLs | ✅ Yes | ❌ No | ✅ Limited | ❌ No |
-| Custom ACLs | ✅ Yes | ❌ No | ❌ No | ❌ No |
 | Bucket Policies | ✅ Yes | ✅ Yes | ❌ No | ✅ Yes |
 | Public Access | ✅ Yes | ✅ Dashboard | ✅ Yes | ✅ Policies |
 

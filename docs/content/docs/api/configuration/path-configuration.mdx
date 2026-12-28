@@ -20,10 +20,10 @@ every segment and refuses anything that would escape its folder, so a route
 never has to sanitise a filename or invent a random id itself.
 
 ```typescript title="app/api/upload/route.ts"
-const router = s3.createRouter({
-  avatar: s3
+const router = upload.createRouter({
+  avatar: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     .middleware(async ({ req }) => {
       const user = await requireUser(req);
       return { userId: user.id };
@@ -92,7 +92,7 @@ prefix.
 A prefix every route shares, set once on the config:
 
 ```typescript title="lib/upload.ts"
-const { s3 } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("cloudflareR2", { /* ... */ })
   .paths({ prefix: "uploads" })
   .build();

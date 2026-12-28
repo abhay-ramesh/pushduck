@@ -14,7 +14,7 @@
 #   3. extracts every ```typescript / ```tsx block from the recipe docs
 #   4. compiles each block as its own module under strict mode
 #
-# `s3` and `storage` are declared with the real exported pushduck types, so
+# `upload` and `storage` are declared with the real exported pushduck types, so
 # recipe usage of the library API is checked for real. Only application-level
 # things a reader supplies (their db, queue, redis, auth) are stubbed.
 #
@@ -80,13 +80,13 @@ import { createUploadClient } from "pushduck/client";
 export const upload = createUploadClient<any>({ endpoint: "/api/upload" });
 TS
 
-# `s3` and `storage` use the real exported types. Everything else is an
+# `upload` and `storage` use the real exported types. Everything else is an
 # application concern the reader supplies, typed as the recipe prose implies.
 cat > globals.d.ts <<'TS'
 import type { StorageInstance, UploadInitResult } from "pushduck/server";
 
 declare global {
-  const s3: UploadInitResult["s3"];
+  const upload: UploadInitResult["upload"];
   const storage: StorageInstance;
 
   const queue: { enqueue(job: string, payload: Record<string, unknown>): Promise<void> };
@@ -124,7 +124,7 @@ declare global {
   const row: { key: string };
   const userId: string;
   const user: { id: string; plan: string; quotaBytes: number };
-  const file: File & { key: string };
+  const file: File & { storagePath: string };
   const limit: number;
 }
 export {};
@@ -143,7 +143,7 @@ for f in sorted(recipes.glob("*.mdx")):
         code, stripped = body.rstrip(), body.strip()
         # Chain fragments (".middleware(...)") attach to a route.
         if stripped.startswith("."):
-            code = "const __route = s3.file()\n" + code + ";"
+            code = "const __route = upload.file()\n" + code + ";"
         # A bare JSX expression needs to be inside something.
         elif lang == "tsx" and stripped.startswith("<"):
             code = "export const __el = (\n" + code + "\n);"

@@ -143,7 +143,7 @@ export function EnhancedUpload() {
           <span>{file.name}</span>
           <progress value={file.progress} max={100} />
           {file.status === 'success' && (
-            <a href={file.url} target="_blank">View →</a>
+            <a href={file.presignedUrl} target="_blank">View →</a>
           )}
         </div>
       ))}

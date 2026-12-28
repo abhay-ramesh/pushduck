@@ -46,8 +46,8 @@ export const { upload, storage, isConfigured } = createUploadConfig()
   .build();
 
 export const uploadRouter = upload.createRouter({
-  imageUpload: upload.image().maxFileSize("5MB"), // [!code highlight]
-  documentUpload: upload.file().maxFileSize("10MB")
+  imageUpload: upload.image().maxSize("5MB"), // [!code highlight]
+  documentUpload: upload.file().maxSize("10MB")
 });
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -68,9 +68,9 @@ export type AppUploadRouter = typeof uploadRouter;
         export const { GET, POST } = uploadRouter.handlers;
         ```
 
-        ```typescript title="pages/api/upload/[...path].ts" tab="Pages Router"
+        ```typescript title="pages/api/upload.ts" tab="Pages Router"
         import { uploadRouter } from '@/lib/upload';
-        import { toNextJsPagesHandler } from 'pushduck/server';
+        import { toNextJsPagesHandler } from 'pushduck/adapters';
 
         export default toNextJsPagesHandler(uploadRouter.handlers);
         ```
@@ -105,7 +105,7 @@ export const { GET, POST } = toNextJsHandler(uploadRouter.handlers);
 ### Advanced Configuration
 
 ```typescript title="app/api/upload/route.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 
@@ -123,13 +123,13 @@ const uploadRouter = upload.createRouter({
   // Profile pictures with authentication
   profilePicture: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ req }) => {
       const session = await getServerSession(authOptions);
       
       if (!session?.user?.id) {
-        throw new Error("Authentication required");
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
       
       return {
@@ -142,13 +142,13 @@ const uploadRouter = upload.createRouter({
   // Document uploads for authenticated users
   documents: upload
     .file()
-    .maxFileSize("10MB")
+    .maxSize("10MB")
     .accept(["application/pdf", "text/plain", "application/msword"])
     .middleware(async ({ req }) => {
       const session = await getServerSession(authOptions);
       
       if (!session?.user?.id) {
-        throw new Error("Authentication required");
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
       
       return {
@@ -161,7 +161,7 @@ const uploadRouter = upload.createRouter({
   // Public image uploads (no auth required)
   publicImages: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .accept(["image/jpeg", "image/png", "image/webp"])
     // No middleware = publicly accessible
     .paths({ prefix: "public", name: "unique" })
@@ -177,7 +177,7 @@ Pages Router uses the legacy req/res API, so we provide a simple adapter:
 
 ### Basic API Route
 
-```typescript title="pages/api/upload/[...path].ts"
+```typescript title="pages/api/upload.ts"
 import { uploadRouter } from '@/lib/upload';
 import { toNextJsPagesHandler } from 'pushduck/adapters';
 
@@ -186,8 +186,8 @@ export default toNextJsPagesHandler(uploadRouter.handlers);
 
 ### With Authentication
 
-```typescript title="pages/api/upload/[...path].ts"
-import { createUploadConfig } from 'pushduck/server';
+```typescript title="pages/api/upload.ts"
+import { createUploadConfig, UploadError } from 'pushduck/server';
 import { toNextJsPagesHandler } from 'pushduck/adapters';
 import { getSession } from 'next-auth/react';
 
@@ -200,13 +200,15 @@ const { upload } = createUploadConfig()
 const uploadRouter = upload.createRouter({
   imageUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
-      // Convert Web Request to get session
-      const session = await getSession({ req: req as any });
+      // `req` is a Web Request; next-auth wants the raw cookie header
+      const session = await getSession({
+        req: { headers: { cookie: req.headers.get('cookie') ?? undefined } },
+      });
       
       if (!session?.user?.id) {
-        throw new Error("Authentication required");
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
       
       return {
@@ -240,10 +242,9 @@ export const upload = createUploadClient<AppUploadRouter>({
 // or just regular component for Pages Router
 
 import { upload } from '@/lib/upload-client';
-import { useState } from 'react';
 
 export function UploadForm() {
-  const { uploadFiles, files, isUploading, error } = upload.imageUpload();
+  const { uploadFiles, files, isUploading, errors } = upload.imageUpload();
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
@@ -263,9 +264,9 @@ export function UploadForm() {
         />
       </div>
 
-      {error && (
+      {errors.length > 0 && (
         <div className="p-3 text-red-700 bg-red-100 rounded-md">
-          Error: {error.message}
+          Error: {errors[0]}
         </div>
       )}
 
@@ -292,9 +293,9 @@ export function UploadForm() {
                 </p>
               </div>
               
-              {file.status === 'success' && file.url && (
+              {file.status === 'success' && file.presignedUrl && (
                 <a 
-                  href={file.url} 
+                  href={file.presignedUrl} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="text-blue-600 hover:text-blue-800 text-sm"
@@ -344,7 +345,7 @@ Here's a recommended project structure for Next.js with pushduck:
 ### Upload Configuration
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from './auth';
 
@@ -362,12 +363,12 @@ export const uploadRouter = upload.createRouter({
   // Profile pictures - single image, authenticated
   profilePicture: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     .maxFiles(1)
     .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ req }) => {
       const session = await getServerSession(authOptions);
-      if (!session?.user?.id) throw new Error("Authentication required");
+      if (!session?.user?.id) throw new UploadError("UNAUTHORIZED", "Authentication required");
       return { userId: session.user.id, type: "profile" };
     })
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
@@ -375,12 +376,12 @@ export const uploadRouter = upload.createRouter({
   // Gallery images - multiple images, authenticated
   gallery: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .maxFiles(10)
     .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ req }) => {
       const session = await getServerSession(authOptions);
-      if (!session?.user?.id) throw new Error("Authentication required");
+      if (!session?.user?.id) throw new UploadError("UNAUTHORIZED", "Authentication required");
       return { userId: session.user.id, type: "gallery" };
     })
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
@@ -388,7 +389,7 @@ export const uploadRouter = upload.createRouter({
   // Documents - various file types, authenticated
   documents: upload
     .file()
-    .maxFileSize("10MB")
+    .maxSize("10MB")
     .maxFiles(5)
     .accept([
       "application/pdf",
@@ -398,7 +399,7 @@ export const uploadRouter = upload.createRouter({
     ])
     .middleware(async ({ req }) => {
       const session = await getServerSession(authOptions);
-      if (!session?.user?.id) throw new Error("Authentication required");
+      if (!session?.user?.id) throw new UploadError("UNAUTHORIZED", "Authentication required");
       return { userId: session.user.id, type: "documents" };
     })
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
@@ -406,7 +407,7 @@ export const uploadRouter = upload.createRouter({
   // Public uploads - no authentication required
   public: upload
     .image()
-    .maxFileSize("1MB")
+    .maxSize("1MB")
     .maxFiles(1)
     .accept(["image/jpeg", "image/png"])
     // No middleware = public access
@@ -512,9 +513,9 @@ export default function UploadPage() {
                   {file.status === 'pending' && '⏸️'}
                 </div>
                 
-                {file.status === 'success' && file.url && (
+                {file.status === 'success' && file.presignedUrl && (
                   <a 
-                    href={file.url} 
+                    href={file.presignedUrl} 
                     target="_blank" 
                     rel="noopener noreferrer"
                     className="text-blue-600 hover:text-blue-800 text-sm font-medium"

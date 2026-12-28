@@ -105,10 +105,10 @@ R2_BUCKET=your-bucket-name
 
 ```typescript
 // app/api/upload/route.ts
-const uploadRouter = s3.createRouter({
-  imageUpload: s3
+const uploadRouter = upload.createRouter({
+  imageUpload: upload
     .image()
-    .maxFileSize("10MB") // Increase as needed
+    .maxSize("10MB") // Increase as needed
     .accept(["image/jpeg", "image/png", "image/webp"]),
 });
 ```

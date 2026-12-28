@@ -22,12 +22,13 @@ Pushduck provides **universal file upload handlers** that work with any web fram
 All frameworks use the same core API:
 
 ```typescript
-import { createS3Router, s3 } from 'pushduck/server';
+// `upload` comes from createUploadConfig()...build(), shown below
+import { upload } from './lib/upload';
 
-const uploadRouter = createS3Router({
-  imageUpload: s3.image().maxFileSize("5MB"),
-  documentUpload: s3.file().maxFileSize("10MB"),
-  videoUpload: s3.file().maxFileSize("100MB").accept(["video/*"])
+const uploadRouter = upload.createRouter({
+  imageUpload: upload.image().maxSize("5MB"),
+  documentUpload: upload.file().maxSize("10MB"),
+  videoUpload: upload.file().maxSize("100MB").accept(["video/*"])
 });
 
 // Universal handlers - work with ANY framework
@@ -49,7 +50,7 @@ different answers. Read the table for your situation before adopting.
   >
     **No adapter needed.** Use `uploadRouter.handler` directly.
 
-    Hono · Elysia · Bun · Deno · Astro · SvelteKit · Nuxt/Nitro · Remix ·
+    Next.js App Router · Hono · Elysia · Bun · Deno · Astro · SvelteKit · Nuxt/Nitro · Remix ·
     TanStack Start · SolidStart · Fresh · Qwik · Cloudflare Workers ·
     Vercel & Netlify edge
   </Card>
@@ -61,7 +62,7 @@ different answers. Read the table for your situation before adopting.
   >
     **A small adapter is provided.**
 
-    Next.js (App & Pages Router) · Express · Fastify
+    Next.js Pages Router · Express · Fastify
   </Card>
 </Cards>
 
@@ -76,8 +77,8 @@ shape changes, to match each framework's idiom.
 | React, Next.js | `pushduck/client` | `useUploadRoute` | plain values |
 | React Native, Expo | `pushduck/react-native` | `useUploadRoute` | plain values |
 | Vue, Nuxt | `pushduck/vue` | `useUploadRoute` | `ComputedRef`s |
-| Svelte, SvelteKit | `pushduck/svelte` | `createUpload` | a readable store |
-| SolidJS, SolidStart | `pushduck/solid` | `createUpload` | `[state, actions]` |
+| Svelte, SvelteKit | `pushduck/svelte` | `createUploadRoute` | a readable store |
+| SolidJS, SolidStart | `pushduck/solid` | `createUploadRoute` | `[state, actions]` |
 | Anything else | `pushduck/core` | `createUploadEngine` | `subscribe` / `getSnapshot` |
 
 <Callout type="info">
@@ -102,7 +103,7 @@ shape changes, to match each framework's idiom.
     import { uploadRouter } from '@/lib/upload';
 
     // Direct usage - no adapter needed!
-    app.all('/api/upload/*', (ctx) => {
+    app.all('/api/upload', (ctx) => {
       return uploadRouter.handler(ctx.request); // or c.req.raw
     });
     ```
@@ -129,7 +130,8 @@ shape changes, to match each framework's idiom.
     import { toExpressHandler } from 'pushduck/adapters';
 
     const app = express();
-    app.all("/api/upload/*", toExpressHandler(uploadRouter.handlers));
+    app.use(express.json()); // the adapter reads the parsed body
+    app.use('/api/upload', toExpressHandler(uploadRouter.handlers));
     ```
   </Tab>
   
@@ -140,7 +142,7 @@ shape changes, to match each framework's idiom.
     import { toFastifyHandler } from 'pushduck/adapters';
 
     const fastify = Fastify();
-    fastify.all('/api/upload/*', toFastifyHandler(uploadRouter.handlers));
+    fastify.all('/api/upload', toFastifyHandler(uploadRouter.handlers));
     ```
   </Tab>
 </Tabs>
@@ -176,14 +178,12 @@ shape changes, to match each framework's idiom.
     For frameworks with custom request/response APIs, simple adapters convert between formats:
 
     ```typescript
-    // Express adapter example
-    export function toExpressHandler(handlers: UniversalHandlers) {
-      return async (req: Request, res: Response, next: NextFunction) => {
-        const webRequest = convertExpressToWebRequest(req);
-        const webResponse = await handlers[req.method](webRequest);
-        convertWebResponseToExpress(webResponse, res);
-      };
-    }
+    import { toExpressHandler } from 'pushduck/adapters';
+
+    // 1. Builds a Web Request from Express's req
+    // 2. Calls handlers.GET or handlers.POST
+    // 3. Writes the Web Response to Express's res
+    app.use('/api/upload', toExpressHandler(uploadRouter.handlers));
     ```
   </Step>
 </Steps>
@@ -195,11 +195,10 @@ Your upload configuration is identical across all frameworks:
 ```typescript title="lib/upload.ts"
 import { createUploadConfig } from 'pushduck/server';
 
-const { s3, createS3Router } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
@@ -207,11 +206,11 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Image uploads with validation
-  imageUpload: s3
+  imageUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ req }) => {
       const userId = await getUserId(req);
@@ -220,9 +219,9 @@ export const uploadRouter = createS3Router({
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Document uploads
-  documentUpload: s3
+  documentUpload: upload
     .file()
-    .maxFileSize("10MB")
+    .maxSize("10MB")
     .accept(["application/pdf", "text/plain"])
     .middleware(async ({ req }) => {
       const userId = await getUserId(req);
@@ -231,9 +230,9 @@ export const uploadRouter = createS3Router({
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Video uploads
-  videoUpload: s3
+  videoUpload: upload
     .file()
-    .maxFileSize("100MB")
+    .maxSize("100MB")
     .accept(["video/mp4", "video/quicktime"])
     .middleware(async ({ req }) => {
       const userId = await getUserId(req);
@@ -281,7 +280,7 @@ export function UploadForm() {
         <div key={file.id}>
           <span>{file.name}</span>
           <progress value={file.progress} max={100} />
-          {file.url && <a href={file.url}>View</a>}
+          {file.presignedUrl && <a href={file.presignedUrl}>View</a>}
         </div>
       ))}
     </div>

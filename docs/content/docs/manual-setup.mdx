@@ -66,7 +66,7 @@ First, create your upload configuration:
 import { createUploadConfig } from "pushduck/server";
 
 // Configure your S3-compatible storage
-export const { s3, storage } = createUploadConfig()  
+export const { upload, storage } = createUploadConfig()  
   .provider("cloudflareR2",{
     accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
     secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
@@ -88,16 +88,16 @@ Create an API route to handle file uploads:
 
 ```typescript
 // app/api/s3-upload/route.ts
-import { s3 } from "@/lib/upload";
+import { upload } from "@/lib/upload";
 
-const s3Router = s3.createRouter({
+const s3Router = upload.createRouter({
   // Define your upload routes with validation
-  imageUpload: s3
+  imageUpload: upload
     .image()
-    .maxFileSize("10MB")
+    .maxSize("10MB")
     .accept(["image/jpeg", "image/png", "image/webp"]),
 
-  documentUpload: s3.file().maxFileSize("50MB").accept(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]),
+  documentUpload: upload.file().maxSize("50MB").accept(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]),
 });
 
 export const { GET, POST } = s3Router.handlers;
@@ -107,8 +107,8 @@ export type Router = typeof s3Router;
 ```
 
 <Callout type="info">
-  **What's happening here?** - `s3.createRouter()` creates a type-safe upload
-  handler - `s3.image()` and `s3.file()` provide validation and TypeScript
+  **What's happening here?** - `upload.createRouter()` creates a type-safe upload
+  handler - `upload.image()` and `upload.file()` provide validation and TypeScript
   inference - The router automatically handles presigned URLs, validation, and
   errors - Exporting the type enables full client-side type safety
 </Callout>
@@ -123,16 +123,13 @@ Create a type-safe client for your components:
 
 ```typescript
 // lib/upload-client.ts
-import { createUploadClient } from "pushduck";
+import { createUploadClient } from "pushduck/client";
 import type { Router } from "@/app/api/s3-upload/route";
 
 // Create a type-safe upload client
 export const upload = createUploadClient<Router>({
-  baseUrl: "/api/s3-upload",
+  endpoint: "/api/s3-upload",
 });
-
-// You can also export specific upload methods
-export const { imageUpload, documentUpload } = upload;
 ```
 
 </Step>
@@ -150,14 +147,14 @@ Now you can use the upload client in any component with full type safety:
 import { upload } from "@/lib/upload-client";
 
 export function ImageUploader() {
-  const { uploadFiles, uploadedFiles, isUploading, progress, error } =
+  const { uploadFiles, files, isUploading, progress, errors } =
     upload.imageUpload();
 
+  const uploadedFiles = files.filter((file) => file.status === "success");
+  const failedFiles = files.filter((file) => file.status === "error");
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files) {
-      uploadFiles(Array.from(files));
-    }
+    uploadFiles(Array.from(e.target.files ?? []));
   };
 
   return (
@@ -176,24 +173,30 @@ export function ImageUploader() {
           <div className="flex items-center space-x-2">
             <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
             <span className="text-sm text-gray-600">
-              Uploading... {Math.round(progress)}%
+              Uploading... {Math.round(progress ?? 0)}%
             </span>
           </div>
         )}
       </div>
 
-      {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-md">
-          <p className="text-sm text-red-600">{error.message}</p>
-        </div>
-      )}
+      {errors.map((message) => (
+        <p key={message} className="text-sm text-red-600">
+          {message}
+        </p>
+      ))}
+
+      {failedFiles.map((file) => (
+        <p key={file.id} className="text-sm text-red-600">
+          {file.name}: {file.error}
+        </p>
+      ))}
 
       {uploadedFiles.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           {uploadedFiles.map((file) => (
-            <div key={file.key} className="space-y-2">
+            <div key={file.id} className="space-y-2">
               <img
-                src={file.url}
+                src={file.presignedUrl}
                 alt="Uploaded image"
                 className="w-full h-32 object-cover rounded-lg border"
               />

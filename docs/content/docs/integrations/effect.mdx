@@ -33,7 +33,7 @@ Nothing Effect-specific here — the standard pushduck router.
 ```typescript title="src/lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
-const { s3 } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("aws", {
     bucket: process.env.S3_BUCKET!,
     region: process.env.AWS_REGION!,
@@ -42,9 +42,9 @@ const { s3 } = createUploadConfig()
   })
   .build();
 
-export const uploadRouter = s3.createRouter({
-  imageUpload: s3.image().maxFileSize("5MB"),
-  documentUpload: s3.file().maxFileSize("10MB"),
+export const uploadRouter = upload.createRouter({
+  imageUpload: upload.image().maxSize("5MB"),
+  documentUpload: upload.file().maxSize("10MB"),
 });
 
 export type AppUploadRouter = typeof uploadRouter;
@@ -148,7 +148,9 @@ pushduck reports failures through state and callbacks, not by rejecting. So
 error channel, which is most of why you would reach for Effect in the first
 place.
 
-You can recover the failures yourself:
+You can recover the failures yourself, either from the engine's state as below,
+or with `uploadFiles` from `pushduck/core`, which rejects with a typed
+`UploadBatchError` and so fits `Effect.tryPromise`:
 
 ```typescript
 const uploaded = yield* Effect.promise(() => engine.upload(files)).pipe(
@@ -161,8 +163,9 @@ const uploaded = yield* Effect.promise(() => engine.upload(files)).pipe(
 );
 ```
 
-Server-side the same gap applies: a `.middleware()` that throws currently
-produces a `500` rather than a typed, status-mapped failure.
+Server-side, a plain `Error` thrown from `.middleware()` produces a `500`. Throw
+`UploadError` from `pushduck/server` to choose the code and status, for example
+`new UploadError("UNAUTHORIZED", "Sign in to upload")` for a `401`.
 
 ### Middleware is promise-based
 
@@ -198,14 +201,13 @@ export const UploadRouterLive = Layer.succeed(UploadRouter, uploadRouter);
 
 ### Schema is pushduck's, not `effect/Schema`
 
-File constraints use pushduck's chain (`s3.image().maxFileSize("5MB")`) rather
+File constraints use pushduck's chain (`upload.image().maxSize("5MB")`) rather
 than `effect/Schema`. The two coexist fine — validate upload *metadata* with
 `effect/Schema` in your middleware if you want that guarantee.
 
 <Callout type="info">
   **Summary**: the transport layer integrates cleanly and is verified. The
-  functional-programming ergonomics — typed errors, Layers, Effect-valued
-  middleware — are not there yet. If you want pushduck to feel native inside
-  Effect, the error taxonomy is the change that would matter most; it is on the
-  [roadmap](/docs/roadmap).
+  functional-programming ergonomics (an Effect error channel, Layers,
+  Effect-valued middleware) are not there. Failures do carry typed codes, so you
+  can map them into your own error channel at the boundary.
 </Callout>

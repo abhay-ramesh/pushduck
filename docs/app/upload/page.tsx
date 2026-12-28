@@ -145,7 +145,7 @@ export default function UploadPage() {
 
         {/* Image Gallery */}
         {activeTab === "images" &&
-          currentUpload.files.filter((f) => f.status === "success" && f.url)
+          currentUpload.files.filter((f) => f.status === "success" && f.presignedUrl)
             .length > 0 && (
             <div className="space-y-4">
               <h3 className="text-lg font-semibold text-gray-800">
@@ -153,14 +153,14 @@ export default function UploadPage() {
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {currentUpload.files
-                  .filter((f) => f.status === "success" && f.url)
+                  .filter((f) => f.status === "success" && f.presignedUrl)
                   .map((file) => (
                     <div
                       key={file.id}
                       className="group relative aspect-square border border-gray-200 rounded-lg overflow-hidden bg-gray-50 hover:border-gray-300 transition-colors"
                     >
                       <img
-                        src={file.url}
+                        src={file.presignedUrl}
                         alt={file.name}
                         className="w-full h-full object-cover transition-transform group-hover:scale-105"
                         loading="lazy"
@@ -175,7 +175,7 @@ export default function UploadPage() {
                         </p>
                       </div>
                       <a
-                        href={file.url}
+                        href={file.presignedUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-white/90 hover:bg-white rounded-full p-1.5"

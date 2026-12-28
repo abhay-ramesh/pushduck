@@ -88,11 +88,10 @@ Add to your `.env.local`:
 
 ```bash
 # DigitalOcean Spaces Configuration
-AWS_ACCESS_KEY_ID=your_spaces_access_key
-AWS_SECRET_ACCESS_KEY=your_spaces_secret_key
-AWS_ENDPOINT_URL=https://nyc3.digitaloceanspaces.com
-AWS_REGION=nyc3
-S3_BUCKET_NAME=your-space-name
+DO_SPACES_ACCESS_KEY_ID=your_spaces_access_key
+DO_SPACES_SECRET_ACCESS_KEY=your_spaces_secret_key
+DO_SPACES_REGION=nyc3
+DO_SPACES_BUCKET=your-space-name
 
 # CDN Configuration (recommended)
 DO_SPACES_CUSTOM_DOMAIN=https://your-space-name.nyc3.cdn.digitaloceanspaces.com
@@ -106,29 +105,32 @@ DO_SPACES_CUSTOM_DOMAIN=https://your-space-name.nyc3.cdn.digitaloceanspaces.com
 // lib/upload.ts
 import { createUploadConfig } from "pushduck/server";
 
-export const { s3,  } = createUploadConfig()
-  .provider("digitalOceanSpaces",{
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: process.env.AWS_REGION!, // e.g., 'nyc3', 'sfo3', 'ams3'
-    bucket: process.env.S3_BUCKET_NAME!,
-    // Use CDN for faster file serving
+export const { upload, storage } = createUploadConfig()
+  .provider("digitalOceanSpaces", {
+    accessKeyId: process.env.DO_SPACES_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.DO_SPACES_SECRET_ACCESS_KEY!,
+    region: process.env.DO_SPACES_REGION!, // e.g., 'nyc3', 'sfo3', 'ams3'
+    bucket: process.env.DO_SPACES_BUCKET!,
+    // Use the CDN for public file URLs
     customDomain: process.env.DO_SPACES_CUSTOM_DOMAIN,
   })
   .defaults({
-    maxFileSize: "50MB", // Spaces supports larger files
-    acl: "public-read",
+    acl: "public-read", // Leave out to keep files private
   })
   .build();
 ```
 
+Set size and type limits on each route, for example
+`upload.image().maxSize("10MB")`. See [Quick Start](/docs/quick-start) for the
+rest of the setup.
+
 ## 7. Test Your Setup
 
 ```bash
-npx @pushduck/cli@latest test --provider digitalocean
+npx @pushduck/cli@latest test
 ```
 
-This will verify your Spaces connection and upload a test file.
+This checks the credentials in `.env.local` and that the Space is reachable.
 
 ## You're Ready!
 
@@ -142,80 +144,72 @@ Your DigitalOcean Space is configured! Benefits:
 
 ### Automatic Global Distribution
 
-Your files are automatically cached worldwide:
+With `customDomain` set to the CDN endpoint, public file URLs are served from the
+nearest CDN location:
 
 ```typescript
-// Files are served from the nearest CDN location
-const imageUrl = file.url; // Automatically CDN-accelerated
-
-// CDN locations include:
-// - North America: NYC, SF, Toronto
-// - Europe: Amsterdam, London, Frankfurt
-// - Asia: Singapore, Bangalore
+const url = storage.download.url(storagePath);
+// https://your-space-name.nyc3.cdn.digitaloceanspaces.com/<storagePath>
 ```
+
+This works for `public-read` files. Presigned URLs always use the Space's own
+endpoint, not the CDN.
 
 ### Cache Control
 
-Optimize caching for different file types:
+Files uploaded from the browser are stored without a `Cache-Control` header, so
+the CDN uses the TTL set for the Space in the control panel. For files your
+server writes, set the header yourself:
 
 ```typescript
-// Configure caching per upload type
-const imageUpload = s3
-  .image()
-  .maxFileSize("10MB")
-  .onUploadComplete(async ({ file, key }) => {
-    // Set cache headers for images (long cache)
-    await setObjectMetadata(key, {
-      "Cache-Control": "public, max-age=31536000", // 1 year
-      "Content-Type": file.type,
-    });
-  });
-
-const documentUpload = s3
-  .file()
-  .accept(["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"])
-  .onUploadComplete(async ({ file, key }) => {
-    // Shorter cache for documents
-    await setObjectMetadata(key, {
-      "Cache-Control": "public, max-age=86400", // 1 day
-    });
-  });
+await storage.upload.file(file, "assets/logo.png", {
+  contentType: "image/png",
+  cacheControl: "public, max-age=31536000", // 1 year
+});
 ```
 
 ## Advanced Configuration
 
 ### Multiple Regions
 
-Deploy across multiple regions for redundancy:
+Each config talks to one Space. For several regions, create one config per
+region and define routes on each:
 
 ```typescript
-// Primary region (closest to users)
-const primarySpaces = createUploadConfig().provider("digitalOceanSpaces",{
-  region: "nyc3", // New York
-  bucket: "my-app-uploads-us",
-});
+const credentials = {
+  accessKeyId: process.env.DO_SPACES_ACCESS_KEY_ID!,
+  secretAccessKey: process.env.DO_SPACES_SECRET_ACCESS_KEY!,
+};
 
-// Backup region
-const backupSpaces = createUploadConfig().provider("digitalOceanSpaces",{
-  region: "ams3", // Amsterdam
-  bucket: "my-app-uploads-eu",
-});
+export const us = createUploadConfig()
+  .provider("digitalOceanSpaces", {
+    ...credentials,
+    region: "nyc3", // New York
+    bucket: "my-app-uploads-us",
+  })
+  .build();
+
+export const eu = createUploadConfig()
+  .provider("digitalOceanSpaces", {
+    ...credentials,
+    region: "ams3", // Amsterdam
+    bucket: "my-app-uploads-eu",
+  })
+  .build();
 ```
 
-### Lifecycle Policies
+pushduck does not copy files between them.
 
-Automatically manage old files:
+### Cleaning Up Old Files
+
+Put temporary files under their own prefix, then delete the old ones from a
+scheduled job:
 
 ```typescript
-// Configure automatic cleanup
-.hooks({
-  onUploadComplete: async ({ file, metadata }) => {
-    // Schedule deletion of temporary files
-    if (metadata.category === 'temp') {
-      await scheduleCleanup(file.key, { days: 7 });
-    }
-  }
-})
+const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+const old = await storage.list.byDate(undefined, weekAgo, "temp/");
+await storage.delete.files(old.map((file) => file.key));
 ```
 
 ## Pricing Breakdown
@@ -233,77 +227,77 @@ Automatically manage old files:
 
 ### Private Spaces
 
-For sensitive files:
+For sensitive files, keep the ACL private and hand out short-lived presigned
+URLs:
 
 ```typescript
-// Configure private access
-export const { s3,  } = createUploadConfig()
-  .provider("digitalOceanSpaces",{
+export const { upload, storage } = createUploadConfig()
+  .provider("digitalOceanSpaces", {
     // ... config
-    acl: "private", // Files not publicly accessible
-  })
-  .defaults({
-    generatePresignedUrl: true, // Generate secure URLs
-    urlExpirationHours: 1, // URLs expire after 1 hour
+    acl: "private", // The default: files are not publicly accessible
   })
   .build();
+
+// On the server, after checking the user may read the file
+const url = await storage.download.presignedUrl(storagePath, 3600); // 1 hour
 ```
 
 ### File Access Control
 
-Control who can access what:
+Authenticate in the route and give each user their own folder:
 
 ```typescript
-.middleware(async ({ req, file }) => {
-  const user = await authenticate(req);
-
-  // Only allow users to upload to their own folder
-  const userPrefix = `users/${user.id}/`;
-
-  return {
-    userId: user.id,
-    keyPrefix: userPrefix,
-  };
-})
+const router = upload.createRouter({
+  documentUpload: upload
+    .file()
+    .maxSize("10MB")
+    .middleware(async ({ req }) => {
+      const user = await authenticate(req);
+      return { userId: user.id };
+    })
+    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+});
 ```
 
 ## Monitoring & Analytics
 
 ### Usage Monitoring
 
-Track your Space usage:
+Track uploads with a route's lifecycle hooks:
 
 ```typescript
-// Monitor uploads in real-time
-.hooks({
-  onUploadStart: async ({ file }) => {
-    await analytics.track("upload_started", {
-      provider: "digitalocean-spaces",
-      fileSize: file.size,
-      fileType: file.type,
-    });
-  },
-  onUploadComplete: async ({ file, metadata }) => {
-    await analytics.track("upload_completed", {
-      provider: "digitalocean-spaces",
-      duration: metadata.uploadTime,
-      cdnEnabled: true,
-    });
-  }
-})
+const router = upload.createRouter({
+  imageUpload: upload
+    .image()
+    .maxSize("10MB")
+    .onStart(async ({ file }) => {
+      await analytics.track("upload_started", {
+        provider: "digitalocean-spaces",
+        fileSize: file.size,
+        fileType: file.type,
+      });
+    })
+    .onComplete(async ({ file, storagePath }) => {
+      await analytics.track("upload_completed", {
+        provider: "digitalocean-spaces",
+        path: storagePath,
+        fileSize: file.size,
+      });
+    }),
+});
 ```
 
 ## 🆘 Common Issues
 
 **CORS errors?** → Verify your domain is in AllowedOrigins and CORS is enabled. For detailed CORS configuration, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).  
-**Slow uploads?** → Check you're using the correct regional endpoint  
+**Slow uploads?** → Check `region` is the one your Space is in  
 **CDN not working?** → Verify CDN is enabled and using the cdn.digitaloceanspaces.com endpoint  
 **Access denied?** → Check your API keys have Spaces read/write permissions  
-**File not found?** → Ensure you're using the CDN endpoint for file access
+**File not found?** → Check the path, and that the file is `public-read` if you use its public URL
 
 ## Performance Tips
 
-1. **Use CDN endpoints** for all file access (not direct Space URLs)
+1. **Use the CDN endpoint** as `customDomain` for public files
 2. **Choose closest region** to your primary user base
 3. **Enable gzip compression** for text files
 4. **Set proper cache headers** for different file types

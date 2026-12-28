@@ -108,8 +108,8 @@ A drag-and-drop upload zone with file validation and visual feedback.
 - `multiple`: Allow multiple files (default: true)
 - `validator`: Custom validation function
 - `onFilesAdded`: Callback when files are dropped/selected
-- `onUploadComplete`: Callback when upload completes
-- `onUploadError`: Callback when upload fails
+- `onComplete`: Callback when upload completes
+- `onError`: Callback when upload fails
 
 ### FileList
 

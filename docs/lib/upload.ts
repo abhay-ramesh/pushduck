@@ -2,7 +2,7 @@ import { createUploadConfig } from "pushduck/server";
 import { env } from "./env";
 
 // Initialize upload configuration using createUploadConfig directly
-const { s3, config } = createUploadConfig()
+const { upload, config } = createUploadConfig()
   .provider("cloudflareR2", {
     accountId: env.CLOUDFLARE_ACCOUNT_ID,
     bucket: env.R2_BUCKET,
@@ -16,4 +16,4 @@ const { s3, config } = createUploadConfig()
   })
   .build();
 
-export { config, s3 };
+export { config, upload };

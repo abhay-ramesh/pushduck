@@ -10,16 +10,12 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Steps, Step } from "fumadocs-ui/components/steps";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
 
-<Callout type="warning">
-  **🚧 Client-Side In Development**: Nuxt.js server-side integration is fully functional with Web Standards APIs. However, Nuxt.js-specific client-side components and hooks are still in development. You can use the standard pushduck client APIs for now.
-</Callout>
-
 ## Using pushduck with Nuxt.js
 
-Nuxt.js is the intuitive Vue.js framework for building full-stack web applications. It uses Web Standards APIs and provides excellent performance with server-side rendering. Since Nuxt.js uses standard `Request`/`Response` objects, pushduck handlers work directly without any adapters!
+Nuxt.js is the intuitive Vue.js framework for building full-stack web applications. It uses Web Standards APIs and provides excellent performance with server-side rendering. pushduck handlers take a Web `Request`, and h3's `toWebRequest(event)` gives you one, so no adapter is needed.
 
 <Callout type="info">
-  **Web Standards Native**: Nuxt.js server routes use Web Standard `Request`/`Response` objects, making pushduck integration straightforward with zero overhead.
+  **Pass a Web `Request`**: `event.node.req` is Node's request object, which pushduck cannot read. Use `toWebRequest(event)`, which Nuxt auto-imports in server routes.
 </Callout>
 
 ## Quick Setup
@@ -39,20 +35,19 @@ Nuxt.js is the intuitive Vue.js framework for building full-stack web applicatio
     ```typescript title="server/utils/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    export const { upload, storage } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: process.env.AWS_ENDPOINT_URL!,
         bucket: process.env.S3_BUCKET_NAME!,
         accountId: process.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -67,7 +62,7 @@ Nuxt.js is the intuitive Vue.js framework for building full-stack web applicatio
 
     // Direct usage - no adapter needed!
     export default defineEventHandler(async (event) => {
-      return uploadRouter.handler(event.node.req);
+      return uploadRouter.handler(toWebRequest(event));
     });
     ```
   </Step>
@@ -82,7 +77,7 @@ import { uploadRouter } from '~/server/utils/upload';
 
 // Method 1: Combined handler (recommended)
 export default defineEventHandler(async (event) => {
-  return uploadRouter.handler(event.node.req);
+  return uploadRouter.handler(toWebRequest(event));
 });
 
 // Method 2: Method-specific handlers
@@ -92,10 +87,10 @@ export default defineEventHandler({
   ],
   handler: async (event) => {
     if (event.node.req.method === 'GET') {
-      return uploadRouter.handlers.GET(event.node.req);
+      return uploadRouter.handlers.GET(toWebRequest(event));
     }
     if (event.node.req.method === 'POST') {
-      return uploadRouter.handlers.POST(event.node.req);
+      return uploadRouter.handlers.POST(toWebRequest(event));
     }
   }
 });
@@ -123,14 +118,13 @@ export default defineEventHandler(async (event) => {
 ### Authentication with Nuxt
 
 ```typescript title="server/utils/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 import jwt from 'jsonwebtoken';
 
-const { s3, createS3Router } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
@@ -138,15 +132,15 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Private uploads with JWT authentication
-  privateUpload: s3
+  privateUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
-      const authHeader = req.headers.authorization;
+      const authHeader = req.headers.get('authorization');
       if (!authHeader?.startsWith('Bearer ')) {
-        throw new Error('Authorization required');
+        throw new UploadError('UNAUTHORIZED', 'Authorization required');
       }
 
       const token = authHeader.substring(7);
@@ -158,15 +152,15 @@ export const uploadRouter = createS3Router({
           userRole: payload.role
         };
       } catch (error) {
-        throw new Error('Invalid token');
+        throw new UploadError('UNAUTHORIZED', 'Invalid token');
       }
     })
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no auth)
-  publicUpload: s3
+  publicUpload: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     // No middleware = public access
     .paths({ prefix: "public", name: "unique" })
 });
@@ -195,7 +189,7 @@ import type { AppUploadRouter } from "~/server/utils/upload";
 const { files, progress, isUploading, errors, uploadFiles, cancel, reset } =
   useUploadRoute<AppUploadRouter>("imageUpload", {
     endpoint: "/api/upload",
-    onSuccess: (uploaded) => console.log("Files uploaded:", uploaded),
+    onComplete: (uploaded) => console.log("Files uploaded:", uploaded),
     onError: (error) => console.error("Upload failed:", error),
   });
 
@@ -223,7 +217,7 @@ function onSelect(event: Event) {
       <button v-if="file.status === 'uploading'" @click="cancel(file.id)">
         Cancel
       </button>
-      <a v-if="file.url" :href="file.url" target="_blank">View</a>
+      <a v-if="file.presignedUrl" :href="file.presignedUrl" target="_blank">View</a>
     </div>
 
     <p v-for="error in errors" :key="error" class="text-red-600">{{ error }}</p>
@@ -287,8 +281,11 @@ function onSelect(event: Event) {
 ### Server-Side File API
 
 ```typescript title="server/api/files.get.ts"
+import { storage } from '~/server/utils/upload';
+
 export default defineEventHandler(async (event) => {
   const query = getQuery(event);
+  // In a real app, take the user from the session, not the query string
   const userId = query.userId as string;
   
   if (!userId) {
@@ -304,13 +301,14 @@ export default defineEventHandler(async (event) => {
   });
   
   return {
-    files: files.map((file: any) => ({
+    files: await Promise.all(files.map(async (file: any) => ({
       id: file.id,
       name: file.name,
-      url: file.url,
+      // Store `storagePath` and sign on read: a presigned URL expires
+      url: await storage.download.presignedUrl(file.storagePath, 3600),
       size: file.size,
       uploadedAt: file.createdAt,
-    })),
+    }))),
   };
 });
 ```
@@ -374,7 +372,7 @@ useHead({
   title: 'My Files'
 });
 
-const { data, pending } = await $fetch('/api/files', {
+const { data, pending } = await useFetch('/api/files', {
   query: { userId: 'current-user' }
 });
 
@@ -460,11 +458,12 @@ function formatFileSize(bytes: number): string {
 ## Environment Variables
 
 ```bash title=".env"
-# AWS Configuration
-AWS_REGION=us-east-1
+# Cloudflare R2
 AWS_ACCESS_KEY_ID=your_access_key
 AWS_SECRET_ACCESS_KEY=your_secret_key
-AWS_S3_BUCKET=your-bucket-name
+AWS_ENDPOINT_URL=https://your-account-id.r2.cloudflarestorage.com
+S3_BUCKET_NAME=your-bucket-name
+R2_ACCOUNT_ID=your-account-id
 
 # JWT Secret (for authentication)
 JWT_SECRET=your-jwt-secret
@@ -484,102 +483,42 @@ NUXT_PUBLIC_UPLOAD_ENDPOINT=http://localhost:3000/api/upload
 
 ## Real-Time Upload Progress
 
+Alongside each file's own `progress`, the composable reports the whole batch:
+`progress`, `uploadSpeed` and `eta`.
+
 ```vue title="components/AdvancedUpload.vue"
-<template>
-  <div class="upload-container">
-    <input
-      ref="fileInput"
-      type="file"
-      multiple
-      @change="handleFileUpload"
-      :disabled="isUploading"
-      class="file-input"
-    />
-    
-    <div v-if="isUploading" class="mt-4">
-      <div class="progress-container">
-        <div 
-          class="progress-bar" 
-          :style="{ width: `${uploadProgress}%` }"
-        ></div>
-      </div>
-      <p class="progress-text">{{ uploadProgress }}% uploaded</p>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
-const fileInput = ref<HTMLInputElement>();
-const uploadProgress = ref(0);
-const isUploading = ref(false);
+import { formatETA, formatUploadSpeed, useUploadRoute } from "pushduck/vue";
+import type { AppUploadRouter } from "~/server/utils/upload";
 
-async function handleFileUpload(event: Event) {
-  const target = event.target as HTMLInputElement;
-  const files = target.files;
-  
-  if (!files || files.length === 0) return;
-  
-  isUploading.value = true;
-  uploadProgress.value = 0;
-  
-  try {
-    // Simulate upload progress
-    for (let i = 0; i <= 100; i += 10) {
-      uploadProgress.value = i;
-      await new Promise(resolve => setTimeout(resolve, 100));
-    }
-    
-    alert('Upload completed!');
-  } catch (error) {
-    console.error('Upload failed:', error);
-    alert('Upload failed!');
-  } finally {
-    isUploading.value = false;
-    uploadProgress.value = 0;
-  }
+const { uploadFiles, isUploading, progress, uploadSpeed, eta } =
+  useUploadRoute<AppUploadRouter>("imageUpload", { endpoint: "/api/upload" });
+
+function onSelect(event: Event) {
+  const input = event.target as HTMLInputElement;
+  uploadFiles([...(input.files ?? [])]);
 }
 </script>
 
-<style scoped>
-.upload-container {
-  max-width: 400px;
-  margin: 0 auto;
-}
+<template>
+  <div>
+    <input
+      type="file"
+      multiple
+      accept="image/*"
+      :disabled="isUploading"
+      @change="onSelect"
+    />
 
-.file-input {
-  width: 100%;
-  padding: 12px;
-  border: 2px dashed #ccc;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.file-input:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.progress-container {
-  width: 100%;
-  height: 8px;
-  background-color: #f0f0f0;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.progress-bar {
-  height: 100%;
-  background-color: #4CAF50;
-  transition: width 0.3s ease;
-}
-
-.progress-text {
-  text-align: center;
-  margin-top: 8px;
-  font-size: 14px;
-  color: #666;
-}
-</style>
+    <template v-if="isUploading">
+      <progress :value="progress" max="100" />
+      <p>
+        {{ Math.round(progress) }}% at {{ formatUploadSpeed(uploadSpeed) }},
+        {{ formatETA(eta) }} left
+      </p>
+    </template>
+  </div>
+</template>
 ```
 
 ## Troubleshooting
@@ -595,19 +534,20 @@ async function handleFileUpload(event: Event) {
 
 ### Debug Mode
 
-Enable debug logging:
+Turn on debug logging in the config:
 
 ```typescript title="server/utils/upload.ts"
-export const uploadRouter = createS3Router({
-  // ... routes
-}).middleware(async ({ req, file }) => {
-  if (process.dev) {
-    console.log("Upload request:", req.url);
-    console.log("File:", file.name, file.size);
-  }
-  return {};
-});
+export const { upload, storage } = createUploadConfig()
+  .provider("cloudflareR2", {
+    // ... your options
+  })
+  .debug(process.env.NODE_ENV === "development")
+  .build();
 ```
+
+Debug mode also puts internal error details in responses, so keep it off in
+production. To log each request yourself, do it in a route's `.middleware()`,
+which receives `req` and `file`.
 
 ### Nitro Configuration
 

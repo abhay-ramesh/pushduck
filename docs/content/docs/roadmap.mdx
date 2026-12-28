@@ -28,8 +28,8 @@ See [Philosophy](/docs/philosophy) for why the scope is what it is. See [Limitat
 - **Web-standard `Request`/`Response` handler** — works on any runtime that speaks WinterCG. Next.js, Hono, Elysia, Bun, Deno, SvelteKit, Nuxt, Remix, Astro, Cloudflare Workers, Vercel edge, Netlify functions, etc., work without a dedicated adapter.
 - **Typesafe router** with `InferClientRouter<typeof router>` — server and client share types in a TS monorepo.
 - **Middleware chain** with typed metadata flowing through.
-- **Lifecycle hooks**: `onStart`, `onProgress`, `onSuccess`, `onError`, `onUploadComplete`.
-- **Schema chain**: `s3.image()`, `s3.file()`, `.accept()`, `.maxFileSize()`, `.maxFiles()`, `.middleware()`, `.paths()`, `.onUploadComplete()`.
+- **Lifecycle hooks**: `onStart`, `onProgress`, `onComplete`, `onError`, `onComplete`.
+- **Schema chain**: `upload.image()`, `upload.file()`, `.accept()`, `.maxSize()`, `.maxFiles()`, `.middleware()`, `.paths()`, `.onComplete()`.
 - **Size limits that hold for the bytes**: a presigned `PUT` signs the declared size, so storage refuses a body of any other length.
 - **Per-file and aggregate progress tracking** — progress %, upload speed, ETA.
 - **Client-side file metadata passthrough** — attach app-specific metadata on `uploadFiles(files, metadata)` and receive it in server middleware and lifecycle hooks.
@@ -86,7 +86,7 @@ Planned first set:
 - `recipes/clerk-middleware` — auth middleware using Clerk
 - `recipes/authjs-middleware` — auth middleware using Auth.js
 - `recipes/betterauth-middleware` — auth middleware using BetterAuth
-- `recipes/sharp-thumbnails` — thumbnail generation in `onUploadComplete`
+- `recipes/sharp-thumbnails` — thumbnail generation in `onComplete`
 - `recipes/exif-stripping` — strip GPS/metadata from photos before storing
 - `recipes/clamav-scan` — virus scanning via ClamAV
 - `recipes/rate-limiting` — per-user upload quota in middleware
@@ -189,14 +189,14 @@ Not committed. Prioritized based on user demand.
 
 These belong in **your code** (or in a [recipe](#recipes-library)), not in the library. The same scope discipline that keeps Pushduck a thin library also keeps it from turning into a platform.
 
-- **File processing** — thumbnail generation, EXIF stripping, format conversion, resizing. Use Sharp, FFmpeg, Jimp, or ImageMagick in your `onUploadComplete` handler. Recipes provided.
-- **Virus / malware scanning** — use ClamAV, VirusTotal, or a hosted scanner in `onUploadComplete`. Recipe provided.
+- **File processing** — thumbnail generation, EXIF stripping, format conversion, resizing. Use Sharp, FFmpeg, Jimp, or ImageMagick in your `onComplete` handler. Recipes provided.
+- **Virus / malware scanning** — use ClamAV, VirusTotal, or a hosted scanner in `onComplete`. Recipe provided.
 - **Authentication integrations** — `middleware` hook accepts any async function. Recipes provided for Clerk, Auth.js, BetterAuth, Lucia.
 - **Admin dashboard** — Pushduck is a library, not a platform.
 - **Hosted service / managed storage** — you bring the bucket.
 - **Team management, billing, multi-tenant quotas** — application concerns.
 - **GraphQL integration** — out of scope. Upload mechanics are REST; use GraphQL above the upload layer for metadata.
-- **Webhooks** — write them in your `onUploadComplete` handler. Recipe provided.
+- **Webhooks** — write them in your `onComplete` handler. Recipe provided.
 - **Built-in analytics** — surface lifecycle events; you wire Plausible, PostHog, Segment, or whatever.
 - **Built-in upload UI components** — headless state, yes. Styled components, no. Recipes provide examples you can copy and restyle.
 

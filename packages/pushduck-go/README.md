@@ -123,7 +123,7 @@ integration.
 ## Why this is not a translation of the TypeScript API
 
 The TypeScript package uses a fluent builder —
-`s3.image().maxFileSize("5MB").middleware(auth)` — because TypeScript's
+`upload.image().maxSize("5MB").middleware(auth)` — because TypeScript's
 inference carries types through each link and the result is genuinely
 type-safe. Go has no equivalent, so the same shape would produce something that
 looks like pushduck and reads like nothing else in a Go codebase.

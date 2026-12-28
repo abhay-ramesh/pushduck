@@ -53,20 +53,19 @@ Fastify is a high-performance Node.js web framework that uses custom `request`/`
     ```typescript title="lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    const { upload } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: process.env.AWS_ENDPOINT_URL!,
         bucket: process.env.S3_BUCKET_NAME!,
         accountId: process.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -84,7 +83,7 @@ Fastify is a high-performance Node.js web framework that uses custom `request`/`
     const fastify = Fastify({ logger: true });
 
     // Convert pushduck handlers to Fastify handler
-    fastify.all('/api/upload/*', toFastifyHandler(uploadRouter.handlers));
+    fastify.all('/api/upload', toFastifyHandler(uploadRouter.handlers));
 
     const start = async () => {
       try {
@@ -126,7 +125,7 @@ await fastify.register(cors, {
 });
 
 // Upload routes using adapter
-fastify.all('/api/upload/*', toFastifyHandler(uploadRouter.handlers));
+fastify.all('/api/upload', toFastifyHandler(uploadRouter.handlers));
 
 // Health check
 fastify.get('/health', async (request, reply) => {
@@ -167,7 +166,7 @@ await fastify.register(jwt, {
 // Authentication hook
 fastify.addHook('preHandler', async (request, reply) => {
   // Only protect upload routes
-  if (request.url.startsWith('/api/upload/private/')) {
+  if (request.url.startsWith('/api/upload')) {
     try {
       await request.jwtVerify();
     } catch (err) {
@@ -176,11 +175,8 @@ fastify.addHook('preHandler', async (request, reply) => {
   }
 });
 
-// Public upload routes
-fastify.all('/api/upload/public/*', toFastifyHandler(uploadRouter.handlers));
-
-// Private upload routes (protected by hook)
-fastify.all('/api/upload/private/*', toFastifyHandler(uploadRouter.handlers));
+// Every upload route is protected by the hook
+fastify.all('/api/upload', toFastifyHandler(uploadRouter.handlers));
 
 const start = async () => {
   try {
@@ -194,18 +190,23 @@ const start = async () => {
 start();
 ```
 
+This protects the whole router. Mounting the same router twice, once without
+the check, would leave every route open: the route name is in the query string,
+not the path. To mix public and private routes, authenticate in each private
+route's `.middleware()` as shown below. It receives a Web `Request`, not
+Fastify's `request`, so read the header or cookie again there.
+
 ## Advanced Configuration
 
-### Upload Configuration with Fastify Context
+### Per-Route Authentication
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 
-const { s3, createS3Router } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
@@ -213,17 +214,17 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Profile pictures with authentication
-  profilePicture: s3
+  profilePicture: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     .maxFiles(1)
     .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ req }) => {
       const authHeader = req.headers.get('authorization');
       if (!authHeader?.startsWith('Bearer ')) {
-        throw new Error('Authentication required');
+        throw new UploadError('UNAUTHORIZED', 'Authentication required');
       }
 
       const token = authHeader.substring(7);
@@ -238,9 +239,9 @@ export const uploadRouter = createS3Router({
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Document uploads for authenticated users
-  documents: s3
+  documents: upload
     .file()
-    .maxFileSize("10MB")
+    .maxSize("10MB")
     .maxFiles(5)
     .accept([
       "application/pdf",
@@ -251,7 +252,7 @@ export const uploadRouter = createS3Router({
     .middleware(async ({ req }) => {
       const authHeader = req.headers.get('authorization');
       if (!authHeader?.startsWith('Bearer ')) {
-        throw new Error('Authentication required');
+        throw new UploadError('UNAUTHORIZED', 'Authentication required');
       }
 
       const token = authHeader.substring(7);
@@ -265,9 +266,9 @@ export const uploadRouter = createS3Router({
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no authentication)
-  publicImages: s3
+  publicImages: upload
     .image()
-    .maxFileSize("1MB")
+    .maxSize("1MB")
     .maxFiles(1)
     .accept(["image/jpeg", "image/png"])
     // No middleware = public access
@@ -350,7 +351,7 @@ fastify.get('/api', async (request, reply) => {
     version: '1.0.0',
     endpoints: {
       health: '/health',
-      upload: '/api/upload/*'
+      upload: '/api/upload'
     },
     uploadTypes: [
       'profilePicture - Single profile picture (2MB max)',
@@ -367,7 +368,7 @@ fastify.register(async function (fastify) {
     timeWindow: '15 minutes'
   });
   
-  fastify.all('/api/upload/*', toFastifyHandler(uploadRouter.handlers));
+  fastify.all('/api/upload', toFastifyHandler(uploadRouter.handlers));
 });
 
 // 404 handler
@@ -433,13 +434,13 @@ import { toFastifyHandler } from 'pushduck/adapters';
 
 const uploadPlugin: FastifyPluginAsync = async (fastify) => {
   // Upload routes
-  fastify.all('/upload/*', toFastifyHandler(uploadRouter.handlers));
+  fastify.all('/upload', toFastifyHandler(uploadRouter.handlers));
   
   // Upload status endpoint
   fastify.get('/upload-status', async (request, reply) => {
     return {
       status: 'ready',
-      supportedTypes: ['images', 'documents', 'publicImages'],
+      routes: ['profilePicture', 'documents', 'publicImages'],
       maxSizes: {
         profilePicture: '2MB',
         documents: '10MB',
@@ -485,8 +486,11 @@ import type { AppUploadRouter } from '../lib/upload';
 
 export const upload = createUploadClient<AppUploadRouter>({
   endpoint: 'http://localhost:3000/api/upload',
-  headers: {
-    'Authorization': `Bearer ${getAuthToken()}`
+  // Runs on every request to your server, so the token is always current
+  fetcher: (input, init) => {
+    const headers = new Headers(init?.headers);
+    headers.set('Authorization', `Bearer ${getAuthToken()}`);
+    return fetch(input, { ...init, headers });
   }
 });
 
@@ -499,7 +503,7 @@ function getAuthToken(): string {
 import { upload } from './upload-client';
 
 export function DocumentUploader() {
-  const { uploadFiles, files, isUploading, error } = upload.documents();
+  const { uploadFiles, files, isUploading, errors } = upload.documents();
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
@@ -516,9 +520,9 @@ export function DocumentUploader() {
         disabled={isUploading}
       />
 
-      {error && (
+      {errors.length > 0 && (
         <div className="error">
-          Error: {error.message}
+          Error: {errors[0]}
         </div>
       )}
 
@@ -527,7 +531,7 @@ export function DocumentUploader() {
           <span>{file.name}</span>
           <progress value={file.progress} max={100} />
           {file.status === 'success' && (
-            <a href={file.url} target="_blank" rel="noopener noreferrer">
+            <a href={file.presignedUrl} target="_blank" rel="noopener noreferrer">
               Download
             </a>
           )}

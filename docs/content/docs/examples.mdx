@@ -110,7 +110,7 @@ await imageUpload.uploadFiles(selectedFiles);
             <div key={file.id}>
               <span>{file.name}</span>
               <span>{file.status}</span>
-              {file.url && <a href={file.url}>View</a>}
+              {file.presignedUrl && <a href={file.presignedUrl}>View</a>}
             </div>
           ))}
         </div>
@@ -131,7 +131,7 @@ await imageUpload.uploadFiles(selectedFiles);
       const [tags, setTags] = useState<string[]>(['summer']);
       
       const { uploadFiles, files, isUploading } = upload.imageUpload({
-        onSuccess: (results) => {
+        onComplete: (results) => {
           console.log(`Uploaded ${results.length} images to album: ${albumId}`);
         }
       });
@@ -168,7 +168,7 @@ await imageUpload.uploadFiles(selectedFiles);
             <div key={file.id}>
               <span>{file.name}</span>
               <span>{file.status}</span>
-              {file.url && <a href={file.url}>View</a>}
+              {file.presignedUrl && <a href={file.presignedUrl}>View</a>}
             </div>
           ))}
         </div>
@@ -180,9 +180,9 @@ await imageUpload.uploadFiles(selectedFiles);
   <Tab value="Advanced Configuration">
     ```typescript
     // app/api/upload/route.ts
-    import { createUploadConfig } from "pushduck/server";
+    import { createUploadConfig, UploadError } from "pushduck/server";
     
-    const { s3,  } = createUploadConfig()
+    const { upload,  } = createUploadConfig()
       .provider("cloudflareR2",{
         accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
         bucket: process.env.R2_BUCKET!,
@@ -193,15 +193,15 @@ await imageUpload.uploadFiles(selectedFiles);
       })
       .build();
     
-    const uploadRouter = s3.createRouter({
-      imageUpload: s3
+    const uploadRouter = upload.createRouter({
+      imageUpload: upload
         .image()
-        .maxFileSize("5MB")
+        .maxSize("5MB")
         .accept(["image/jpeg", "image/png", "image/webp"])
         .middleware(async ({ file, metadata }) => {
           // Custom authentication and metadata
           const session = await getServerSession();
-          if (!session) throw new Error("Unauthorized");
+          if (!session) throw new UploadError("UNAUTHORIZED", "Unauthorized");
           
           return {
             ...metadata,
@@ -209,10 +209,10 @@ await imageUpload.uploadFiles(selectedFiles);
             uploadedAt: new Date().toISOString(),
           };
         })
-        .onUploadComplete(async ({ file, url, metadata }) => {
+        .onComplete(async ({ file, publicUrl, metadata }) => {
           // Post-upload processing
-          console.log(`Upload complete: ${url}`);
-          await saveToDatabase({ url, metadata });
+          console.log(`Upload complete: ${publicUrl}`);
+          await saveToDatabase({ url: publicUrl, metadata });
         }),
     });
     
@@ -268,8 +268,8 @@ await imageUpload.uploadFiles(selectedFiles);
               {file.status === "error" && (
                 <span className="error">{file.error}</span>
               )}
-              {file.status === "success" && file.url && (
-                <a href={file.url} target="_blank">View File</a>
+              {file.status === "success" && file.presignedUrl && (
+                <a href={file.presignedUrl} target="_blank">View File</a>
               )}
             </div>
           ))}

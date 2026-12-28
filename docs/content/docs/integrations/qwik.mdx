@@ -10,10 +10,6 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Steps, Step } from "fumadocs-ui/components/steps";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
 
-<Callout type="warning">
-  **🚧 Client-Side In Development**: Qwik server-side integration is fully functional with Web Standards APIs. However, Qwik-specific client-side components and hooks are still in development. You can use the standard pushduck client APIs for now.
-</Callout>
-
 ## Using pushduck with Qwik
 
 Qwik is a web framework focused on resumability and edge optimization. It uses Web Standards APIs and provides instant loading with minimal JavaScript. Since Qwik uses standard `Request`/`Response` objects, pushduck handlers work directly without any adapters!
@@ -39,20 +35,19 @@ Qwik is a web framework focused on resumability and edge optimization. It uses W
     ```typescript title="src/lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    export const { upload, storage } = createUploadConfig()
       .provider("cloudflareR2",{
-        accessKeyId: import.meta.env.VITE_AWS_ACCESS_KEY_ID!,
-        secretAccessKey: import.meta.env.VITE_AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
-        endpoint: import.meta.env.VITE_AWS_ENDPOINT_URL!,
-        bucket: import.meta.env.VITE_S3_BUCKET_NAME!,
-        accountId: import.meta.env.VITE_R2_ACCOUNT_ID!,
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+        endpoint: process.env.AWS_ENDPOINT_URL!,
+        bucket: process.env.S3_BUCKET_NAME!,
+        accountId: process.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -67,16 +62,18 @@ Qwik is a web framework focused on resumability and edge optimization. It uses W
     import { uploadRouter } from '~/lib/upload';
 
     // Direct usage - no adapter needed!
-    export const onGet: RequestHandler = async ({ request }) => {
-      return uploadRouter.handler(request);
+    export const onGet: RequestHandler = async ({ request, send }) => {
+      send(await uploadRouter.handler(request));
     };
 
-    export const onPost: RequestHandler = async ({ request }) => {
-      return uploadRouter.handler(request);
+    export const onPost: RequestHandler = async ({ request, send }) => {
+      send(await uploadRouter.handler(request));
     };
     ```
   </Step>
 </Steps>
+
+Qwik City ignores a handler's return value, so pass the `Response` to `send`.
 
 ## Basic Integration
 
@@ -87,17 +84,17 @@ import type { RequestHandler } from '@builder.io/qwik-city';
 import { uploadRouter } from '~/lib/upload';
 
 // Method 1: Combined handler (recommended)
-export const onRequest: RequestHandler = async ({ request }) => {
-  return uploadRouter.handler(request);
+export const onRequest: RequestHandler = async ({ request, send }) => {
+  send(await uploadRouter.handler(request));
 };
 
 // Method 2: Separate handlers (if you need method-specific logic)
-export const onGet: RequestHandler = async ({ request }) => {
-  return uploadRouter.handlers.GET(request);
+export const onGet: RequestHandler = async ({ request, send }) => {
+  send(await uploadRouter.handlers.GET(request));
 };
 
-export const onPost: RequestHandler = async ({ request }) => {
-  return uploadRouter.handlers.POST(request);
+export const onPost: RequestHandler = async ({ request, send }) => {
+  send(await uploadRouter.handlers.POST(request));
 };
 ```
 
@@ -107,21 +104,26 @@ export const onPost: RequestHandler = async ({ request }) => {
 import type { RequestHandler } from '@builder.io/qwik-city';
 import { uploadRouter } from '~/lib/upload';
 
-export const onRequest: RequestHandler = async ({ request, headers }) => {
+export const onRequest: RequestHandler = async ({ request, send }) => {
   // Handle CORS preflight
   if (request.method === 'OPTIONS') {
-    headers.set('Access-Control-Allow-Origin', '*');
-    headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    headers.set('Access-Control-Allow-Headers', 'Content-Type');
-    return new Response(null, { status: 200 });
+    send(new Response(null, {
+      status: 200,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+      },
+    }));
+    return;
   }
 
   const response = await uploadRouter.handler(request);
   
   // Add CORS headers to actual response
-  headers.set('Access-Control-Allow-Origin', '*');
+  response.headers.set('Access-Control-Allow-Origin', '*');
   
-  return response;
+  send(response);
 };
 ```
 
@@ -130,36 +132,35 @@ export const onRequest: RequestHandler = async ({ request, headers }) => {
 ### Authentication with Qwik
 
 ```typescript title="src/lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 
-const { s3, createS3Router } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2",{
-    accessKeyId: import.meta.env.VITE_AWS_ACCESS_KEY_ID!,
-    secretAccessKey: import.meta.env.VITE_AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
-    endpoint: import.meta.env.VITE_AWS_ENDPOINT_URL!,
-    bucket: import.meta.env.VITE_S3_BUCKET_NAME!,
-    accountId: import.meta.env.VITE_R2_ACCOUNT_ID!,
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
+    endpoint: process.env.AWS_ENDPOINT_URL!,
+    bucket: process.env.S3_BUCKET_NAME!,
+    accountId: process.env.R2_ACCOUNT_ID!,
   })
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Private uploads with cookie-based authentication
-  privateUpload: s3
+  privateUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
       const cookies = req.headers.get('Cookie');
       const sessionId = parseCookie(cookies)?.sessionId;
       
       if (!sessionId) {
-        throw new Error('Authentication required');
+        throw new UploadError('UNAUTHORIZED', 'Authentication required');
       }
       
       const user = await getUserFromSession(sessionId);
       if (!user) {
-        throw new Error('Invalid session');
+        throw new UploadError('UNAUTHORIZED', 'Invalid session');
       }
       
       return {
@@ -170,9 +171,9 @@ export const uploadRouter = createS3Router({
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no auth)
-  publicUpload: s3
+  publicUpload: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     // No middleware = public access
     .paths({ prefix: "public", name: "unique" })
 });
@@ -285,8 +286,8 @@ export const FileUpload = component$(() => {
           {file.status === "uploading" && (
             <button onClick$={() => ref.engine?.cancel(file.id)}>Cancel</button>
           )}
-          {file.url && (
-            <a href={file.url} target="_blank" rel="noreferrer">
+          {file.presignedUrl && (
+            <a href={file.presignedUrl} target="_blank" rel="noreferrer">
               View
             </a>
           )}
@@ -369,6 +370,7 @@ import { component$ } from '@builder.io/qwik';
 import type { DocumentHead } from '@builder.io/qwik-city';
 import { routeLoader$ } from '@builder.io/qwik-city';
 import { FileUpload } from '~/components/file-upload';
+import { storage } from '~/lib/upload';
 
 export const useFiles = routeLoader$(async (requestEvent) => {
   const userId = 'current-user'; // Get from session/auth
@@ -377,13 +379,14 @@ export const useFiles = routeLoader$(async (requestEvent) => {
   const files = await getFilesForUser(userId);
   
   return {
-    files: files.map(file => ({
+    files: await Promise.all(files.map(async (file) => ({
       id: file.id,
       name: file.name,
-      url: file.url,
+      // Store `storagePath` and sign on read: a presigned URL expires
+      url: await storage.download.presignedUrl(file.storagePath, 3600),
       size: file.size,
       uploadedAt: file.createdAt,
-    })),
+    }))),
   };
 });
 
@@ -444,7 +447,15 @@ export const head: DocumentHead = {
   title: 'My Files',
 };
 
-async function getFilesForUser(userId: string) {
+interface StoredFile {
+  id: string;
+  name: string;
+  storagePath: string;
+  size: number;
+  createdAt: Date;
+}
+
+async function getFilesForUser(userId: string): Promise<StoredFile[]> {
   // Implement your database query logic
   return [];
 }
@@ -537,11 +548,12 @@ async function getFilesForUser(userId: string) {
 ## Environment Variables
 
 ```bash title=".env"
-# AWS Configuration
-VITE_AWS_REGION=us-east-1
-VITE_AWS_ACCESS_KEY_ID=your_access_key
-VITE_AWS_SECRET_ACCESS_KEY=your_secret_key
-VITE_AWS_S3_BUCKET=your-bucket-name
+# Cloudflare R2
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_SECRET_ACCESS_KEY=your_secret_key
+AWS_ENDPOINT_URL=https://your-account-id.r2.cloudflarestorage.com
+S3_BUCKET_NAME=your-bucket-name
+R2_ACCOUNT_ID=your-account-id
 
 # Qwik
 VITE_PUBLIC_UPLOAD_ENDPOINT=http://localhost:5173/api/upload
@@ -555,69 +567,6 @@ VITE_PUBLIC_UPLOAD_ENDPOINT=http://localhost:5173/api/upload
   <Card title="Edge Optimized" description="Perfect for edge deployment and CDNs" />
   <Card title="Instant Loading" description="O(1) JavaScript loading regardless of app size" />
 </Cards>
-
-## Real-Time Upload Progress
-
-```tsx title="src/components/advanced-upload.tsx"
-import { component$, useSignal, $ } from '@builder.io/qwik';
-
-export const AdvancedUpload = component$(() => {
-  const uploadProgress = useSignal(0);
-  const isUploading = useSignal(false);
-
-  const handleFileUpload = $(async (event: Event) => {
-    const target = event.target as HTMLInputElement;
-    const files = target.files;
-    
-    if (!files || files.length === 0) return;
-    
-    isUploading.value = true;
-    uploadProgress.value = 0;
-    
-    try {
-      // Simulate upload progress
-      for (let i = 0; i <= 100; i += 10) {
-        uploadProgress.value = i;
-        await new Promise(resolve => setTimeout(resolve, 100));
-      }
-      
-      alert('Upload completed!');
-    } catch (error) {
-      console.error('Upload failed:', error);
-      alert('Upload failed!');
-    } finally {
-      isUploading.value = false;
-      uploadProgress.value = 0;
-    }
-  });
-
-  return (
-    <div class="upload-container max-w-md mx-auto">
-      <input
-        type="file"
-        multiple
-        onChange$={handleFileUpload}
-        disabled={isUploading.value}
-        class="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-      />
-      
-      {isUploading.value && (
-        <div class="mt-4">
-          <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div 
-              class="h-full bg-green-500 transition-all duration-300 ease-out"
-              style={{ width: `${uploadProgress.value}%` }}
-            />
-          </div>
-          <p class="text-center mt-2 text-sm text-gray-600">
-            {uploadProgress.value}% uploaded
-          </p>
-        </div>
-      )}
-    </div>
-  );
-});
-```
 
 ## Qwik City Form Integration
 
@@ -703,25 +652,26 @@ export const head: DocumentHead = {
   
   1. **Route not found**: Ensure your route is `src/routes/api/upload/[...path]/index.ts`
   2. **Build errors**: Check that pushduck is properly installed and configured
-  3. **Environment variables**: Use `import.meta.env.VITE_` prefix for client-side variables
+  3. **Environment variables**: Read storage credentials from `process.env` on the server. Never give them a `VITE_` prefix, which exposes them to the client bundle
   4. **Resumability**: Remember to use `$` suffix for event handlers and functions
 </Callout>
 
 ### Debug Mode
 
-Enable debug logging:
+Turn on debug logging in the config:
 
 ```typescript title="src/lib/upload.ts"
-export const uploadRouter = createS3Router({
-  // ... routes
-}).middleware(async ({ req, file }) => {
-  if (import.meta.env.DEV) {
-    console.log("Upload request:", req.url);
-    console.log("File:", file.name, file.size);
-  }
-  return {};
-});
+export const { upload, storage } = createUploadConfig()
+  .provider("cloudflareR2", {
+    // ... your options
+  })
+  .debug(process.env.NODE_ENV === "development")
+  .build();
 ```
+
+Debug mode also puts internal error details in responses, so keep it off in
+production. To log each request yourself, do it in a route's `.middleware()`,
+which receives `req` and `file`.
 
 ### Qwik Configuration
 
@@ -738,10 +688,6 @@ export default defineConfig(() => {
         'Cache-Control': 'public, max-age=600',
       },
     },
-    // Environment variables configuration
-    define: {
-      'import.meta.env.VITE_AWS_ACCESS_KEY_ID': JSON.stringify(process.env.VITE_AWS_ACCESS_KEY_ID),
-    }
   };
 });
 ```

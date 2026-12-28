@@ -158,15 +158,15 @@ Add to your `.env.local`:
 
 ```bash
 # MinIO Configuration
-AWS_ACCESS_KEY_ID=your_minio_access_key
-AWS_SECRET_ACCESS_KEY=your_minio_secret_key
-AWS_ENDPOINT_URL=http://localhost:9000
-# For production: AWS_ENDPOINT_URL=https://uploads.yourdomain.com
-AWS_REGION=us-east-1
-S3_BUCKET_NAME=my-app-uploads
+MINIO_ACCESS_KEY_ID=your_minio_access_key
+MINIO_SECRET_ACCESS_KEY=your_minio_secret_key
+MINIO_ENDPOINT=http://localhost:9000
+# For production: MINIO_ENDPOINT=https://uploads.yourdomain.com
+MINIO_REGION=us-east-1
+MINIO_BUCKET=my-app-uploads
 
 # Optional: Custom domain for public files
-MINIO_CUSTOM_DOMAIN=https://uploads.yourdomain.com
+MINIO_CUSTOM_DOMAIN=https://uploads.yourdomain.com/my-app-uploads
 ```
 
 ### Custom Domain Setup (Optional)
@@ -205,31 +205,33 @@ For production deployments, you can use a custom domain:
 // lib/upload.ts
 import { createUploadConfig } from "pushduck/server";
 
-export const { s3,  } = createUploadConfig()
-  .provider("minio",{
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    endpoint: process.env.AWS_ENDPOINT_URL!,
-    region: process.env.AWS_REGION!,
-    bucket: process.env.S3_BUCKET_NAME!,
-    // Optional: Custom domain for public files
+export const { upload, storage } = createUploadConfig()
+  .provider("minio", {
+    accessKeyId: process.env.MINIO_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.MINIO_SECRET_ACCESS_KEY!,
+    endpoint: process.env.MINIO_ENDPOINT!,
+    region: process.env.MINIO_REGION,
+    bucket: process.env.MINIO_BUCKET!,
+    // Optional: Base URL for public files. Public URLs are <customDomain>/<key>,
+    // so include the bucket when the domain proxies straight to MinIO
     customDomain: process.env.MINIO_CUSTOM_DOMAIN,
-  })
-  .defaults({
-    maxFileSize: "100MB", // MinIO handles large files well
   })
   .build();
 ```
+
+Set size and type limits on each route, for example
+`upload.image().maxSize("10MB")`. See [Quick Start](/docs/quick-start) for the
+rest of the setup.
 
 `endpoint` can be a full URL (`http://localhost:9000`) or a host the way `mc alias` shows it (`localhost:9000`). Without a scheme it is reached over `http`; set `useSSL: true` for `https`, and `port` if the host leaves it out. Requests are always path-style, and MinIO has no per-object ACLs — make a bucket public with `mc anonymous set download`.
 
 ## 🧪 Test Your Setup
 
 ```bash
-npx @pushduck/cli@latest test --provider minio
+npx @pushduck/cli@latest test
 ```
 
-This will verify your MinIO connection and upload a test file.
+This checks the credentials in `.env.local` and that the bucket is reachable.
 
 ## You're Ready!
 
@@ -268,12 +270,12 @@ Create restricted access keys:
 
 ```typescript
 // Service account with limited permissions
-const uploadOnlyPolicy = {
+const uploadPolicy = {
   Version: "2012-10-17",
   Statement: [
     {
       Effect: "Allow",
-      Action: ["s3:PutObject", "s3:PutObjectAcl", "s3:GetObject"],
+      Action: ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
       Resource: "arn:aws:s3:::my-app-uploads/*",
     },
   ],
@@ -305,21 +307,23 @@ networks:
 
 ### Health Checks
 
+Throwing in a route's `.onStart()` stops the upload before a URL is issued:
+
 ```typescript
-// Add health monitoring
-.hooks({
-  onUploadStart: async () => {
-    // Check MinIO connectivity
-    const isHealthy = await checkMinIOHealth();
-    if (!isHealthy) {
-      throw new Error("MinIO server unavailable");
-    }
-  }
-})
+const router = upload.createRouter({
+  imageUpload: upload
+    .image()
+    .maxSize("10MB")
+    .onStart(async () => {
+      if (!(await checkMinIOHealth())) {
+        throw new Error("MinIO server unavailable");
+      }
+    }),
+});
 
 async function checkMinIOHealth() {
   try {
-    const response = await fetch(`${process.env.AWS_ENDPOINT_URL}/minio/health/live`);
+    const response = await fetch(`${process.env.MINIO_ENDPOINT}/minio/health/live`);
     return response.ok;
   } catch {
     return false;
@@ -366,42 +370,42 @@ services:
       - /tmp/minio-cache:/tmp/cache # Fast SSD cache
 ```
 
-### 2. Connection Optimization
+### 2. Large Files
 
-```typescript
-// Optimize for high throughput
-export const { s3,  } = createUploadConfig()
-  .provider("minio",{
-    // ... config
-    maxRetries: 3,
-    retryDelayOptions: {
-      base: 300,
-      customBackoff: (retryCount) => Math.pow(2, retryCount) * 100,
-    },
-    // Connection pooling
-    maxSockets: 25,
-    timeout: 120000,
-  })
-  .build();
-```
+Files above 100 MiB upload in parallel parts, and each part is retried on its
+own. To change the threshold or the number of parallel parts, see
+[Large Files](/docs/guides/large-files#tuning).
 
 ## Advanced Features
 
 ### Multi-Tenant Setup
 
+A config has one bucket, so build a router per tenant and choose it in the route
+handler:
+
 ```typescript
-// Different buckets per tenant
-const createTenantConfig = (tenantId: string) =>
-  createUploadConfig()
-    .provider("minio",{
-      // ... base config
+import { createUploadConfig } from "pushduck/server";
+
+const createTenantRouter = (tenantId: string) => {
+  const { upload } = createUploadConfig()
+    .provider("minio", {
+      accessKeyId: process.env.MINIO_ACCESS_KEY_ID!,
+      secretAccessKey: process.env.MINIO_SECRET_ACCESS_KEY!,
+      endpoint: process.env.MINIO_ENDPOINT!,
       bucket: `tenant-${tenantId}-uploads`,
     })
-    .middleware(async ({ req }) => {
-      const tenant = await getTenantFromRequest(req);
-      return { tenantId: tenant.id };
-    })
     .build();
+
+  return upload.createRouter({
+    documentUpload: upload.file().maxSize("50MB"),
+  });
+};
+
+export async function POST(req: Request) {
+  // Take the tenant from the session, not from client input
+  const tenant = await getTenantFromRequest(req);
+  return createTenantRouter(tenant.id).handlers.POST(req);
+}
 ```
 
 ### Distributed Setup

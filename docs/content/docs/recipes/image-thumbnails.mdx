@@ -16,19 +16,21 @@ than anything a first-party feature would ship.
 // app/api/upload/route.ts
 import { createUploadConfig } from "pushduck/server";
 
-const { s3 } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("aws", {
-    bucket: process.env.AWS_BUCKET_NAME!,
+    bucket: process.env.S3_BUCKET!,
     region: process.env.AWS_REGION!,
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
   })
   .build();
 
-const router = s3.createRouter({
-  imageUpload: s3
+const router = upload.createRouter({
+  imageUpload: upload
     .image()
-    .maxFileSize("10MB")
-    .onUploadComplete(async ({ key }) => {
-      await queue.enqueue("thumbnail", { key, widths: [320, 768, 1600] });
+    .maxSize("10MB")
+    .onComplete(async ({ storagePath }) => {
+      await queue.enqueue("thumbnail", { key: storagePath, widths: [320, 768, 1600] });
     }),
 });
 
@@ -37,7 +39,7 @@ export const { GET, POST } = router.handlers;
 
 <Callout type="warn">
   Enqueue rather than resizing inline. Sharp on a 10MB source takes hundreds of
-  milliseconds to seconds, and `onUploadComplete` runs inside the client's
+  milliseconds to seconds, and `onComplete` runs inside the client's
   completion request.
 </Callout>
 
@@ -98,9 +100,9 @@ export const thumbnailKey = (key: string, width: number) => {
 
 ```tsx
 <img
-  src={publicUrl(thumbnailKey(file.key, 768))}
+  src={publicUrl(thumbnailKey(file.storagePath, 768))}
   srcSet={[320, 768, 1600]
-    .map((w) => `${publicUrl(thumbnailKey(file.key, w))} ${w}w`)
+    .map((w) => `${publicUrl(thumbnailKey(file.storagePath, w))} ${w}w`)
     .join(", ")}
   sizes="(max-width: 768px) 100vw, 768px"
 />

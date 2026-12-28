@@ -319,9 +319,9 @@ export function PropertyBasedImageUpload() {
               {/* Success State */}
               {file.status === "success" && (
                 <div className="mt-2">
-                  {file.url && (
+                  {file.presignedUrl && (
                     <a
-                      href={file.url}
+                      href={file.presignedUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-sm text-emerald-600 underline hover:text-emerald-800"
@@ -530,9 +530,9 @@ export function PropertyBasedDocumentUpload() {
               {/* Success State */}
               {file.status === "success" && (
                 <div className="mt-2">
-                  {file.url && (
+                  {file.presignedUrl && (
                     <a
-                      href={file.url}
+                      href={file.presignedUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-sm text-amber-600 underline hover:text-amber-800"

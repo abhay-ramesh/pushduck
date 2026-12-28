@@ -47,6 +47,10 @@ jobs:
       - name: 🔷 TypeScript
         run: bun run type-check
 
+      # People and coding agents copy the docs' code, so it has to compile.
+      - name: 📚 Docs code
+        run: bun run check:docs
+
       # The Deno suite skips itself when its binary is absent, so without this
       # the Deno.serve and Fresh coverage would silently vanish from CI while
       # still reporting green. Bun comes from the setup action.

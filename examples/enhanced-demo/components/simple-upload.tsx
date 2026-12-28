@@ -272,9 +272,9 @@ export function SimpleImageUpload() {
               {/* Success State */}
               {file.status === "success" && (
                 <div className="mt-2">
-                  {file.url && (
+                  {file.presignedUrl && (
                     <a
-                      href={file.url}
+                      href={file.presignedUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-sm text-blue-600 underline hover:text-blue-800"
@@ -583,9 +583,9 @@ export function SimpleDocumentUpload() {
               {/* Success State */}
               {file.status === "success" && (
                 <div className="mt-2">
-                  {file.url && (
+                  {file.presignedUrl && (
                     <a
-                      href={file.url}
+                      href={file.presignedUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-sm text-blue-600 underline hover:text-blue-800"
@@ -784,9 +784,9 @@ export function SingleImageUpload() {
               {/* Success State */}
               {file.status === "success" && (
                 <div className="mt-2">
-                  {file.url && (
+                  {file.presignedUrl && (
                     <a
-                      href={file.url}
+                      href={file.presignedUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-sm text-purple-600 underline hover:text-purple-800"

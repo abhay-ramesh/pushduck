@@ -11,7 +11,7 @@ import { Steps, Step } from "fumadocs-ui/components/steps";
 
 ## Using pushduck with TanStack Start
 
-TanStack Start is a full-stack React framework with built-in Web Standards support. Since TanStack Start provides `event.request` as a Web Standard `Request` object, pushduck handlers work directly without any adapters!
+TanStack Start is a full-stack React framework with built-in Web Standards support. Since TanStack Start's handlers receive `request` as a Web Standard `Request` object, pushduck handlers work directly without any adapters!
 
 <Callout type="info">
   **Web Standards Native**: TanStack Start's API handlers receive `{ request }` as a Web Standard `Request` object, making pushduck integration straightforward with zero overhead.
@@ -53,20 +53,19 @@ TanStack Start is a full-stack React framework with built-in Web Standards suppo
     ```typescript title="app/lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    const { upload } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: process.env.AWS_ENDPOINT_URL!,
         bucket: process.env.S3_BUCKET_NAME!,
         accountId: process.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -76,11 +75,11 @@ TanStack Start is a full-stack React framework with built-in Web Standards suppo
   <Step>
     **Create API route**
     
-    ```typescript title="app/routes/api.upload.$.ts"
+    ```typescript title="app/routes/api.upload.ts"
     import { createAPIFileRoute } from '@tanstack/start/api';
     import { uploadRouter } from '../lib/upload';
 
-    export const Route = createAPIFileRoute('/api/upload/$')({
+    export const Route = createAPIFileRoute('/api/upload')({
       GET: ({ request }) => uploadRouter.handler(request),
       POST: ({ request }) => uploadRouter.handler(request),
     });
@@ -92,24 +91,20 @@ TanStack Start is a full-stack React framework with built-in Web Standards suppo
 
 ### API Route Handler
 
-```typescript title="app/routes/api.upload.$.ts"
+```typescript title="app/routes/api.upload.ts"
 import { createAPIFileRoute } from '@tanstack/start/api';
 import { uploadRouter } from '../lib/upload';
 
-export const Route = createAPIFileRoute('/api/upload/$')({
-  // Method 1: Individual handlers
+export const Route = createAPIFileRoute('/api/upload')({
+  // `uploadRouter.handler(request)` also works for both methods
   GET: ({ request }) => uploadRouter.handlers.GET(request),
   POST: ({ request }) => uploadRouter.handlers.POST(request),
-  
-  // Method 2: Universal handler (alternative approach)
-  // You could also create a single handler that delegates:
-  // handler: ({ request }) => uploadRouter.handler(request)
 });
 ```
 
 ### With Middleware
 
-```typescript title="app/routes/api.upload.$.ts"
+```typescript title="app/routes/api.upload.ts"
 import { createAPIFileRoute } from '@tanstack/start/api';
 import { uploadRouter } from '../lib/upload';
 
@@ -126,7 +121,7 @@ function withCORS(handler: (ctx: any) => Promise<Response>) {
   };
 }
 
-export const Route = createAPIFileRoute('/api/upload/$')({
+export const Route = createAPIFileRoute('/api/upload')({
   GET: withCORS(({ request }) => uploadRouter.handlers.GET(request)),
   POST: withCORS(({ request }) => uploadRouter.handlers.POST(request)),
   OPTIONS: () => new Response(null, { 
@@ -145,13 +140,12 @@ export const Route = createAPIFileRoute('/api/upload/$')({
 ### Authentication with TanStack Start
 
 ```typescript title="app/lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 
-const { s3, createS3Router } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
@@ -159,15 +153,15 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Private uploads with authentication
-  privateUpload: s3
+  privateUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
       const authHeader = req.headers.get('authorization');
       if (!authHeader?.startsWith('Bearer ')) {
-        throw new Error('Authorization required');
+        throw new UploadError('UNAUTHORIZED', 'Authorization required');
       }
 
       const token = authHeader.substring(7);
@@ -179,15 +173,15 @@ export const uploadRouter = createS3Router({
           userRole: user.role
         };
       } catch (error) {
-        throw new Error('Invalid token');
+        throw new UploadError('UNAUTHORIZED', 'Invalid token');
       }
     })
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no auth)
-  publicUpload: s3
+  publicUpload: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     // No middleware = public access
     .paths({ prefix: "public", name: "unique" })
 });
@@ -202,7 +196,7 @@ export type AppUploadRouter = typeof uploadRouter;
 
 ### Protected API Routes
 
-```typescript title="app/routes/api.upload.$.ts"
+```typescript title="app/routes/api.upload.ts"
 import { createAPIFileRoute } from '@tanstack/start/api';
 import { uploadRouter } from '../lib/upload';
 
@@ -221,7 +215,7 @@ async function requireAuth(request: Request) {
   return { userId: 'user-123' };
 }
 
-export const Route = createAPIFileRoute('/api/upload/$')({
+export const Route = createAPIFileRoute('/api/upload')({
   GET: async ({ request }) => {
     await requireAuth(request);
     return uploadRouter.handlers.GET(request);
@@ -237,92 +231,57 @@ export const Route = createAPIFileRoute('/api/upload/$')({
 
 ### Upload Component
 
-```typescript title="app/components/UploadDemo.tsx"
-import { useState } from 'react';
+```tsx title="app/components/UploadDemo.tsx"
 import { createUploadClient } from 'pushduck/client';
 import type { AppUploadRouter } from '../lib/upload';
 
 const uploadClient = createUploadClient<AppUploadRouter>({
-  baseUrl: process.env.NODE_ENV === 'development' 
-    ? 'http://localhost:3000' 
-    : 'https://your-domain.com'
+  endpoint: '/api/upload'
 });
 
 export function UploadDemo() {
-  const [uploading, setUploading] = useState(false);
-  const [results, setResults] = useState<any[]>([]);
-
-  const handleUpload = async (files: File[]) => {
-    if (!files.length) return;
-    
-    setUploading(true);
-    try {
-      const uploadResults = await uploadClient.upload('imageUpload', {
-        files,
-        metadata: { userId: 'demo-user' }
-      });
-      
-      setResults(uploadResults);
-      console.log('Upload successful:', uploadResults);
-    } catch (error) {
-      console.error('Upload failed:', error);
-    } finally {
-      setUploading(false);
-    }
-  };
+  const { uploadFiles, files, isUploading, progress, errors, cancel } =
+    uploadClient.imageUpload();
 
   return (
     <div className="space-y-4">
-      <div>
-        <input
-          type="file"
-          multiple
-          accept="image/*"
-          onChange={(e) => {
-            if (e.target.files) {
-              handleUpload(Array.from(e.target.files));
-            }
-          }}
-          disabled={uploading}
-          className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-        />
-      </div>
-      
-      {uploading && (
-        <div className="text-blue-600">Uploading...</div>
-      )}
-      
-      {results.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="font-medium">Upload Results:</h3>
-          {results.map((result, index) => (
-            <div key={index} className="p-2 bg-gray-50 rounded">
-              <div className="text-sm">
-                <strong>File:</strong> {result.name}
-              </div>
-              <div className="text-sm">
-                <strong>Public URL:</strong> 
-                <a href={result.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline ml-1">
-                  {result.url}
-                </a>
-              </div>
-              {result.presignedUrl && (
-                <div className="text-sm">
-                  <strong>Download URL:</strong> 
-                  <a href={result.presignedUrl} target="_blank" rel="noopener noreferrer" className="text-green-600 hover:underline ml-1">
-                    {result.presignedUrl}
-                  </a>
-                  <span className="text-xs text-gray-500 ml-2">(expires in 1 hour)</span>
-                </div>
-              )}
-            </div>
-          ))}
+      <input
+        type="file"
+        multiple
+        accept="image/*"
+        disabled={isUploading}
+        onChange={(e) => uploadFiles(Array.from(e.target.files ?? []))}
+      />
+
+      {isUploading && <progress value={progress} max={100} />}
+
+      {files.map((file) => (
+        <div key={file.id} className="p-2 bg-gray-50 rounded text-sm">
+          {file.name}: {file.status} ({file.progress}%)
+          {file.status === 'uploading' && (
+            <button onClick={() => cancel(file.id)}>Cancel</button>
+          )}
+          {file.presignedUrl && (
+            <a href={file.presignedUrl} target="_blank" rel="noopener noreferrer">
+              Download (link expires in 1 hour)
+            </a>
+          )}
         </div>
-      )}
+      ))}
+
+      {errors.map((error) => (
+        <p key={error} className="text-red-600">
+          {error}
+        </p>
+      ))}
     </div>
   );
 }
 ```
+
+To pass context from the UI, give `uploadFiles` a second argument, such as
+`uploadFiles(files, { albumId })`. It reaches `.middleware()` as untrusted
+metadata.
 
 ### Page Integration
 
@@ -357,7 +316,7 @@ app/
 ├── lib/
 │   └── upload.ts
 ├── routes/
-│   ├── api.upload.$.ts
+│   ├── api.upload.ts
 │   ├── upload.tsx
 │   └── __root.tsx
 ├── router.ts

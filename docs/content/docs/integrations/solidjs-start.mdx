@@ -53,20 +53,19 @@ SolidJS Start is a full-stack SolidJS framework with built-in Web Standards supp
     ```typescript title="src/lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    const { upload } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: process.env.AWS_ENDPOINT_URL!,
         bucket: process.env.S3_BUCKET_NAME!,
         accountId: process.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -154,13 +153,12 @@ export async function OPTIONS() {
 ### Authentication with SolidJS Start
 
 ```typescript title="src/lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 
-const { s3, createS3Router } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
@@ -168,15 +166,15 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Private uploads with authentication
-  privateUpload: s3
+  privateUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
       const authHeader = req.headers.get('authorization');
       if (!authHeader?.startsWith('Bearer ')) {
-        throw new Error('Authorization required');
+        throw new UploadError('UNAUTHORIZED', 'Authorization required');
       }
 
       const token = authHeader.substring(7);
@@ -188,15 +186,15 @@ export const uploadRouter = createS3Router({
           userRole: user.role
         };
       } catch (error) {
-        throw new Error('Invalid token');
+        throw new UploadError('UNAUTHORIZED', 'Invalid token');
       }
     })
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no auth)
-  publicUpload: s3
+  publicUpload: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     // No middleware = public access
     .paths({ prefix: "public", name: "unique" })
 });
@@ -244,93 +242,64 @@ export async function POST(event: APIEvent) {
 
 ### Upload Component
 
-```typescript title="src/components/UploadDemo.tsx"
-import { createSignal } from 'solid-js';
-import { createUploadClient } from 'pushduck/client';
+SolidJS uses its own binding, `pushduck/solid`. Each route returns
+`[state, actions]`, where `state` is a Solid store: read `state.files` in JSX
+without destructuring it, so it stays reactive.
+
+```tsx title="src/components/UploadDemo.tsx"
+/** @jsxImportSource solid-js */
+import { For, Show } from 'solid-js';
+import { createUploadClient } from 'pushduck/solid';
 import type { AppUploadRouter } from '~/lib/upload';
 
 const uploadClient = createUploadClient<AppUploadRouter>({
-  baseUrl: import.meta.env.DEV 
-    ? 'http://localhost:3000' 
-    : 'https://your-domain.com'
+  endpoint: '/api/upload'
 });
 
 export function UploadDemo() {
-  const [uploading, setUploading] = createSignal(false);
-  const [results, setResults] = createSignal<any[]>([]);
-
-  const handleUpload = async (files: File[]) => {
-    if (!files.length) return;
-    
-    setUploading(true);
-    try {
-      const uploadResults = await uploadClient.upload('imageUpload', {
-        files,
-        metadata: { userId: 'demo-user' }
-      });
-      
-      setResults(uploadResults);
-      console.log('Upload successful:', uploadResults);
-    } catch (error) {
-      console.error('Upload failed:', error);
-    } finally {
-      setUploading(false);
-    }
-  };
+  const [state, { uploadFiles, cancel }] = uploadClient.imageUpload();
 
   return (
     <div class="space-y-4">
-      <div>
-        <input
-          type="file"
-          multiple
-          accept="image/*"
-          onChange={(e) => {
-            const files = e.target.files;
-            if (files) {
-              handleUpload(Array.from(files));
-            }
-          }}
-          disabled={uploading()}
-          class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-        />
-      </div>
-      
-      {uploading() && (
-        <div class="text-blue-600">Uploading...</div>
-      )}
-      
-      {results().length > 0 && (
-        <div class="space-y-2">
-          <h3 class="font-medium">Upload Results:</h3>
-          {results().map((result, index) => (
-            <div key={index} class="p-2 bg-gray-50 rounded">
-              <div class="text-sm">
-                <strong>File:</strong> {result.name}
-              </div>
-              <div class="text-sm">
-                <strong>Public URL:</strong> 
-                <a href={result.url} target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline ml-1">
-                  {result.url}
-                </a>
-              </div>
-              {result.presignedUrl && (
-                <div class="text-sm">
-                  <strong>Download URL:</strong> 
-                  <a href={result.presignedUrl} target="_blank" rel="noopener noreferrer" class="text-green-600 hover:underline ml-1">
-                    {result.presignedUrl}
-                  </a>
-                  <span class="text-xs text-gray-500 ml-2">(expires in 1 hour)</span>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
+      <input
+        type="file"
+        multiple
+        accept="image/*"
+        disabled={state.isUploading}
+        onChange={(e) => uploadFiles(Array.from(e.currentTarget.files ?? []))}
+      />
+
+      <Show when={state.isUploading}>
+        <progress value={state.progress} max={100} />
+      </Show>
+
+      <For each={state.files}>
+        {(file) => (
+          <div class="p-2 bg-gray-50 rounded text-sm">
+            {file.name}: {file.status} ({file.progress}%)
+            <Show when={file.status === 'uploading'}>
+              <button onClick={() => cancel(file.id)}>Cancel</button>
+            </Show>
+            <Show when={file.presignedUrl}>
+              <a href={file.presignedUrl} target="_blank" rel="noopener noreferrer">
+                Download (link expires in 1 hour)
+              </a>
+            </Show>
+          </div>
+        )}
+      </For>
+
+      <For each={state.errors}>
+        {(error) => <p class="text-red-600">{error}</p>}
+      </For>
     </div>
   );
 }
 ```
+
+To pass context from the UI, give `uploadFiles` a second argument, such as
+`uploadFiles(files, { albumId })`. It reaches `.middleware()` as untrusted
+metadata.
 
 ### Page Integration
 
