@@ -83,6 +83,23 @@ describe("accept", () => {
     expect(await accepts(schema, file("notes.txt", "text/plain"))).toBe(false);
   });
 
+  it("treats every spelling of an extension or type as the same", async () => {
+    const pdf = file("a.pdf", "application/pdf");
+    for (const constraints of [
+      { allowedExtensions: [".pdf"] },
+      { allowedExtensions: ["pdf"] },
+      { allowedExtensions: [".PDF"] },
+      { accept: [".PDF"] },
+      { allowedTypes: ["Application/PDF"] },
+      { accept: ["APPLICATION/*"] },
+    ]) {
+      const schema = new S3FileSchema(constraints);
+      expect(await accepts(schema, pdf)).toBe(true);
+      expect(await accepts(schema, file("a.png", "image/png"))).toBe(false);
+      expect(await accepts(schema.maxSize("1MB"), pdf)).toBe(true);
+    }
+  });
+
   it("leaves the MIME types alone when given only extensions", async () => {
     // Each side of the list replaces only the constraint it names, so adding
     // an extension rule does not silently drop an earlier type rule.
