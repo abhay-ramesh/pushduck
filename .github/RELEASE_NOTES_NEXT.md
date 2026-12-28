@@ -23,3 +23,5 @@
 - **Finished files on the client carry `storagePath` and `publicUrl`.** The
   server always sent them; the client dropped them. Files uploaded in parts now
   also have a `presignedUrl`, as smaller files do.
+- **`pushduck/solid` declares `solid-js` below 2.** Solid 2 removed
+  `solid-js/store`, which the binding uses. The old range accepted it.

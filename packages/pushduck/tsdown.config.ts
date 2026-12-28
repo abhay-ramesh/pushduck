@@ -39,7 +39,9 @@ export default defineConfig({
   minify: false,
   treeshake: true,
   sourcemap: false,
-  external: ["react", "crypto", "vue", "solid-js", "solid-js/store"],
+  deps: {
+    neverBundle: ["react", "crypto", "vue", "solid-js", "solid-js/store"],
+  },
   // The package is "type": "module", so a .js file is parsed as ESM by Node.
   // Emitting the CommonJS build as .js therefore produced files Node could not
   // load via require() at all. CJS must carry the .cjs extension.
