@@ -1,3 +1,7 @@
+[fmt]
+# Prettier's defaults. Generated: the compiled shadcn registry.
+ignorePatterns = ["packages/ui/public/"]
+
 [lint]
 # Also runs the rules that need types, such as no-floating-promises.
 typeAware = true

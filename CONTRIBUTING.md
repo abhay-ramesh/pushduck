@@ -93,7 +93,7 @@ bun run release:status        # Check release status
 
 # Maintenance
 bun run clean                 # Clean build artifacts
-bun run format               # Format code with Prettier
+bun run format               # Format code with Bun
 ```
 
 ## How to Contribute
