@@ -9,7 +9,7 @@
     "lint": "bun run --filter \"*\" lint",
     "test": "bun run --filter \"./packages/*\" test",
     "test:coverage": "bun run --filter \"./packages/*\" test:coverage",
-    "type-check": "bun run --filter \"./packages/*\" type-check",
+    "type-check": "bun run --filter \"*\" type-check && bun check -p conformance",
     "size-check": "bun run --cwd packages/pushduck size-check",
     "clean": "bun run --filter \"*\" clean",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
@@ -28,6 +28,7 @@
     "test:release-notes": "node --test scripts/release-notes.test.mjs"
   },
   "devDependencies": {
+    "@types/bun": "^1.5.0",
     "eslint": "^9.39.5",
     "prettier": "^3.9.6"
   },

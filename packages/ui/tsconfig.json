@@ -1,34 +1,14 @@
 {
-  "$schema": "https://json.schemastore.org/tsconfig",
-  "extends": "../tsconfig/react-library.json",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "baseUrl": ".",
-    "moduleResolution": "bundler",
-    "target": "es2022",
+    "jsx": "react-jsx",
+    "types": ["bun"],
     "paths": {
-      "@/*": [
-        "./*"
-      ],
-      "pushduck": [
-        "../pushduck/src/index.ts"
-      ],
-      "pushduck/client": [
-        "../pushduck/src/client.ts"
-      ]
-    },
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ]
+      "@/*": ["./*"],
+      "pushduck": ["../pushduck/src/index.ts"],
+      "pushduck/client": ["../pushduck/src/client.ts"]
+    }
   },
-  "include": [
-    "**/*.ts",
-    "**/*.tsx"
-  ],
-  "exclude": [
-    "node_modules",
-    ".turbo",
-    "public"
-  ]
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", "public"]
 }

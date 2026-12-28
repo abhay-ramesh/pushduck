@@ -45,8 +45,8 @@ echo "==> Building and packing pushduck"
 # directory it happened to be in — the repo root, if run from there.
 rm -rf "$WORK" || { echo "could not clear $WORK"; exit 1; }
 mkdir -p "$WORK/blocks" "$WORK/app-stubs/lib" || { echo "could not create $WORK"; exit 1; }
-( cd "$REPO_ROOT/packages/pushduck" && npm pack --pack-destination "$WORK" >/dev/null 2>&1 ) || {
-  echo "npm pack failed"; exit 1;
+( cd "$REPO_ROOT/packages/pushduck" && bun pm pack --destination "$WORK" >/dev/null 2>&1 ) || {
+  echo "bun pm pack failed"; exit 1;
 }
 TARBALL="$(ls "$WORK"/pushduck-*.tgz 2>/dev/null | head -1)"
 [ -n "$TARBALL" ] || { echo "no tarball produced"; exit 1; }
@@ -54,7 +54,7 @@ TARBALL="$(ls "$WORK"/pushduck-*.tgz 2>/dev/null | head -1)"
 echo "==> Installing harness dependencies (this takes a minute)"
 cd "$WORK" || { echo "could not enter $WORK"; exit 1; }
 echo '{"name":"recipe-check","version":"1.0.0","private":true}' > package.json
-npm i "$TARBALL" typescript react @types/react @types/node @types/clamscan clamscan sharp \
+bun add "$TARBALL" react @types/react @types/node @types/clamscan clamscan sharp \
   >/dev/null 2>&1 || { echo "dependency install failed"; exit 1; }
 
 cat > tsconfig.json <<'JSON'
@@ -154,7 +154,7 @@ if count == 0:
     raise SystemExit("no code blocks extracted — refusing to report a pass")
 print(f"    {count} blocks from {len(list(recipes.glob('*.mdx')))} files")
 PY
-# Without this, a failed extraction leaves stale blocks behind and tsc happily
+# Without this, a failed extraction leaves stale blocks behind and the checker happily
 # reports success on last run's content — a false pass, worse than no check.
 if [ $? -ne 0 ]; then
   echo "Extraction failed — aborting rather than reporting a pass."
@@ -162,7 +162,7 @@ if [ $? -ne 0 ]; then
 fi
 
 echo "==> Type-checking"
-if ! npx tsc; then
+if ! bun check; then
   echo
   echo "Recipe code failed to compile — see errors above."
   echo "Blocks are in $WORK/blocks (filename maps to <recipe>__<block index>)."

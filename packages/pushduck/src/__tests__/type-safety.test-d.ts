@@ -5,9 +5,8 @@
  * can cover: route-name autocompletion, rejection of typos, inference of state
  * shapes, and the fact that every framework binding offers the same guarantees.
  *
- * They are checked by `tsc --noEmit` as part of the normal type-check, and by
- * the `type-check` script. A regression here is a compile error, not a silent loss
- * of editor support.
+ * They are checked by the `type-check` script; nothing here runs. A regression
+ * is a compile error, not a silent loss of editor support.
  *
  * `@ts-expect-error` is doing real work below: each one asserts that an invalid
  * usage *fails to compile*. If a change accidentally widens a type, the

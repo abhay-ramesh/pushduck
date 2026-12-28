@@ -5,6 +5,7 @@
     "": {
       "name": "pushduck",
       "devDependencies": {
+        "@types/bun": "^1.5.0",
         "eslint": "^9.39.5",
         "prettier": "^3.9.6",
       },
@@ -164,10 +165,6 @@
         "solid-js",
         "vue",
       ],
-    },
-    "packages/tsconfig": {
-      "name": "@custom/tsconfig",
-      "version": "0.0.6",
     },
     "packages/ui": {
       "name": "@pushduck/ui",
@@ -339,8 +336,6 @@
     "@clack/core": ["@clack/core@1.5.1", "", { "dependencies": { "fast-wrap-ansi": "0.2.2", "sisteransi": "1.0.5" } }, "sha512-iHTrHA8MtVuLl2TfZySmcKv1qO2PoyC9Z7pfSDozEuV5vtY3/wcOPKJXlqJ5Oq2Cx5DDGQGAMVx6HZfRRoVEbQ=="],
 
     "@clack/prompts": ["@clack/prompts@1.8.1", "", { "dependencies": { "@clack/core": "1.5.1", "fast-string-width": "3.0.2", "fast-wrap-ansi": "0.2.2", "sisteransi": "1.0.5" } }, "sha512-dlT1m5e/0yUL0kRNcQn7yGLVThkgbB0Ga/1AmfDDC/8ik6AIiSf2QLQO2zPYvefsHP0aFgxO93cVLCCfDp7kzQ=="],
-
-    "@custom/tsconfig": ["@custom/tsconfig@workspace:packages/tsconfig"],
 
     "@effect/platform": ["@effect/platform@0.97.1", "", { "dependencies": { "find-my-way-ts": "0.1.6", "msgpackr": "1.12.1", "multipasta": "0.2.8" }, "peerDependencies": { "effect": "^3.22.1" } }, "sha512-IevWxwmrxCdeXxbXDx/hiOstHtERRigd1nhZSuHgiFEl7NkBmS/5GVWsRacq4NfJN2uCXqggETKNwij15VEpew=="],
 

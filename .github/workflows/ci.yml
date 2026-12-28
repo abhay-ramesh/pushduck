@@ -36,6 +36,11 @@ jobs:
       - name: 🏗️ Setup project
         uses: ./.github/actions/setup
 
+      # The docs site and the example resolve pushduck through its dist/, and
+      # the packaging, published-types and built-CLI tests skip without one.
+      - name: 🏗️ Build packages
+        run: bun run build:packages
+
       - name: 🔍 Lint
         run: bun run lint
 
@@ -90,14 +95,6 @@ jobs:
 
       - name: 🏗️ Build packages
         run: bun run build:packages
-
-      # These suites skip themselves without a build, which the quality job
-      # doesn't have: package exports, the published types as a consumer's
-      # compiler sees them, and the built CLI.
-      - name: 🧪 Tests of the built packages
-        run: |
-          bun run --cwd packages/pushduck test packaging declaration-consumer
-          bun run --cwd packages/cli test bin
 
       - name: 📦 Upload build artifacts
         uses: actions/upload-artifact@v7
