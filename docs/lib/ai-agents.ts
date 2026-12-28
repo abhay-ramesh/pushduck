@@ -3,7 +3,7 @@
  *
  * AI crawlers, assistants and coding agents fetch pages server-side and never
  * run JavaScript, so the client-side analytics cannot see them at all. The
- * middleware classifies them from the User-Agent instead.
+ * proxy classifies them from the User-Agent instead.
  */
 
 export type AgentKind =

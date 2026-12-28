@@ -3,11 +3,11 @@
  * Fails the build when PostHog is configured but its init never reached the
  * client bundle.
  *
- * `next build --turbo` on Next 15.5 silently left out
- * `instrumentation-client.tsx`, the file that calls `posthog.init`. Every
- * `posthog.capture` on the site then went nowhere, and nothing noticed for
- * eighteen months: the library still shipped, the key was set on Vercel, and
- * the build succeeded. This turns that into a failed deploy.
+ * Next.js loads `instrumentation-client.ts` or `.js`. Ours was once `.tsx`,
+ * which webpack picked up and Turbopack silently ignored: every
+ * `posthog.capture` on the site went nowhere for eighteen months, while the
+ * library shipped, the key was set on Vercel, and the build succeeded. This
+ * turns that into a failed deploy.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -46,6 +46,6 @@ for (const file of files(STATIC)) {
 
 console.error(
   "[analytics] NEXT_PUBLIC_POSTHOG_KEY is set but appears in no client chunk.\n" +
-    "instrumentation-client.tsx was not bundled, so the site would record nothing."
+    "instrumentation-client.ts was not bundled, so the site would record nothing."
 );
 process.exit(1);

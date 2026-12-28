@@ -24,7 +24,6 @@ export function Mermaid({ diagram }: { diagram: string }) {
           startOnLoad: false,
           securityLevel: "loose",
           fontFamily: "inherit",
-          themeCSS: "margin: 1.5rem auto 0;",
           theme: resolvedTheme === "dark" ? "dark" : "default",
         });
 
@@ -43,5 +42,5 @@ export function Mermaid({ diagram }: { diagram: string }) {
     void renderDiagram();
   }, [diagram, id, resolvedTheme]);
 
-  return <div ref={containerRef} dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div ref={containerRef} className="mt-6 [&>svg]:mx-auto" dangerouslySetInnerHTML={{ __html: svg }} />;
 }

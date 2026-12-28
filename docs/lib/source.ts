@@ -1,5 +1,5 @@
-import { docs } from "@/.source";
 import { loader } from "fumadocs-core/source";
+import { defineDocs } from "fumadocs-mdx/macro";
 import { icons } from "lucide-react";
 import {
   cloneElement,
@@ -16,7 +16,11 @@ function withKey(node: ReactNode, key: string): ReactNode {
   return isValidElement(node) ? cloneElement(node, { key }) : node;
 }
 
-// See https://fumadocs.vercel.app/docs/headless/source-api for more info
+const docs = defineDocs({
+  dir: "content/docs",
+});
+
+// See https://fumadocs.dev/docs/headless/source-api for more info
 export const source = loader({
   // it assigns a URL to your pages
   baseUrl: "/docs",

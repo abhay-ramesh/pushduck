@@ -6,7 +6,6 @@
     "jsx": "preserve",
     "types": ["node"],
     "paths": {
-      "@/.source": ["./.source/index.ts"],
       "@/*": ["./*"]
     },
     "plugins": [{ "name": "next" }]
