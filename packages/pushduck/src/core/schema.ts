@@ -57,7 +57,12 @@
  *
  */
 
-import { S3Route, type S3RoutePathConfig } from "./router/router-v2";
+import {
+  S3Route,
+  type S3LifecycleContext,
+  type S3LifecycleHook,
+  type S3RoutePathConfig,
+} from "./router/router-v2";
 
 // ========================================
 // MIME Type Union
@@ -1002,10 +1007,7 @@ export class S3FileSchema extends S3Schema<File, File> {
    * @deprecated Use `.onStart()` instead.
    */
   onUploadStart(
-    hook: (ctx: {
-      file: { name: string; size: number; type: string };
-      metadata: any;
-    }) => Promise<void> | void
+    hook: S3LifecycleHook<any>
   ) {
     console.warn('⚠️ pushduck: .onUploadStart() is deprecated. Use .onStart() instead.');
     return new S3Route(this).onStart(hook);
@@ -1022,10 +1024,7 @@ export class S3FileSchema extends S3Schema<File, File> {
    * ```
    */
   onStart(
-    hook: (ctx: {
-      file: { name: string; size: number; type: string };
-      metadata: any;
-    }) => Promise<void> | void
+    hook: S3LifecycleHook<any>
   ) {
     return new S3Route(this).onStart(hook);
   }
@@ -1069,12 +1068,7 @@ export class S3FileSchema extends S3Schema<File, File> {
    * @deprecated Use `.onComplete()` instead.
    */
   onUploadComplete(
-    hook: (ctx: {
-      file: { name: string; size: number; type: string };
-      metadata: any;
-      url?: string;
-      key?: string;
-    }) => Promise<void> | void
+    hook: S3LifecycleHook<any>
   ) {
     console.warn('⚠️ pushduck: .onUploadComplete() is deprecated. Use .onComplete() instead.');
     return new S3Route(this).onComplete(hook);
@@ -1085,18 +1079,13 @@ export class S3FileSchema extends S3Schema<File, File> {
    *
    * @example
    * ```typescript
-   * upload.file().onComplete(async ({ file, url, key, metadata }) => {
-   *   await db.files.create({ name: file.name, url, uploadedBy: metadata.userId });
+   * upload.file().onComplete(async ({ file, storagePath, uploadId }) => {
+   *   await db.files.upsert({ id: uploadId, name: file.name, key: storagePath });
    * });
    * ```
    */
   onComplete(
-    hook: (ctx: {
-      file: { name: string; size: number; type: string };
-      metadata: any;
-      url?: string;
-      key?: string;
-    }) => Promise<void> | void
+    hook: S3LifecycleHook<any>
   ) {
     return new S3Route(this).onComplete(hook);
   }
@@ -1137,11 +1126,7 @@ export class S3FileSchema extends S3Schema<File, File> {
    * @deprecated Use `.onError()` instead.
    */
   onUploadError(
-    hook: (ctx: {
-      file: { name: string; size: number; type: string };
-      metadata: any;
-      error: Error;
-    }) => Promise<void> | void
+    hook: (ctx: S3LifecycleContext<any> & { error: Error }) => Promise<void> | void
   ) {
     console.warn('⚠️ pushduck: .onUploadError() is deprecated. Use .onError() instead.');
     return new S3Route(this).onError(hook);
@@ -1158,11 +1143,7 @@ export class S3FileSchema extends S3Schema<File, File> {
    * ```
    */
   onError(
-    hook: (ctx: {
-      file: { name: string; size: number; type: string };
-      metadata: any;
-      error: Error;
-    }) => Promise<void> | void
+    hook: (ctx: S3LifecycleContext<any> & { error: Error }) => Promise<void> | void
   ) {
     return new S3Route(this).onError(hook);
   }

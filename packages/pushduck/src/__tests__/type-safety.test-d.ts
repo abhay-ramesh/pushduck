@@ -297,3 +297,25 @@ describe("createUploadClient matches useUploadRoute's capabilities", () => {
     expectTypeOf(route.errors).toBeArray();
   });
 });
+
+// ========================================
+// Lifecycle hooks
+// ========================================
+
+describe("hooks get the same context with or without middleware", () => {
+  it("types onComplete's stored paths directly on a schema", () => {
+    // A hook set before .middleware() once had a narrower, hand-written
+    // context: no storagePath, publicUrl or uploadId, only their deprecated
+    // predecessors, though every one of them is passed at runtime.
+    s3.image().onComplete(({ storagePath, publicUrl, presignedUrl, uploadId }) => {
+      expectTypeOf(storagePath).toEqualTypeOf<string | undefined>();
+      expectTypeOf(publicUrl).toEqualTypeOf<string | undefined>();
+      expectTypeOf(presignedUrl).toEqualTypeOf<string | undefined>();
+      expectTypeOf(uploadId).toEqualTypeOf<string | undefined>();
+    });
+    s3.file().onError(({ error, storagePath }) => {
+      expectTypeOf(error).toEqualTypeOf<Error>();
+      expectTypeOf(storagePath).toEqualTypeOf<string | undefined>();
+    });
+  });
+});
