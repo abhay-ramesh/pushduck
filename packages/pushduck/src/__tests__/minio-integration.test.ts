@@ -634,4 +634,82 @@ describe.skipIf(!available)("Storage API against real storage", () => {
       createStorage(denied).validation.exists(key),
     ).rejects.toMatchObject({ code: "STORAGE_ACCESS_DENIED" });
   });
+
+  it("lists, and deletes by prefix, names that XML escapes", async () => {
+    const folder = `${run}/R&D/`;
+    const names = ["a&b.txt", "it's <new>.txt", "c d+e.txt"];
+    for (const name of names) await put(folder + name, "x");
+
+    const listed = await storage.list.files({ prefix: folder });
+    expect(new Set(listed.map(({ key }) => key))).toEqual(
+      new Set(names.map((name) => folder + name)),
+    );
+    expect(await storage.list.directories(run)).toContain(folder);
+
+    const page = await storage.list.paginated({ prefix: folder, pageSize: 2 });
+    expect(page).toMatchObject({ isTruncated: true });
+    const next = await storage.list.paginated({
+      prefix: folder,
+      pageSize: 2,
+      continuationToken: page.continuationToken,
+    });
+    expect(next.files).toHaveLength(1);
+
+    const result = await storage.delete.byPrefix(folder);
+    expect(result).toMatchObject({ filesFound: 3, errors: [] });
+    expect(await storage.list.files({ prefix: folder })).toEqual([]);
+  });
+
+  it("reads types and metadata into a listing when asked", async () => {
+    const key = `${run}/listed/a.json`;
+    await storage.upload.file(Buffer.from("{}"), key, {
+      contentType: "application/json",
+      metadata: { owner: "u1" },
+    });
+    expect(
+      await storage.list.files({ prefix: key, includeMetadata: true }),
+    ).toMatchObject([
+      { contentType: "application/json", metadata: { owner: "u1" } },
+    ]);
+  });
+
+  it("stores the metadata of a presigned upload", async () => {
+    const key = `${run}/presigned-meta.txt`;
+    const { url, requiredHeaders } = await storage.upload.presignedUrl({
+      key,
+      metadata: { Owner: "u1" },
+    });
+    const put = await fetch(url, {
+      method: "PUT",
+      headers: requiredHeaders,
+      body: "x",
+    });
+    expect(put.status).toBe(200);
+    expect(await storage.metadata.getCustom(key)).toEqual({ owner: "u1" });
+  });
+
+  it("validation.connection tells a good key from a bad one", async () => {
+    expect(await storage.validation.connection()).toEqual({ success: true });
+
+    const connect = (options: { bucket: string; secretAccessKey: string }) =>
+      createUploadConfig()
+        .provider("minio", {
+          endpoint: MINIO_ENDPOINT,
+          accessKeyId: "minioadmin",
+          region: "us-east-1",
+          useSSL: false,
+          ...options,
+        })
+        .build()
+        .storage.validation.connection();
+    expect(
+      await connect({ bucket: BUCKET, secretAccessKey: "wrong-secret" }),
+    ).toMatchObject({ success: false, code: "STORAGE_ACCESS_DENIED" });
+    expect(
+      await connect({
+        bucket: "no-such-bucket",
+        secretAccessKey: "minioadmin",
+      }),
+    ).toMatchObject({ success: false, code: "NOT_FOUND" });
+  });
 });

@@ -1187,40 +1187,10 @@ export class S3Router<TRoutes extends S3RouterDefinition> {
           routeConfig.paths,
         );
 
-        // Build metadata from user's metadata - no assumptions about structure
-        // System fields are protected from user overwrites
-        const s3Metadata: Record<string, string> = {};
-
-        // Reserved system fields that should not be overwritten by user metadata
-        const RESERVED_FIELDS = ["originalName", "routeName"];
-
-        // Include any string values from user's metadata (skip reserved fields)
-        if (fileMetadata && typeof fileMetadata === "object") {
-          Object.entries(fileMetadata).forEach(([key, value]) => {
-            // Skip reserved system fields to prevent overwrites
-            if (RESERVED_FIELDS.includes(key)) {
-              return;
-            }
-            if (typeof value === "string") {
-              s3Metadata[key] = value;
-            } else if (
-              typeof value === "number" ||
-              typeof value === "boolean"
-            ) {
-              s3Metadata[key] = String(value);
-            }
-          });
-        }
-
-        // Set system fields AFTER user metadata to ensure they are never overwritten
-        s3Metadata.originalName = file.name;
-        s3Metadata.routeName = String(routeName);
-
         const presignedResult = await generatePresignedUploadUrl(uploadConfig, {
           key,
           contentType: file.type,
           contentLength: file.size,
-          metadata: s3Metadata,
           expiresIn: routeConfig.expiresIn,
         });
 

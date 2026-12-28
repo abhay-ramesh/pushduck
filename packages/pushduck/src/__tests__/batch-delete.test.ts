@@ -70,7 +70,7 @@ describe("deleteFiles", () => {
 
     expect(mockFetch).toHaveBeenCalledOnce();
     const [url, options] = mockFetch.mock.calls[0];
-    expect(url).toBe("https://test-bucket.s3.amazonaws.com/?delete");
+    expect(url).toBe("https://test-bucket.s3.us-east-1.amazonaws.com/?delete");
     expect(options.method).toBe("POST");
   });
 
@@ -150,7 +150,7 @@ describe("deleteFiles", () => {
 
     await expect(
       deleteFiles(makeMockConfig() as any, ["uploads/file.jpg"]),
-    ).rejects.toThrow("Failed to delete files");
+    ).rejects.toMatchObject({ code: "STORAGE_ACCESS_DENIED" });
   });
 
   it("splits keys into batches of 1000", async () => {

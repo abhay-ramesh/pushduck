@@ -36,7 +36,7 @@ describe("Presigned URL Signing", () => {
     secretAccessKey: "test-secret",
   };
 
-  it("should sign only x-amz-acl; Content-Type is unsigned; metadata is excluded", async () => {
+  it("signs x-amz-acl and leaves Content-Type unsigned", async () => {
     const { config } = createUploadConfig()
       .provider("aws", baseProvider)
       .defaults({ acl: "public-read" })
@@ -45,21 +45,17 @@ describe("Presigned URL Signing", () => {
     const result = await generatePresignedUploadUrl(config, {
       key: "test.txt",
       contentType: "text/plain",
-      metadata: { userId: "123" },
     });
 
-    // requiredHeaders has ACL and Content-Type only — metadata is NOT returned to client
     expect(result.requiredHeaders).toEqual({
       "x-amz-acl": "public-read",
       "Content-Type": "text/plain",
     });
-    expect(result.requiredHeaders?.["x-amz-meta-userId"]).toBeUndefined();
 
     // sign() receives ONLY the ACL
     const request = signMock.mock.calls[0][0] as Request;
     expect(request.headers.get("x-amz-acl")).toBe("public-read");
     expect(request.headers.get("Content-Type")).toBeNull();
-    expect(request.headers.get("x-amz-meta-userId")).toBeNull();
   });
 
   it("should fall back to provider.acl when defaults.acl is not set", async () => {
@@ -85,30 +81,22 @@ describe("Presigned URL Signing", () => {
     expect(request.headers.get("x-amz-acl")).toBe("public-read");
   });
 
-  it("should never include metadata in requiredHeaders or the signed request", async () => {
+  // The router never passes metadata, so middleware's values stay on the
+  // server: see "from middleware never reaches the browser" in
+  // file-operations.test.ts.
+  it("signs the metadata it is given, and returns it to be sent", async () => {
     const { config } = createUploadConfig()
       .provider("aws", baseProvider)
-      .defaults({ acl: "public-read" })
       .build();
 
     const result = await generatePresignedUploadUrl(config, {
       key: "test.txt",
-      metadata: {
-        "user-id": "123",
-        "project-id": "456",
-        "is-public": "true",
-      },
+      metadata: { "user-id": "123" },
     });
 
-    // Metadata is excluded from requiredHeaders — server-side values never reach the browser
-    expect(result.requiredHeaders?.["x-amz-meta-user-id"]).toBeUndefined();
-    expect(result.requiredHeaders?.["x-amz-meta-project-id"]).toBeUndefined();
-    expect(result.requiredHeaders?.["x-amz-meta-is-public"]).toBeUndefined();
-
-    // Metadata is also not in the signed request
+    expect(result.requiredHeaders?.["x-amz-meta-user-id"]).toBe("123");
     const request = signMock.mock.calls[0][0] as Request;
-    expect(request.headers.get("x-amz-meta-user-id")).toBeNull();
-    expect(request.headers.get("x-amz-meta-project-id")).toBeNull();
+    expect(request.headers.get("x-amz-meta-user-id")).toBe("123");
   });
 
   it("should sign only ACL with no Content-Type or metadata provided", async () => {

@@ -110,6 +110,18 @@ There is no maximum-size option. `contentLength` signs the exact size, so check
 the size your client declares before you sign it. An upload
 [route](/docs/api/s3-router) does this for you.
 
+To store custom metadata with the file, pass `metadata`. It is signed, and comes
+back in `requiredHeaders` as `x-amz-meta-*`, so whoever uploads can read it. A
+browser upload also needs those headers in the `AllowedHeaders` of the bucket's
+[CORS rules](/docs/guides/security/cors-and-acl).
+
+```typescript
+const signed = await storage.upload.presignedUrl({
+  key: "reports/q3.pdf",
+  metadata: { source: "import" },
+});
+```
+
 ### Batch Upload URLs
 
 ```typescript
@@ -296,6 +308,7 @@ interface PresignedUrlOptions {
   contentType?: string;
   contentLength?: number; // exact body size in bytes, signed into the URL
   expiresIn?: number; // seconds, default 3600
+  metadata?: Record<string, string>; // signed, and visible to the uploader
 }
 
 interface PresignedUrlResult {

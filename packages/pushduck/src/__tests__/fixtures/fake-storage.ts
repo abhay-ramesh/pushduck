@@ -8,8 +8,8 @@
  * the library, at the HTTP boundary, so every request pushduck builds — signed
  * URL, headers, method — is the one a real provider would receive.
  *
- * It is deliberately small: single-object `PUT`/`HEAD`/`GET`/`DELETE` and the
- * multipart lifecycle (create, upload part, list, complete, abort) against
+ * It is deliberately small: single-object `PUT`/`HEAD`/`GET`/`DELETE`, listing,
+ * batch delete and the multipart lifecycle (create, upload part, list, complete, abort) against
  * path-style or virtual-hosted URLs. Signatures are not checked (that is what
  * the signing tests and the live MinIO suite are for). Anything it does not
  * understand is answered with a 501 so a test never silently reaches the
@@ -30,7 +30,18 @@ export interface StoredObject {
   contentType: string;
   metadata: Record<string, string>;
   etag: string;
+  lastModified: Date;
 }
+
+const escapeXml = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const unescapeXml = (text: string): string =>
+  text
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&amp;/g, "&");
 
 export interface FakeStorage {
   /** Objects currently stored, by key. */
@@ -71,8 +82,50 @@ export function installFakeStorage(options: {
     const path = decodeURIComponent(url.pathname.replace(/^\//, ""));
     if (url.hostname.startsWith(`${bucket}.`)) return path || null;
     if (path === bucket) return null;
-    if (path.startsWith(`${bucket}/`)) return path.slice(bucket.length + 1);
+    if (path.startsWith(`${bucket}/`)) {
+      return path.slice(bucket.length + 1) || null;
+    }
     return null;
+  };
+
+  /** Whether a request addresses the bucket itself. */
+  const inBucket = (url: URL): boolean =>
+    url.hostname.startsWith(`${bucket}.`) ||
+    url.pathname.split("/")[1] === bucket;
+
+  /** ListObjectsV2, with S3's hard limit of 1000 keys per response. */
+  const list = (query: URLSearchParams): Response => {
+    const prefix = query.get("prefix") ?? "";
+    const delimiter = query.get("delimiter");
+    const after = query.get("continuation-token") ?? "";
+    const limit = Math.min(Number(query.get("max-keys") ?? 1000), 1000);
+
+    // With a delimiter, everything below the next "/" is one entry.
+    const entries = new Set(
+      [...objects.keys()]
+        .filter((key) => key.startsWith(prefix))
+        .map((key) => {
+          const end = delimiter ? key.indexOf(delimiter, prefix.length) : -1;
+          return end < 0 ? key : key.slice(0, end + 1);
+        }),
+    );
+    const rest = [...entries].sort().filter((entry) => entry > after);
+    const page = rest.slice(0, limit);
+    const more = rest.length > page.length;
+
+    const body = page.map((entry) => {
+      const object = objects.get(entry);
+      return object
+        ? `<Contents><Key>${escapeXml(entry)}</Key><Size>${object.body.byteLength}</Size><LastModified>${object.lastModified.toISOString()}</LastModified><ETag>&quot;${object.etag}&quot;</ETag></Contents>`
+        : `<CommonPrefixes><Prefix>${escapeXml(entry)}</Prefix></CommonPrefixes>`;
+    });
+    return xml(
+      `<ListBucketResult><Prefix>${escapeXml(prefix)}</Prefix><IsTruncated>${more}</IsTruncated>${
+        more
+          ? `<NextContinuationToken>${escapeXml(page[page.length - 1])}</NextContinuationToken>`
+          : ""
+      }${body.join("")}</ListBucketResult>`,
+    );
   };
 
   const etagOf = async (body: Uint8Array): Promise<string> => {
@@ -87,7 +140,7 @@ export function installFakeStorage(options: {
       "content-length": String(object.body.byteLength),
       "content-type": object.contentType,
       etag: `"${object.etag}"`,
-      "last-modified": new Date(0).toUTCString(),
+      "last-modified": object.lastModified.toUTCString(),
     });
     for (const [name, value] of Object.entries(object.metadata)) {
       headers.set(`x-amz-meta-${name}`, value);
@@ -106,6 +159,7 @@ export function installFakeStorage(options: {
       contentType,
       metadata,
       etag: await etagOf(body),
+      lastModified: new Date(0),
     });
   };
 
@@ -123,6 +177,21 @@ export function installFakeStorage(options: {
     const url = new URL(request.url);
     const key = keyOf(url);
     requests.push({ method: request.method, key, url: request.url });
+
+    if (key === null && inBucket(url)) {
+      if (request.method === "GET" && url.searchParams.has("list-type")) {
+        return list(url.searchParams);
+      }
+      if (request.method === "POST" && url.searchParams.has("delete")) {
+        const keys = [
+          ...(await request.text()).matchAll(/<Key>(.*?)<\/Key>/gs),
+        ].map(([, escaped]) => escaped);
+        for (const escaped of keys) objects.delete(unescapeXml(escaped));
+        return xml(
+          `<DeleteResult>${keys.map((escaped) => `<Deleted><Key>${escaped}</Key></Deleted>`).join("")}</DeleteResult>`,
+        );
+      }
+    }
 
     if (key === null) {
       return new Response("fake storage: unsupported request", { status: 501 });
@@ -222,6 +291,7 @@ export function installFakeStorage(options: {
             contentType: assumeUploaded.contentType,
             metadata: {},
             etag: "assumed",
+            lastModified: new Date(0),
           });
         return object
           ? new Response(null, { status: 200, headers: objectHeaders(object) })

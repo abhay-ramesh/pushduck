@@ -20,6 +20,7 @@ export type {
   FileInfoResult,
   FileKeyOptions,
   FileValidationResult,
+  ListedFile,
   ListFilesOptions,
   ListFilesResult,
   PaginatedListOptions,

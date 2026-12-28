@@ -37,6 +37,23 @@
   `FILE_TYPE_NOT_ALLOWED`. Both were `VALIDATION_FAILED`, so update any client
   code that compares `errorCode` with it.
 
+- **`storage.list` and `storage.delete` see every file.** S3 returns 1000 keys
+  per request and pushduck made one, so `byExtension`, `bySize`, `byDate`,
+  `directories`, a `maxFiles` above 1000 and `delete.byPrefix` silently left
+  the rest out. File names with `&`, `<` or quotes are no longer returned
+  escaped, which also kept `delete.byPrefix` from deleting them.
+- **`delete.byPrefix("")` throws.** An empty prefix is the whole bucket. The
+  result has a new `isTruncated`, for when `maxFiles` left some behind.
+- **Listings no longer claim `application/octet-stream`.** `contentType` is
+  `undefined` unless you pass `includeMetadata: true`, which now works and
+  costs one request per file. The type is `ListedFile`.
+- **`storage.validation.connection()` checks the bucket and the key.** It
+  reported success for any answer, a 403 included. It now returns a `code` too.
+- **Listing and deleting throw `UploadError`**, with `STORAGE_ACCESS_DENIED`
+  for a 403. Deleting reported `S3_CONNECTION_FAILED` for everything.
+- **`storage.upload.presignedUrl({ metadata })` stores the metadata.** It was
+  dropped.
+
 - **CLI: failures exit non-zero.** `test` exited 0 when it could not connect,
   and `cors check` passed when it could not reach the bucket. A wrong or missing
   flag now exits 2. `init` no longer replaces a file you have edited unless you
