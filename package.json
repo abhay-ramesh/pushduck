@@ -29,7 +29,7 @@
   },
   "devDependencies": {
     "eslint": "^9.39.5",
-    "prettier": "^3.9.6"
+    "prettier": "^3.10.3"
   },
   "packageManager": "bun@1.5.0",
   "version": "0.1.9",
