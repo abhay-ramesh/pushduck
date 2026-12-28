@@ -4,6 +4,7 @@
  *
  *   bun evals/agents/run.ts library
  *   bun evals/agents/run.ts cli --model haiku --runs 5
+ *   bun evals/agents/run.ts avatar --baseline         and without our docs
  *   bun evals/agents/run.ts --check library <dir>     check an app again
  *
  * The agent gets this checkout's packages, not the published ones: they are
@@ -37,6 +38,7 @@ const { values, positionals } = parseArgs({
     model: { type: "string", default: "sonnet" },
     budget: { type: "string", default: "3" },
     runs: { type: "string", default: "1" },
+    baseline: { type: "boolean", default: false },
     check: { type: "boolean", default: false },
   },
 });
@@ -251,8 +253,33 @@ async function reachable(url: string): Promise<void> {
 // The agent's side
 // ========================================
 
+/** What we add to the package for agents, on top of the code and its types. */
+const FOR_AGENTS = ["dist/docs", "skills"];
+
+/** The package as it would be without that, or any mention of it. */
+async function removeAgentDocs(packed: string): Promise<void> {
+  for (const extra of FOR_AGENTS) {
+    await rm(path.join(packed, extra), { recursive: true, force: true });
+  }
+  const readme = path.join(packed, "README.md");
+  const paragraphs = (await Bun.file(readme).text()).split("\n\n");
+  await Bun.write(
+    readme,
+    paragraphs
+      .filter((text) => !/dist\/docs|skills?\b/i.test(text))
+      .join("\n\n"),
+  );
+}
+
+interface Registry {
+  url: string;
+  server: Bun.Subprocess;
+  /** pushduck's. */
+  version: string;
+}
+
 /** A registry with this checkout's packages; everything else comes from npm. */
-async function startRegistry(dir: string) {
+async function startRegistry(dir: string, bare: boolean): Promise<Registry> {
   const port = 41_000 + Math.floor(Math.random() * 9_000);
   const url = `http://127.0.0.1:${port}`;
   const config = {
@@ -294,6 +321,7 @@ async function startRegistry(dir: string) {
       .cwd(path.join(ROOT, "packages", name))
       .quiet();
     const packed = path.join(copy, "package");
+    if (bare && name === "pushduck") await removeAgentDocs(packed);
     const manifest = await Bun.file(path.join(packed, "package.json")).json();
     version = manifest.version = nextVersion(manifest.version);
     await Bun.write(
@@ -304,7 +332,7 @@ async function startRegistry(dir: string) {
       .cwd(packed)
       .quiet();
   }
-  /** `version` is pushduck's, which is packed last. */
+  // pushduck is packed last, so `version` is its own.
   return { url, server, version };
 }
 
@@ -467,10 +495,18 @@ function summarize(runs: Run[]): void {
   if (passed < runs.length) process.exitCode = 1;
 }
 
-async function run(
-  dir: string,
-  registry: { url: string; version: string },
-): Promise<Run> {
+/** A result is only true of the setup it was measured with. */
+async function profile(): Promise<string> {
+  const claude = await $`claude --version`.nothrow().quiet().text();
+  const commit = await $`git describe --always --dirty --exclude ${"*"}`
+    .cwd(ROOT)
+    .nothrow()
+    .quiet()
+    .text();
+  return `${claude.trim()}, ${values.model}, ${process.platform}, pushduck at ${commit.trim()}`;
+}
+
+async function run(dir: string, registry: Registry): Promise<Run> {
   const app = path.join(dir, "photo-app");
   await cp(path.join(HERE, "template"), app, { recursive: true });
   await rename(path.join(app, "gitignore"), path.join(app, ".gitignore"));
@@ -501,25 +537,36 @@ if (values.check) {
     throw new Error(`--runs must be a whole number, got "${values.runs}"`);
   }
   const work = await mkdtemp(path.join(tmpdir(), "pushduck-eval-"));
+  const measured = await profile();
   console.log("Building and packing the packages…");
   await $`bun run build:packages`.cwd(ROOT).quiet();
-  const registry = await startRegistry(path.join(work, "registry"));
+  const arms = values.baseline ? ["with our docs", "bare"] : ["with our docs"];
+  const registries = new Map<string, Registry>();
   try {
+    for (const arm of arms) {
+      const dir = path.join(work, `registry-${registries.size}`);
+      registries.set(arm, await startRegistry(dir, arm === "bare"));
+    }
     console.log(
-      `${values.model} is working on "${task}", ${count} time(s), in ${work}`,
+      `${values.model} is working on "${task}", ${count} time(s)${values.baseline ? " with our docs and as often without" : ""}, in ${work}`,
     );
+    const done = new Map<string, Run[]>(arms.map((arm) => [arm, []]));
+    // Both arms at the same time, so that they share whatever else changes.
     const queue = Array.from({ length: count }, (_, i) =>
-      path.join(work, `run-${i + 1}`),
-    );
-    const runs: Run[] = [];
+      arms.map((arm, a) => ({
+        arm,
+        dir: path.join(work, `run-${i * arms.length + a + 1}`),
+      })),
+    ).flat();
     // A few at once: each one also builds a Next.js app.
     await Promise.all(
       Array.from({ length: 4 }, async () => {
-        for (let dir = queue.shift(); dir; dir = queue.shift()) {
-          runs.push(await run(dir, registry));
+        for (let next = queue.shift(); next; next = queue.shift()) {
+          const { arm, dir } = next;
+          done.get(arm)!.push(await run(dir, registries.get(arm)!));
           // About 400MB each. The source and the transcript stay; one run
           // keeps everything, so that it can be checked again.
-          if (count > 1) {
+          if (count > 1 || values.baseline) {
             for (const name of ["node_modules", ".next"]) {
               await rm(path.join(dir, "photo-app", name), {
                 recursive: true,
@@ -530,14 +577,25 @@ if (values.check) {
         }
       }),
     );
-    if (count === 1) {
-      if (runs[0].result) console.log(`\n${runs[0].result}\n`);
-      report(runs[0].checks);
+    console.log(`\n${measured}`);
+    for (const [arm, runs] of done) {
+      if (values.baseline) console.log(`\n${arm}`);
+      else if (count === 1) {
+        if (runs[0].result) console.log(`\n${runs[0].result}\n`);
+        report(runs[0].checks);
+      }
+      summarize(runs);
     }
-    summarize(runs);
   } finally {
-    registry.server.kill();
-    await registry.server.exited;
-    await rm(path.join(work, "registry"), { recursive: true, force: true });
+    for (const { server } of registries.values()) {
+      server.kill();
+      await server.exited;
+    }
+    for (let i = 0; i < arms.length; i++) {
+      await rm(path.join(work, `registry-${i}`), {
+        recursive: true,
+        force: true,
+      });
+    }
   }
 }
