@@ -98,8 +98,11 @@ export type {
 } from "./core/errors";
 
 export type {
-  S3FileMetadata,
-  S3UploadedFile,
+  FileMetadata,
+  UploadedFile,
   UploadInput,
   UploadRouteConfig,
 } from "./types";
+
+// Old names, all deprecated.
+export type { S3FileMetadata, S3UploadedFile } from "./legacy-names";

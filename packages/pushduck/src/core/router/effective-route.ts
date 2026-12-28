@@ -13,20 +13,20 @@ import { UploadError } from "../errors";
 import { withConstraints, type FileRules, type Rejection } from "./file-rules";
 import {
   rejectionOf,
-  type S3FileMetadata,
-  type S3LifecycleContext,
+  type FileMetadata,
+  type LifecycleContext,
   type UploadRoute,
 } from "./route";
 
 type Hook<TExtra = unknown> = (
-  ctx: S3LifecycleContext<any> & TExtra,
+  ctx: LifecycleContext<any> & TExtra,
 ) => Promise<void> | void;
 
 export interface EffectiveRoute {
   /** Refuses a batch larger than the route's `.maxFiles()`. */
   assertFileCount(count: number): void;
   /** Why this file is not acceptable here, or null when it is. */
-  check(file: S3FileMetadata): Promise<Rejection | null>;
+  check(file: FileMetadata): Promise<Rejection | null>;
   /** The config's default metadata, under whatever middleware produced. */
   metadata(produced: unknown): unknown;
   onStart: Hook;

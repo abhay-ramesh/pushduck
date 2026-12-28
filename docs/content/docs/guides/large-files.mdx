@@ -17,7 +17,7 @@ change the API. The same code handles a 2 MB avatar and a 4 GB video:
 const { uploadFiles, files, progress } = upload.videoUpload();
 ```
 
-`files` holds the same `S3UploadedFile` objects with the same `progress`,
+`files` holds the same `UploadedFile` objects with the same `progress`,
 `uploadSpeed` and `eta`, moving through the same status transitions. A file
 that went up in six hundred parts is indistinguishable from one that went up in
 a single `PUT` — deliberately, so that adding multipart cannot regress a UI

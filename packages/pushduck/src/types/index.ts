@@ -70,7 +70,7 @@ export type UploadInput =
       fileSize?: number | null;
     };
 
-export interface S3UploadedFile {
+export interface UploadedFile {
   id: string;
   name: string;
   size: number;
@@ -106,7 +106,7 @@ export interface S3UploadedFile {
    * Human-readable failure message.
    *
    * Safe to render directly. To *branch* on the failure, use
-   * {@link S3UploadedFile.errorCode} — messages are for people and may change,
+   * {@link UploadedFile.errorCode} — messages are for people and may change,
    * codes are stable.
    */
   error?: string;
@@ -136,7 +136,7 @@ export interface S3UploadedFile {
   eta?: number; // seconds remaining
 }
 
-export interface S3FileMetadata {
+export interface FileMetadata {
   name: string;
   size: number;
   type: string;
@@ -146,11 +146,11 @@ export interface S3FileMetadata {
 export interface UploadRouteConfig {
   endpoint?: string;
   fetcher?: (input: RequestInfo, init?: RequestInit) => Promise<Response>;
-  onStart?: (files: S3FileMetadata[]) => void | Promise<void>;
+  onStart?: (files: FileMetadata[]) => void | Promise<void>;
   /** Called once per batch, with the files that uploaded. Preferred over onSuccess. */
-  onComplete?: (results: S3UploadedFile[]) => void | Promise<void>;
+  onComplete?: (results: UploadedFile[]) => void | Promise<void>;
   /** @deprecated Use onComplete instead. */
-  onSuccess?: (results: S3UploadedFile[]) => void | Promise<void>;
+  onSuccess?: (results: UploadedFile[]) => void | Promise<void>;
   /**
    * Called when an upload fails.
    *
@@ -181,20 +181,18 @@ export interface UploadAdvancedConfig {
    *
    * Optional and invisible: with no configuration, files above the threshold
    * transparently split into parts and everything else keeps the single-`PUT`
-   * path. Either way the caller sees the same `S3UploadedFile` — same
+   * path. Either way the caller sees the same `UploadedFile` — same
    * `progress`, `uploadSpeed`, `eta`, and the same status transitions.
    */
   multipart?: import("../core/upload/engine").MultipartOptions;
 }
 
-// Legacy aliases for backward compatibility
-export type S3RouteUploadConfig = UploadRouteConfig;
 export type RouteUploadOptions = UploadRouteConfig & UploadAdvancedConfig;
 
 /**
  * Result object returned by upload hooks with client metadata support.
  *
- * @interface S3RouteUploadResult
+ * @interface UploadResult
  *
  * @remarks
  * This interface represents the state and control functions for file uploads.
@@ -211,9 +209,9 @@ export type RouteUploadOptions = UploadRouteConfig & UploadAdvancedConfig;
  * });
  * ```
  */
-export interface S3RouteUploadResult {
+export interface UploadResult {
   /** Array of files with upload status and progress */
-  files: S3UploadedFile[];
+  files: UploadedFile[];
 
   /**
    * Upload files with optional client-side metadata.
@@ -246,7 +244,7 @@ export interface S3RouteUploadResult {
   uploadFiles: (
     files: UploadInput[],
     metadata?: unknown,
-  ) => Promise<S3UploadedFile[]>;
+  ) => Promise<UploadedFile[]>;
 
   /**
    * Upload files and resolve with the results, rejecting on batch failure.
@@ -271,7 +269,7 @@ export interface S3RouteUploadResult {
   uploadFilesAsync: (
     files: UploadInput[],
     metadata?: unknown,
-  ) => Promise<{ files: S3UploadedFile[]; failedFiles: S3UploadedFile[] }>;
+  ) => Promise<{ files: UploadedFile[]; failedFiles: UploadedFile[] }>;
 
   /** Reset upload state and clear files */
   reset: () => void;
@@ -301,7 +299,7 @@ export interface S3RouteUploadResult {
   /**
    * Abort every in-flight upload in the current batch.
    *
-   * Unlike {@link S3RouteUploadResult.reset}, completed files and their results
+   * Unlike {@link UploadResult.reset}, completed files and their results
    * are retained — only transfers still in progress are aborted.
    */
   cancelAll: () => void;
@@ -327,13 +325,6 @@ export interface S3RouteUploadResult {
 // Router Types
 // ========================================
 
-export interface S3Route<TSchema = any, TConstraints = any> {
-  schema: TSchema;
-  constraints?: TConstraints;
-}
-
-// S3Router is imported above and re-exported through usage
-
 // ========================================
 // Client Types
 // ========================================
@@ -346,7 +337,7 @@ export interface ClientConfig {
 }
 
 // Enhanced upload results with route-specific data
-export interface TypedUploadedFile<TOutput = any> extends S3UploadedFile {
+export interface TypedUploadedFile<TOutput = any> extends UploadedFile {
   metadata?: TOutput;
   constraints?: {
     maxSize?: string;
@@ -365,7 +356,7 @@ export interface TypedUploadedFile<TOutput = any> extends S3UploadedFile {
  * @interface TypedRouteHook
  *
  * @remarks
- * This interface extends S3RouteUploadResult with type-safe route names
+ * This interface extends UploadResult with type-safe route names
  * and enhanced file metadata. Used by the property-based client API.
  *
  * @example
@@ -383,7 +374,7 @@ export interface TypedRouteHook<
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- public signature
   TRouter = any,
   TRouteName extends string = string,
-> extends S3RouteUploadResult {
+> extends UploadResult {
   /**
    * The route this client instance is bound to.
    *
@@ -397,54 +388,23 @@ export interface TypedRouteHook<
 // Template Literal Types
 // ========================================
 
-// Import S3Router type before using it
-import type { S3Router } from "../core/router/router-v2";
+// Import UploadRouter type before using it
+import type { UploadRouter } from "../core/router/router-v2";
 
 // Re-export for external use
-export type { S3Router };
+export type { UploadRouter };
 
 // Extract route names as string literal union
-export type RouterRouteNames<T> =
-  T extends S3Router<infer TRoutes> ? keyof TRoutes : never;
+export type RouteNames<T> =
+  T extends UploadRouter<infer TRoutes> ? keyof TRoutes : never;
 
 // Enhanced: Infer complete client interface from server router with optional configuration
 // Each route property returns a hook factory function that accepts optional configuration
 export type InferClientRouter<T> =
-  T extends S3Router<infer TRoutes>
+  T extends UploadRouter<infer TRoutes>
     ? {
         readonly [K in keyof TRoutes]: (
           options?: RouteUploadOptions,
         ) => TypedRouteHook<T, K extends string ? K : string>;
       }
     : never;
-
-// ========================================
-// Provider-Neutral Type Aliases
-// ========================================
-
-/**
- * Provider-neutral alias for S3Router.
- * Works regardless of whether you use AWS S3, Cloudflare R2, MinIO, or any other provider.
- * @alias S3Router
- */
-export type UploadRouter<
-  TRoutes extends Record<string, any> = Record<string, any>,
-> = S3Router<TRoutes>;
-
-/**
- * Provider-neutral alias for S3UploadedFile.
- * @alias S3UploadedFile
- */
-export type UploadedFile = S3UploadedFile;
-
-/**
- * Provider-neutral alias for S3RouteUploadResult.
- * @alias S3RouteUploadResult
- */
-export type UploadResult = S3RouteUploadResult;
-
-/**
- * Provider-neutral alias for RouterRouteNames.
- * @alias RouterRouteNames
- */
-export type RouteNames<T> = RouterRouteNames<T>;

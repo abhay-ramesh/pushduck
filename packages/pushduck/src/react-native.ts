@@ -85,30 +85,26 @@ import {
 
 import type {
   ClientConfig,
-  RouterRouteNames,
-  S3FileMetadata,
-  S3RouteUploadConfig,
-  S3RouteUploadResult,
-  S3Router,
-  S3UploadedFile,
+  RouteNames,
+  FileMetadata,
+  UploadRouteConfig,
+  UploadResult,
+  UploadRouter,
+  UploadedFile,
   TypedRouteHook,
   TypedUploadedFile,
   UploadInput,
   RouteUploadOptions,
-  UploadRouteConfig,
 } from "./types";
 
 // ─── RN-specific result types ─────────────────────────────────────────────────
 
 /**
  * Return type of `useUploadRoute` from `pushduck/react-native`.
- * Identical to `S3RouteUploadResult` except `uploadFiles` accepts `UploadInput[]`
+ * Identical to `UploadResult` except `uploadFiles` accepts `UploadInput[]`
  * instead of `File[]`.
  */
-export interface RNRouteUploadResult extends Omit<
-  S3RouteUploadResult,
-  "uploadFiles"
-> {
+export interface RNRouteUploadResult extends Omit<UploadResult, "uploadFiles"> {
   uploadFiles: (files: UploadInput[], metadata?: any) => Promise<void>;
 }
 
@@ -125,7 +121,7 @@ export interface RNTypedRouteHook<
 
 /** @internal */
 type RNInferClientRouter<T> =
-  T extends S3Router<infer TRoutes>
+  T extends UploadRouter<infer TRoutes>
     ? {
         readonly [K in keyof TRoutes]: (
           options?: RouteUploadOptions,
@@ -142,8 +138,8 @@ type RNInferClientRouter<T> =
  * same callbacks. The only difference: `uploadFiles` accepts `UploadInput[]`
  * so you can pass picker assets directly without mapping field names.
  */
-export function useUploadRoute<TRouter extends S3Router<any>>(
-  routeName: RouterRouteNames<TRouter>,
+export function useUploadRoute<TRouter extends UploadRouter<any>>(
+  routeName: RouteNames<TRouter>,
   config?: RouteUploadOptions,
 ): RNRouteUploadResult;
 export function useUploadRoute(
@@ -173,7 +169,7 @@ export function useUploadRoute(
  * Returns the same property-based client — each route property is a hook
  * factory. The difference: `uploadFiles` on each hook accepts `UploadInput[]`.
  */
-export function createUploadClient<TRouter extends S3Router<any>>(
+export function createUploadClient<TRouter extends UploadRouter<any>>(
   config: ClientConfig,
 ): RNInferClientRouter<TRouter> {
   return _createUploadClient<TRouter>(config);
@@ -204,15 +200,14 @@ export { formatETA, formatUploadSpeed };
 export type {
   UploadInput,
   ClientConfig,
-  RouterRouteNames,
-  S3FileMetadata,
-  S3RouteUploadConfig,
-  S3RouteUploadResult,
-  S3Router,
-  S3UploadedFile,
+  RouteNames,
+  FileMetadata,
+  UploadRouteConfig,
+  UploadResult,
+  UploadRouter,
+  UploadedFile,
   TypedRouteHook,
   TypedUploadedFile,
-  UploadRouteConfig,
 };
 
 /**
@@ -286,3 +281,13 @@ export type {
   ResumableUpload,
   UploadStore,
 } from "./core/upload/multipart/store";
+
+// Old names, all deprecated.
+export type {
+  RouterRouteNames,
+  S3FileMetadata,
+  S3RouteUploadConfig,
+  S3RouteUploadResult,
+  S3Router,
+  S3UploadedFile,
+} from "./legacy-names";

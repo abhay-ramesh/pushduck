@@ -78,7 +78,7 @@ import {
   type UploadFilesResult,
   type UploadEngineState,
 } from "./core/upload";
-import type { RouterRouteNames, S3Router, UploadInput } from "./types";
+import type { RouteNames, UploadRouter, UploadInput } from "./types";
 
 /**
  * Imperative controls returned alongside the reactive store.
@@ -257,8 +257,8 @@ function createTrackedState(initial: UploadEngineState) {
  * // `upload.progress` is fine-grained: only nodes reading it update.
  * ```
  */
-export function createUploadRoute<TRouter extends S3Router<any>>(
-  routeName: RouterRouteNames<TRouter>,
+export function createUploadRoute<TRouter extends UploadRouter<any>>(
+  routeName: RouteNames<TRouter>,
   config?: UploadClientConfig,
 ): [UploadEngineState, SolidUploadActions];
 
@@ -267,12 +267,12 @@ export function createUploadRoute(
   config?: UploadClientConfig,
 ): [UploadEngineState, SolidUploadActions];
 
-export function createUploadRoute<TRouter extends S3Router<any>>(
-  routeName: RouterRouteNames<TRouter> | string,
+export function createUploadRoute<TRouter extends UploadRouter<any>>(
+  routeName: RouteNames<TRouter> | string,
   config: UploadClientConfig = {},
 ): [UploadEngineState, SolidUploadActions] {
   const engine = createUploadEngine<TRouter>({
-    route: String(routeName) as RouterRouteNames<TRouter> & string,
+    route: String(routeName) as RouteNames<TRouter> & string,
     ...config,
   });
 
@@ -311,10 +311,10 @@ export function createUploadRoute<TRouter extends S3Router<any>>(
  * const { uploadFiles, files, progress } = upload.imageUpload();
  * ```
  */
-export function createUploadClient<TRouter extends S3Router<any>>(
+export function createUploadClient<TRouter extends UploadRouter<any>>(
   config: UploadClientProxyConfig,
 ): Record<
-  RouterRouteNames<TRouter> & string,
+  RouteNames<TRouter> & string,
   (options?: UploadClientConfig) => [UploadEngineState, SolidUploadActions]
 > {
   return createClientProxy(config, createUploadRoute as never);
@@ -342,8 +342,8 @@ export { formatETA, formatUploadSpeed };
 
 export type { UploadEngineState } from "./core/upload";
 export type {
-  S3FileMetadata,
-  S3UploadedFile,
+  FileMetadata,
+  UploadedFile,
   UploadInput,
   UploadRouteConfig,
 } from "./types";
@@ -356,3 +356,6 @@ export type {
  */
 export { isUploadError, UPLOAD_ERROR_CODES, UploadError } from "./core/errors";
 export type { UploadErrorCode } from "./core/errors";
+
+// Old names, all deprecated.
+export type { S3FileMetadata, S3UploadedFile } from "./legacy-names";

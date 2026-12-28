@@ -64,13 +64,14 @@ export type {
   PathContext,
   PathName,
   PathPrefix,
-  S3ErrorHook as ErrorHook,
-  S3LifecycleContext as LifecycleContext,
-  S3LifecycleHook as LifecycleHook,
-  S3Middleware as Middleware,
-  S3MiddlewareContext as MiddlewareContext,
-  S3RouteContext as RouteContext,
-  S3RoutePathConfig as RoutePathConfig,
+  ErrorHook,
+  CompleteHook,
+  LifecycleContext,
+  LifecycleHook,
+  Middleware,
+  MiddlewareContext,
+  RouteContext,
+  RoutePathConfig,
   UploadPhase,
 } from "./core/router/route";
 export type {
@@ -84,14 +85,13 @@ export type {
   GetRoute,
   InferRouteMetadata,
   InferRouterRoutes,
-  S3RouterDefinition as RouterDefinition,
+  RouterDefinition,
 } from "./core/router/router-v2";
 export type {
   RouteNames,
-  S3Router,
+  UploadRouter,
   UploadedFile,
   UploadResult,
-  UploadRouter,
 } from "./types";
 
 // ---- Errors ----
@@ -183,28 +183,16 @@ export type { HealthCheck, HealthCheckResult } from "./core/utils/health-check";
 export { logger } from "./core/utils/logger";
 export type { LogLevel } from "./core/utils/logger";
 
-// ---- S3-prefixed names, from when S3 was the only provider ----
-
+// Old names, all deprecated.
 export type {
-  /** @deprecated Use `FileConstraints`. */
-  FileConstraints as S3FileConstraints,
-} from "./core/router/file-rules";
-export type {
-  /** @deprecated Use `LifecycleContext`. */
-  S3LifecycleContext,
-  /** @deprecated Use `LifecycleHook`. */
   S3CompleteHook,
+  S3FileConstraints,
+  S3LifecycleContext,
   S3LifecycleHook,
-  /** @deprecated Use `Middleware`. */
   S3Middleware,
-  /** @deprecated Use `MiddlewareContext`. */
   S3MiddlewareContext,
-  /** @deprecated Use `RouteContext`. */
   S3RouteContext,
-  /** @deprecated Use `RoutePathConfig`. */
   S3RoutePathConfig,
-} from "./core/router/route";
-export type {
-  /** @deprecated Use `RouterDefinition`. */
+  S3Router,
   S3RouterDefinition,
-} from "./core/router/router-v2";
+} from "./legacy-names";

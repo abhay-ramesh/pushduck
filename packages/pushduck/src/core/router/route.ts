@@ -36,9 +36,9 @@ import {
  * Base context object for S3 route operations.
  * Contains the request object and optional metadata.
  *
- * @interface S3RouteContext
+ * @interface RouteContext
  */
-export interface S3RouteContext {
+export interface RouteContext {
   /** The incoming HTTP request */
   req: Request;
   /** Optional metadata from middleware or other sources */
@@ -49,18 +49,18 @@ export interface S3RouteContext {
  * File metadata structure used throughout the upload process.
  * Contains essential information about the file being uploaded.
  *
- * @interface S3FileMetadata
+ * @interface FileMetadata
  *
  * @example
  * ```typescript
- * const fileMetadata: S3FileMetadata = {
+ * const fileMetadata: FileMetadata = {
  *   name: 'document.pdf',
  *   size: 1048576, // 1MB in bytes
  *   type: 'application/pdf',
  * };
  * ```
  */
-export interface S3FileMetadata {
+export interface FileMetadata {
   /** Original filename */
   name: string;
   /** File size in bytes */
@@ -73,12 +73,12 @@ export interface S3FileMetadata {
  * Extended context for middleware functions.
  * Includes file metadata along with request context.
  *
- * @interface S3MiddlewareContext
- * @extends S3RouteContext
+ * @interface MiddlewareContext
+ * @extends RouteContext
  */
-export interface S3MiddlewareContext extends S3RouteContext {
+export interface MiddlewareContext extends RouteContext {
   /** Metadata about the file being processed */
-  file: S3FileMetadata;
+  file: FileMetadata;
   /**
    * Which request of the upload this is. Middleware runs on every one of them,
    * always over the same `file` and the same client `metadata` presign
@@ -107,11 +107,11 @@ export type UploadPhase = "presign" | "upload" | "complete";
  * Contains file information, metadata, and upload results.
  *
  * @template T - Type of the metadata object
- * @interface S3LifecycleContext
+ * @interface LifecycleContext
  *
  * @example
  * ```typescript
- * const lifecycleContext: S3LifecycleContext<{ userId: string }> = {
+ * const lifecycleContext: LifecycleContext<{ userId: string }> = {
  *   file: { name: 'image.jpg', size: 500000, type: 'image/jpeg' },
  *   metadata: { userId: 'user123' },
  *   url: 'https://bucket.s3.amazonaws.com/path/to/image.jpg',
@@ -119,7 +119,7 @@ export type UploadPhase = "presign" | "upload" | "complete";
  * };
  * ```
  */
-export interface S3LifecycleContext<T = any> {
+export interface LifecycleContext<T = any> {
   /**
    * Unique, stable id for this upload, the same on every retry of its
    * completion. Use it as an idempotency key when the hook writes a row:
@@ -131,7 +131,7 @@ export interface S3LifecycleContext<T = any> {
    * The file as stored: `size` and `type` are what the provider reports, not
    * what the client declared. `name` is the client's original filename.
    */
-  file: S3FileMetadata;
+  file: FileMetadata;
   /**
    * The stored object, as the provider reports it. Use `size` for billing
    * and quotas — never a client-declared size.
@@ -172,15 +172,15 @@ export interface S3LifecycleContext<T = any> {
  *
  * @example Authentication Middleware
  * ```typescript
- * const authMiddleware: S3Middleware<{}, { userId: string }> = async ({ req }) => {
+ * const authMiddleware: Middleware<{}, { userId: string }> = async ({ req }) => {
  *   const token = req.headers.get('authorization');
  *   const user = await verifyToken(token);
  *   return { userId: user.id };
  * };
  * ```
  */
-export type S3Middleware<TInput = any, TOutput = any> = (
-  ctx: S3MiddlewareContext & { metadata: TInput },
+export type Middleware<TInput = any, TOutput = any> = (
+  ctx: MiddlewareContext & { metadata: TInput },
 ) => Promise<TOutput> | TOutput;
 
 /**
@@ -191,18 +191,18 @@ export type S3Middleware<TInput = any, TOutput = any> = (
  *
  * @example Upload Complete Hook
  * ```typescript
- * const onComplete: S3LifecycleHook<{ userId: string }> = async ({ file, url, metadata }) => {
+ * const onComplete: LifecycleHook<{ userId: string }> = async ({ file, url, metadata }) => {
  *   await logUpload(file.name, url, metadata.userId);
  * };
  * ```
  */
-export type S3LifecycleHook<T = any> = (
-  ctx: S3LifecycleContext<T>,
+export type LifecycleHook<T = any> = (
+  ctx: LifecycleContext<T>,
 ) => Promise<void> | void;
 
 /** An `onComplete` hook. The object is stored by now, so its path is known. */
-export type S3CompleteHook<T = any> = (
-  ctx: S3LifecycleContext<T> & { storagePath: string },
+export type CompleteHook<T = any> = (
+  ctx: LifecycleContext<T> & { storagePath: string },
 ) => Promise<void> | void;
 
 // ========================================
@@ -266,7 +266,7 @@ export type PathName<TMetadata = any> =
  * // → users/42/avatar-k3x9m2a7qp.png
  * ```
  */
-export interface S3RoutePathConfig<TMetadata = any> {
+export interface RoutePathConfig<TMetadata = any> {
   /** Folder for this route's keys, nested under the global prefix. */
   prefix?: PathPrefix<TMetadata>;
   /** The last part of the key. @default "unique" */
@@ -284,13 +284,13 @@ export interface S3RoutePathConfig<TMetadata = any> {
 // ========================================
 
 /** A hook's context, with the error that caused it. */
-export type S3ErrorHook<T = any> = (
-  ctx: S3LifecycleContext<T> & { error: Error },
+export type ErrorHook<T = any> = (
+  ctx: LifecycleContext<T> & { error: Error },
 ) => Promise<void> | void;
 
 /** A custom check added with `.refine()`. */
 interface Refinement {
-  test: (ctx: { file: S3FileMetadata }) => boolean | Promise<boolean>;
+  test: (ctx: { file: FileMetadata }) => boolean | Promise<boolean>;
   message: string;
 }
 
@@ -298,16 +298,16 @@ interface Refinement {
 export interface RouteDefinition<TMetadata = any> {
   readonly rules: FileRules;
   readonly refinements: readonly Refinement[];
-  readonly middleware: readonly S3Middleware[];
-  readonly paths?: S3RoutePathConfig<TMetadata>;
+  readonly middleware: readonly Middleware[];
+  readonly paths?: RoutePathConfig<TMetadata>;
   /** Lifetime of upload URLs, in seconds. */
   readonly expiresIn?: number;
   /** Lifetime of the download URL returned on completion, in seconds. */
   readonly downloadExpiresIn?: number;
   readonly requireCompletionToken: boolean;
-  readonly onStart?: S3LifecycleHook<TMetadata>;
-  readonly onComplete?: S3CompleteHook<TMetadata>;
-  readonly onError?: S3ErrorHook<TMetadata>;
+  readonly onStart?: LifecycleHook<TMetadata>;
+  readonly onComplete?: CompleteHook<TMetadata>;
+  readonly onError?: ErrorHook<TMetadata>;
 }
 
 /**
@@ -394,7 +394,7 @@ export class UploadRoute<TMetadata = any> {
    * ```
    */
   refine(
-    test: (ctx: { file: S3FileMetadata }) => boolean | Promise<boolean>,
+    test: (ctx: { file: FileMetadata }) => boolean | Promise<boolean>,
     message: string,
   ): UploadRoute<TMetadata> {
     return this.with({
@@ -404,7 +404,7 @@ export class UploadRoute<TMetadata = any> {
 
   /** Checks a file against this route's own limits, outside a request. */
   async validate(
-    file: S3FileMetadata,
+    file: FileMetadata,
   ): Promise<{ success: boolean; error?: Rejection }> {
     const error = await rejectionOf(this._definition, file);
     return error ? { success: false, error } : { success: true };
@@ -429,7 +429,7 @@ export class UploadRoute<TMetadata = any> {
    * ```
    */
   middleware<TNewMetadata>(
-    middleware: S3Middleware<TMetadata, TNewMetadata>,
+    middleware: Middleware<TMetadata, TNewMetadata>,
   ): UploadRoute<TNewMetadata> {
     return new UploadRoute<TNewMetadata>({
       ...this._definition,
@@ -454,7 +454,7 @@ export class UploadRoute<TMetadata = any> {
    * // → users/42/avatar-k3x9m2a7qp.png
    * ```
    */
-  paths(paths: S3RoutePathConfig<TMetadata>): UploadRoute<TMetadata> {
+  paths(paths: RoutePathConfig<TMetadata>): UploadRoute<TMetadata> {
     return this.with({ paths: { ...this._definition.paths, ...paths } });
   }
 
@@ -505,7 +505,7 @@ export class UploadRoute<TMetadata = any> {
   // ---- What happens then ----
 
   /** Runs once a file is accepted, before its upload URL is signed. */
-  onStart(hook: S3LifecycleHook<TMetadata>): UploadRoute<TMetadata> {
+  onStart(hook: LifecycleHook<TMetadata>): UploadRoute<TMetadata> {
     return this.with({ onStart: hook });
   }
 
@@ -521,12 +521,12 @@ export class UploadRoute<TMetadata = any> {
    * });
    * ```
    */
-  onComplete(hook: S3CompleteHook<TMetadata>): UploadRoute<TMetadata> {
+  onComplete(hook: CompleteHook<TMetadata>): UploadRoute<TMetadata> {
     return this.with({ onComplete: hook });
   }
 
   /** Runs when a file is refused or its completion fails. */
-  onError(hook: S3ErrorHook<TMetadata>): UploadRoute<TMetadata> {
+  onError(hook: ErrorHook<TMetadata>): UploadRoute<TMetadata> {
     return this.with({ onError: hook });
   }
 
@@ -538,7 +538,7 @@ export class UploadRoute<TMetadata = any> {
    */
   onProgress(
     _hook: (
-      ctx: S3LifecycleContext<TMetadata> & { progress: number },
+      ctx: LifecycleContext<TMetadata> & { progress: number },
     ) => Promise<void> | void,
   ): UploadRoute<TMetadata> {
     console.warn(
@@ -550,26 +550,26 @@ export class UploadRoute<TMetadata = any> {
   /** @deprecated See `.onProgress()`. */
   onUploadProgress(
     hook: (
-      ctx: S3LifecycleContext<TMetadata> & { progress: number },
+      ctx: LifecycleContext<TMetadata> & { progress: number },
     ) => Promise<void> | void,
   ): UploadRoute<TMetadata> {
     return this.onProgress(hook);
   }
 
   /** @deprecated Use `.onStart()`. */
-  onUploadStart(hook: S3LifecycleHook<TMetadata>): UploadRoute<TMetadata> {
+  onUploadStart(hook: LifecycleHook<TMetadata>): UploadRoute<TMetadata> {
     warnRenamed("onUploadStart", "onStart");
     return this.onStart(hook);
   }
 
   /** @deprecated Use `.onComplete()`. */
-  onUploadComplete(hook: S3CompleteHook<TMetadata>): UploadRoute<TMetadata> {
+  onUploadComplete(hook: CompleteHook<TMetadata>): UploadRoute<TMetadata> {
     warnRenamed("onUploadComplete", "onComplete");
     return this.onComplete(hook);
   }
 
   /** @deprecated Use `.onError()`. */
-  onUploadError(hook: S3ErrorHook<TMetadata>): UploadRoute<TMetadata> {
+  onUploadError(hook: ErrorHook<TMetadata>): UploadRoute<TMetadata> {
     warnRenamed("onUploadError", "onError");
     return this.onError(hook);
   }
@@ -634,7 +634,7 @@ export function imageRoute(constraints: FileConstraints = {}): UploadRoute {
 /** Why a route refuses this file, or null when it doesn't. */
 export async function rejectionOf(
   { rules, refinements }: Pick<RouteDefinition, "rules" | "refinements">,
-  sent: S3FileMetadata,
+  sent: FileMetadata,
 ): Promise<Rejection | null> {
   // Lower case, as the rules are and as `File.type` always is. A check such as
   // `file.type !== "image/svg+xml"` must not be passed by "image/SVG+XML".

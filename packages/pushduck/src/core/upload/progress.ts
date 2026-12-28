@@ -7,7 +7,7 @@
  * and safe under React StrictMode and concurrent rendering.
  */
 
-import type { S3UploadedFile } from "../../types";
+import type { UploadedFile } from "../../types";
 
 /**
  * Aggregate telemetry across every file in a batch.
@@ -44,7 +44,7 @@ const IDLE: AggregateProgress = { progress: 0, uploadSpeed: 0, eta: 0 };
  * ```
  */
 export function computeAggregateProgress(
-  files: readonly S3UploadedFile[],
+  files: readonly UploadedFile[],
 ): AggregateProgress {
   if (files.length === 0) return IDLE;
 

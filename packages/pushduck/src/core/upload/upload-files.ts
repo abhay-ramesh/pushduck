@@ -22,9 +22,9 @@
  */
 
 import type {
-  RouterRouteNames,
-  S3Router,
-  S3UploadedFile,
+  RouteNames,
+  UploadRouter,
+  UploadedFile,
   UploadInput,
 } from "../../types";
 import { UploadError } from "../errors";
@@ -48,12 +48,12 @@ export class UploadBatchError extends UploadError {
   readonly errors: readonly string[];
 
   /** Per-file state at the moment the batch failed, for diagnostics. */
-  readonly files: readonly S3UploadedFile[];
+  readonly files: readonly UploadedFile[];
 
   constructor(
     cause: UploadError,
     errors: readonly string[],
-    files: readonly S3UploadedFile[],
+    files: readonly UploadedFile[],
   ) {
     // Inherits `code`, `status`, `retryable` and `meta` from the underlying
     // failure, so `catch (e) { if (e.retryable) … }` works whether the caller
@@ -73,7 +73,7 @@ export class UploadBatchError extends UploadError {
 
 /** Options for {@link uploadFiles}. */
 export interface UploadFilesOptions<
-  TRouter extends S3Router<any> = S3Router<any>,
+  TRouter extends UploadRouter<any> = UploadRouter<any>,
 > extends UploadClientConfig {
   /** Files (web) or picker assets (React Native) to upload. */
   files: UploadInput[];
@@ -84,7 +84,7 @@ export interface UploadFilesOptions<
    * Pass the router type — `uploadFiles<AppRouter>({ … })` — for
    * autocompletion and a compile error on an unknown route.
    */
-  route: RouterRouteNames<TRouter> & string;
+  route: RouteNames<TRouter> & string;
 
   /**
    * Client context forwarded to server middleware.
@@ -99,7 +99,7 @@ export interface UploadFilesOptions<
    * Fires on status transitions and on progress updates, so it is the hook to
    * drive a per-file progress UI when you are not using a framework binding.
    */
-  onFileStateChange?: (file: S3UploadedFile) => void;
+  onFileStateChange?: (file: UploadedFile) => void;
 
   /**
    * Aborts the batch when signalled.
@@ -113,9 +113,9 @@ export interface UploadFilesOptions<
 /** Resolution value of {@link uploadFiles}. */
 export interface UploadFilesResult {
   /** Files that uploaded successfully, with their keys and URLs. */
-  files: S3UploadedFile[];
+  files: UploadedFile[];
   /** Files that failed individually. Each carries an `error` message. */
-  failedFiles: S3UploadedFile[];
+  failedFiles: UploadedFile[];
 }
 
 /**
@@ -153,7 +153,7 @@ export interface UploadFilesResult {
  * ```
  */
 export async function uploadFiles<
-  TRouter extends S3Router<any> = S3Router<any>,
+  TRouter extends UploadRouter<any> = UploadRouter<any>,
 >(options: UploadFilesOptions<TRouter>): Promise<UploadFilesResult> {
   const {
     files: inputs,
@@ -189,7 +189,7 @@ export async function settleUpload(
   inputs: UploadInput[],
   options: {
     metadata?: unknown;
-    onFileStateChange?: (file: S3UploadedFile) => void;
+    onFileStateChange?: (file: UploadedFile) => void;
     signal?: AbortSignal;
   } = {},
 ): Promise<UploadFilesResult> {
@@ -197,7 +197,7 @@ export async function settleUpload(
 
   // Track the last emitted state per file so `onFileStateChange` fires only for
   // files that actually changed, rather than once per file on every commit.
-  const lastSeen = new Map<string, S3UploadedFile>();
+  const lastSeen = new Map<string, UploadedFile>();
 
   const unsubscribe = onFileStateChange
     ? engine.subscribe(() => {
@@ -237,12 +237,12 @@ export async function settleUpload(
 
 /** Options for {@link uploadFile}. */
 export interface UploadFileOptions<
-  TRouter extends S3Router<any> = S3Router<any>,
+  TRouter extends UploadRouter<any> = UploadRouter<any>,
 > extends Omit<UploadFilesOptions<TRouter>, "files" | "onFileStateChange"> {
   /** The single file to upload. */
   file: UploadInput;
   /** Called whenever the file's state changes. */
-  onFileStateChange?: (file: S3UploadedFile) => void;
+  onFileStateChange?: (file: UploadedFile) => void;
 }
 
 /**
@@ -263,9 +263,9 @@ export interface UploadFileOptions<
  * console.log(uploaded.url);
  * ```
  */
-export async function uploadFile<TRouter extends S3Router<any> = S3Router<any>>(
-  options: UploadFileOptions<TRouter>,
-): Promise<S3UploadedFile> {
+export async function uploadFile<
+  TRouter extends UploadRouter<any> = UploadRouter<any>,
+>(options: UploadFileOptions<TRouter>): Promise<UploadedFile> {
   const { file, ...rest } = options;
 
   const result = await uploadFiles({ ...rest, files: [file] });

@@ -2,7 +2,7 @@
  * @fileoverview Multipart must be invisible above the engine.
  *
  * The requirement is not "multipart works" — it is that a caller **cannot tell
- * which strategy ran**. Same `S3UploadedFile` fields, same status transitions,
+ * which strategy ran**. Same `UploadedFile` fields, same status transitions,
  * same `progress` / `uploadSpeed` / `eta` semantics, same callbacks, same
  * cancellation.
  *
@@ -15,7 +15,7 @@
 import { describe, expect, it, vi } from "bun:test";
 import { createUploadEngine, type UploadEngineState } from "../core/upload";
 import { MIB } from "../core/upload/multipart/limits";
-import type { S3UploadedFile } from "../types";
+import type { UploadedFile } from "../types";
 
 /** A file of `size` bytes whose slices are real, so part bodies are checkable. */
 function makeFile(size: number, name = "file.bin"): File {
@@ -170,7 +170,7 @@ async function expectStandardSurface(file: File) {
 
   // ---- the file record ----
   expect(final.files).toHaveLength(1);
-  const uploaded: S3UploadedFile = final.files[0];
+  const uploaded: UploadedFile = final.files[0];
 
   expect(uploaded.name).toBe(file.name);
   expect(uploaded.size).toBe(file.size);
@@ -227,9 +227,9 @@ describe("surface parity between single-PUT and multipart", () => {
     const small = await expectStandardSurface(makeFile(1 * MIB));
     const large = await expectStandardSurface(makeFile(12 * MIB));
 
-    const shape = (f: S3UploadedFile) =>
+    const shape = (f: UploadedFile) =>
       Object.keys(f)
-        .filter((k) => f[k as keyof S3UploadedFile] !== undefined)
+        .filter((k) => f[k as keyof UploadedFile] !== undefined)
         .sort();
 
     const only = (a: string[], b: string[]) => a.filter((k) => !b.includes(k));

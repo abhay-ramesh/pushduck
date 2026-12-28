@@ -117,7 +117,7 @@ const AMBIENT: Array<
     (code) =>
       /\bupload\s*\.(image|file|object|createRouter)\(/.test(code)
         ? 'declare const upload: import("pushduck/server").UploadInitResult["upload"];'
-        : 'declare const upload: Record<string, (options?: import("pushduck/core").UploadClientConfig) => import("pushduck/client").S3RouteUploadResult>;',
+        : 'declare const upload: Record<string, (options?: import("pushduck/core").UploadClientConfig) => import("pushduck/client").UploadResult>;',
   ],
   [
     /(?<![\w.'"`/-])storage(?=\s*\.)/,

@@ -35,10 +35,10 @@
  */
 
 import type {
-  RouterRouteNames,
-  S3FileMetadata,
-  S3Router,
-  S3UploadedFile,
+  RouteNames,
+  FileMetadata,
+  UploadRouter,
+  UploadedFile,
   UploadAdvancedConfig,
   UploadInput,
   UploadRouteConfig,
@@ -73,7 +73,7 @@ import { UploadAbortedError, xhrTransport } from "./transport";
  */
 export interface UploadEngineState {
   /** Per-file status, progress, and results for the current batch. */
-  readonly files: readonly S3UploadedFile[];
+  readonly files: readonly UploadedFile[];
   /** Whether a batch is currently in flight. */
   readonly isUploading: boolean;
   /** Batch-level failures. Per-file failures live on the file itself. */
@@ -153,7 +153,7 @@ export interface MultipartOptions {
  * bindings all accept an identical options object.
  */
 export interface UploadEngineOptions<
-  TRouter extends S3Router<any> = S3Router<any>,
+  TRouter extends UploadRouter<any> = UploadRouter<any>,
 >
   extends UploadRouteConfig, UploadAdvancedConfig {
   /**
@@ -164,7 +164,7 @@ export interface UploadEngineOptions<
    * Without a type argument this stays a plain `string`, so untyped usage
    * keeps working.
    */
-  route: RouterRouteNames<TRouter> & string;
+  route: RouteNames<TRouter> & string;
 }
 
 /**
@@ -252,7 +252,7 @@ interface PresignedUrlResult {
 }
 
 /** The fields a finished file gains, under their current and older names. */
-function storedFile(result: StoredFileResult): Partial<S3UploadedFile> {
+function storedFile(result: StoredFileResult): Partial<UploadedFile> {
   return {
     // The Go and Python servers answer with `key` and `url` only.
     storagePath: result.storagePath ?? result.key,
@@ -269,7 +269,7 @@ interface FileTrack {
   input: UploadInput;
   /** Blob resolved during presign for inputs whose size was unknown. */
   earlyBlob: Blob | null;
-  meta: S3FileMetadata;
+  meta: FileMetadata;
   controller: AbortController;
   startedAt: number;
   /**
@@ -339,7 +339,7 @@ const INITIAL_STATE: UploadEngineState = Object.freeze({
  * @returns An engine implementing the external-store contract
  */
 export function createUploadEngine<
-  TRouter extends S3Router<any> = S3Router<any>,
+  TRouter extends UploadRouter<any> = UploadRouter<any>,
 >(options: UploadEngineOptions<TRouter>): UploadEngine {
   const {
     route,
@@ -360,7 +360,7 @@ export function createUploadEngine<
 
   const listeners = new Set<() => void>();
 
-  let files: S3UploadedFile[] = [];
+  let files: UploadedFile[] = [];
   let isUploading = false;
   let errors: string[] = [];
 
@@ -417,7 +417,7 @@ export function createUploadEngine<
 
   function patchFile(
     fileId: string,
-    patch: Partial<S3UploadedFile>,
+    patch: Partial<UploadedFile>,
     opts: { reportProgress?: boolean } = {},
   ): void {
     let changed = false;
@@ -504,7 +504,7 @@ export function createUploadEngine<
   }
 
   async function requestPresignedUrls(
-    fileMetadata: S3FileMetadata[],
+    fileMetadata: FileMetadata[],
     metadata: unknown,
   ): Promise<
     | { ok: true; results: PresignedUrlResult[] }
@@ -545,7 +545,7 @@ export function createUploadEngine<
   ): Promise<{
     key: string;
     clientFileId: string;
-    file: S3FileMetadata;
+    file: FileMetadata;
     metadata: unknown;
     /**
      * Echoed back at completion so the server can confirm this caller was the
@@ -766,7 +766,7 @@ export function createUploadEngine<
     completions: Array<{
       key: string;
       clientFileId: string;
-      file: S3FileMetadata;
+      file: FileMetadata;
       completionToken?: string;
     }>,
   ): Promise<void> {
