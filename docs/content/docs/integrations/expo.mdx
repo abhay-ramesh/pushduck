@@ -99,20 +99,19 @@ The server side is unchanged — your existing upload route works without any mo
     ```typescript title="(your backend) lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3 } = createUploadConfig()
+    const { upload } = createUploadConfig()
       .provider('cloudflareR2', {
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: process.env.AWS_ENDPOINT_URL!,
         bucket: process.env.S3_BUCKET_NAME!,
         accountId: process.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = s3.createRouter({
-      imageUpload: s3.image().maxFileSize('10MB'),
-      documentUpload: s3.file().maxFileSize('25MB'),
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize('10MB'),
+      documentUpload: upload.file().maxSize('25MB'),
     });
 
     export type AppRouter = typeof uploadRouter;
@@ -174,8 +173,8 @@ export default function ImageUploader() {
       {files.map((file) => (
         <View key={file.id} style={{ marginTop: 10 }}>
           <Text>{file.name} — {file.status} ({file.progress}%)</Text>
-          {file.status === 'success' && file.url && (
-            <Image source={{ uri: file.url }} style={{ width: 200, height: 200, marginTop: 8, borderRadius: 8 }} />
+          {file.status === 'success' && file.presignedUrl && (
+            <Image source={{ uri: file.presignedUrl }} style={{ width: 200, height: 200, marginTop: 8, borderRadius: 8 }} />
           )}
         </View>
       ))}
@@ -270,7 +269,7 @@ import { useUploadRoute, formatETA, formatUploadSpeed } from 'pushduck/react-nat
 
 const {
   uploadFiles,
-  files,        // per-file state: name, status, progress, url, error
+  files,        // per-file state: name, status, progress, storagePath, presignedUrl, error
   isUploading,  // true while any upload is in progress
   progress,     // 0–100 overall across all files
   uploadSpeed,  // bytes/second overall
@@ -280,7 +279,7 @@ const {
 } = useUploadRoute('imageUpload', {
   endpoint: 'https://your-api.com/api/s3-upload',
   onProgress: (pct) => console.log(`${pct}%`),
-  onSuccess: (files) => console.log('Done:', files.map(f => f.url)),
+  onComplete: (files) => console.log('Done:', files.map(f => f.presignedUrl)),
   onError: (err) => console.error(err.message),
 });
 
@@ -314,12 +313,12 @@ export const upload = createUploadClient<AppRouter>({
 On the server, read the token from the request header in your middleware:
 
 ```typescript
-imageUpload: s3
+imageUpload: upload
   .image()
-  .maxFileSize('10MB')
+  .maxSize('10MB')
   .middleware(async ({ req }) => {
     const token = req.headers.get('authorization')?.replace('Bearer ', '');
-    if (!token) throw new Error('Unauthorized');
+    if (!token) throw new UploadError('UNAUTHORIZED', 'Unauthorized');
     const userId = await verifyToken(token);
     return { userId };
   }),

@@ -12,37 +12,47 @@ import { Callout } from "fumadocs-ui/components/callout";
 ### Basic File Listing
 
 ```typescript
-// List all files
+// List files, up to 1000
 const files = await storage.list.files()
 
 // List with options
-const files = await storage.list.files({
+const recentUploads = await storage.list.files({
   prefix: 'uploads/',
-  maxResults: 50,
-  sortBy: 'lastModified',
+  maxFiles: 50,
+  sortBy: 'modified',
   sortOrder: 'desc'
 })
 ```
+
+One call returns at most 1000 files, the most a provider returns per request,
+even with a higher `maxFiles`. Use [pagination](#paginated-listing) or the
+[generator](#async-generator-large-datasets) for more. Storage returns keys in
+alphabetical order and sorting happens afterwards, so `sortBy` orders the files
+that were returned, not the whole bucket.
+
+Listing does not include content types: `contentType` is always
+`application/octet-stream` here. Use [`metadata.getInfo()`](#single-file-info)
+for the real one.
 
 ### Paginated Listing
 
 ```typescript
 // Get first page
 const result = await storage.list.paginated({
-  maxResults: 20,
+  pageSize: 20,
   prefix: 'images/'
 })
 
-console.log(result.files)        // FileInfo[]
-console.log(result.hasMore)      // boolean
-console.log(result.nextToken)    // string | undefined
+console.log(result.files)              // FileInfo[]
+console.log(result.isTruncated)        // boolean: more files exist
+console.log(result.continuationToken)  // string | undefined
 
 // Get next page
-if (result.hasMore) {
+if (result.isTruncated) {
   const nextPage = await storage.list.paginated({
-    maxResults: 20,
+    pageSize: 20,
     prefix: 'images/',
-    continuationToken: result.nextToken
+    continuationToken: result.continuationToken
   })
 }
 ```
@@ -65,6 +75,9 @@ const recent = await storage.list.byDate(
 )
 ```
 
+These filter the first 1000 files under the prefix (the last argument), so pass
+a narrow prefix. To filter more, use the generator below.
+
 ### Directory Listing
 
 ```typescript
@@ -77,9 +90,9 @@ const dirs = await storage.list.directories('uploads/')
 
 ```typescript
 // Process large datasets efficiently
-for await (const batch of storage.list.paginatedGenerator({ maxResults: 100 })) {
-  console.log(`Processing ${batch.files.length} files`)
-  // Process batch...
+for await (const batch of storage.list.paginatedGenerator({ pageSize: 100 })) {
+  console.log(`Processing ${batch.length} files`)
+  // batch is a FileInfo[]
 }
 ```
 
@@ -94,7 +107,7 @@ console.log(info.key)           // 'uploads/image.jpg'
 console.log(info.size)          // 1024000
 console.log(info.contentType)   // 'image/jpeg'
 console.log(info.lastModified)  // Date object
-console.log(info.etag)          // '"abc123..."'
+console.log(info.etag)          // 'abc123...'
 ```
 
 ### Batch Metadata
@@ -104,10 +117,10 @@ const keys = ['file1.jpg', 'file2.pdf', 'file3.mp4']
 const results = await storage.metadata.getBatch(keys)
 
 results.forEach(result => {
-  if (result.success) {
+  if (result.info) {
     console.log(result.info.size)
   } else {
-    console.log(result.error)
+    console.log(`${result.key}: ${result.error}`)
   }
 })
 ```
@@ -127,6 +140,9 @@ await storage.metadata.setCustom('file.jpg', {
   category: 'profile-image'
 })
 ```
+
+`setCustom` replaces all of the file's custom metadata. It copies the object
+onto itself, which is the only way to change metadata in S3.
 
 ## Reading Files
 
@@ -276,14 +292,11 @@ It is a pure function: no request reaches the provider.
 ### Single File Delete
 
 ```typescript
-const result = await storage.delete.file('uploads/old-file.jpg')
-
-if (result.success) {
-  console.log('File deleted successfully')
-} else {
-  console.log('Delete failed:', result.error)
-}
+await storage.delete.file('uploads/old-file.jpg')
 ```
+
+It resolves with nothing when the file is gone, including when it never
+existed, and throws a `PushduckError` when the delete fails.
 
 ### Batch Delete
 
@@ -303,22 +316,19 @@ result.errors.forEach(error => {
 ### Delete by Prefix (Folder-like)
 
 ```typescript
-// Delete all files with prefix
-const result = await storage.delete.byPrefix('temp-uploads/')
+// Preview only, don't delete
+const preview = await storage.delete.byPrefix('old-files/', { dryRun: true })
+console.log(`Would delete ${preview.filesFound} files`, preview.deleted)
 
-console.log(`Deleted ${result.deletedCount} files`)
-
-// With options
-const result = await storage.delete.byPrefix('old-files/', {
-  dryRun: true,        // Preview only, don't delete
-  batchSize: 500,      // Process in batches
-  maxFiles: 1000       // Limit total files
-})
-
-if (result.dryRun) {
-  console.log(`Would delete ${result.totalFiles} files`)
-}
+// Delete the files with this prefix
+const result = await storage.delete.byPrefix('old-files/')
+console.log(`Deleted ${result.deleted.length} of ${result.filesFound} files`)
+console.log(`Failed: ${result.errors.length}`)
 ```
+
+One call handles at most 1000 files. `maxFiles` lowers that limit. To clear a
+larger folder, repeat until `filesFound` is `0`, stopping if `errors` is not
+empty.
 
 ## Validation Operations
 
@@ -347,9 +357,10 @@ missing objects come back as `false`.
 ```typescript
 // Validate single file
 const result = await storage.validation.validateFile('image.jpg', {
-  max: "5MB",
-  types: ['image/jpeg', 'image/png'],
-  min: "1KB"
+  maxSize: 5 * 1024 * 1024, // bytes
+  minSize: 1024,
+  allowedTypes: ['image/jpeg', 'image/png'], // exact types, no wildcards
+  requiredExtensions: ['jpg', 'png'],        // without the dot
 })
 
 if (result.valid) {
@@ -361,16 +372,24 @@ if (result.valid) {
 // Validate multiple files
 const results = await storage.validation.validateFiles(
   ['file1.jpg', 'file2.png'],
-  { max: "10MB" }
+  { maxSize: 10 * 1024 * 1024 }
 )
 ```
 
 ### Connection Validation
 
 ```typescript
-// Test S3 connection and permissions
-const isHealthy = await storage.validation.connection()
-console.log('S3 connection:', isHealthy ? 'OK' : 'Failed')
+// Check that the storage endpoint can be reached
+const result = await storage.validation.connection()
+console.log('Connection:', result.success ? 'OK' : result.error)
+```
+
+`success` means the endpoint answered, whatever the status, so wrong
+credentials or a missing bucket still report `true`. To check those too, list a
+file, or run `npx @pushduck/cli test`:
+
+```typescript
+await storage.list.files({ maxFiles: 1 }) // throws if the credentials cannot list the bucket
 ```
 
 ## Type Definitions
@@ -378,6 +397,7 @@ console.log('S3 connection:', isHealthy ? 'OK' : 'Failed')
 ```typescript
 interface FileInfo {
   key: string
+  url: string // public URL
   size: number
   contentType: string
   lastModified: Date
@@ -387,16 +407,54 @@ interface FileInfo {
 
 interface ListFilesOptions {
   prefix?: string
-  maxResults?: number
-  sortBy?: 'key' | 'size' | 'lastModified'
+  maxFiles?: number // default and maximum 1000
+  sortBy?: 'key' | 'size' | 'modified'
   sortOrder?: 'asc' | 'desc'
 }
 
+interface PaginatedListOptions extends ListFilesOptions {
+  pageSize?: number // default 100
+  continuationToken?: string
+}
+
+interface ListFilesResult {        // storage.list.paginated()
+  files: FileInfo[]
+  isTruncated: boolean
+  continuationToken?: string
+  totalCount?: number // files on this page
+}
+
+interface FileInfoResult {         // storage.metadata.getBatch()
+  key: string
+  info: FileInfo | null
+  error?: string
+}
+
 interface ValidationRules {
-  max?: string | number
-  min?: string | number
-  types?: string[]
-  requiredMetadata?: string[]
+  maxSize?: number // bytes
+  minSize?: number // bytes
+  allowedTypes?: string[]
+  requiredExtensions?: string[]
+  customValidators?: ((info: FileInfo) => boolean | string)[]
+}
+
+interface FileValidationResult {   // storage.validation.validateFile()
+  valid: boolean
+  errors: string[]
+  warnings: string[]
+  info: FileInfo
+}
+
+interface DeleteFilesResult {      // storage.delete.files()
+  deleted: string[]
+  errors: { key: string; code: string; message: string }[]
+}
+
+interface DeleteByPrefixResult {   // storage.delete.byPrefix()
+  filesFound: number
+  deleted: string[] // with dryRun, what would be deleted
+  errors: { key: string; code: string; message: string }[]
+  dryRun: boolean
 }
 
 interface StoredObject {           // storage.download.get()

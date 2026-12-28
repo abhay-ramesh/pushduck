@@ -29,7 +29,7 @@ Pushduck's typesafe router (`InferClientRouter<typeof router>`) works by importi
 
 ## Non-TypeScript backends are not supported for typesafe routes
 
-If your backend is in **Python, Go, Rust, Ruby, PHP, Java, Elixir, or anything else**, Pushduck's server-side API (`createUploadConfig`, `s3.createRouter`, adapters) is not usable. You cannot define routes with a non-TS server.
+If your backend is in **Python, Go, Rust, Ruby, PHP, Java, Elixir, or anything else**, Pushduck's server-side API (`createUploadConfig`, `upload.createRouter`, adapters) is not usable. You cannot define routes with a non-TS server.
 
 **What you can still do:**
 
@@ -39,7 +39,7 @@ If your backend is in **Python, Go, Rust, Ruby, PHP, Java, Elixir, or anything e
 You lose:
 - Typesafe route names
 - Automatic metadata inference
-- The file schema validation built into `s3.image()` / `s3.file()` chains
+- The file schema validation built into `upload.image()` / `upload.file()` chains
 
 You keep:
 - XHR-based progress tracking
@@ -127,7 +127,7 @@ This puts a practical ceiling on how large a file Pushduck can upload reliably:
 
 **What to do right now if you need to upload very large files:**
 
-- For files up to a few hundred MB: Pushduck works, but set an explicit `maxFileSize` on your route (`s3.file().maxFileSize("500MB")`) and communicate the limit to users in the UI.
+- For files up to a few hundred MB: Pushduck works, but set an explicit `maxSize` on your route (`upload.file().maxSize("500MB")`) and communicate the limit to users in the UI.
 - For files larger than that: you'll need to implement S3 multipart yourself using `@aws-sdk/client-s3`'s `Upload` helper on the server, or use a resumable protocol like tus. Pushduck is not the right tool for terabyte-class uploads.
 
 Multipart support is on the roadmap but not yet shipped. If this is a blocker for your use case, open an issue — it helps prioritize.

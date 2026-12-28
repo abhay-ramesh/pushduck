@@ -157,7 +157,7 @@ GCS_SECRET_ACCESS_KEY=...
 ```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
-export const { s3, storage } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("gcs", {
     bucket: process.env.GCS_BUCKET!,
     accessKeyId: process.env.GCS_ACCESS_KEY_ID!,

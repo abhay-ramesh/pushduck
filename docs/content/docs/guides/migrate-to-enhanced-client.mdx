@@ -29,7 +29,7 @@ Upgrade to the new property-based client API for enhanced type safety, better de
     // ❌ Old: String literals, no type safety 
     const {uploadFiles} = useUploadRoute("imageUpload") 
     // ✅ New: Property-based, full type inference 
-    const {uploadFiles} = upload.imageUpload 
+    const {uploadFiles} = upload.imageUpload() 
     ```
   </Card>
 
@@ -38,7 +38,7 @@ Upgrade to the new property-based client API for enhanced type safety, better de
   description="IntelliSense shows all available endpoints"
 >
   ```typescript 
-  // ✅ Autocomplete shows all your endpoints upload. 
+  // ✅ Typing `upload.` lists all your endpoints: 
   // imageUpload, documentUpload, videoUpload... 
   // ^ No more guessing endpoint names 
   ```
@@ -118,7 +118,7 @@ Upgrade to the new property-based client API for enhanced type safety, better de
           
           return (
             <div>
-              <input type="file" onChange={(e) => uploadFiles(e.target.files)} />
+              <input type="file" onChange={(e) => uploadFiles(Array.from(e.target.files || []))} />
               {/* Upload UI */}
             </div>
           )
@@ -131,11 +131,11 @@ Upgrade to the new property-based client API for enhanced type safety, better de
         import { upload } from '@/lib/upload-client'
         
         export function ImageUploader() {
-          const { uploadFiles, files, isUploading } = upload.imageUpload
+          const { uploadFiles, files, isUploading } = upload.imageUpload()
           
           return (
             <div>
-              <input type="file" onChange={(e) => uploadFiles(e.target.files)} />
+              <input type="file" onChange={(e) => uploadFiles(Array.from(e.target.files || []))} />
               {/* Same upload UI */}
             </div>
           )
@@ -174,10 +174,10 @@ Upgrade to the new property-based client API for enhanced type safety, better de
         uploadFiles, 
         files, 
         isUploading, 
-        error, 
+        errors, 
         reset 
       } = useUploadRoute('documentUpload', {
-        onSuccess: (results) => {
+        onComplete: (results) => {
           console.log('Uploaded:', results)
         },
         onError: (error) => {
@@ -200,7 +200,7 @@ Upgrade to the new property-based client API for enhanced type safety, better de
             </div>
           ))}
           
-          {error && <div>Error: {error.message}</div>}
+          {errors.map(message => <div key={message}>Error: {message}</div>)}
           <button onClick={reset}>Reset</button>
         </div>
       )
@@ -217,25 +217,22 @@ Upgrade to the new property-based client API for enhanced type safety, better de
         uploadFiles, 
         files, 
         isUploading, 
-        error, 
+        errors, 
         reset 
-      } = upload.documentUpload
-      
-      // Handle callbacks with upload options
-      const handleUpload = async (selectedFiles: File[]) => {
-        try {
-          const results = await uploadFiles(selectedFiles)
+      } = upload.documentUpload({
+        onComplete: (results) => {
           console.log('Uploaded:', results)
-        } catch (error) {
+        },
+        onError: (error) => {
           console.error('Error:', error)
         }
-      }
+      })
       
       return (
         <div>
           <input 
             type="file" 
-            onChange={(e) => handleUpload(Array.from(e.target.files || []))}
+            onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
             disabled={isUploading}
           />
           
@@ -246,7 +243,7 @@ Upgrade to the new property-based client API for enhanced type safety, better de
             </div>
           ))}
           
-          {error && <div>Error: {error.message}</div>}
+          {errors.map(message => <div key={message}>Error: {message}</div>)}
           <button onClick={reset}>Reset</button>
         </div>
       )
@@ -266,9 +263,9 @@ Upgrade to the new property-based client API for enhanced type safety, better de
     export function ProductForm() {
       const { register, handleSubmit, setValue } = useForm()
       
-      const { uploadFiles, uploadedFiles } = useUploadRoute('productImages', {
-        onSuccess: (results) => {
-          setValue('images', results.map(r => r.url))
+      const { uploadFiles } = useUploadRoute('productImages', {
+        onComplete: (results) => {
+          setValue('images', results.map(r => r.storagePath))
         }
       })
       
@@ -294,11 +291,11 @@ Upgrade to the new property-based client API for enhanced type safety, better de
     
     export function ProductForm() {
       const { register, handleSubmit, setValue } = useForm()
-      const { uploadFiles } = upload.productImages
+      const { uploadFiles } = upload.productImages()
       
       const handleImageUpload = async (files: File[]) => {
         const results = await uploadFiles(files)
-        setValue('images', results.map(r => r.url))
+        setValue('images', results.map(r => r.storagePath))
       }
       
       return (
@@ -331,15 +328,15 @@ Upgrade to the new property-based client API for enhanced type safety, better de
         <div>
           <div>
             <h3>Images</h3>
-            <input type="file" onChange={(e) => images.uploadFiles(e.target.files)} />
+            <input type="file" onChange={(e) => images.uploadFiles(Array.from(e.target.files || []))} />
           </div>
           <div>
             <h3>Videos</h3>
-            <input type="file" onChange={(e) => videos.uploadFiles(e.target.files)} />
+            <input type="file" onChange={(e) => videos.uploadFiles(Array.from(e.target.files || []))} />
           </div>
           <div>
             <h3>Documents</h3>
-            <input type="file" onChange={(e) => documents.uploadFiles(e.target.files)} />
+            <input type="file" onChange={(e) => documents.uploadFiles(Array.from(e.target.files || []))} />
           </div>
         </div>
       )
@@ -352,23 +349,23 @@ Upgrade to the new property-based client API for enhanced type safety, better de
     import { upload } from '@/lib/upload-client'
     
     export function MediaUploader() {
-      const images = upload.imageUpload
-      const videos = upload.videoUpload
-      const documents = upload.documentUpload
+      const images = upload.imageUpload()
+      const videos = upload.videoUpload()
+      const documents = upload.documentUpload()
       
       return (
         <div>
           <div>
             <h3>Images</h3>
-            <input type="file" onChange={(e) => images.uploadFiles(e.target.files)} />
+            <input type="file" onChange={(e) => images.uploadFiles(Array.from(e.target.files || []))} />
           </div>
           <div>
             <h3>Videos</h3>
-            <input type="file" onChange={(e) => videos.uploadFiles(e.target.files)} />
+            <input type="file" onChange={(e) => videos.uploadFiles(Array.from(e.target.files || []))} />
           </div>
           <div>
             <h3>Documents</h3>
-            <input type="file" onChange={(e) => documents.uploadFiles(e.target.files)} />
+            <input type="file" onChange={(e) => documents.uploadFiles(Array.from(e.target.files || []))} />
           </div>
         </div>
       )
@@ -383,10 +380,10 @@ Upgrade to the new property-based client API for enhanced type safety, better de
 
 | Feature            | Hook-Based API            | Property-Based API          |
 | ------------------ | ------------------------- | --------------------------- |
-| **Type Safety**    | Runtime string validation | Compile-time type checking  |
+| **Type Safety**    | Checked with `<AppRouter>` | Always checked             |
 | **IntelliSense**   | Limited autocomplete      | Full endpoint autocomplete  |
 | **Refactoring**    | Manual find/replace       | Automatic TypeScript errors |
-| **Bundle Size**    | Slightly larger           | Optimized tree-shaking      |
+| **Endpoint**       | Per hook, defaults to `/api/s3-upload` | Set once on the client |
 | **Learning Curve** | Familiar React pattern    | New property-based pattern  |
 
 ### Callback Handling
@@ -395,7 +392,7 @@ Upgrade to the new property-based client API for enhanced type safety, better de
   <Tab value="Hook Callbacks">
     ```typescript
     const { uploadFiles } = useUploadRoute('images', {
-      onSuccess: (results) => console.log('Success:', results),
+      onComplete: (results) => console.log('Success:', results),
       onError: (error) => console.error('Error:', error),
       onProgress: (progress) => console.log('Progress:', progress)
     })
@@ -404,14 +401,14 @@ Upgrade to the new property-based client API for enhanced type safety, better de
   
   <Tab value="Property Callbacks">
     ```typescript
-    const { uploadFiles } = upload.images
-    
-    await uploadFiles(files, {
-      onSuccess: (results) => console.log('Success:', results),
+    const { uploadFiles } = upload.images({
+      onComplete: (results) => console.log('Success:', results),
       onError: (error) => console.error('Error:', error),
       onProgress: (progress) => console.log('Progress:', progress)
     })
     ```
+
+    Callbacks go to the route call. The second argument of `uploadFiles` is metadata for your server middleware.
   </Tab>
 </Tabs>
 
@@ -445,7 +442,7 @@ You can use both APIs simultaneously during migration:
 const hookUpload = useUploadRoute("imageUpload");
 
 // Use new property-based API for new components
-const propertyUpload = upload.imageUpload;
+const propertyUpload = upload.imageUpload();
 
 // Both work with the same backend!
 ```
@@ -453,7 +450,7 @@ const propertyUpload = upload.imageUpload;
 ## Benefits After Migration
 
 - **🎯 Enhanced Type Safety**: Catch errors at compile time, not runtime
-- **🚀 Better Performance**: Optimized bundle size with tree-shaking
+- **⚙️ One Place for Settings**: Endpoint, fetcher and default callbacks live on the client
 - **💡 Improved DX**: Full IntelliSense support for all endpoints
 - **🔧 Safe Refactoring**: Rename endpoints without breaking your app
 - **📦 Future-Proof**: Built for the next generation of pushduck features

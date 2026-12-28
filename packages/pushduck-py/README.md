@@ -81,7 +81,7 @@ neither, so a framework nobody has written an adapter for can still be served.
 ## Why the API does not look like the TypeScript one
 
 The TypeScript package uses a fluent builder —
-`s3.image().maxFileSize("5MB").middleware(auth)` — because TypeScript's
+`upload.image().maxSize("5MB").middleware(auth)` — because TypeScript's
 inference carries types through each link and the result is genuinely type-safe.
 Go uses structs with functional options. Python uses decorators and dataclasses.
 

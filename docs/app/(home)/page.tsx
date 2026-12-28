@@ -22,7 +22,7 @@ import { BundledTheme, codeToHtml } from "shiki";
 
 const serverCode = `import { createUploadConfig } from 'pushduck/server';
 
-const { s3 } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("aws", {
     bucket: process.env.AWS_BUCKET_NAME!,
     region: process.env.AWS_REGION!,
@@ -31,8 +31,8 @@ const { s3 } = createUploadConfig()
   })
   .build();
 
-const router = s3.createRouter({
-  imageUpload: s3.image().maxFileSize('5MB'),
+const router = upload.createRouter({
+  imageUpload: upload.image().maxSize('5MB'),
 });
 
 export const { GET, POST } = router.handlers;

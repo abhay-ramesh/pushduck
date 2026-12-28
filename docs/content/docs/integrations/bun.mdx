@@ -53,20 +53,19 @@ Bun is an ultra-fast JavaScript runtime with native Web Standards support. Since
     ```typescript title="lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    const { upload } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: process.env.AWS_ENDPOINT_URL!,
         bucket: process.env.S3_BUCKET_NAME!,
         accountId: process.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -85,7 +84,7 @@ Bun is an ultra-fast JavaScript runtime with native Web Standards support. Since
       fetch(request) {
         const url = new URL(request.url);
         
-        if (url.pathname.startsWith('/api/upload/')) {
+        if (url.pathname === '/api/upload') {
           return uploadRouter.handler(request);
         }
         
@@ -111,7 +110,7 @@ Bun.serve({
     const url = new URL(request.url);
     
     // Method 1: Combined handler (recommended)
-    if (url.pathname.startsWith('/api/upload/')) {
+    if (url.pathname === '/api/upload') {
       return uploadRouter.handler(request);
     }
     
@@ -160,7 +159,7 @@ Bun.serve({
     }
     
     // Upload routes
-    if (url.pathname.startsWith('/api/upload/')) {
+    if (url.pathname === '/api/upload') {
       return uploadRouter.handler(request).then(response => {
         // Add CORS headers to response
         corsHeaders.forEach((value, key) => {
@@ -196,13 +195,12 @@ console.log('Bun server running on http://localhost:3000');
 ### Authentication and Rate Limiting
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 
-const { s3, createS3Router } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
@@ -210,15 +208,15 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Private uploads with authentication
-  privateUpload: s3
+  privateUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
       const authHeader = req.headers.get('authorization');
       if (!authHeader?.startsWith('Bearer ')) {
-        throw new Error('Authorization required');
+        throw new UploadError('UNAUTHORIZED', 'Authorization required');
       }
 
       const token = authHeader.substring(7);
@@ -230,15 +228,15 @@ export const uploadRouter = createS3Router({
           userRole: payload.role as string
         };
       } catch (error) {
-        throw new Error('Invalid token');
+        throw new UploadError('UNAUTHORIZED', 'Invalid token');
       }
     })
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no auth)
-  publicUpload: s3
+  publicUpload: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     // No middleware = public access
     .paths({ prefix: "public", name: "unique" })
 });
@@ -316,7 +314,7 @@ Bun.serve({
     }
     
     // Upload routes
-    if (url.pathname.startsWith('/api/upload/')) {
+    if (url.pathname === '/api/upload') {
       return uploadRouter.handler(request).then(response => {
         Object.entries(corsHeaders).forEach(([key, value]) => {
           response.headers.set(key, value);
@@ -345,7 +343,7 @@ Bun.serve({
         runtime: 'Bun',
         endpoints: {
           health: '/health',
-          upload: '/api/upload/*'
+          upload: '/api/upload'
         }
       }), {
         headers: { 

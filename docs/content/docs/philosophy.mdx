@@ -92,8 +92,8 @@ Show users how to integrate, don't build the integration.
     Track upload progress, speed, and ETA. Per-file and overall progress metrics for multi-file uploads.
   </Card>
   
-  <Card title="File Validation" description="Client and server-side checks">
-    Validate file size, type, count, and custom rules. Prevent invalid uploads before they reach S3.
+  <Card title="File Validation" description="Server-side checks">
+    Validate file size, type, and custom rules. Prevent invalid uploads before they reach S3.
   </Card>
   
   <Card title="Multi-Provider Support" description="S3-compatible storage">
@@ -107,7 +107,7 @@ Show users how to integrate, don't build the integration.
 // List files
 const files = await storage.list.files({
   prefix: "uploads/",
-  maxResults: 50
+  maxFiles: 50
 });
 
 // Delete files
@@ -123,6 +123,7 @@ const url = await storage.download.presignedUrl("uploads/file.pdf", 3600);
 
 **What we provide:**
 - ✅ List files with pagination and filtering
+- ✅ Read, copy and move files
 - ✅ Delete files (single, batch, by prefix)
 - ✅ Get file metadata (size, date, content-type)
 - ✅ Generate presigned URLs (upload/download)
@@ -149,10 +150,6 @@ const url = await storage.download.presignedUrl("uploads/file.pdf", 3600);
   
   <Card title="CLI Tools" description="Zero-config setup">
     Interactive setup wizard, automatic provider detection, and project scaffolding.
-  </Card>
-  
-  <Card title="Testing Utilities" description="Mock providers">
-    Test your upload flows without hitting real S3. Perfect for CI/CD.
   </Card>
 </Cards>
 
@@ -221,21 +218,26 @@ npx @pushduck/cli add file-list
 ```typescript
 // Example: Integrate with Sharp
 import sharp from 'sharp';
+import { storage, upload } from '@/lib/upload';
 
-const router = s3.createRouter({
-  imageUpload: s3.image()
-    .onUploadComplete(async ({ key }) => {
+const router = upload.createRouter({
+  imageUpload: upload.image()
+    .onComplete(async ({ storagePath }) => {
+      if (!storagePath) return;
+
       // ⚠️ Downloads file from S3 to server
-      const buffer = await s3.download(key);
+      const original = await storage.download.bytes(storagePath);
       
       // Process with Sharp
-      const optimized = await sharp(buffer)
+      const optimized = await sharp(original)
         .resize(800, 600)
         .webp({ quality: 80 })
         .toBuffer();
       
       // ⚠️ Uploads processed file back to S3
-      await storage.upload.file(optimized, `optimized/${key}`);
+      await storage.upload.file(optimized, `optimized/${storagePath}.webp`, {
+        contentType: 'image/webp',
+      });
     })
 });
 ```
@@ -273,7 +275,7 @@ function ImageUpload() {
 | Service | What We Provide | You Implement |
 |---------|----------------|---------------|
 | Webhooks | Lifecycle hooks | Webhook delivery |
-| Notifications | `onUploadComplete` hook | Email/SMS sending |
+| Notifications | `onComplete` hook | Email/SMS sending |
 | Database | File metadata in hooks | DB storage logic |
 | Queue Systems | Hooks with context | Queue integration |
 | Background Jobs | Async hook support | Job processing |
@@ -286,16 +288,16 @@ function ImageUpload() {
     ```typescript
     import { db } from '@/lib/database';
     
-    const router = s3.createRouter({
-      fileUpload: s3.file()
-        .onUploadComplete(async ({ file, key, url, metadata }) => {
+    const router = upload.createRouter({
+      fileUpload: upload.file()
+        .onComplete(async ({ file, storagePath, publicUrl, metadata }) => {
           // You implement database logic
           await db.files.create({
             data: {
               name: file.name,
               size: file.size,
-              url: url,
-              s3Key: key,
+              url: publicUrl,
+              s3Key: storagePath,
               userId: metadata.userId,
               uploadedAt: new Date()
             }
@@ -309,15 +311,15 @@ function ImageUpload() {
     ```typescript
     import { sendWebhook } from '@/lib/webhooks';
     
-    const router = s3.createRouter({
-      fileUpload: s3.file()
-        .onUploadComplete(async ({ file, url }) => {
+    const router = upload.createRouter({
+      fileUpload: upload.file()
+        .onComplete(async ({ file, publicUrl }) => {
           // You implement webhook delivery
           await sendWebhook({
             event: 'file.uploaded',
             data: {
               filename: file.name,
-              url: url,
+              url: publicUrl,
               timestamp: new Date().toISOString()
             }
           });
@@ -330,9 +332,9 @@ function ImageUpload() {
     ```typescript
     import { sendEmail } from '@/lib/email';
     
-    const router = s3.createRouter({
-      fileUpload: s3.file()
-        .onUploadComplete(async ({ file, metadata }) => {
+    const router = upload.createRouter({
+      fileUpload: upload.file()
+        .onComplete(async ({ file, metadata }) => {
           // You implement email notifications
           await sendEmail({
             to: metadata.userEmail,
@@ -348,12 +350,12 @@ function ImageUpload() {
     ```typescript
     import { queue } from '@/lib/queue';
     
-    const router = s3.createRouter({
-      fileUpload: s3.file()
-        .onUploadComplete(async ({ file, key }) => {
+    const router = upload.createRouter({
+      fileUpload: upload.file()
+        .onComplete(async ({ file, storagePath }) => {
           // You implement queue integration
           await queue.add('process-file', {
-            fileKey: key,
+            fileKey: storagePath,
             fileName: file.name,
             processType: 'thumbnail-generation'
           });
@@ -366,9 +368,9 @@ function ImageUpload() {
     ```typescript
     import { analytics } from '@/lib/analytics';
     
-    const router = s3.createRouter({
-      fileUpload: s3.file()
-        .onUploadStart(async ({ file, metadata }) => {
+    const router = upload.createRouter({
+      fileUpload: upload.file()
+        .onStart(async ({ file, metadata }) => {
           // Track upload start
           await analytics.track('upload_started', {
             userId: metadata.userId,
@@ -376,16 +378,16 @@ function ImageUpload() {
             fileType: file.type
           });
         })
-        .onUploadComplete(async ({ file, url, metadata }) => {
+        .onComplete(async ({ file, publicUrl, metadata }) => {
           // Track successful upload
           await analytics.track('upload_completed', {
             userId: metadata.userId,
             fileName: file.name,
             fileSize: file.size,
-            fileUrl: url
+            fileUrl: publicUrl
           });
         })
-        .onUploadError(async ({ error, metadata }) => {
+        .onError(async ({ error, metadata }) => {
           // Track errors
           await analytics.track('upload_failed', {
             userId: metadata.userId,
@@ -435,12 +437,12 @@ import { auth } from '@/lib/auth';
 import { checkPermission } from '@/lib/permissions';
 import { logAudit } from '@/lib/audit';
 
-const router = s3.createRouter({
-  fileUpload: s3.file()
+const router = upload.createRouter({
+  fileUpload: upload.file()
     .middleware(async ({ req, metadata }) => {
       // YOUR auth system
       const user = await auth.getUser(req);
-      if (!user) throw new Error('Unauthorized');
+      if (!user) throw new UploadError('UNAUTHORIZED', 'Unauthorized');
       
       // YOUR permissions system
       if (!checkPermission(user, 'upload:create')) {
@@ -482,15 +484,15 @@ const router = s3.createRouter({
     ```typescript
     import { auth } from '@/lib/auth';
     
-    const router = s3.createRouter({
-      fileUpload: s3.file()
+    const router = upload.createRouter({
+      fileUpload: upload.file()
         .middleware(async ({ req }) => {
           const session = await auth.api.getSession({
             headers: req.headers
           });
           
           if (!session?.user) {
-            throw new Error('Please sign in to upload files');
+            throw new UploadError('UNAUTHORIZED', 'Please sign in to upload files');
           }
           
           return {
@@ -506,13 +508,13 @@ const router = s3.createRouter({
     ```typescript
     import { getServerSession } from 'next-auth';
     
-    const router = s3.createRouter({
-      fileUpload: s3.file()
+    const router = upload.createRouter({
+      fileUpload: upload.file()
         .middleware(async ({ req }) => {
           const session = await getServerSession();
           
           if (!session?.user) {
-            throw new Error('Please sign in to upload files');
+            throw new UploadError('UNAUTHORIZED', 'Please sign in to upload files');
           }
           
           return {
@@ -528,13 +530,13 @@ const router = s3.createRouter({
     ```typescript
     import { auth } from '@clerk/nextjs';
     
-    const router = s3.createRouter({
-      fileUpload: s3.file()
+    const router = upload.createRouter({
+      fileUpload: upload.file()
         .middleware(async () => {
           const { userId } = auth();
           
           if (!userId) {
-            throw new Error('Unauthorized');
+            throw new UploadError('UNAUTHORIZED', 'Unauthorized');
           }
           
           return { userId };
@@ -547,14 +549,14 @@ const router = s3.createRouter({
     ```typescript
     import { createServerClient } from '@supabase/ssr';
     
-    const router = s3.createRouter({
-      fileUpload: s3.file()
+    const router = upload.createRouter({
+      fileUpload: upload.file()
         .middleware(async ({ req }) => {
           const supabase = createServerClient(/* config */);
           const { data: { user } } = await supabase.auth.getUser();
           
           if (!user) {
-            throw new Error('Unauthorized');
+            throw new UploadError('UNAUTHORIZED', 'Unauthorized');
           }
           
           return { userId: user.id };
@@ -567,19 +569,19 @@ const router = s3.createRouter({
     ```typescript
     import { verifyToken } from '@/lib/auth';
     
-    const router = s3.createRouter({
-      fileUpload: s3.file()
+    const router = upload.createRouter({
+      fileUpload: upload.file()
         .middleware(async ({ req }) => {
           const token = req.headers.get('authorization')?.replace('Bearer ', '');
           
           if (!token) {
-            throw new Error('No token provided');
+            throw new UploadError('UNAUTHORIZED', 'No token provided');
           }
           
           const user = await verifyToken(token);
           
           if (!user) {
-            throw new Error('Invalid token');
+            throw new UploadError('UNAUTHORIZED', 'Invalid token');
           }
           
           return { userId: user.id };
@@ -600,16 +602,16 @@ This is our core philosophy in action:
 // 2. You connect your services via hooks
 // 3. Everyone wins
 
-const router = s3.createRouter({
-  fileUpload: s3.file()
+const router = upload.createRouter({
+  fileUpload: upload.file()
     // YOUR auth
     .middleware(async ({ req }) => {
       const user = await yourAuth.getUser(req);
-      return { userId: user.id };
+      return { userId: user.id, userEmail: user.email };
     })
     
     // YOUR business logic  
-    .onUploadStart(async ({ file, metadata }) => {
+    .onStart(async ({ file, metadata }) => {
       await yourAnalytics.track('upload_started', {
         userId: metadata.userId,
         fileSize: file.size
@@ -617,11 +619,11 @@ const router = s3.createRouter({
     })
     
     // YOUR database
-    .onUploadComplete(async ({ file, url, key, metadata }) => {
+    .onComplete(async ({ file, publicUrl, storagePath, metadata }) => {
       await yourDatabase.files.create({
         userId: metadata.userId,
-        url: url,
-        s3Key: key,
+        url: publicUrl,
+        s3Key: storagePath,
         name: file.name,
         size: file.size
       });
@@ -636,12 +638,12 @@ const router = s3.createRouter({
       // YOUR webhooks
       await yourWebhooks.trigger({
         event: 'file.uploaded',
-        data: { url, fileName: file.name }
+        data: { url: publicUrl, fileName: file.name }
       });
       
       // YOUR queue
       await yourQueue.add('process-file', {
-        fileKey: key,
+        fileKey: storagePath,
         userId: metadata.userId
       });
 
@@ -650,13 +652,13 @@ const router = s3.createRouter({
         userId: metadata.userId,
         fileName: file.name,
         fileSize: file.size,
-        fileUrl: url,
-        fileKey: key
+        fileUrl: publicUrl,
+        fileKey: storagePath
       });
     })
     
     // YOUR error handling
-    .onUploadError(async ({ error, metadata }) => {
+    .onError(async ({ error, metadata }) => {
       await yourErrorTracking.log({
         error: error,
         userId: metadata.userId

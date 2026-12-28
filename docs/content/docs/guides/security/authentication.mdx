@@ -26,18 +26,17 @@ Secure your file upload endpoints with robust authentication and authorization m
 Modern, type-safe authentication with native TypeScript support:
 
 ```typescript
-import { s3 } from "@/lib/upload";
+import { upload } from "@/lib/upload";
 import { auth } from "@/lib/auth"; // Better Auth instance
 
-const s3Router = s3.createRouter({
-  userFiles: s3.image()
-    .maxFileSize("5MB")
-    .maxFiles(10)
+const s3Router = upload.createRouter({
+  userFiles: upload.image()
+    .maxSize("5MB")
     .middleware(async ({ req, metadata }) => {
       const session = await auth.api.getSession({ headers: req.headers });
 
       if (!session?.user?.id) {
-        throw new Error("Authentication required");
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
 
       return {
@@ -54,19 +53,18 @@ export const { GET, POST } = s3Router.handlers;
 ### NextAuth.js Integration
 
 ```typescript
-import { s3 } from "@/lib/upload";
+import { upload } from "@/lib/upload";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
-const s3Router = s3.createRouter({
-  userFiles: s3.image()
-    .maxFileSize("5MB")
-    .maxFiles(10)
+const s3Router = upload.createRouter({
+  userFiles: upload.image()
+    .maxSize("5MB")
     .middleware(async ({ req, metadata }) => {
       const session = await getServerSession(authOptions);
 
       if (!session?.user?.id) {
-        throw new Error("Authentication required");
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
 
       return {
@@ -85,15 +83,14 @@ export const { GET, POST } = s3Router.handlers;
 ```typescript
 import jwt from "jsonwebtoken";
 
-const s3Router = s3.createRouter({
-  protectedUploads: s3.file()
-    .maxFileSize("10MB")
-    .maxFiles(5)
+const s3Router = upload.createRouter({
+  protectedUploads: upload.file()
+    .maxSize("10MB")
     .middleware(async ({ req, metadata }) => {
       const token = req.headers.get("authorization")?.replace("Bearer ", "");
 
       if (!token) {
-        throw new Error("Authorization token required");
+        throw new UploadError("UNAUTHORIZED", "Authorization token required");
       }
 
       try {
@@ -105,7 +102,7 @@ const s3Router = s3.createRouter({
           roles: payload.roles || [],
         };
       } catch (error) {
-        throw new Error("Invalid or expired token");
+        throw new UploadError("UNAUTHORIZED", "Invalid or expired token");
       }
     }),
 });
@@ -114,23 +111,22 @@ const s3Router = s3.createRouter({
 ### Custom Authentication
 
 ```typescript
-const s3Router = s3.createRouter({
-  apiKeyUploads: s3.file()
-    .maxFileSize("25MB")
-    .maxFiles(1)
+const s3Router = upload.createRouter({
+  apiKeyUploads: upload.file()
+    .maxSize("25MB")
     .accept(['application/pdf', 'application/msword'])
     .middleware(async ({ req, metadata }) => {
       const apiKey = req.headers.get("x-api-key");
 
       if (!apiKey) {
-        throw new Error("API key required");
+        throw new UploadError("UNAUTHORIZED", "API key required");
       }
 
       // Validate API key against your database
       const client = await validateApiKey(apiKey);
 
       if (!client) {
-        throw new Error("Invalid API key");
+        throw new UploadError("UNAUTHORIZED", "Invalid API key");
       }
 
       return {
@@ -139,6 +135,45 @@ const s3Router = s3.createRouter({
         plan: client.plan,
         quotaUsed: client.quotaUsed,
       };
+    }),
+});
+```
+
+### Sending a Token from the Client
+
+Cookies are sent automatically. For a token or API key, add the header with
+`fetcher`:
+
+```typescript
+import { createUploadClient } from "pushduck/client";
+import type { AppRouter } from "@/app/api/upload/route";
+
+export const upload = createUploadClient<AppRouter>({
+  endpoint: "/api/upload",
+  fetcher: async (input, init) => {
+    const headers = new Headers(init?.headers);
+    headers.set("Authorization", `Bearer ${await getToken()}`);
+    return fetch(input, { ...init, headers });
+  },
+});
+```
+
+### Choosing the Error Response
+
+Anything thrown in middleware refuses the upload. A plain `Error` is sent as a
+`500` with a generic message, and the text you wrote goes to your server log.
+Throw an `UploadError` to choose the status and let the client see the message:
+
+```typescript
+import { UploadError } from "pushduck/server";
+
+const s3Router = upload.createRouter({
+  userFiles: upload.image()
+    .middleware(async ({ req }) => {
+      const user = await getUser(req);
+      if (!user) throw new UploadError("UNAUTHORIZED", "Please sign in"); // 401
+      if (!user.canUpload) throw new UploadError("FORBIDDEN"); // 403
+      return { userId: user.id };
     }),
 });
 ```
@@ -155,25 +190,33 @@ the upload's receipt and is exactly what `onComplete` receives — the
 completion request cannot change it. Later runs exist to authorise; their
 return value is ignored.
 
-`phase` tells you which request this is, for work that must happen once:
+`phase` tells you which request this is, for work that must happen once. Put
+that work in a second middleware, after the one that authorises:
 
 ```typescript
 upload.file()
-  .middleware(async ({ req, metadata, phase }) => {
+  .middleware(async ({ req, metadata }) => {
     const user = await requireUser(req);              // every request
     await assertMember(user.id, metadata.projectId);  // every request
 
+    return { userId: user.id, projectId: metadata.projectId };
+  })
+  .middleware(async ({ metadata, phase }) => {
     if (phase === "presign") {
-      await reserveQuota(user.id);                    // once
+      await reserveQuota(metadata.userId);            // once
     }
 
-    return { userId: user.id, projectId: metadata.projectId };
+    return metadata;
   })
   .onComplete(async ({ metadata, uploadId }) => {
     // metadata is what presign returned; uploadId is stable across retries
     await db.attachments.upsert({ id: uploadId, ...metadata });
   });
 ```
+
+At presign, each middleware receives what the one before it returned. On later
+requests every middleware receives the client's original metadata instead, so
+use the earlier result only inside the `"presign"` check.
 
 | `phase` | When |
 | --- | --- |
@@ -186,14 +229,14 @@ upload.file()
 For apps with admins vs regular users:
 
 ```typescript
-const s3Router = s3.createRouter({
-  adminUploads: s3.file()
-    .maxFileSize("100MB")
+const s3Router = upload.createRouter({
+  adminUploads: upload.file()
+    .maxSize("100MB")
     .middleware(async ({ req, metadata }) => {
       const { userId, role } = await authenticateUser(req);
       
       if (role !== "admin") {
-        throw new Error("Admin access required");
+        throw new UploadError("FORBIDDEN", "Admin access required");
       }
       
       return { ...metadata, userId, role };
@@ -201,7 +244,7 @@ const s3Router = s3.createRouter({
 });
 ```
 
-That's it! For more complex permissions (multi-tenant, resource-based), see [advanced patterns](/docs/api/configuration/server-router#middleware).
+That's it! For more complex permissions (multi-tenant, resource-based), see [advanced patterns](/docs/api/configuration/server-router#middleware-integration).
 
 ---
 

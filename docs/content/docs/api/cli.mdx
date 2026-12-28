@@ -322,21 +322,21 @@ After running the CLI, your project will have:
 
 ```typescript title="app/api/upload/route.ts"
 // No longer needed - use uploadRouter.handlers directly
-import { s3 } from '@/lib/upload'
+import { upload } from '@/lib/upload'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 
-const s3Router = s3.createRouter({
+const s3Router = upload.createRouter({
   // Image uploads for profile pictures
-  imageUpload: s3.image()
-    .maxFileSize("5MB")
+  imageUpload: upload.image()
+    .maxSize("5MB")
     .maxFiles(1)
     .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ req, metadata }) => {
       const session = await getServerSession(authOptions)
       
       if (!session?.user?.id) {
-        throw new Error("Authentication required")
+        throw new UploadError("UNAUTHORIZED", "Authentication required")
       }
       
       return {
@@ -347,15 +347,15 @@ const s3Router = s3.createRouter({
     }),
 
   // Document uploads
-  documentUpload: s3.file()
-    .maxFileSize("10MB")
+  documentUpload: upload.file()
+    .maxSize("10MB")
     .maxFiles(5)
     .accept(["application/pdf", "text/plain", "application/msword"])
     .middleware(async ({ req, metadata }) => {
       const session = await getServerSession(authOptions)
       
       if (!session?.user?.id) {
-        throw new Error("Authentication required")
+        throw new UploadError("UNAUTHORIZED", "Authentication required")
       }
       
       return {

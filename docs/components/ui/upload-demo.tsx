@@ -282,14 +282,14 @@ export function UploadDemo({
                       )}
 
                     {/* Success State */}
-                    {file.status === "success" && file.url && (
+                    {file.status === "success" && file.presignedUrl && (
                       <div className="mt-2 space-y-2">
                         {/* Image Preview */}
                         {activeTab === "images" &&
                           file.type?.startsWith("image/") && (
                             <div className="overflow-hidden rounded-md border border-fd-border">
                               <img
-                                src={file.presignedUrl || file.url}
+                                src={file.presignedUrl || file.presignedUrl}
                                 alt={file.name}
                                 className="w-full h-32 object-cover"
                                 onError={(e) => {
@@ -302,7 +302,7 @@ export function UploadDemo({
 
                         {/* File Link */}
                         <a
-                          href={file.presignedUrl || file.url}
+                          href={file.presignedUrl || file.presignedUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-xs text-fd-primary hover:underline"
@@ -350,7 +350,7 @@ export function UploadDemo({
               currentUpload.files.filter(
                 (f) =>
                   f.status === "success" &&
-                  f.url &&
+                  f.presignedUrl &&
                   f.type?.startsWith("image/")
               ).length > 0 && (
                 <div className="mt-4 p-4 rounded-md border bg-fd-muted/20 border-fd-border">
@@ -362,14 +362,14 @@ export function UploadDemo({
                       .filter(
                         (f) =>
                           f.status === "success" &&
-                          f.url &&
+                          f.presignedUrl &&
                           f.type?.startsWith("image/")
                       )
                       .map((file) => (
                         <div key={file.id} className="group relative">
                           <div className="aspect-square overflow-hidden rounded-md border border-fd-border bg-fd-background">
                             <img
-                              src={file.presignedUrl || file.url}
+                              src={file.presignedUrl || file.presignedUrl}
                               alt={file.name}
                               className="w-full h-full object-cover transition-transform group-hover:scale-105"
                             />
@@ -377,7 +377,7 @@ export function UploadDemo({
                           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors rounded-md" />
                           <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
                             <a
-                              href={file.presignedUrl || file.url}
+                              href={file.presignedUrl || file.presignedUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center justify-center w-8 h-8 bg-white/90 rounded-full text-fd-primary hover:bg-white transition-colors"

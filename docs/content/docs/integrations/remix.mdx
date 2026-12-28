@@ -35,20 +35,19 @@ Remix is a full-stack React framework focused on web standards and modern UX. It
     ```typescript title="app/lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    export const { upload, storage } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: process.env.AWS_ENDPOINT_URL!,
         bucket: process.env.S3_BUCKET_NAME!,
         accountId: process.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -150,14 +149,13 @@ export async function action({ request }: ActionFunctionArgs) {
 ### Authentication with Remix
 
 ```typescript title="app/lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 import { getSession } from '~/sessions';
 
-const { s3, createS3Router } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
@@ -165,17 +163,17 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Private uploads with session authentication
-  privateUpload: s3
+  privateUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
       const cookie = req.headers.get("Cookie");
       const session = await getSession(cookie);
       
       if (!session.has("userId")) {
-        throw new Error("Authentication required");
+        throw new UploadError("UNAUTHORIZED", "Authentication required");
       }
       
       return {
@@ -186,9 +184,9 @@ export const uploadRouter = createS3Router({
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no auth)
-  publicUpload: s3
+  publicUpload: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     // No middleware = public access
     .paths({ prefix: "public", name: "unique" })
 });
@@ -210,7 +208,7 @@ export function FileUpload() {
   const { files, progress, isUploading, errors, uploadFiles, cancel, reset } =
     useUploadRoute<AppUploadRouter>("imageUpload", {
       endpoint: "/api/upload",
-      onSuccess: (uploaded) => console.log("Files uploaded:", uploaded),
+      onComplete: (uploaded) => console.log("Files uploaded:", uploaded),
       onError: (error) => console.error("Upload failed:", error),
     });
 
@@ -235,8 +233,8 @@ export function FileUpload() {
           {file.status === "uploading" && (
             <button onClick={() => cancel(file.id)}>Cancel</button>
           )}
-          {file.url && (
-            <a href={file.url} target="_blank" rel="noreferrer">
+          {file.presignedUrl && (
+            <a href={file.presignedUrl} target="_blank" rel="noreferrer">
               View
             </a>
           )}
@@ -301,6 +299,7 @@ import { json } from "@remix-run/node";
 import { useLoaderData } from "@remix-run/react";
 import { FileUpload } from "~/components/FileUpload";
 import { getSession } from "~/sessions";
+import { storage } from "~/lib/upload";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const cookie = request.headers.get("Cookie");
@@ -319,13 +318,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
   });
   
   return json({
-    files: files.map(file => ({
+    files: await Promise.all(files.map(async (file) => ({
       id: file.id,
       name: file.name,
-      url: file.url,
+      // Store `storagePath` and sign on read: a presigned URL expires
+      url: await storage.download.presignedUrl(file.storagePath, 3600),
       size: file.size,
       uploadedAt: file.createdAt,
-    })),
+    }))),
   });
 }
 
@@ -457,11 +457,12 @@ export default function FilesPage() {
 ## Environment Variables
 
 ```bash title=".env"
-# AWS Configuration
-AWS_REGION=us-east-1
+# Cloudflare R2
 AWS_ACCESS_KEY_ID=your_access_key
 AWS_SECRET_ACCESS_KEY=your_secret_key
-AWS_S3_BUCKET=your-bucket-name
+AWS_ENDPOINT_URL=https://your-account-id.r2.cloudflarestorage.com
+S3_BUCKET_NAME=your-bucket-name
+R2_ACCOUNT_ID=your-account-id
 
 # Session Secret
 SESSION_SECRET=your-session-secret
@@ -481,58 +482,33 @@ DATABASE_URL=your-database-url
 
 ## Real-Time Upload Progress
 
+Alongside each file's own `progress`, the hook reports the whole batch:
+`progress`, `uploadSpeed` and `eta`.
+
 ```tsx title="app/components/AdvancedUpload.tsx"
-import { useState } from "react";
+import { formatETA, formatUploadSpeed, useUploadRoute } from "pushduck/client";
+import type { AppUploadRouter } from "~/lib/upload";
 
 export function AdvancedUpload() {
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [isUploading, setIsUploading] = useState(false);
-
-  async function handleFileUpload(event: React.ChangeEvent<HTMLInputElement>) {
-    const files = event.target.files;
-    
-    if (!files || files.length === 0) return;
-    
-    setIsUploading(true);
-    setUploadProgress(0);
-    
-    try {
-      // Simulate upload progress
-      for (let i = 0; i <= 100; i += 10) {
-        setUploadProgress(i);
-        await new Promise(resolve => setTimeout(resolve, 100));
-      }
-      
-      alert('Upload completed!');
-    } catch (error) {
-      console.error('Upload failed:', error);
-      alert('Upload failed!');
-    } finally {
-      setIsUploading(false);
-      setUploadProgress(0);
-    }
-  }
+  const { uploadFiles, isUploading, progress, uploadSpeed, eta } =
+    useUploadRoute<AppUploadRouter>("imageUpload", { endpoint: "/api/upload" });
 
   return (
-    <div className="upload-container max-w-md mx-auto">
+    <div className="max-w-md mx-auto">
       <input
         type="file"
         multiple
-        onChange={handleFileUpload}
+        accept="image/*"
         disabled={isUploading}
-        className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        onChange={(e) => uploadFiles(Array.from(e.target.files ?? []))}
       />
-      
+
       {isUploading && (
         <div className="mt-4">
-          <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div 
-              className="h-full bg-green-500 transition-all duration-300 ease-out"
-              style={{ width: `${uploadProgress}%` }}
-            />
-          </div>
-          <p className="text-center mt-2 text-sm text-gray-600">
-            {uploadProgress}% uploaded
+          <progress value={progress ?? 0} max={100} className="w-full" />
+          <p className="text-sm text-gray-600">
+            {Math.round(progress ?? 0)}% at {formatUploadSpeed(uploadSpeed ?? 0)},{" "}
+            {formatETA(eta ?? 0)} left
           </p>
         </div>
       )}
@@ -547,6 +523,7 @@ export function AdvancedUpload() {
 import type { ActionFunctionArgs } from "@remix-run/node";
 import { json, redirect } from "@remix-run/node";
 import { Form, useActionData, useNavigation } from "@remix-run/react";
+import { FileUpload } from "~/components/FileUpload";
 
 export async function action({ request }: ActionFunctionArgs) {
   const formData = await request.formData();
@@ -627,19 +604,20 @@ export default function UploadForm() {
 
 ### Debug Mode
 
-Enable debug logging:
+Turn on debug logging in the config:
 
 ```typescript title="app/lib/upload.ts"
-export const uploadRouter = createS3Router({
-  // ... routes
-}).middleware(async ({ req, file }) => {
-  if (process.env.NODE_ENV === "development") {
-    console.log("Upload request:", req.url);
-    console.log("File:", file.name, file.size);
-  }
-  return {};
-});
+export const { upload, storage } = createUploadConfig()
+  .provider("cloudflareR2", {
+    // ... your options
+  })
+  .debug(process.env.NODE_ENV === "development")
+  .build();
 ```
+
+Debug mode also puts internal error details in responses, so keep it off in
+production. To log each request yourself, do it in a route's `.middleware()`,
+which receives `req` and `file`.
 
 ### Session Configuration
 

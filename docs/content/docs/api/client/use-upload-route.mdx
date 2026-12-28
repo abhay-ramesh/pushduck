@@ -34,7 +34,9 @@ You can also use the structured client approach:
 // Hook-based approach
 import { useUploadRoute } from 'pushduck/client'
 
-const { uploadFiles, files } = useUploadRoute<AppRouter>('imageUpload') // [!code highlight]
+const { uploadFiles, files } = useUploadRoute<AppRouter>('imageUpload', {
+  endpoint: '/api/upload' // [!code highlight]
+})
 ```
 
 ```typescript title="Structured client approach"
@@ -50,6 +52,11 @@ const { uploadFiles, files } = upload.imageUpload() // [!code highlight]
 
 Both approaches provide the same functionality and type safety - choose what feels more natural for your team.
 
+<Callout type="warn">
+  The hook posts to `/api/s3-upload` unless you pass `endpoint`. Set it to
+  wherever you mounted your route handler.
+</Callout>
+
 ## Basic Usage
 
 ```typescript title="Basic Usage Example"
@@ -59,8 +66,8 @@ import type { AppRouter } from "@/lib/upload";
 
 export function ImageUploader() {
   // With type parameter (recommended for better type safety)
-  const { uploadFiles, files, isUploading, error, reset, progress, uploadSpeed, eta } =
-    useUploadRoute<AppRouter>("imageUpload"); // [!code highlight]
+  const { uploadFiles, files, isUploading, errors, reset, progress, uploadSpeed, eta } =
+    useUploadRoute<AppRouter>("imageUpload", { endpoint: "/api/upload" }); // [!code highlight]
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
@@ -93,11 +100,14 @@ export function ImageUploader() {
         <div key={file.id}>
           <span>{file.name}</span>
           <progress value={file.progress} max={100} />
-          {file.status === "success" && <a href={file.url}>View</a>} // [!code highlight]
+          {file.status === "success" && <a href={file.presignedUrl}>View</a>}
+          {file.status === "error" && <span>{file.error}</span>}
         </div>
       ))}
 
-      {error && <div className="error">{error.message}</div>}
+      {errors.map((message) => (
+        <div key={message} className="error">{message}</div>
+      ))}
       <button onClick={reset}>Reset</button>
     </div>
   );
@@ -113,16 +123,18 @@ The hook provides real-time overall progress metrics when uploading multiple fil
 </Callout>
 
 ```typescript
+import { formatETA, formatUploadSpeed, useUploadRoute } from "pushduck/client";
+
 const { progress, uploadSpeed, eta } = useUploadRoute("imageUpload");
 
 // Progress: 0-100 percentage across all files
 console.log(`Overall progress: ${progress}%`);
 
 // Upload speed: Combined transfer rate in bytes/second
-console.log(`Transfer rate: ${formatUploadSpeed(uploadSpeed)}`);
+console.log(`Transfer rate: ${formatUploadSpeed(uploadSpeed ?? 0)}`);
 
 // ETA: Time remaining in seconds
-console.log(`Time remaining: ${formatETA(eta)}`);
+console.log(`Time remaining: ${formatETA(eta ?? 0)}`);
 ```
 
 ### Progress Calculation
@@ -130,36 +142,42 @@ console.log(`Time remaining: ${formatETA(eta)}`);
 - **progress**: Weighted by file sizes, not just file count
 - **uploadSpeed**: Sum of all active file upload speeds
 - **eta**: Calculated based on remaining bytes and current speed
-- Values are `undefined` when no uploads are active
+- All three are `0` before the first upload and after `reset()`
 
 ## Hook Signature
 
 ```typescript
-// With type parameter (recommended)
-function useUploadRoute<TRouter>(
-  route: keyof TRouter,
-  options?: UseUploadOptions
-): UseUploadReturn;
+import type {
+  RouterRouteNames,
+  S3Router,
+  S3RouteUploadResult,
+} from "pushduck/client";
+import type { UploadClientConfig } from "pushduck/core";
 
-// Without type parameter (also works)
-function useUploadRoute(
-  route: string,
-  options?: UseUploadOptions
-): UseUploadReturn;
+type UseUploadRoute = {
+  // With type parameter (recommended)
+  <TRouter extends S3Router<any>>(
+    routeName: RouterRouteNames<TRouter>,
+    config?: UploadClientConfig
+  ): S3RouteUploadResult;
+
+  // Without type parameter (also works)
+  (routeName: string, config?: UploadClientConfig): S3RouteUploadResult;
+};
 ```
 
 ## Parameters
 
 <TypeTable
   type={{
-    route: {
+    routeName: {
       description: "The upload route name from your router",
-      type: "keyof TRouter | string",
+      type: "RouterRouteNames<TRouter> | string",
       required: true,
     },
-    options: {
+    config: {
       description: "Optional configuration for the hook",
-      type: "UseUploadOptions",
+      type: "UploadClientConfig",
     },
   }}
 />
@@ -184,21 +202,35 @@ const { uploadFiles } = useUploadRoute("imageUpload");
 
 <TypeTable
   type={{
-    onStart: {
-      description: "Callback when upload process begins (after validation)",
-      type: "(files: S3FileMetadata[]) => void",
+    endpoint: {
+      description: "URL of your upload route handler",
+      type: "string",
+      default: '"/api/s3-upload"',
     },
-    onSuccess: {
-      description: "Callback when uploads complete successfully",
-      type: "(results: UploadResult[]) => void",
+    fetcher: {
+      description:
+        "Custom fetch for requests to your server, for example to add auth headers. Not used for the transfer to storage",
+      type: "(input: RequestInfo, init?: RequestInit) => Promise<Response>",
+    },
+    onStart: {
+      description: "Called once the server has accepted the request, before any bytes are sent",
+      type: "(files: S3FileMetadata[]) => void | Promise<void>",
+    },
+    onComplete: {
+      description: "Called when the batch settles, with the files that uploaded. Not called if none did",
+      type: "(results: S3UploadedFile[]) => void | Promise<void>",
     },
     onError: {
-      description: "Callback when upload fails",
+      description: "Called once per failed file, or once if the whole request is rejected",
       type: "(error: UploadError) => void",
     },
     onProgress: {
-      description: "Callback for progress updates",
+      description: "Called with the overall progress (0-100)",
       type: "(progress: number) => void",
+    },
+    multipart: {
+      description: "Tuning and resume for large files. See the Large Files guide",
+      type: "{ enabled?, threshold?, partSize?, concurrency?, maxAttempts?, store?, ... }",
     },
   }}
 />
@@ -208,27 +240,38 @@ const { uploadFiles } = useUploadRoute("imageUpload");
 <TypeTable
   type={{
     uploadFiles: {
-      description: "Function to upload files",
-      type: "(files: File[]) => Promise<UploadResult[]>",
+      description:
+        "Upload files, with optional metadata for your server middleware. Resolves with the files that uploaded and never rejects",
+      type: "(files: UploadInput[], metadata?: unknown) => Promise<S3UploadedFile[]>",
+    },
+    uploadFilesAsync: {
+      description:
+        "Same upload, but rejects if the whole request fails. Use it as a mutationFn",
+      type: "(files: UploadInput[], metadata?: unknown) => Promise<{ files: S3UploadedFile[]; failedFiles: S3UploadedFile[] }>",
     },
     files: {
       description: "Array of files with upload status",
-      type: "UploadFile[]",
+      type: "S3UploadedFile[]",
     },
     isUploading: {
       description: "Whether any upload is in progress",
       type: "boolean",
     },
-    uploadedFiles: {
-      description: "Successfully uploaded files",
-      type: "UploadResult[]",
+    errors: {
+      description:
+        "Messages for failures of the whole request. A single file's failure is on file.error",
+      type: "string[]",
     },
-    error: {
-      description: "Upload error if any",
-      type: "UploadError | null",
+    cancel: {
+      description: "Cancel one in-flight file by its id",
+      type: "(fileId: string) => void",
+    },
+    cancelAll: {
+      description: "Cancel every in-flight file and keep completed ones",
+      type: "() => void",
     },
     reset: {
-      description: "Reset upload state",
+      description: "Cancel everything and clear upload state",
       type: "() => void",
     },
     progress: {
@@ -251,12 +294,12 @@ const { uploadFiles } = useUploadRoute("imageUpload");
 The callbacks follow a predictable order to provide clear upload lifecycle management:
 
 <Callout type="info">
-  **Proper Callback Sequence:** `onStart` → `onProgress(0)` → `onProgress(n)` → `onSuccess/onError`
+  **Proper Callback Sequence:** `onStart` → `onProgress(0)` → `onProgress(n)` → `onComplete`
 </Callout>
 
 ```typescript
 const { uploadFiles } = useUploadRoute<AppRouter>('imageUpload', {
-  // 1. Called first after validation passes
+  // 1. Called first, once the server accepts the request
   onStart: (files) => {
     console.log('Upload starting for', files.length, 'files');
     setUploading(true);
@@ -268,17 +311,17 @@ const { uploadFiles } = useUploadRoute<AppRouter>('imageUpload', {
     setProgress(progress);
   },
   
-  // 3. Called on completion
-  onSuccess: (results) => {
+  // 3. Called with the files that uploaded
+  onComplete: (results) => {
     console.log('✅ Upload complete!');
     results.forEach(file => {
-      console.log('File URL:', file.url);                // Permanent URL
+      console.log('File URL:', file.publicUrl);                // Permanent, needs public access
       console.log('Download URL:', file.presignedUrl);   // Temporary access (1 hour)
     });
     setUploading(false);
   },
   
-  // OR 3. Called on error (no progress callbacks for validation errors)
+  // Called for each file that fails, or once if the request is rejected
   onError: (error) => {
     console.log('❌ Upload failed:', error.message);
     setUploading(false);
@@ -286,10 +329,10 @@ const { uploadFiles } = useUploadRoute<AppRouter>('imageUpload', {
 });
 ```
 
-### Validation Errors vs Upload Errors
+### Request Errors vs File Errors
 
-- **Validation errors** (size limits, file types): Only `onError` is called
-- **Upload errors** (network issues): `onStart` → `onProgress(0)` → `onError`
+- **Request errors** (rejected auth, unknown route, server unreachable): only `onError` is called, once, and the message is added to `errors`
+- **File errors** (size limits, file types, a failed or cancelled transfer): `onStart` → `onProgress(0)` → `onError` for each failed file. `onComplete` still runs with the files that uploaded
 
 ## Upload Result Structure
 
@@ -321,21 +364,29 @@ Each successfully uploaded file includes the following properties:
       description: "Upload progress (0-100)",
       type: "number",
     },
-    url: {
-      description: "Permanent file URL for public access",
+    publicUrl: {
+      description: "Permanent file URL. Only opens if the bucket allows public access",
       type: "string | undefined",
     },
-    key: {
-      description: "S3 object key/path",
+    storagePath: {
+      description: "Object key in the bucket. Never expires, so store this one",
       type: "string | undefined",
     },
     presignedUrl: {
-      description: "Temporary download URL (expires in 1 hour)",
+      description: "Temporary download URL (expires in 1 hour by default)",
       type: "string | undefined",
     },
     error: {
       description: "Error message if upload failed",
       type: "string | undefined",
+    },
+    errorCode: {
+      description: "Stable error code to branch on if upload failed",
+      type: "UploadErrorCode | undefined",
+    },
+    metadata: {
+      description: "What your route's middleware returned for this file",
+      type: "unknown",
     },
     file: {
       description: "Original File object reference",
@@ -360,17 +411,17 @@ Each successfully uploaded file includes the following properties:
 
 ```typescript
 const { uploadFiles } = useUploadRoute('fileUpload', {
-  onSuccess: (results) => {
+  onComplete: (results) => {
     results.forEach(file => {
-      // Use permanent URL for public files
-      if (file.url) {
-        console.log('Public URL:', file.url);
+      // Use permanent URL for files in a public bucket
+      if (file.publicUrl) {
+        console.log('Public URL:', file.publicUrl);
       }
       
       // Use presigned URL for private files or temporary access
       if (file.presignedUrl) {
         console.log('Download URL:', file.presignedUrl);
-        // This URL expires in 1 hour and can be used for secure downloads
+        // This URL expires in 1 hour, so don't store it
       }
     });
   }
@@ -385,14 +436,14 @@ const { uploadFiles, files } = useUploadRoute<AppRouter>('documentUpload', {
     toast.info(`Starting upload of ${files.length} files...`);
     setUploadStarted(true);
   },
-  onSuccess: (results) => {
+  onComplete: (results) => {
     toast.success(`Uploaded ${results.length} files`);
     // Store both permanent and temporary URLs
     updateDocuments(results.map(file => ({
-      url: file.url,                    // Permanent access
+      url: file.publicUrl,                    // Permanent, needs public access
       downloadUrl: file.presignedUrl,   // Temporary access (1 hour)
       name: file.name,
-      key: file.key
+      storagePath: file.storagePath
     })));
     setUploadStarted(false);
   },
@@ -410,13 +461,14 @@ const { uploadFiles, files } = useUploadRoute<AppRouter>('documentUpload', {
 import { useUploadRoute } from 'pushduck/client'
 import type { AppRouter } from '@/lib/upload'
 import { useState } from 'react'
+import { toast } from 'sonner'
 
 export function ProductImageUpload({ productId }: { productId: string }) {
   const [imageType, setImageType] = useState<'main' | 'gallery' | 'thumbnail'>('gallery');
   const [sortOrder, setSortOrder] = useState(1);
   
   const { uploadFiles, files, isUploading } = useUploadRoute<AppRouter>('productImages', {
-    onSuccess: (results) => {
+    onComplete: (results) => {
       toast.success(`Uploaded ${results.length} ${imageType} images for product`);
       // Update product in database with new image URLs
       updateProduct(productId, results);
@@ -441,7 +493,7 @@ export function ProductImageUpload({ productId }: { productId: string }) {
           Image Type:
           <select 
             value={imageType} 
-            onChange={(e) => setImageType(e.target.value as any)}
+            onChange={(e) => setImageType(e.target.value as typeof imageType)}
           >
             <option value="main">Main Product Image</option>
             <option value="gallery">Gallery Image</option>
@@ -473,7 +525,7 @@ export function ProductImageUpload({ productId }: { productId: string }) {
           <span>{file.name}</span>
           <span>Type: {imageType}</span>
           <span>Order: {sortOrder}</span>
-          {file.status === 'success' && <img src={file.url} alt={file.name} width={100} />}
+          {file.status === 'success' && <img src={file.presignedUrl} alt={file.name} width={100} />}
         </div>
       ))}
     </div>
@@ -494,14 +546,14 @@ return (
 ```
 
 ```typescript tab="Form Integration"
-const { uploadFiles, uploadedFiles } = useUploadRoute<AppRouter>('attachments', {
-  onSuccess: (results) => {
-    setValue('attachments', results.map(r => r.url))
+const { uploadFiles } = useUploadRoute<AppRouter>('attachments', {
+  onComplete: (results) => {
+    setValue('attachments', results.map(r => r.storagePath))
   }
 })
 
 const onSubmit = (data) => {
-  // Form data includes uploaded file URLs
+  // Form data includes the uploaded file keys
   console.log(data.attachments)
 }
 ```

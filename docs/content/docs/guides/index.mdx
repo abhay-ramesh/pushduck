@@ -38,12 +38,12 @@ Learn how to build robust file upload features with pushduck through comprehensi
 <Cards>
   <Card 
     title="Image Uploads" 
-    description="Specialized guide for handling image uploads with optimization"
+    description="Validate images and connect the tools that process them"
     href="/docs/guides/image-uploads"
   >
-    - Image validation and processing
-    - Automatic resizing and optimization
-    - Format conversion
+    - Image validation
+    - Resizing before upload
+    - Processing with Sharp or an image CDN
     - Progressive loading patterns
     
     **Perfect for**: Photo sharing, profile pictures, galleries
@@ -125,12 +125,12 @@ Learn how to build robust file upload features with pushduck through comprehensi
     Set up your upload routes with validation:
     
     ```typescript
-    const uploadRouter = createS3Router({
-      routes: {
-        imageUpload: s3.image().maxFileSize("5MB"),
-        documentUpload: s3.file().maxFileSize("10MB"),
-      },
+    const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB"),
     });
+
+    export const { GET, POST } = uploadRouter.handlers;
     ```
   </Step>
   
@@ -140,7 +140,7 @@ Learn how to build robust file upload features with pushduck through comprehensi
     Use hooks or client for reactive uploads:
     
     ```typescript
-    const { uploadFiles, isUploading, progress } = useUploadRoute('imageUpload', {
+    const { uploadFiles, isUploading, progress, errors } = useUploadRoute('imageUpload', {
       endpoint: '/api/upload',
     });
     ```
@@ -149,11 +149,11 @@ Learn how to build robust file upload features with pushduck through comprehensi
   <Step>
     **Handle Upload Results**
     
-    Process successful uploads and errors:
+    `uploadFiles` resolves with the files that succeeded. Failures are in `errors`:
     
     ```typescript
-    const result = await upload(file);
-    console.log('File uploaded:', result.url);
+    const [uploaded] = await uploadFiles([file]);
+    if (uploaded) console.log('File uploaded:', uploaded.storagePath);
     ```
   </Step>
 </Steps>
@@ -161,66 +161,79 @@ Learn how to build robust file upload features with pushduck through comprehensi
 ### Authentication Pattern
 
 ```typescript
-// Server: Add authentication middleware
-const uploadRouter = createS3Router({
-  middleware: [
-    async (req) => {
+// Server: Add authentication middleware to the route
+const uploadRouter = upload.createRouter({
+  userAvatar: upload.image()
+    .maxSize("2MB")
+    .middleware(async ({ req }) => {
       const user = await authenticate(req);
-      if (!user) throw new Error('Unauthorized');
-      return { user };
-    }
-  ],
-  routes: {
-    userAvatar: s3.image()
-      .maxFileSize("2MB")
-      .path(({ metadata }) => `avatars/${metadata.user.id}`),
-  },
+      if (!user) throw new UploadError('UNAUTHORIZED', 'Unauthorized');
+      return { userId: user.id };
+    })
+    .paths({ prefix: ({ metadata }) => `avatars/${metadata.userId}`, name: "unique" }),
 });
+```
 
+Cookies are sent with the request, so session auth needs nothing on the client. For a token, add the header with `fetcher`:
+
+```typescript
 // Client: Include auth headers
-const { uploadFiles } = useUploadRoute('imageUpload', {
+const { uploadFiles } = useUploadRoute('userAvatar', {
   endpoint: '/api/upload',
-  route: 'userAvatar',
-  headers: {
-    Authorization: `Bearer ${token}`,
+  fetcher: (input, init) => {
+    const headers = new Headers(init?.headers);
+    headers.set('Authorization', `Bearer ${token}`);
+    return fetch(input, { ...init, headers });
   },
 });
 ```
 
 ## Architecture Patterns
 
-### Multi-Provider Setup
+### Different Storage per Environment
 
 ```typescript
-// Support multiple storage providers
-const uploadRouter = createS3Router({
-  storage: process.env.NODE_ENV === 'production' 
-    ? { provider: 'aws-s3', ... }
-    : { provider: 'minio', ... },
-  routes: {
-    // Your routes remain the same
-  },
-});
+import { createUploadConfig } from 'pushduck/server';
+
+const config =
+  process.env.NODE_ENV === 'production'
+    ? createUploadConfig().provider('aws', () => ({
+        region: process.env.AWS_REGION,
+        bucket: process.env.S3_BUCKET_NAME,
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+      }))
+    : createUploadConfig().provider('minio', {
+        endpoint: 'localhost:9000',
+        bucket: 'uploads',
+        accessKeyId: 'minioadmin',
+        secretAccessKey: 'minioadmin',
+      });
+
+// Your routes remain the same
+export const { upload, storage } = config.build();
 ```
 
 ### Route-Based Organization
 
 ```typescript
-const uploadRouter = createS3Router({
-  routes: {
-    // Public uploads
-    publicImages: s3.image().maxFileSize("5MB").public(),
-    
-    // User-specific uploads
-    userDocuments: s3.file()
-      .maxFileSize("10MB")
-      .path(({ metadata }) => `users/${metadata.userId}/documents`),
-      
-    // Admin uploads
-    adminAssets: s3.file()
-      .maxFileSize("50MB")
-      .middleware([requireAdmin]),
-  },
+const uploadRouter = upload.createRouter({
+  // Anyone can upload: no middleware
+  feedbackImages: upload.image()
+    .maxSize("5MB")
+    .paths({ prefix: "feedback", name: "unique" }),
+
+  // User-specific uploads
+  userDocuments: upload.file()
+    .maxSize("10MB")
+    .middleware(async ({ req }) => ({ userId: await requireUserId(req) }))
+    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}/documents`, name: "unique" }),
+
+  // Admin uploads
+  adminAssets: upload.file()
+    .maxSize("50MB")
+    .middleware(async ({ req }) => ({ adminId: await requireAdminId(req) }))
+    .paths({ prefix: "assets" }),
 });
 ```
 
@@ -230,9 +243,9 @@ const uploadRouter = createS3Router({
   **Optimization Strategies**:
   - Use appropriate file size limits for your use case
   - Implement client-side validation before upload
-  - Consider using presigned URLs for large files
+  - Resize or compress images in the browser before upload
   - Enable CDN for frequently accessed files
-  - Implement progressive upload for large files
+  - Large files are split into parts automatically, see [Large Files](/docs/guides/large-files)
 </Callout>
 
 ## Troubleshooting Quick Links

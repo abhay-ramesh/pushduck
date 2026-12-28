@@ -2,6 +2,7 @@
 node_modules
 *.log
 *.tsbuildinfo
+.docs-code
 .next
 dist
 dist-ssr

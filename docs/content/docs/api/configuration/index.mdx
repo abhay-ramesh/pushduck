@@ -15,15 +15,15 @@ Configure pushduck to match your application's specific needs. From basic upload
 <Cards>
   <Card 
     title="📁 Upload Configuration" 
-    description="Basic upload settings, file validation, and schema definitions"
+    description="Storage provider, credentials, key prefix, and ACL"
     href="/docs/api/configuration/upload-config"
   >
     **Core upload settings** for your application.
     
-    - File size and type validation
-    - Schema definitions (image, file, object)
-    - Default configurations
-    - Environment-based settings
+    - Provider options and when they are read
+    - Key prefix for every route
+    - ACL and custom domain
+    - Error formatting and debug output
     
     **Start here** for basic pushduck setup.
   </Card>
@@ -37,7 +37,7 @@ Configure pushduck to match your application's specific needs. From basic upload
     
     - Property-based vs hook-based clients
     - Upload callbacks and progress tracking
-    - Error handling and retry logic
+    - Error handling
     - TypeScript integration
     
     **Perfect for** modern React applications.
@@ -81,40 +81,44 @@ Configure pushduck to match your application's specific needs. From basic upload
 // lib/upload.ts
 import { createUploadConfig } from 'pushduck/server'
 
-export const { s3, storage } = createUploadConfig()
-  .provider("cloudflareR2", {
+export const { upload, storage } = createUploadConfig()
+  .provider("cloudflareR2", () => ({
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
     accountId: process.env.R2_ACCOUNT_ID,
     bucket: process.env.S3_BUCKET_NAME,
-  })
-  .defaults({
-    maxFileSize: '10MB',
-    acl: 'public-read',
-  })
+  }))
   .build()
 ```
 
 ### Advanced Configuration
 ```typescript
 // lib/upload.ts - Advanced setup
-export const { s3, storage } = createUploadConfig()
-  .provider("aws", { /* credentials */ })
-  .defaults({
-    maxFileSize: '100MB',
-    acl: 'private',
-  })
-  // Per-user folders and unique names are set per route with .paths({ prefix, name })
+import { createUploadConfig } from 'pushduck/server'
+
+export const { upload, storage } = createUploadConfig()
+  .provider("aws", () => ({
+    region: process.env.AWS_REGION,
+    bucket: process.env.S3_BUCKET_NAME,
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  }))
+  .defaults({ acl: 'private' })
   .paths({ prefix: 'uploads' })
-  .hooks({
-    onUploadStart: async ({ file, metadata }) => {
-      console.log(`Starting upload: ${file.name}`)
-    },
-    onUploadComplete: async ({ file, url, metadata }) => {
-      await saveToDatabase({ file, url, userId: metadata.userId })
-    },
-  })
+  .debug(process.env.NODE_ENV === 'development')
   .build()
+
+// Limits, auth, folders and hooks belong to each route
+export const router = upload.createRouter({
+  documents: upload
+    .file()
+    .maxSize('100MB')
+    .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
+    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: 'unique' })
+    .onComplete(async ({ file, storagePath, metadata }) => {
+      await saveToDatabase({ name: file.name, key: storagePath, userId: metadata.userId })
+    }),
+})
 ```
 
 ## Configuration Flow
@@ -122,10 +126,10 @@ export const { s3, storage } = createUploadConfig()
 The configuration system follows a builder pattern:
 
 1. **Provider Setup** → Choose your storage provider
-2. **Defaults** → Set global upload settings  
-3. **Paths** → Configure file organization
-4. **Hooks** → Add lifecycle callbacks
-5. **Build** → Generate final configuration
+2. **Defaults** → Set the ACL for uploaded files, on providers that support it
+3. **Paths** → Set the folder every key lives under
+4. **Build** → Get `upload`, `storage` and `isConfigured`
+5. **Routes** → Add limits, middleware, folders and hooks with `upload.createRouter()`
 
 <Callout type="tip">
   **Best Practice**: Start with basic configuration and gradually add advanced features as your application grows.
@@ -133,7 +137,7 @@ The configuration system follows a builder pattern:
 
 ## Environment Variables
 
-Common environment variables across all configurations:
+pushduck reads no environment variables itself. You pass them to `.provider()`, so the names are up to you. The examples here use:
 
 ```bash
 # Storage Provider
@@ -142,8 +146,8 @@ AWS_SECRET_ACCESS_KEY=your_secret_key
 AWS_REGION=us-east-1
 S3_BUCKET_NAME=your-bucket
 
-# Optional: Custom endpoints
-AWS_ENDPOINT_URL=https://your-custom-endpoint.com
+# Cloudflare R2
+R2_ACCOUNT_ID=your_account_id
 ```
 
 ## TypeScript Integration
@@ -151,12 +155,20 @@ AWS_ENDPOINT_URL=https://your-custom-endpoint.com
 All configuration options are fully typed:
 
 ```typescript
-import type { UploadConfig, S3ProviderConfig } from 'pushduck/server'
+import { createUploadConfig } from 'pushduck/server'
+import type { AWSProviderConfig, UploadConfig } from 'pushduck/server'
 
-// Full type safety throughout configuration
-const config: UploadConfig = createUploadConfig()
-  .provider("aws", providerConfig as S3ProviderConfig)
-  .build()
+const awsOptions: Partial<Omit<AWSProviderConfig, 'provider'>> = {
+  region: 'us-east-1',
+  bucket: 'my-bucket',
+  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+}
+
+const { config } = createUploadConfig().provider('aws', awsOptions).build()
+
+// The resolved configuration
+const resolved: UploadConfig = config
 ```
 
 ---

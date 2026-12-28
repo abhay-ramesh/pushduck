@@ -26,7 +26,8 @@
     "conformance:serve": "bun conformance/reference-server.ts",
     "release-notes": "node scripts/release-notes.mjs",
     "test:release-notes": "node --test scripts/release-notes.test.mjs",
-    "lint:fix": "bun lint --no-script --fix"
+    "lint:fix": "bun lint --no-script --fix",
+    "check:docs": "bun scripts/check-docs-code.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",

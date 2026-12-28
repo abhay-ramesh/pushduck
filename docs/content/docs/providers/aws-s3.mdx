@@ -207,13 +207,10 @@ Add your AWS credentials to your application.
 AWS_ACCESS_KEY_ID=your_access_key_id
 AWS_SECRET_ACCESS_KEY=your_secret_access_key
 AWS_REGION=us-east-1
-AWS_S3_BUCKET_NAME=your-app-uploads-prod
+S3_BUCKET=your-app-uploads-prod
 
 # Optional: Custom domain for public files (CDN, CloudFront, etc.)
 S3_CUSTOM_DOMAIN=https://cdn.yourdomain.com
-
-# Optional: Enable S3 debug logging
-DEBUG=aws-sdk:\*
 
 ````
 </Tab>
@@ -235,7 +232,7 @@ DEBUG=aws-sdk:\*
 AWS_ACCESS_KEY_ID=your_access_key_id
 AWS_SECRET_ACCESS_KEY=your_secret_access_key
 AWS_REGION=us-east-1
-AWS_S3_BUCKET_NAME=your-app-uploads-prod
+S3_BUCKET=your-app-uploads-prod
 
 # Optional: Custom domain for public files (CDN, CloudFront, etc.)
 S3_CUSTOM_DOMAIN=https://cdn.yourdomain.com
@@ -313,23 +310,24 @@ Set up pushduck with your AWS S3 configuration:
 // lib/upload.ts
 import { createUploadConfig } from "pushduck/server";
 
-export const { s3, config } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("aws", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     region: process.env.AWS_REGION!,
-    bucket: process.env.AWS_S3_BUCKET_NAME!,
+    bucket: process.env.S3_BUCKET!,
     // Optional: Custom domain for public files
     customDomain: process.env.S3_CUSTOM_DOMAIN,
   })
   .defaults({
-    maxFileSize: "10MB",
-    acl: "private", // Use 'public-read' for public files
+    acl: "private", // The default. Use "public-read" for public files
   })
   .build();
-
-export { s3 };
 ```
+
+Set size and type limits on each route, for example
+`upload.image().maxSize("10MB")`. See [Quick Start](/docs/quick-start) for the
+rest of the setup.
 
 <Callout type="info">
   **Custom Domain**: When `customDomain` is configured, public URLs will use your custom domain instead of the S3 URL. Internal operations (upload, delete) still use S3 endpoints.
@@ -401,13 +399,20 @@ Set up automatic transitions to save money:
 
 ### Access Control
 
-```json
-// Example: User-specific upload paths
-{
-  "prefix": "users/${user.id}/*",
-  "maxFileSize": "10MB",
-      "types": ["image/jpeg", "image/png"]
-}
+Authenticate in the route and give each user their own folder:
+
+```typescript
+const router = upload.createRouter({
+  userImages: upload
+    .image()
+    .maxSize("10MB")
+    .accept(["image/jpeg", "image/png"])
+    .middleware(async ({ req }) => {
+      const user = await authenticate(req); // your own auth helper
+      return { userId: user.id };
+    })
+    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+});
 ```
 
 ### Monitoring

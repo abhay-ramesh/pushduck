@@ -10,10 +10,6 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Steps, Step } from "fumadocs-ui/components/steps";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
 
-<Callout type="warning">
-  **🚧 Client-Side In Development**: SvelteKit server-side integration is fully functional with Web Standards APIs. However, SvelteKit-specific client-side components and hooks are still in development. You can use the standard pushduck client APIs for now.
-</Callout>
-
 ## Using pushduck with SvelteKit
 
 SvelteKit is the official application framework for Svelte. It uses Web Standards APIs and provides excellent performance with minimal JavaScript. Since SvelteKit uses standard `Request`/`Response` objects, pushduck handlers work directly without any adapters!
@@ -39,20 +35,19 @@ SvelteKit is the official application framework for Svelte. It uses Web Standard
     ```typescript title="src/lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    export const { upload, storage } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: process.env.AWS_ENDPOINT_URL!,
         bucket: process.env.S3_BUCKET_NAME!,
         accountId: process.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -136,14 +131,13 @@ export const handle = sequence(corsHandler);
 ### Authentication with SvelteKit
 
 ```typescript title="src/lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 import { getUserFromSession } from '$lib/auth';
 
-const { s3, createS3Router } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
@@ -151,22 +145,22 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Private uploads with session authentication
-  privateUpload: s3
+  privateUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
       const cookies = req.headers.get('Cookie');
       const sessionId = parseCookie(cookies)?.sessionId;
       
       if (!sessionId) {
-        throw new Error('Authentication required');
+        throw new UploadError('UNAUTHORIZED', 'Authentication required');
       }
       
       const user = await getUserFromSession(sessionId);
       if (!user) {
-        throw new Error('Invalid session');
+        throw new UploadError('UNAUTHORIZED', 'Invalid session');
       }
       
       return {
@@ -177,9 +171,9 @@ export const uploadRouter = createS3Router({
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no auth)
-  publicUpload: s3
+  publicUpload: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     // No middleware = public access
     .paths({ prefix: "public", name: "unique" })
 });
@@ -208,7 +202,7 @@ both Svelte 4 and Svelte 5.
 
   const upload = createUploadRoute<AppUploadRouter>("imageUpload", {
     endpoint: "/api/upload",
-    onSuccess: (files) => console.log("Files uploaded:", files),
+    onComplete: (files) => console.log("Files uploaded:", files),
     onError: (error) => console.error("Upload failed:", error),
   });
 
@@ -238,8 +232,8 @@ both Svelte 4 and Svelte 5.
       {#if file.status === "uploading"}
         <button on:click={() => upload.cancel(file.id)}>Cancel</button>
       {/if}
-      {#if file.url}
-        <a href={file.url} target="_blank" rel="noreferrer">View</a>
+      {#if file.presignedUrl}
+        <a href={file.presignedUrl} target="_blank" rel="noreferrer">View</a>
       {/if}
     </div>
   {/each}
@@ -322,6 +316,7 @@ from the store where you want a local reactive value:
 ```typescript title="src/routes/files/+page.server.ts"
 import type { PageServerLoad } from './$types';
 import { db } from '$lib/database';
+import { storage } from '$lib/upload';
 
 export const load: PageServerLoad = async ({ locals }) => {
   const files = await db.file.findMany({
@@ -330,13 +325,14 @@ export const load: PageServerLoad = async ({ locals }) => {
   });
   
   return {
-    files: files.map(file => ({
+    files: await Promise.all(files.map(async (file) => ({
       id: file.id,
       name: file.name,
-      url: file.url,
+      // Store `storagePath` and sign on read: a presigned URL expires
+      url: await storage.download.presignedUrl(file.storagePath, 3600),
       size: file.size,
       uploadedAt: file.createdAt,
-    })),
+    }))),
   };
 };
 ```
@@ -484,11 +480,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 ## Environment Variables
 
 ```bash title=".env"
-# AWS Configuration
-AWS_REGION=us-east-1
+# Cloudflare R2
 AWS_ACCESS_KEY_ID=your_access_key
 AWS_SECRET_ACCESS_KEY=your_secret_key
-AWS_S3_BUCKET=your-bucket-name
+AWS_ENDPOINT_URL=https://your-account-id.r2.cloudflarestorage.com
+S3_BUCKET_NAME=your-bucket-name
+R2_ACCOUNT_ID=your-account-id
 
 # SvelteKit
 PUBLIC_UPLOAD_ENDPOINT=http://localhost:5173/api/upload
@@ -505,102 +502,43 @@ PUBLIC_UPLOAD_ENDPOINT=http://localhost:5173/api/upload
 
 ## Real-Time Upload Progress
 
+Alongside each file's own `progress`, the store holds the whole batch:
+`progress`, `uploadSpeed` and `eta`.
+
 ```svelte title="src/lib/components/AdvancedUpload.svelte"
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { writable } from 'svelte/store';
-  
-  const uploadProgress = writable(0);
-  const isUploading = writable(false);
-  
-  let fileInput: HTMLInputElement;
-  
-  async function handleFileUpload(event: Event) {
-    const target = event.target as HTMLInputElement;
-    const files = target.files;
-    
-    if (!files || files.length === 0) return;
-    
-    isUploading.set(true);
-    uploadProgress.set(0);
-    
-    try {
-      // Simulate upload progress
-      for (let i = 0; i <= 100; i += 10) {
-        uploadProgress.set(i);
-        await new Promise(resolve => setTimeout(resolve, 100));
-      }
-      
-      alert('Upload completed!');
-    } catch (error) {
-      console.error('Upload failed:', error);
-      alert('Upload failed!');
-    } finally {
-      isUploading.set(false);
-      uploadProgress.set(0);
-    }
+  import {
+    createUploadRoute,
+    formatETA,
+    formatUploadSpeed,
+  } from "pushduck/svelte";
+  import type { AppUploadRouter } from "$lib/upload";
+
+  const upload = createUploadRoute<AppUploadRouter>("imageUpload", {
+    endpoint: "/api/upload",
+  });
+
+  function onSelect(event: Event) {
+    const input = event.target as HTMLInputElement;
+    upload.uploadFiles([...(input.files ?? [])]);
   }
 </script>
 
-<div class="upload-container">
-  <input
-    bind:this={fileInput}
-    type="file"
-    multiple
-    on:change={handleFileUpload}
-    disabled={$isUploading}
-    class="file-input"
-  />
-  
-  {#if $isUploading}
-    <div class="progress-container">
-      <div class="progress-bar" style="width: {$uploadProgress}%"></div>
-    </div>
-    <p class="progress-text">{$uploadProgress}% uploaded</p>
-  {/if}
-</div>
+<input
+  type="file"
+  multiple
+  accept="image/*"
+  disabled={$upload.isUploading}
+  on:change={onSelect}
+/>
 
-<style>
-  .upload-container {
-    max-width: 400px;
-    margin: 0 auto;
-  }
-  
-  .file-input {
-    width: 100%;
-    padding: 12px;
-    border: 2px dashed #ccc;
-    border-radius: 8px;
-    cursor: pointer;
-  }
-  
-  .file-input:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-  
-  .progress-container {
-    width: 100%;
-    height: 8px;
-    background-color: #f0f0f0;
-    border-radius: 4px;
-    margin-top: 12px;
-    overflow: hidden;
-  }
-  
-  .progress-bar {
-    height: 100%;
-    background-color: #4CAF50;
-    transition: width 0.3s ease;
-  }
-  
-  .progress-text {
-    text-align: center;
-    margin-top: 8px;
-    font-size: 14px;
-    color: #666;
-  }
-</style>
+{#if $upload.isUploading}
+  <progress value={$upload.progress} max="100"></progress>
+  <p>
+    {Math.round($upload.progress)}% at {formatUploadSpeed($upload.uploadSpeed)},
+    {formatETA($upload.eta)} left
+  </p>
+{/if}
 ```
 
 ## Troubleshooting
@@ -615,18 +553,19 @@ PUBLIC_UPLOAD_ENDPOINT=http://localhost:5173/api/upload
 
 ### Debug Mode
 
-Enable debug logging:
+Turn on debug logging in the config:
 
 ```typescript title="src/lib/upload.ts"
-export const uploadRouter = createS3Router({
-  // ... routes
-}).middleware(async ({ req, file }) => {
-  if (import.meta.env.DEV) {
-    console.log("Upload request:", req.url);
-    console.log("File:", file.name, file.size);
-  }
-  return {};
-});
+export const { upload, storage } = createUploadConfig()
+  .provider("cloudflareR2", {
+    // ... your options
+  })
+  .debug(process.env.NODE_ENV === "development")
+  .build();
 ```
+
+Debug mode also puts internal error details in responses, so keep it off in
+production. To log each request yourself, do it in a route's `.middleware()`,
+which receives `req` and `file`.
 
 SvelteKit provides an excellent foundation for building fast, modern web applications with pushduck, combining the power of Svelte's reactive framework with Web Standards APIs. 

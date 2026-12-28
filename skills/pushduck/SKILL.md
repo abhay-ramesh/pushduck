@@ -31,7 +31,7 @@ One runtime dependency (`aws4fetch`). No AWS SDK.
 Next.js App Router, `app/api/upload/route.ts`:
 
 ```ts
-import { createUploadConfig } from "pushduck/server";
+import { createUploadConfig, UploadError } from "pushduck/server";
 
 const { upload } = createUploadConfig()
   // A function, so env vars are read on the first request, not at build time.
@@ -46,10 +46,10 @@ const { upload } = createUploadConfig()
 const router = upload.createRouter({
   imageUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
       const user = await getCurrentUser(req); // the app's own auth helper
-      if (!user) throw new Error("Unauthorized");
+      if (!user) throw new UploadError("UNAUTHORIZED", "Unauthorized");
       return { userId: user.id };
     })
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" })
@@ -58,7 +58,7 @@ const router = upload.createRouter({
       await saveUpload({ id: uploadId, userId: metadata.userId, key: storagePath }); // the app's own persistence
     }),
 
-  documentUpload: upload.file().accept(["application/pdf"]).maxFileSize("20MB").maxFiles(5),
+  documentUpload: upload.file().accept(["application/pdf"]).maxSize("20MB").maxFiles(5),
 });
 
 export const { GET, POST } = router.handlers;
@@ -147,7 +147,7 @@ The credentials need `PutObject`, `GetObject` and `DeleteObject` on the bucket. 
 ## Rules
 
 - Keep credentials on the server. The client only imports the router **type**.
-- Authorise in `.middleware()`: whatever it returns becomes the file's trusted `metadata`, and anything thrown rejects the upload before a URL is signed.
+- Authorise in `.middleware()`: whatever it returns becomes the file's trusted `metadata`, and anything thrown rejects the upload before a URL is signed. Throw `UploadError` with a code (`UNAUTHORIZED`, `FORBIDDEN`, `RATE_LIMITED`…) for the matching status; a plain `Error` is reported as a 500 with its message hidden.
 - Store `storagePath`, not `presignedUrl`.
 - Use `.onComplete`, not the deprecated `.onUploadComplete`.
 - Next.js: the route must export both `GET` and `POST`.

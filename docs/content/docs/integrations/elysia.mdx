@@ -55,20 +55,19 @@ Elysia is a TypeScript-first web framework designed for Bun. Since Elysia uses W
     ```typescript title="lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    const { upload } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: process.env.AWS_ENDPOINT_URL!,
         bucket: process.env.S3_BUCKET_NAME!,
         accountId: process.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -159,14 +158,13 @@ console.log(`🦊 Elysia is running at http://localhost:3000`);
 ### Authentication with JWT
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
-import jwt from '@elysiajs/jwt';
+import { createUploadConfig, UploadError } from 'pushduck/server';
+import jwt from 'jsonwebtoken';
 
-const { s3, createS3Router } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
@@ -174,36 +172,36 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Private uploads with JWT authentication
-  privateUpload: s3
+  privateUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
       const authHeader = req.headers.get('authorization');
       if (!authHeader?.startsWith('Bearer ')) {
-        throw new Error('Authorization required');
+        throw new UploadError('UNAUTHORIZED', 'Authorization required');
       }
 
       const token = authHeader.substring(7);
       
       try {
         // Use your JWT verification logic here
-        const payload = jwt.verify(token, process.env.JWT_SECRET!);
+        const payload = jwt.verify(token, process.env.JWT_SECRET!) as { sub: string; role: string };
         return {
-          userId: payload.sub as string,
-          userRole: payload.role as string
+          userId: payload.sub,
+          userRole: payload.role
         };
       } catch (error) {
-        throw new Error('Invalid token');
+        throw new UploadError('UNAUTHORIZED', 'Invalid token');
       }
     })
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no auth)
-  publicUpload: s3
+  publicUpload: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     // No middleware = public access
     .paths({ prefix: "public", name: "unique" })
 });
@@ -216,7 +214,7 @@ export type AppUploadRouter = typeof uploadRouter;
 ```typescript title="server.ts"
 import { Elysia } from 'elysia';
 import { cors } from '@elysiajs/cors';
-import { rateLimit } from '@elysiajs/rate-limit';
+import { rateLimit } from 'elysia-rate-limit';
 import { swagger } from '@elysiajs/swagger';
 import { uploadRouter } from './lib/upload';
 
@@ -243,7 +241,7 @@ const app = new Elysia()
   // Rate limiting
   .use(rateLimit({
     max: 100,
-    windowMs: 15 * 60 * 1000, // 15 minutes
+    duration: 15 * 60 * 1000, // 15 minutes
   }))
   
   // Upload routes
@@ -270,7 +268,8 @@ import { createUploadClient } from 'pushduck/client';
 import type { AppUploadRouter } from './upload';
 
 export const uploadClient = createUploadClient<AppUploadRouter>({
-  baseUrl: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'
+  // Use the full URL when the API runs on another origin
+  endpoint: 'http://localhost:3000/api/upload'
 });
 ```
 
@@ -280,33 +279,37 @@ export const uploadClient = createUploadClient<AppUploadRouter>({
 import { uploadClient } from '../lib/upload-client';
 
 export function UploadComponent() {
-  const handleUpload = async (files: File[]) => {
-    try {
-      const results = await uploadClient.upload('imageUpload', {
-        files,
-        // Type-safe metadata based on your router configuration
-        metadata: { userId: 'user-123' }
-      });
-      
-      console.log('Upload successful:', results);
-    } catch (error) {
-      console.error('Upload failed:', error);
-    }
-  };
+  const { uploadFiles, files, isUploading, errors } = uploadClient.imageUpload();
 
   return (
-    <input 
-      type="file" 
-      multiple 
-      onChange={(e) => {
-        if (e.target.files) {
-          handleUpload(Array.from(e.target.files));
-        }
-      }}
-    />
+    <div>
+      <input
+        type="file"
+        multiple
+        accept="image/*"
+        disabled={isUploading}
+        onChange={(e) => {
+          // The second argument is client metadata, passed to your middleware
+          uploadFiles(Array.from(e.target.files ?? []), { albumId: 'vacation' });
+        }}
+      />
+
+      {files.map((file) => (
+        <div key={file.id}>
+          {file.name}: {file.status} ({file.progress}%)
+        </div>
+      ))}
+
+      {errors.map((error) => (
+        <p key={error}>{error}</p>
+      ))}
+    </div>
   );
 }
 ```
+
+Client metadata is untrusted. Take the user's identity from the request in
+`.middleware()`, never from the client.
 
 ## Performance Benefits
 

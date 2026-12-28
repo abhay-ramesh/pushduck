@@ -15,7 +15,7 @@ import { createUploadConfig } from "pushduck/server";
 // One config for the upload routes and server-side storage calls. The
 // provider options are a function, so they are read on the first upload rather
 // than when this module is imported — `next build` runs without credentials.
-const { s3, config, storage } = createUploadConfig()
+const { upload, config, storage } = createUploadConfig()
   .provider("cloudflareR2", () => ({
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
@@ -74,7 +74,7 @@ console.log(
 );
 
 // Export the configured instances - these are bound to the configuration above
-export { s3, storage };
+export { upload, storage };
 
 // ========================================
 // Path Configuration
@@ -97,7 +97,7 @@ export { s3, storage };
 // ========================================
 
 // For AWS S3:
-// const { s3: awsS3, config: awsConfig } = createUploadConfig()
+// const { s3: awsUpload, config: awsConfig } = createUploadConfig()
 //   .provider("aws",{
 //     region: "us-east-1",
 //     bucket: "my-s3-bucket",
@@ -119,7 +119,7 @@ export { s3, storage };
 //   .build();
 
 // For MinIO:
-// const { s3: minioS3, config: minioConfig } = createUploadConfig()
+// const { s3: minioUpload, config: minioConfig } = createUploadConfig()
 //   .provider("minio",{
 //     endpoint: "localhost:9000",
 //     bucket: "my-minio-bucket",

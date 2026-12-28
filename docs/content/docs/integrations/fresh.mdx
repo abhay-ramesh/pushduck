@@ -10,10 +10,6 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Steps, Step } from "fumadocs-ui/components/steps";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
 
-<Callout type="warning">
-  **🚧 Client-Side In Development**: Fresh server-side integration is fully functional with Web Standards APIs. However, Fresh-specific client-side components and hooks are still in development. You can use the standard pushduck client APIs for now.
-</Callout>
-
 ## Using pushduck with Fresh
 
 Fresh is a modern web framework for Deno that uses islands architecture for optimal performance. It uses Web Standards APIs and provides server-side rendering with minimal client-side JavaScript. Since Fresh uses standard `Request`/`Response` objects, pushduck handlers work directly without any adapters!
@@ -99,20 +95,19 @@ Fresh is a modern web framework for Deno that uses islands architecture for opti
     ```typescript title="lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    export const { upload, storage } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: Deno.env.get("AWS_ACCESS_KEY_ID")!,
         secretAccessKey: Deno.env.get("AWS_SECRET_ACCESS_KEY")!,
-        region: 'auto',
         endpoint: Deno.env.get("AWS_ENDPOINT_URL")!,
         bucket: Deno.env.get("S3_BUCKET_NAME")!,
         accountId: Deno.env.get("R2_ACCOUNT_ID")!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -205,14 +200,13 @@ export async function handler(
 ### Authentication with Fresh
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 import { getCookies } from "https://deno.land/std@0.208.0/http/cookie.ts";
 
-const { s3, createS3Router } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: Deno.env.get("AWS_ACCESS_KEY_ID")!,
     secretAccessKey: Deno.env.get("AWS_SECRET_ACCESS_KEY")!,
-    region: 'auto',
     endpoint: Deno.env.get("AWS_ENDPOINT_URL")!,
     bucket: Deno.env.get("S3_BUCKET_NAME")!,
     accountId: Deno.env.get("R2_ACCOUNT_ID")!,
@@ -220,22 +214,22 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Private uploads with cookie-based authentication
-  privateUpload: s3
+  privateUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
       const cookies = getCookies(req.headers);
       const sessionId = cookies.sessionId;
       
       if (!sessionId) {
-        throw new Error('Authentication required');
+        throw new UploadError('UNAUTHORIZED', 'Authentication required');
       }
       
       const user = await getUserFromSession(sessionId);
       if (!user) {
-        throw new Error('Invalid session');
+        throw new UploadError('UNAUTHORIZED', 'Invalid session');
       }
       
       return {
@@ -246,9 +240,9 @@ export const uploadRouter = createS3Router({
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no auth)
-  publicUpload: s3
+  publicUpload: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     // No middleware = public access
     .paths({ prefix: "public", name: "unique" })
 });
@@ -385,10 +379,13 @@ await engine.upload(files, { albumId: "vacation-2026", visibility: "private" });
 
 ```typescript title="routes/api/files.ts"
 import { Handlers } from "$fresh/server.ts";
+import { storage } from "../../lib/upload.ts";
+import { fileStorage } from "../../lib/storage.ts";
 
 export const handler: Handlers = {
   async GET(req) {
     const url = new URL(req.url);
+    // In a real app, take the user from the session, not the query string
     const userId = url.searchParams.get('userId');
     
     if (!userId) {
@@ -398,34 +395,23 @@ export const handler: Handlers = {
       });
     }
     
-    // Fetch files from database/Deno KV
-    const files = await getFilesForUser(userId);
+    // Saved by the Deno KV class below
+    const files = await fileStorage.getFilesForUser(userId);
     
     return new Response(JSON.stringify({
-      files: files.map(file => ({
+      files: await Promise.all(files.map(async (file) => ({
         id: file.id,
         name: file.name,
-        url: file.url,
+        // Store `storagePath` and sign on read: a presigned URL expires
+        url: await storage.download.presignedUrl(file.storagePath, 3600),
         size: file.size,
         uploadedAt: file.createdAt,
-      })),
+      }))),
     }), {
       headers: { 'Content-Type': 'application/json' }
     });
   },
 };
-
-async function getFilesForUser(userId: string) {
-  // Example using Deno KV
-  const kv = await Deno.openKv();
-  const files = [];
-  
-  for await (const entry of kv.list({ prefix: ["files", userId] })) {
-    files.push(entry.value);
-  }
-  
-  return files;
-}
 ```
 
 ### File Management Page
@@ -434,6 +420,8 @@ async function getFilesForUser(userId: string) {
 import { Head } from "$fresh/runtime.ts";
 import { Handlers, PageProps } from "$fresh/server.ts";
 import FileUpload from "../islands/FileUpload.tsx";
+import { storage } from "../lib/upload.ts";
+import { fileStorage } from "../lib/storage.ts";
 
 interface FileData {
   id: string;
@@ -450,7 +438,15 @@ interface PageData {
 export const handler: Handlers<PageData> = {
   async GET(req, ctx) {
     // Fetch files for current user
-    const files = await getFilesForUser("current-user");
+    const stored = await fileStorage.getFilesForUser("current-user");
+    
+    const files = await Promise.all(stored.map(async (file) => ({
+      id: file.id,
+      name: file.name,
+      url: await storage.download.presignedUrl(file.storagePath, 3600),
+      size: file.size,
+      uploadedAt: file.createdAt,
+    })));
     
     return ctx.render({ files });
   },
@@ -510,11 +506,6 @@ export default function FilesPage({ data }: PageProps<PageData>) {
       </main>
     </>
   );
-}
-
-async function getFilesForUser(userId: string) {
-  // Implementation depends on your storage solution
-  return [];
 }
 ```
 
@@ -596,11 +587,12 @@ async function getFilesForUser(userId: string) {
 ## Environment Variables
 
 ```bash title=".env"
-# AWS Configuration
-AWS_REGION=us-east-1
+# Cloudflare R2
 AWS_ACCESS_KEY_ID=your_access_key
 AWS_SECRET_ACCESS_KEY=your_secret_key
-AWS_S3_BUCKET=your-bucket-name
+AWS_ENDPOINT_URL=https://your-account-id.r2.cloudflarestorage.com
+S3_BUCKET_NAME=your-bucket-name
+R2_ACCOUNT_ID=your-account-id
 
 # Fresh
 PORT=8000
@@ -615,110 +607,47 @@ PORT=8000
   <Card title="Edge Ready" description="Works on edge runtimes and CDNs" />
 </Cards>
 
-## Real-Time Upload Progress
-
-```tsx title="islands/AdvancedUpload.tsx"
-import { useState } from "preact/hooks";
-
-export default function AdvancedUpload() {
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [isUploading, setIsUploading] = useState(false);
-
-  async function handleFileUpload(event: Event) {
-    const target = event.target as HTMLInputElement;
-    const files = target.files;
-    
-    if (!files || files.length === 0) return;
-    
-    setIsUploading(true);
-    setUploadProgress(0);
-    
-    try {
-      // Simulate upload progress
-      for (let i = 0; i <= 100; i += 10) {
-        setUploadProgress(i);
-        await new Promise(resolve => setTimeout(resolve, 100));
-      }
-      
-      alert('Upload completed!');
-    } catch (error) {
-      console.error('Upload failed:', error);
-      alert('Upload failed!');
-    } finally {
-      setIsUploading(false);
-      setUploadProgress(0);
-    }
-  }
-
-  return (
-    <div class="upload-container max-w-md mx-auto">
-      <input
-        type="file"
-        multiple
-        onChange={handleFileUpload}
-        disabled={isUploading}
-        class="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-      />
-      
-      {isUploading && (
-        <div class="mt-4">
-          <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div 
-              class="h-full bg-green-500 transition-all duration-300 ease-out"
-              style={{ width: `${uploadProgress}%` }}
-            />
-          </div>
-          <p class="text-center mt-2 text-sm text-gray-600">
-            {uploadProgress}% uploaded
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-```
-
 ## Deno KV Integration
 
 ```typescript title="lib/storage.ts"
 // Example using Deno KV for file metadata storage
+interface StoredFile {
+  id: string;
+  name: string;
+  storagePath: string;
+  size: number;
+  type: string;
+  createdAt: string;
+}
+
 export class FileStorage {
-  private kv: Deno.Kv;
+  constructor(private kv: Deno.Kv) {}
 
-  constructor() {
-    this.kv = await Deno.openKv();
-  }
-
-  async saveFileMetadata(userId: string, file: {
-    id: string;
-    name: string;
-    url: string;
-    size: number;
-    type: string;
-  }) {
-    const key = ["files", userId, file.id];
-    await this.kv.set(key, {
+  async saveFileMetadata(userId: string, file: Omit<StoredFile, "createdAt">) {
+    await this.kv.set(["files", userId, file.id], {
       ...file,
       createdAt: new Date().toISOString(),
     });
   }
 
   async getFilesForUser(userId: string) {
-    const files = [];
-    for await (const entry of this.kv.list({ prefix: ["files", userId] })) {
+    const files: StoredFile[] = [];
+    for await (const entry of this.kv.list<StoredFile>({ prefix: ["files", userId] })) {
       files.push(entry.value);
     }
     return files;
   }
 
   async deleteFile(userId: string, fileId: string) {
-    const key = ["files", userId, fileId];
-    await this.kv.delete(key);
+    await this.kv.delete(["files", userId, fileId]);
   }
 }
 
-export const fileStorage = new FileStorage();
+export const fileStorage = new FileStorage(await Deno.openKv());
 ```
+
+Call `saveFileMetadata` from a route's `.onComplete()`, whose context has
+`storagePath`, `file`, `metadata` and a stable `uploadId` to use as the `id`.
 
 ## Troubleshooting
 
@@ -733,19 +662,20 @@ export const fileStorage = new FileStorage();
 
 ### Debug Mode
 
-Enable debug logging:
+Turn on debug logging in the config:
 
 ```typescript title="lib/upload.ts"
-export const uploadRouter = createS3Router({
-  // ... routes
-}).middleware(async ({ req, file }) => {
-  if (Deno.env.get("DENO_ENV") === "development") {
-    console.log("Upload request:", req.url);
-    console.log("File:", file.name, file.size);
-  }
-  return {};
-});
+export const { upload, storage } = createUploadConfig()
+  .provider("cloudflareR2", {
+    // ... your options
+  })
+  .debug(Deno.env.get("DENO_ENV") === "development")
+  .build();
 ```
+
+Debug mode also puts internal error details in responses, so keep it off in
+production. To log each request yourself, do it in a route's `.middleware()`,
+which receives `req` and `file`.
 
 ### Fresh Configuration
 

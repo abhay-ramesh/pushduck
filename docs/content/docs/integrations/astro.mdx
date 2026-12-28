@@ -10,10 +10,6 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Steps, Step } from "fumadocs-ui/components/steps";
 import { File, Folder, Files } from "fumadocs-ui/components/files";
 
-<Callout type="warning">
-  **🚧 Client-Side In Development**: Astro server-side integration is fully functional with Web Standards APIs. However, Astro-specific client-side components and hooks are still in development. You can use the standard pushduck client APIs for now.
-</Callout>
-
 ## Using pushduck with Astro
 
 Astro is a modern web framework for building fast, content-focused websites with islands architecture. It uses Web Standards APIs and provides excellent performance with minimal JavaScript. Since Astro uses standard `Request`/`Response` objects, pushduck handlers work directly without any adapters!
@@ -39,20 +35,19 @@ Astro is a modern web framework for building fast, content-focused websites with
     ```typescript title="src/lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    export const { upload, storage } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: import.meta.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: import.meta.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: import.meta.env.AWS_ENDPOINT_URL!,
         bucket: import.meta.env.S3_BUCKET_NAME!,
         accountId: import.meta.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -130,13 +125,12 @@ export const ALL: APIRoute = async ({ request }) => {
 ### Authentication with Astro
 
 ```typescript title="src/lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 
-const { s3, createS3Router } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: import.meta.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: import.meta.env.AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
     endpoint: import.meta.env.AWS_ENDPOINT_URL!,
     bucket: import.meta.env.S3_BUCKET_NAME!,
     accountId: import.meta.env.R2_ACCOUNT_ID!,
@@ -144,22 +138,22 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Private uploads with cookie-based authentication
-  privateUpload: s3
+  privateUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .middleware(async ({ req }) => {
       const cookies = req.headers.get('Cookie');
       const sessionId = parseCookie(cookies)?.sessionId;
       
       if (!sessionId) {
-        throw new Error('Authentication required');
+        throw new UploadError('UNAUTHORIZED', 'Authentication required');
       }
       
       const user = await getUserFromSession(sessionId);
       if (!user) {
-        throw new Error('Invalid session');
+        throw new UploadError('UNAUTHORIZED', 'Invalid session');
       }
       
       return {
@@ -170,9 +164,9 @@ export const uploadRouter = createS3Router({
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no auth)
-  publicUpload: s3
+  publicUpload: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     // No middleware = public access
     .paths({ prefix: "public", name: "unique" })
 });
@@ -220,7 +214,7 @@ export function FileUpload() {
   const { files, progress, isUploading, errors, uploadFiles, cancel, reset } =
     useUploadRoute<AppUploadRouter>("imageUpload", {
       endpoint: "/api/upload",
-      onSuccess: (uploaded) => console.log("Files uploaded:", uploaded),
+      onComplete: (uploaded) => console.log("Files uploaded:", uploaded),
       onError: (error) => console.error("Upload failed:", error),
     });
 
@@ -245,8 +239,8 @@ export function FileUpload() {
           {file.status === "uploading" && (
             <button onClick={() => cancel(file.id)}>Cancel</button>
           )}
-          {file.url && (
-            <a href={file.url} target="_blank" rel="noreferrer">
+          {file.presignedUrl && (
+            <a href={file.presignedUrl} target="_blank" rel="noreferrer">
               View
             </a>
           )}
@@ -307,9 +301,11 @@ await uploadFiles(selectedFiles, {
 
 ```typescript title="src/pages/api/files.ts"
 import type { APIRoute } from 'astro';
+import { storage } from '../../lib/upload';
 
-export const GET: APIRoute = async ({ request, url }) => {
+export const GET: APIRoute = async ({ url }) => {
   const searchParams = url.searchParams;
+  // In a real app, take the user from the session, not the query string
   const userId = searchParams.get('userId');
   
   if (!userId) {
@@ -323,19 +319,28 @@ export const GET: APIRoute = async ({ request, url }) => {
   const files = await getFilesForUser(userId);
   
   return new Response(JSON.stringify({
-    files: files.map(file => ({
+    files: await Promise.all(files.map(async (file) => ({
       id: file.id,
       name: file.name,
-      url: file.url,
+      // Store `storagePath` and sign on read: a presigned URL expires
+      url: await storage.download.presignedUrl(file.storagePath, 3600),
       size: file.size,
       uploadedAt: file.createdAt,
-    })),
+    }))),
   }), {
     headers: { 'Content-Type': 'application/json' }
   });
 };
 
-async function getFilesForUser(userId: string) {
+interface StoredFile {
+  id: string;
+  name: string;
+  storagePath: string;
+  size: number;
+  createdAt: Date;
+}
+
+async function getFilesForUser(userId: string): Promise<StoredFile[]> {
   // Implement your database query logic
   return [];
 }
@@ -345,10 +350,19 @@ async function getFilesForUser(userId: string) {
 
 ```astro title="src/pages/files.astro"
 ---
+import { FileUpload } from '../components/FileUpload';
+
 // This runs on the server at build time or request time
 const files = await fetch(`${Astro.url.origin}/api/files?userId=current-user`)
   .then(res => res.json())
   .catch(() => ({ files: [] }));
+
+function formatFileSize(bytes: number): string {
+  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  if (bytes === 0) return '0 Bytes';
+  const i = Math.floor(Math.log(bytes) / Math.log(1024));
+  return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+}
 ---
 
 <html lang="en">
@@ -400,17 +414,6 @@ const files = await fetch(`${Astro.url.origin}/api/files?userId=current-user`)
     </main>
   </body>
 </html>
-
-<script>
-  import FileUpload from '../components/FileUpload.tsx';
-  
-  function formatFileSize(bytes: number): string {
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    if (bytes === 0) return '0 Bytes';
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    return Math.round(bytes / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
-  }
-</script>
 ```
 
 ## Deployment Options
@@ -472,11 +475,12 @@ const files = await fetch(`${Astro.url.origin}/api/files?userId=current-user`)
 ## Environment Variables
 
 ```bash title=".env"
-# AWS Configuration
-AWS_REGION=us-east-1
+# Cloudflare R2
 AWS_ACCESS_KEY_ID=your_access_key
 AWS_SECRET_ACCESS_KEY=your_secret_key
-AWS_S3_BUCKET=your-bucket-name
+AWS_ENDPOINT_URL=https://your-account-id.r2.cloudflarestorage.com
+S3_BUCKET_NAME=your-bucket-name
+R2_ACCOUNT_ID=your-account-id
 
 # Astro
 PUBLIC_UPLOAD_ENDPOINT=http://localhost:3000/api/upload
@@ -493,58 +497,33 @@ PUBLIC_UPLOAD_ENDPOINT=http://localhost:3000/api/upload
 
 ## Real-Time Upload Progress
 
+Alongside each file's own `progress`, the hook reports the whole batch:
+`progress`, `uploadSpeed` and `eta`.
+
 ```tsx title="src/components/AdvancedUpload.tsx"
-import { useState } from 'react';
+import { formatETA, formatUploadSpeed, useUploadRoute } from "pushduck/client";
+import type { AppUploadRouter } from "../lib/upload";
 
-export default function AdvancedUpload() {
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [isUploading, setIsUploading] = useState(false);
-
-  async function handleFileUpload(event: React.ChangeEvent<HTMLInputElement>) {
-    const files = event.target.files;
-    
-    if (!files || files.length === 0) return;
-    
-    setIsUploading(true);
-    setUploadProgress(0);
-    
-    try {
-      // Simulate upload progress
-      for (let i = 0; i <= 100; i += 10) {
-        setUploadProgress(i);
-        await new Promise(resolve => setTimeout(resolve, 100));
-      }
-      
-      alert('Upload completed!');
-    } catch (error) {
-      console.error('Upload failed:', error);
-      alert('Upload failed!');
-    } finally {
-      setIsUploading(false);
-      setUploadProgress(0);
-    }
-  }
+export function AdvancedUpload() {
+  const { uploadFiles, isUploading, progress, uploadSpeed, eta } =
+    useUploadRoute<AppUploadRouter>("imageUpload", { endpoint: "/api/upload" });
 
   return (
-    <div className="upload-container max-w-md mx-auto">
+    <div className="max-w-md mx-auto">
       <input
         type="file"
         multiple
-        onChange={handleFileUpload}
+        accept="image/*"
         disabled={isUploading}
-        className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        onChange={(e) => uploadFiles(Array.from(e.target.files ?? []))}
       />
-      
+
       {isUploading && (
         <div className="mt-4">
-          <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div 
-              className="h-full bg-green-500 transition-all duration-300 ease-out"
-              style={{ width: `${uploadProgress}%` }}
-            />
-          </div>
-          <p className="text-center mt-2 text-sm text-gray-600">
-            {uploadProgress}% uploaded
+          <progress value={progress ?? 0} max={100} className="w-full" />
+          <p className="text-sm text-gray-600">
+            {Math.round(progress ?? 0)}% at {formatUploadSpeed(uploadSpeed ?? 0)},{" "}
+            {formatETA(eta ?? 0)} left
           </p>
         </div>
       )}
@@ -560,25 +539,26 @@ export default function AdvancedUpload() {
   
   1. **Route not found**: Ensure your route is `src/pages/api/upload/[...path].ts`
   2. **Build errors**: Check that pushduck is properly installed and configured
-  3. **Environment variables**: Use `import.meta.env` instead of `process.env`
+  3. **Environment variables**: Read them with `import.meta.env` in server code, and never give storage credentials a `PUBLIC_` prefix
   4. **Client components**: Remember to add `client:load` directive for interactive components
 </Callout>
 
 ### Debug Mode
 
-Enable debug logging:
+Turn on debug logging in the config:
 
 ```typescript title="src/lib/upload.ts"
-export const uploadRouter = createS3Router({
-  // ... routes
-}).middleware(async ({ req, file }) => {
-  if (import.meta.env.DEV) {
-    console.log("Upload request:", req.url);
-    console.log("File:", file.name, file.size);
-  }
-  return {};
-});
+export const { upload, storage } = createUploadConfig()
+  .provider("cloudflareR2", {
+    // ... your options
+  })
+  .debug(process.env.NODE_ENV === "development")
+  .build();
 ```
+
+Debug mode also puts internal error details in responses, so keep it off in
+production. To log each request yourself, do it in a route's `.middleware()`,
+which receives `req` and `file`.
 
 ### Astro Configuration
 
@@ -593,12 +573,6 @@ export default defineConfig({
     vue(),   // For Vue components
   ],
   output: 'server', // Required for API routes
-  vite: {
-    define: {
-      // Make environment variables available
-      'import.meta.env.AWS_ACCESS_KEY_ID': JSON.stringify(process.env.AWS_ACCESS_KEY_ID),
-    }
-  }
 });
 ```
 

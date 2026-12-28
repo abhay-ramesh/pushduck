@@ -198,10 +198,10 @@ export function HomepageUploadDemo() {
               </div>
 
               {/* Success Preview */}
-              {file.status === "success" && file.url && (
+              {file.status === "success" && file.presignedUrl && (
                 <div className="flex-shrink-0">
                   <img
-                    src={file.presignedUrl || file.url}
+                    src={file.presignedUrl || file.presignedUrl}
                     alt={file.name}
                     className="w-12 h-12 object-cover rounded-md border"
                   />

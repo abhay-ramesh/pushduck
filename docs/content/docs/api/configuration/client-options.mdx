@@ -1,6 +1,6 @@
 ---
 title: Client Configuration
-description: Configure your upload client for the best developer experience with enhanced type inference
+description: Configure the upload client - endpoint, auth headers, callbacks and large files
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
@@ -12,17 +12,14 @@ import { TypeTable } from "fumadocs-ui/components/type-table";
 
 ## Client Setup Options
 
-The upload client provides multiple APIs to suit different needs: **property-based access** for enhanced type safety, and **hook-based access** for familiar React patterns.
+There are two ways to upload from React: the **property-based client** (`createUploadClient`) and the **hook** (`useUploadRoute`). They share the same implementation and return the same state.
 
 <Callout type="info">
-  This guide focuses on the **enhanced client API** with property-based access.
-  This provides the best developer experience with full TypeScript inference and
-  eliminates string literals.
+  This page focuses on the property-based client. See [Client
+  Approaches](/docs/guides/client-approaches) for a comparison.
 </Callout>
 
 ## Client Setup Structure
-
-Organize your client configuration for maximum reusability:
 
 <Files>
   <Folder name="lib" defaultOpen>
@@ -31,10 +28,6 @@ Organize your client configuration for maximum reusability:
   </Folder>
   <Folder name="components">
     <File name="upload-form.tsx" />
-    <File name="file-uploader.tsx" />
-  </Folder>
-  <Folder name="hooks">
-    <File name="use-upload.ts" />
   </Folder>
 </Files>
 
@@ -42,9 +35,9 @@ Organize your client configuration for maximum reusability:
 
 <Steps>
   <Step>
-    **Import your router types**
+    **Create the client**
     
-    Start by importing the router type from your server configuration:
+    Import the router type from your server configuration and pass it to `createUploadClient`:
 
     ```typescript title="lib/upload-client.ts"
     import { createUploadClient } from 'pushduck/client'
@@ -58,32 +51,34 @@ Organize your client configuration for maximum reusability:
   </Step>
 
   <Step>
-    **Use property-based access**
+    **Call a route in a component**
     
-    Access your upload endpoints as properties with full type safety:
+    Each route is a function that returns upload state and controls. It is a React hook, so call it at the top level of a component:
 
     ```typescript title="components/upload-form.tsx"
     import { upload } from '@/lib/upload-client'
 
     export function ImageUploadForm() {
-      const { uploadFiles, files, isUploading, error } = upload.imageUpload
-      //           ^ Full TypeScript inference from your server router
-
-      const handleUpload = async (selectedFiles: File[]) => {
-        await uploadFiles(selectedFiles)
-      }
+      const { uploadFiles, files, isUploading, errors } = upload.imageUpload()
 
       return (
         <div>
-          <input type="file" onChange={(e) => handleUpload(Array.from(e.target.files || []))} />
+          <input
+            type="file"
+            multiple
+            disabled={isUploading}
+            onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
+          />
           {files.map(file => (
             <div key={file.id}>
               <span>{file.name}</span>
               <span>{file.status}</span> {/* 'pending' | 'uploading' | 'success' | 'error' */}
               <progress value={file.progress} max={100} />
-              {file.url && <a href={file.url}>View</a>}
+              {file.status === 'error' && <span>{file.error}</span>}
+              {file.presignedUrl && <a href={file.presignedUrl}>View</a>}
             </div>
           ))}
+          {errors.map(message => <p key={message}>{message}</p>)}
         </div>
       )
     }
@@ -92,24 +87,19 @@ Organize your client configuration for maximum reusability:
   </Step>
 
   <Step>
-    **Handle upload results**
+    **Use the results**
     
-    Process upload results with full type safety:
+    `uploadFiles` resolves with the files that uploaded. It never rejects, so read failures from `errors`, `file.error` or `onError`:
 
     ```typescript
-    const { uploadFiles, files, reset } = upload.documentUpload
+    const { uploadFiles, reset } = upload.documentUpload()
 
-    const handleDocumentUpload = async (files: File[]) => {
-      try {
-        const results = await uploadFiles(files)
-        // results is fully typed based on your router configuration
+    const handleDocumentUpload = async (selectedFiles: File[]) => {
+      const results = await uploadFiles(selectedFiles)
+      console.log('Uploaded:', results.map(file => file.storagePath))
 
-        console.log('Upload successful:', results.map(r => r.url))
-
-        // Reset the upload state
-        reset()
-      } catch (error) {
-        console.error('Upload failed:', error)
+      if (results.length === selectedFiles.length) {
+        reset() // Clear the list
       }
     }
     ```
@@ -122,36 +112,26 @@ Organize your client configuration for maximum reusability:
 <TypeTable
   type={{
     endpoint: {
-      description: "API endpoint URL for your upload router",
+      description: "URL of your upload route handler",
       type: "string",
       required: true,
     },
-    headers: {
-      description: "Custom headers to include with upload requests",
-      type: "Record<string, string>",
+    fetcher: {
+      description:
+        "Custom fetch for requests to your server. Not used for the transfer to storage",
+      type: "(input: RequestInfo, init?: RequestInit) => Promise<Response>",
+      default: "fetch",
     },
-    timeout: {
-      description: "Request timeout in milliseconds",
-      type: "number",
-      default: "30000",
-    },
-    retries: {
-      description: "Number of retry attempts for failed uploads",
-      type: "number",
-      default: "3",
-    },
-    onProgress: {
-      description: "Global progress callback for all uploads",
-      type: "(progress: UploadProgress) => void",
-    },
-    onError: {
-      description: "Global error handler for upload failures",
-      type: "(error: UploadError) => void",
+    defaultOptions: {
+      description: "Default callbacks for every route",
+      type: "RouteUploadOptions",
     },
   }}
 />
 
-### Advanced Client Configuration
+### Auth Headers
+
+Use `fetcher` to add headers. Spread `init.headers` so the `Content-Type` pushduck sets is kept:
 
 ```typescript title="lib/upload-client.ts"
 import { createUploadClient } from "pushduck/client";
@@ -159,663 +139,327 @@ import type { AppRouter } from "./upload";
 
 export const upload = createUploadClient<AppRouter>({
   endpoint: "/api/upload",
+  fetcher: async (input, init) =>
+    fetch(input, {
+      ...init,
+      headers: {
+        ...init?.headers,
+        Authorization: `Bearer ${await getAuthToken()}`,
+      },
+    }),
+});
+```
 
-  // Custom headers (e.g., authentication)
-  headers: {
-    Authorization: `Bearer ${getAuthToken()}`,
-    "X-Client-Version": "1.0.0",
-  },
+The fetcher runs for each request, so the token is always current. Same-origin cookies are sent without any configuration.
 
-  // Upload timeout (30 seconds)
-  timeout: 30000,
+### Default Callbacks
 
-  // Retry failed uploads
-  retries: 3,
+`defaultOptions` applies to every route. An option passed to a route replaces the default, it does not run in addition to it:
 
-  // Global progress tracking
-  onProgress: (progress) => {
-    console.log(`Upload progress: ${progress.percentage}%`);
-  },
+```typescript title="lib/upload-client.ts"
+import { createUploadClient } from "pushduck/client";
+import type { AppRouter } from "./upload";
 
-  // Global error handling
-  onError: (error) => {
-    console.error("Upload error:", error);
-    // Send to error tracking service
-    trackError(error);
+export const upload = createUploadClient<AppRouter>({
+  endpoint: "/api/upload",
+  defaultOptions: {
+    onProgress: (progress) => console.log(`Upload progress: ${progress}%`),
+    onError: (error) => trackError(error),
   },
 });
 ```
 
-## Upload Method Options
+## Route Options
 
-Each upload method accepts configuration options:
+Pass these to a route call, for example `upload.imageUpload({ onComplete })`:
 
 <TypeTable
   type={{
-    onProgress: {
-      description: "Progress callback for this specific upload",
-      type: "(progress: UploadProgress) => void",
+    onStart: {
+      description: "Called once the server has accepted the request, before any bytes are sent",
+      type: "(files: S3FileMetadata[]) => void | Promise<void>",
     },
-    onSuccess: {
-      description: "Success callback when upload completes",
-      type: "(results: UploadResult[]) => void",
+    onProgress: {
+      description: "Called with the overall progress (0-100)",
+      type: "(progress: number) => void",
+    },
+    onComplete: {
+      description: "Called when the batch settles, with the files that uploaded. Not called if none did",
+      type: "(results: S3UploadedFile[]) => void | Promise<void>",
     },
     onError: {
-      description: "Error callback for this upload",
+      description: "Called once per failed file, or once if the whole request is rejected",
       type: "(error: UploadError) => void",
     },
-    metadata: {
-      description: "Custom metadata to include with upload",
-      type: "Record<string, any>",
+    endpoint: {
+      description: "Override the client's endpoint for this route",
+      type: "string",
     },
-    abortSignal: {
-      description: "AbortSignal to cancel the upload",
-      type: "AbortSignal",
+    fetcher: {
+      description: "Override the client's fetcher for this route",
+      type: "(input: RequestInfo, init?: RequestInit) => Promise<Response>",
     },
   }}
 />
 
-### Upload Method Examples
+### Examples
 
-<Tabs items={["Basic Upload", "With Callbacks", "With Metadata", "Cancellable Upload"]} groupId="upload-methods">
-  <Tab value="Basic Upload">
-    ```typescript
-    const { uploadFiles } = upload.imageUpload
-
-    // Simple upload
-    const results = await uploadFiles(selectedFiles)
-    console.log('Uploaded files:', results)
-    ```
-
-  </Tab>
-  
+<Tabs items={["With Callbacks", "With Metadata", "Cancel an Upload"]} groupId="upload-methods">
   <Tab value="With Callbacks">
     ```typescript
-    const { uploadFiles } = upload.imageUpload
-
-    await uploadFiles(selectedFiles, {
-      onProgress: (progress) => {
-        console.log(`Upload ${progress.percentage}% complete`)
-        updateProgressBar(progress.percentage)
-      },
-
-      onSuccess: (results) => {
-        console.log('Upload successful!', results)
-        showSuccessNotification()
-      },
-
-      onError: (error) => {
-        console.error('Upload failed:', error)
-        showErrorNotification(error.message)
-      }
+    const { uploadFiles } = upload.imageUpload({
+      onProgress: (progress) => updateProgressBar(progress),
+      onComplete: (results) => showSuccessNotification(results.length),
+      onError: (error) => showErrorNotification(error.message)
     })
+
+    await uploadFiles(selectedFiles)
     ```
 
   </Tab>
   
   <Tab value="With Metadata">
-    ```typescript
-    const { uploadFiles } = upload.documentUpload
+    The second argument of `uploadFiles` is metadata for your server middleware:
 
-    // Pass metadata as second parameter (not in options)
+    ```typescript
+    const { uploadFiles } = upload.documentUpload()
+
     await uploadFiles(selectedFiles, {
       category: 'contracts',
-      department: 'legal',
-      priority: 'high',
       tags: ['confidential', 'urgent'],
-      projectId: currentProject.id,
-      uploadedBy: currentUser.email
+      projectId: currentProject.id
     })
     ```
+
+    It is untrusted input. Validate it in middleware, and take the user's identity from the session. See [Client Metadata](/docs/guides/client-metadata).
 
   </Tab>
   
-  <Tab value="Cancellable Upload">
+  <Tab value="Cancel an Upload">
     ```typescript
-    const { uploadFiles } = upload.videoUpload
-    const abortController = new AbortController()
+    const { files, cancel, cancelAll } = upload.videoUpload()
 
-    // Start upload
-    const uploadPromise = uploadFiles(selectedFiles, {
-      abortSignal: abortController.signal,
-      onProgress: (progress) => {
-        if (progress.percentage > 50 && shouldCancel) {
-          abortController.abort()
-        }
-      }
-    })
-
-    // Cancel upload after 10 seconds
-    setTimeout(() => abortController.abort(), 10000)
-
-    try {
-      await uploadPromise
-    } catch (error) {
-      if (error.name === 'AbortError') {
-        console.log('Upload was cancelled')
-      }
-    }
+    return (
+      <div>
+        {files.map(file => (
+          <div key={file.id}>
+            {file.name}
+            {file.status === 'uploading' && (
+              <button onClick={() => cancel(file.id)}>Cancel</button>
+            )}
+          </div>
+        ))}
+        <button onClick={cancelAll}>Cancel all</button>
+      </div>
+    )
     ```
+
+    A cancelled file ends with `status: 'error'` and `errorCode: 'UPLOAD_CANCELLED'`. Files that already completed are kept.
 
   </Tab>
 </Tabs>
 
 ## Hook-Based API (Alternative)
 
-For teams that prefer React hooks, the hook-based API provides a familiar pattern:
+`useUploadRoute` takes the route name and the same options. It has no shared client, so pass `endpoint` on each call. The default is `/api/s3-upload`.
 
-<TypeTable
-  type={{
-    endpoint: {
-      description: "Upload endpoint name from your router",
-      type: "keyof AppRouter",
-      required: true,
-    },
-    onSuccess: {
-      description: "Success callback when upload completes",
-      type: "(results: UploadResult[]) => void",
-    },
-    onError: {
-      description: "Error callback for upload failures",
-      type: "(error: UploadError) => void",
-    },
-  }}
-/>
+```typescript
+import { useUploadRoute } from 'pushduck/client'
+import type { AppRouter } from '@/lib/upload'
 
-### Hook Usage Examples
+export function ImageUploadComponent() {
+  const { uploadFiles, files, isUploading, reset } = useUploadRoute<AppRouter>('imageUpload', {
+    endpoint: '/api/upload',
+    onComplete: (results) => console.log('Upload completed:', results),
+    onError: (error) => console.error('Upload failed:', error)
+  })
 
-<Tabs items={["useUploadRoute Hook", "Multiple Endpoints", "Custom Hook"]} groupId="hook-api">
-  <Tab value="useUploadRoute Hook">
-    ```typescript
-    import { useUploadRoute } from 'pushduck/client'
-    import type { AppRouter } from '@/lib/upload'
+  return (
+    <div>
+      <input
+        type="file"
+        multiple
+        onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
+        disabled={isUploading}
+      />
 
-    export function ImageUploadComponent() {
-      const { uploadFiles, files, isUploading, error, reset } = useUploadRoute<AppRouter>('imageUpload', {
-        onSuccess: (results) => {
-          console.log('Upload completed:', results)
-        },
-        onError: (error) => {
-          console.error('Upload failed:', error)
-        }
-      })
-
-      return (
-        <div>
-          <input
-            type="file"
-            multiple
-            onChange={(e) => uploadFiles(Array.from(e.target.files || []))}
-            disabled={isUploading}
-          />
-
-          {files.map(file => (
-            <div key={file.id}>
-              <span>{file.name}</span>
-              <progress value={file.progress} max={100} />
-              {file.status === 'error' && <span>Failed: {file.error}</span>}
-              {file.status === 'success' && <a href={file.url}>View</a>}
-            </div>
-          ))}
-
-          <button onClick={reset} disabled={isUploading}>
-            Reset
-          </button>
+      {files.map(file => (
+        <div key={file.id}>
+          <span>{file.name}</span>
+          <progress value={file.progress} max={100} />
+          {file.status === 'error' && <span>Failed: {file.error}</span>}
+          {file.status === 'success' && <a href={file.presignedUrl}>View</a>}
         </div>
-      )
-    }
-    ```
+      ))}
 
-  </Tab>
-  
-  <Tab value="Multiple Endpoints">
-    ```typescript
-    export function MultiUploadComponent() {
-      const images = useUploadRoute<AppRouter>('imageUpload')
-      const documents = useUploadRoute<AppRouter>('documentUpload')
+      <button onClick={reset} disabled={isUploading}>
+        Reset
+      </button>
+    </div>
+  )
+}
+```
 
-      return (
-        <div>
-          <div>
-            <h3>Images</h3>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              onChange={(e) => images.uploadFiles(Array.from(e.target.files || []))}
-            />
-            {/* Render images.files */}
-          </div>
+See [useUploadRoute](/docs/api/client/use-upload-route) for every option and return value.
 
-          <div>
-            <h3>Documents</h3>
-            <input
-              type="file"
-              accept=".pdf,.doc,.docx"
-              onChange={(e) => documents.uploadFiles(Array.from(e.target.files || []))}
-            />
-            {/* Render documents.files */}
-          </div>
-        </div>
-      )
-    }
-    ```
-
-  </Tab>
-  
-  <Tab value="Custom Hook">
-    ```typescript
-    import { useUploadRoute } from 'pushduck/client'
-    import { useCallback } from 'react'
-    import type { AppRouter } from '@/lib/upload'
-
-    export function useImageUpload() {
-      const upload = useUploadRoute<AppRouter>('imageUpload', {
-        onSuccess: (results) => {
-          // Show success toast
-          toast.success(`Uploaded ${results.length} images`)
-        },
-        onError: (error) => {
-          // Show error toast
-          toast.error(`Upload failed: ${error.message}`)
-        }
-      })
-
-      const uploadImages = useCallback(async (files: File[]) => {
-        // Validate files before upload
-        const validFiles = files.filter(file => {
-          if (file.size > 5 * 1024 * 1024) { // 5MB
-            toast.error(`${file.name} is too large`)
-            return false
-          }
-          return true
-        })
-
-        if (validFiles.length > 0) {
-          await upload.uploadFiles(validFiles)
-        }
-      }, [upload.uploadFiles])
-
-      return {
-        ...upload,
-        uploadImages
-      }
-    }
-    ```
-
-  </Tab>
-</Tabs>
-
-## Property-Based Client Access
-
-The property-based client provides enhanced type inference and eliminates string literals:
-
-### Type Safety Benefits
+## Type Safety
 
 <Cards>
   <Card title="Compile-Time Validation" description="Catch errors before runtime">
     ```typescript
-    const { uploadFiles } = upload.imageUpload
-    //                            ^ TypeScript knows this exists
-    
-    const { uploadFiles: docUpload } = upload.nonExistentEndpoint
-    //                                        ^ TypeScript error!
+    const { uploadFiles } = upload.imageUpload()
+
+    // upload.nonExistentRoute() is a TypeScript error
     ```
   </Card>
   
-  <Card title="IntelliSense Support" description="Full autocomplete for all endpoints">
+  <Card title="IntelliSense Support" description="Full autocomplete for all routes">
     ```typescript
-    upload. // IntelliSense shows: imageUpload, documentUpload, videoUpload
-    //   ^ All your router endpoints are available with autocomplete
+    // Typing `upload.` lists your routes:
+    // imageUpload, documentUpload, videoUpload
     ```
   </Card>
   
-  <Card title="Refactoring Safety" description="Rename endpoints safely across your codebase">
+  <Card title="Refactoring Safety" description="Rename routes safely across your codebase">
     ```typescript
     // If you rename 'imageUpload' to 'images' in your router,
-    // TypeScript will show errors everywhere it's used,
-    // making refactoring safe and easy
+    // TypeScript shows errors everywhere it's used
     ```
   </Card>
 </Cards>
 
-### Enhanced Type Inference
+Route names come from the router type you export on the server:
 
-The property-based client provides complete type inference from your server router:
-
-```typescript
-// Server router definition
-export const router = createUploadRouter({
-  profilePictures: uploadSchema({
-    image: { maxSize: "2MB", maxCount: 1 },
-  }).middleware(async ({ req }) => {
-    const userId = await getUserId(req);
-    return { userId, category: "profile" };
-  }),
-
-  // ... other endpoints
+```typescript title="lib/upload.ts"
+const router = upload.createRouter({
+  profilePictures: upload
+    .image()
+    .maxSize("2MB")
+    .middleware(async ({ req }) => {
+      const userId = await getUserId(req);
+      return { userId, category: "profile" };
+    }),
 });
 
-// Client usage with full type inference
-const { uploadFiles, files, isUploading } = upload.profilePictures;
-//      ^ uploadFiles knows it accepts File[]
-//                   ^ files has type UploadFile[]
-//                           ^ isUploading is boolean
-
-// Upload files with inferred return type
-const results = await uploadFiles(selectedFiles);
-//    ^ results is UploadResult[] with your specific metadata shape
+export type AppRouter = typeof router;
 ```
+
+What the middleware returns is available on the client as `file.metadata`. It is typed `unknown`, so narrow it before use.
 
 ## Framework-Specific Configuration
 
-<Tabs items={["Next.js", "React", "Vue", "Svelte"]} groupId="frameworks">
+<Tabs items={["Next.js", "React (Vite)", "Vue", "Svelte"]} groupId="frameworks">
   <Tab value="Next.js">
-    ```typescript
-    // app/lib/upload-client.ts
+    ```typescript title="lib/upload-client.ts"
     import { createUploadClient } from 'pushduck/client'
-    import type { AppRouter } from './upload'
-
-    export const upload = createUploadClient<AppRouter>({
-      endpoint: '/api/upload',
-      headers: {
-        // Next.js specific headers
-        'x-requested-with': 'pushduck'
-      }
-    })
-
-    // app/components/upload-form.tsx
-    'use client'
-
-    import { upload } from '@/lib/upload-client'
-
-    export function UploadForm() {
-      const { uploadFiles, files, isUploading } = upload.imageUpload
-
-      // Component implementation...
-    }
-    ```
-
-  </Tab>
-  
-  <Tab value="React">
-    ```typescript
-    // src/lib/upload-client.ts
-    import { createUploadClient } from 'pushduck/client'
-    import type { AppRouter } from './upload'
-
-    export const upload = createUploadClient<AppRouter>({
-      endpoint: process.env.REACT_APP_UPLOAD_ENDPOINT || '/api/upload'
-    })
-
-    // src/components/UploadForm.tsx
-    import React from 'react'
-    import { upload } from '../lib/upload-client'
-
-    export function UploadForm() {
-      const { uploadFiles, files, isUploading } = upload.imageUpload
-
-      // Component implementation...
-    }
-    ```
-
-  </Tab>
-  
-  <Tab value="Vue">
-    ```typescript
-    // lib/upload-client.ts
-    import { createUploadClient } from '@pushduck/vue'
     import type { AppRouter } from './upload'
 
     export const upload = createUploadClient<AppRouter>({
       endpoint: '/api/upload'
     })
+    ```
 
-    // components/UploadForm.vue
+    Components that call `upload.imageUpload()` need `'use client'`.
+
+  </Tab>
+  
+  <Tab value="React (Vite)">
+    ```typescript title="src/lib/upload-client.ts"
+    import { createUploadClient } from 'pushduck/client'
+    import type { AppRouter } from './upload'
+
+    export const upload = createUploadClient<AppRouter>({
+      endpoint: import.meta.env.VITE_UPLOAD_ENDPOINT || '/api/upload'
+    })
+    ```
+
+  </Tab>
+  
+  <Tab value="Vue">
+    ```typescript title="lib/upload-client.ts"
+    import { createUploadClient } from 'pushduck/vue'
+    import type { AppRouter } from './upload'
+
+    export const upload = createUploadClient<AppRouter>({
+      endpoint: '/api/upload'
+    })
+    ```
+
+    ```vue title="components/UploadForm.vue"
     <script setup lang="ts">
     import { upload } from '@/lib/upload-client'
 
-    const { uploadFiles, files, isUploading } = upload.imageUpload
-    // Vue 3 Composition API with full type safety
+    // files and isUploading are refs
+    const { uploadFiles, files, isUploading } = upload.imageUpload()
     </script>
     ```
 
   </Tab>
   
   <Tab value="Svelte">
-    ```typescript
-    // lib/upload-client.ts
-    import { uploadStore } from '@pushduck/svelte'
+    ```typescript title="lib/upload-client.ts"
+    import { createUploadClient } from 'pushduck/svelte'
     import type { AppRouter } from './upload'
 
-    export const upload = uploadStore<AppRouter>('/api/upload')
+    export const upload = createUploadClient<AppRouter>({
+      endpoint: '/api/upload'
+    })
+    ```
 
-    // components/UploadForm.svelte
+    ```svelte title="components/UploadForm.svelte"
     <script lang="ts">
-    import { upload } from '../lib/upload-client'
+      import { upload } from '../lib/upload-client'
 
-    // Reactive stores
-    $: ({ files, isUploading } = $upload.imageUpload)
+      // A store: read state with $images, call images.uploadFiles(files)
+      const images = upload.imageUpload()
     </script>
+
+    {#each $images.files as file (file.id)}
+      <div>{file.name}: {file.progress}%</div>
+    {/each}
     ```
 
   </Tab>
 </Tabs>
 
-## Error Handling Configuration
+## Error Handling
 
-Configure comprehensive error handling for robust applications:
-
-<TypeTable
-  type={{
-    retryDelays: {
-      description: "Delay between retry attempts in milliseconds",
-      type: "number[]",
-      default: "[1000, 2000, 4000]",
-    },
-    retryCondition: {
-      description: "Custom function to determine if upload should be retried",
-      type: "(error: UploadError, attemptNumber: number) => boolean",
-    },
-    maxConcurrentUploads: {
-      description: "Maximum number of concurrent file uploads",
-      type: "number",
-      default: "3",
-    },
-    chunkSize: {
-      description: "Size of upload chunks for large files",
-      type: "number",
-      default: "5242880",
-    },
-  }}
-/>
-
-### Advanced Error Handling
+`onError` receives an `UploadError`. Branch on `error.code`, which is stable, rather than on the message. `error.status` and `error.retryable` are also available:
 
 ```typescript
-export const upload = createUploadClient<AppRouter>({
-  endpoint: "/api/upload",
-
-  // Custom retry configuration
-  retries: 3,
-  retryDelays: [1000, 2000, 4000], // 1s, 2s, 4s
-
-  // Custom retry logic
-  retryCondition: (error, attemptNumber) => {
-    // Don't retry client errors (4xx)
-    if (error.status >= 400 && error.status < 500) {
-      return false;
-    }
-
-    // Retry server errors up to 3 times
-    return attemptNumber < 3;
-  },
-
-  // Concurrent upload limits
-  maxConcurrentUploads: 2,
-
-  // Large file chunking
-  chunkSize: 10 * 1024 * 1024, // 10MB chunks
-
-  // Global error handler
+const { uploadFiles } = upload.imageUpload({
   onError: (error) => {
-    // Log to error tracking service
-    if (error.status >= 500) {
-      logError("Server error during upload", error);
-    }
-
-    // Show user-friendly message
-    if (error.code === "FILE_TOO_LARGE") {
-      showToast("File is too large. Please choose a smaller file.");
-    } else if (error.code === "NETWORK_ERROR") {
-      showToast("Network error. Please check your connection.");
-    } else {
-      showToast("Upload failed. Please try again.");
-    }
-  },
-});
-```
-
-## Performance Optimization
-
-Configure the client for optimal performance:
-
-### Upload Performance
-
-```typescript
-export const upload = createUploadClient<AppRouter>({
-  endpoint: "/api/upload",
-
-  // Optimize for performance
-  maxConcurrentUploads: 3, // Balance between speed and resource usage
-  chunkSize: 5 * 1024 * 1024, // 5MB chunks for large files
-  timeout: 60000, // 60 second timeout for large files
-
-  // Compression for images
-  compressImages: {
-    enabled: true,
-    quality: 0.8, // 80% quality
-    maxWidth: 1920, // Resize large images
-    maxHeight: 1080,
-  },
-
-  // Connection pooling
-  keepAlive: true,
-  maxSockets: 5,
-
-  // Progress throttling to avoid UI updates spam
-  progressThrottle: 100, // Update progress every 100ms
-});
-```
-
-## Real-World Configuration Examples
-
-### E-commerce Application
-
-```typescript
-export const ecommerceUpload = createUploadClient<EcommerceRouter>({
-  endpoint: "/api/upload",
-
-  headers: {
-    Authorization: `Bearer ${getAuthToken()}`,
-    "X-Store-ID": getStoreId(),
-  },
-
-  onProgress: (progress) => {
-    // Update global upload progress indicator
-    updateGlobalProgress(progress);
-  },
-
-  onError: (error) => {
-    // Track upload failures for analytics
-    analytics.track("upload_failed", {
-      error_code: error.code,
-      file_type: error.metadata?.fileType,
-      store_id: getStoreId(),
-    });
-  },
-
-  // E-commerce specific settings
-  retries: 2, // Quick retries for better UX
-  maxConcurrentUploads: 5, // Allow multiple product images
-  compressImages: {
-    enabled: true,
-    quality: 0.9, // High quality for product images
-  },
-});
-
-// Usage in product form
-export function ProductImageUpload() {
-  const { uploadFiles, files, isUploading } = ecommerceUpload.productImages;
-
-  const handleImageUpload = async (files: File[]) => {
-    await uploadFiles(files, {
-      metadata: {
-        productId: getCurrentProductId(),
-        category: "product-images",
-      },
-      onSuccess: (results) => {
-        updateProductImages(results.map((r) => r.url));
-      },
-    });
-  };
-
-  return (
-    // Upload component implementation
-    <div>{/* Upload UI */}</div>
-  );
-}
-```
-
-### Content Management System
-
-```typescript
-export const cmsUpload = createUploadClient<CMSRouter>({
-  endpoint: "/api/upload",
-
-  headers: {
-    Authorization: `Bearer ${getAuthToken()}`,
-    "X-Workspace": getCurrentWorkspace(),
-  },
-
-  // CMS-specific configuration
-  timeout: 120000, // 2 minutes for large documents
-  retries: 3,
-  maxConcurrentUploads: 2, // Conservative for large files
-
-  onError: (error) => {
-    // Show contextual error messages
-    if (error.code === "QUOTA_EXCEEDED") {
-      showUpgradeModal();
-    } else if (error.code === "UNAUTHORIZED") {
+    if (error.code === "UNAUTHORIZED") {
       redirectToLogin();
+    } else if (error.code === "QUOTA_EXCEEDED") {
+      showUpgradeModal();
+    } else if (error.retryable) {
+      showToast("Upload failed. Please try again.");
+    } else {
+      showToast(error.message);
     }
   },
 });
-
-// Usage in content editor
-export function MediaLibrary() {
-  const images = cmsUpload.images;
-  const documents = cmsUpload.documents;
-  const videos = cmsUpload.videos;
-
-  return (
-    <div>
-      <MediaUploadTabs>
-        <Tab name="Images">
-          <UploadZone {...images} accept="image/*" />
-        </Tab>
-        <Tab name="Documents">
-          <UploadZone {...documents} accept=".pdf,.doc,.docx" />
-        </Tab>
-        <Tab name="Videos">
-          <UploadZone {...videos} accept="video/*" />
-        </Tab>
-      </MediaUploadTabs>
-    </div>
-  );
-}
 ```
+
+A failed file is not retried automatically. To retry, call `uploadFiles` again with the files that failed. Parts of a multipart upload are the exception, see below.
+
+## Large Files
+
+Files of 100 MiB or more are split into parts that upload in parallel, and each part is retried on its own. Tune this with the `multipart` option of `useUploadRoute`:
+
+```typescript
+const { uploadFiles } = useUploadRoute<AppRouter>("videoUpload", {
+  endpoint: "/api/upload",
+  multipart: {
+    partSize: 10 * 1024 * 1024, // default 5 MiB
+    concurrency: 6, // parts in flight, default 4
+    maxAttempts: 5, // attempts per part, default 3
+  },
+});
+```
+
+See [Large Files](/docs/guides/large-files) for all the options and for resuming interrupted uploads.
 
 ---
 

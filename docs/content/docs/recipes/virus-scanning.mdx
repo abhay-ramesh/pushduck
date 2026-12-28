@@ -22,23 +22,23 @@ The simplest correct design is a status field that starts out unsafe.
 
 ```typescript
 // app/api/upload/route.ts
-const router = s3.createRouter({
-  attachmentUpload: s3
+const router = upload.createRouter({
+  attachmentUpload: upload
     .file()
-    .maxFileSize("25MB")
+    .maxSize("25MB")
     .middleware(async ({ req }) => {
       const user = await authenticate(req);
       return { userId: user.id };
     })
-    .onUploadComplete(async ({ key, file, metadata }) => {
+    .onComplete(async ({ storagePath, file, metadata }) => {
       await db.attachments.create({
-        key,
+        key: storagePath,
         name: file.name,
         ownerId: metadata.userId,
         status: "pending-scan", // nothing serves this yet
       });
 
-      await queue.enqueue("scan", { key });
+      await queue.enqueue("scan", { key: storagePath });
     }),
 });
 ```

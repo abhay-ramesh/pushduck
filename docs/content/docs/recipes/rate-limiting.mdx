@@ -6,8 +6,9 @@ icon: Gauge
 
 import { Callout } from "fumadocs-ui/components/callout";
 
-Rate limiting belongs in `middleware`, because that is the only point where you
-can still say no. Once a presigned URL is issued, the upload goes **directly to
+Rate limiting belongs in `onStart`, which runs once per file, after
+`middleware` has identified the user and before the URL is issued. That is the
+last point where you can still say no. Once a presigned URL is issued, the upload goes **directly to
 your bucket** — your server is not in the path and cannot stop it.
 
 ## Daily quota
@@ -22,27 +23,27 @@ const INCR_WITH_TTL = `
   return n
 `;
 
-const router = s3.createRouter({
-  upload: s3
+const router = upload.createRouter({
+  upload: upload
     .file()
-    .maxFileSize("50MB")
+    .maxSize("50MB")
     .middleware(async ({ req }) => {
       const user = await authenticate(req);
-
-      const key = `uploads:${user.id}:${new Date().toISOString().slice(0, 10)}`;
+      return { userId: user.id, plan: user.plan };
+    })
+    .onStart(async ({ metadata }) => {
+      const key = `uploads:${metadata.userId}:${new Date().toISOString().slice(0, 10)}`;
       const count = await redis.eval(INCR_WITH_TTL, 1, key, "86400");
 
-      const limit = user.plan === "pro" ? 1000 : 20;
+      const limit = metadata.plan === "pro" ? 1000 : 20;
       if (count > limit) {
         throw new Error(`Daily upload limit of ${limit} reached`);
       }
-
-      return { userId: user.id };
     }),
 });
 ```
 
-Throwing in middleware means no URL is issued and nothing reaches your bucket.
+Throwing in `onStart` means no URL is issued and nothing reaches your bucket.
 
 <Callout type="warn">
   Redis evaluates a Lua script atomically, so the counter can never outlive its
@@ -52,26 +53,29 @@ Throwing in middleware means no URL is issued and nothing reaches your bucket.
 </Callout>
 
 <Callout type="warn">
-  Middleware runs **per file**, not per request. A client asking for ten
-  presigned URLs runs this ten times — which is what you want for a file count
-  quota, and is worth knowing if you are counting requests instead.
+  `onStart` runs **per file**, not per request. A client asking for ten
+  presigned URLs runs this ten times, which is what you want for a file count
+  quota. Don't count in `middleware`: it runs again when each file completes,
+  and for each batch of parts in a multipart upload, so files would count twice
+  or more.
 </Callout>
 
 ## Quota by stored bytes
 
 Counting files is a poor proxy for cost. If you care about storage spend, count
-bytes — `file.size` is available in middleware.
+bytes — `file.size` is available in `onStart`.
 
 ```typescript
-.middleware(async ({ req, file }) => {
+.middleware(async ({ req }) => {
   const user = await authenticate(req);
-  const used = await db.usage.bytesFor(user.id);
+  return { userId: user.id, quotaBytes: user.quotaBytes };
+})
+.onStart(async ({ file, metadata }) => {
+  const used = await db.usage.bytesFor(metadata.userId);
 
-  if (used + file.size > user.quotaBytes) {
+  if (used + file.size > metadata.quotaBytes) {
     throw new Error("Storage quota exceeded");
   }
-
-  return { userId: user.id };
 })
 ```
 
@@ -96,18 +100,22 @@ if (hits > 20) throw new Error("Slow down");
 
 ## Returning a useful error
 
-A thrown middleware error currently surfaces as a generic failure. Until
-error-to-status mapping lands, encode what the client needs in the message:
+A plain `Error` reaches the client as `INTERNAL_ERROR`. Throw `UploadError` to
+choose the code, and put anything the UI needs in `meta`:
 
 ```typescript
-throw new Error(
-  JSON.stringify({ code: "QUOTA_EXCEEDED", limit, resetsAt: endOfDay() })
+import { UploadError } from "pushduck/server";
+
+throw new UploadError(
+  "QUOTA_EXCEEDED",
+  `Daily upload limit of ${limit} reached`,
+  { meta: { limit, resetsAt: endOfDay() } }
 );
 ```
 
-Not elegant, but it lets the client distinguish "you are out of quota until
-midnight" from "something broke", which is the difference between a useful UI
-and a shrug.
+On the client, `error.code` in `onError` is then `"QUOTA_EXCEEDED"`, with the
+details in `error.meta`. That lets the UI tell "you are out of quota until
+midnight" from "something broke".
 
 ## What this recipe doesn't cover
 

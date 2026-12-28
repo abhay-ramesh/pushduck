@@ -9,7 +9,7 @@ interface FileListProps {
     size: number;
     status: "pending" | "uploading" | "success" | "error";
     progress: number;
-    url?: string;
+    presignedUrl?: string;
     error?: string;
     uploadSpeed?: number;
     eta?: number;
@@ -81,9 +81,9 @@ export function FileList({ files, onRemove }: FileListProps) {
           )}
 
           {/* Success State */}
-          {file.status === "success" && file.url && (
+          {file.status === "success" && file.presignedUrl && (
             <a
-              href={file.url}
+              href={file.presignedUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="text-sm text-blue-600 underline hover:text-blue-800"

@@ -14,7 +14,7 @@ import { TypeTable } from "fumadocs-ui/components/type-table";
 Create a type-safe upload client with **property-based access** and optional **per-route configuration**. This is the recommended approach for most projects.
 
 <Callout type="success">
-  **Enhanced in v2.0**: Now supports per-route callbacks, progress tracking, and error handling while maintaining superior type safety.
+  Every route supports its own callbacks, progress tracking, and error handling.
 </Callout>
 
 ## Why Use This Approach?
@@ -69,16 +69,16 @@ export function UploadForm() {
 <TypeTable
   type={{
     endpoint: {
-      description: "Base API endpoint for upload routes",
+      description: "URL of your upload route handler",
       type: "string",
       required: true,
     },
     defaultOptions: {
-      description: "Global default options applied to all routes",
+      description: "Default callbacks applied to all routes. A route's own option replaces the default",
       type: "RouteUploadOptions",
     },
     fetcher: {
-      description: "Custom fetch function for requests",
+      description: "Custom fetch for requests to your server. Not used for the transfer to storage",
       type: "(input: RequestInfo, init?: RequestInit) => Promise<Response>",
     },
   }}
@@ -90,21 +90,29 @@ Each route method now accepts optional configuration:
 
 <TypeTable
   type={{
-    onSuccess: {
-      description: "Callback when uploads complete successfully",
-      type: "(results: UploadResult[]) => void",
+    onStart: {
+      description: "Called once the server has accepted the request",
+      type: "(files: S3FileMetadata[]) => void | Promise<void>",
+    },
+    onComplete: {
+      description: "Called when the batch settles, with the files that uploaded",
+      type: "(results: S3UploadedFile[]) => void | Promise<void>",
     },
     onError: {
-      description: "Callback when upload fails",
-      type: "(error: Error) => void",
+      description: "Called once per failed file, or once if the whole request is rejected",
+      type: "(error: UploadError) => void",
     },
     onProgress: {
-      description: "Callback for progress updates",
+      description: "Called with the overall progress (0-100)",
       type: "(progress: number) => void",
     },
     endpoint: {
       description: "Override endpoint for this specific route",
       type: "string",
+    },
+    fetcher: {
+      description: "Override the client's fetcher for this specific route",
+      type: "(input: RequestInfo, init?: RequestInit) => Promise<Response>",
     },
   }}
 />
@@ -150,7 +158,7 @@ export function MetadataUpload() {
   const [tags, setTags] = useState<string[]>([]);
   
   const { uploadFiles, files } = upload.imageUpload({
-    onSuccess: (results) => {
+    onComplete: (results) => {
       console.log(`Uploaded ${results.length} images to album:`, selectedAlbum);
     }
   });
@@ -208,13 +216,14 @@ export function MetadataUpload() {
 
 ```typescript tab="With Callbacks"
 import { upload } from '@/lib/upload-client'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 export function CallbackUpload() {
   const [progress, setProgress] = useState(0)
   
   const { uploadFiles, files, isUploading } = upload.imageUpload({
-    onSuccess: (results) => {
+    onComplete: (results) => {
       toast.success(`✅ Uploaded ${results.length} images!`)
       console.log('Upload results:', results)
     },
@@ -254,24 +263,24 @@ import { upload } from '@/lib/upload-client'
 export function MultiUploadForm() {
   // Different configuration for each upload type
   const images = upload.imageUpload({
-    onSuccess: (results) => {
+    onComplete: (results) => {
       // Store images with both permanent and temporary URLs
       updateImageGallery(results.map(file => ({
         id: file.id,
-        url: file.url,                    // Permanent access URL
+        url: file.publicUrl,                    // Permanent, needs public access
         downloadUrl: file.presignedUrl,   // Temporary download URL (1 hour)
         name: file.name,
-        key: file.key
+        storagePath: file.storagePath
       })));
     }
   })
   
   const documents = upload.documentUpload({
-    onSuccess: (results) => {
+    onComplete: (results) => {
       // Store documents with metadata
       updateDocumentLibrary(results.map(file => ({
         id: file.id,
-        url: file.url,
+        storagePath: file.storagePath,
         name: file.name,
         size: file.size,
         uploadedAt: new Date().toISOString()
@@ -314,8 +323,7 @@ export function MixedConfigUpload() {
   // Overrides global settings + adds success handler
   const premium = upload.documentUpload({
     endpoint: '/api/premium-upload', // Different endpoint
-    onSuccess: (results) => {
-      // This overrides global behavior
+    onComplete: (results) => {
       handlePremiumUpload(results)
     }
     // Still inherits global onProgress and onError
@@ -358,7 +366,7 @@ const upload = createUploadClient<AppRouter>({
 export function AdvancedUpload() {
   const { uploadFiles, files } = upload.secureUpload({
     endpoint: '/api/secure-upload',
-    onSuccess: (results) => {
+    onComplete: (results) => {
       // Audit log for secure uploads
       auditLog('secure_upload_success', {
         files: results.length,
@@ -399,13 +407,13 @@ upload.invalidRoute()     // Error: Property 'invalidRoute' does not exist
 // If you rename 'imageUpload' to 'photoUpload' in your router,
 // TypeScript will show errors everywhere it's used, making refactoring safe
 
-// ✅ Callback type inference
+// ✅ Typed callbacks
 upload.imageUpload({
-  onSuccess: (results) => {
-    // `results` is fully typed based on your router configuration
+  onComplete: (results) => {
+    // `results` is S3UploadedFile[]
     results.forEach(result => {
-      console.log(result.url)  // TypeScript knows this exists
-      console.log(result.key)  // And this
+      console.log(result.name)          // TypeScript knows this exists
+      console.log(result.presignedUrl)  // And this
     })
   }
 })
@@ -432,7 +440,7 @@ Easy migration from hook-based approach:
 import { useUploadRoute } from 'pushduck/client'
 
 const { uploadFiles, files } = useUploadRoute<AppRouter>('imageUpload', {
-  onSuccess: handleSuccess,
+  onComplete: handleSuccess,
   onError: handleError
 })
 
@@ -440,7 +448,7 @@ const { uploadFiles, files } = useUploadRoute<AppRouter>('imageUpload', {
 import { upload } from '@/lib/upload-client'
 
 const { uploadFiles, files } = upload.imageUpload({
-  onSuccess: handleSuccess,
+  onComplete: handleSuccess,
   onError: handleError
 })
 ```

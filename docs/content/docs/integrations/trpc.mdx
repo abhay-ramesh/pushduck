@@ -84,11 +84,10 @@ graph TD
     import { createUploadConfig } from 'pushduck/server';
 
     // Configure storage
-    export const { s3, storage, createS3Router } = createUploadConfig()
+    export const { upload, storage } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: process.env.AWS_ENDPOINT_URL!,
         bucket: process.env.S3_BUCKET_NAME!,
         accountId: process.env.R2_ACCOUNT_ID!,
@@ -96,9 +95,9 @@ graph TD
       .build();
 
     // Upload router for framework routes
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -127,13 +126,13 @@ graph TD
           .query(async ({ input }) => {
             const result = await storage.list.paginated({
               prefix: input.prefix,
-              maxKeys: input.limit,
+              pageSize: input.limit,
               continuationToken: input.cursor,
             });
             
             return {
               files: result.files,
-              nextCursor: result.nextContinuationToken,
+              nextCursor: result.continuationToken,
               hasMore: result.isTruncated,
             };
           }),
@@ -142,8 +141,9 @@ graph TD
         getInfo: t.procedure
           .input(z.object({ key: z.string() }))
           .query(async ({ input }) => {
-            const info = await storage.metadata.getInfo(input.key);
-            if (!info.exists) {
+            // `null` when there is no such object
+            const info = await storage.validation.existsWithInfo(input.key);
+            if (!info) {
               throw new TRPCError({ 
                 code: 'NOT_FOUND', 
                 message: 'File not found' 
@@ -163,8 +163,9 @@ graph TD
         delete: t.procedure
           .input(z.object({ key: z.string() }))
           .mutation(async ({ input }) => {
-            const result = await storage.delete.file(input.key);
-            return { success: result.success };
+            // Throws if the delete fails
+            await storage.delete.file(input.key);
+            return { success: true };
           }),
 
         // Delete multiple files
@@ -173,7 +174,7 @@ graph TD
           .mutation(async ({ input }) => {
             const result = await storage.delete.files(input.keys);
             return { 
-              success: result.success,
+              success: result.errors.length === 0,
               deleted: result.deleted,
               errors: result.errors,
             };
@@ -186,11 +187,9 @@ graph TD
             expiresIn: z.number().optional()
           }))
           .query(async ({ input }) => {
-            const result = await storage.download.presignedUrl(
-              input.key, 
-              input.expiresIn
-            );
-            return { url: result.url, expiresAt: result.expiresAt };
+            const expiresIn = input.expiresIn ?? 3600; // seconds
+            const url = await storage.download.presignedUrl(input.key, expiresIn);
+            return { url, expiresAt: new Date(Date.now() + expiresIn * 1000) };
           }),
 
         // Search files by extension
@@ -227,7 +226,7 @@ graph TD
           .query(async ({ input }) => {
             const files = await storage.list.files({ prefix: input.prefix });
             
-            const stats = files.files.reduce((acc, file) => {
+            const stats = files.reduce((acc, file) => {
               acc.totalSize += file.size;
               acc.count += 1;
               
@@ -255,7 +254,7 @@ graph TD
     
     <Tabs items={["Next.js", "Remix", "SvelteKit"]}>
       <Tab value="Next.js">
-        ```typescript title="app/api/upload/[...path]/route.ts"
+        ```typescript title="app/api/upload/route.ts"
         import { uploadRouter } from '~/lib/storage';
 
         // Handle file uploads through framework route
@@ -319,9 +318,9 @@ graph TD
       <Tab value="Express">
         ```typescript title="server/index.ts"
         import express from 'express';
-        import * as trpcExpress from '@trpc/server/adapters';
+        import * as trpcExpress from '@trpc/server/adapters/express';
         import { appRouter } from './trpc';
-        import { uploadRouter } from './storage';
+        import { uploadRouter } from '../lib/storage';
         import { toExpressHandler } from 'pushduck/adapters';
 
         const app = express();
@@ -333,7 +332,7 @@ graph TD
         }));
 
         // pushduck for file uploads
-        app.all('/api/upload/*', toExpressHandler(uploadRouter.handlers));
+        app.use('/api/upload', express.json(), toExpressHandler(uploadRouter.handlers));
 
         app.listen(3000);
         ```
@@ -372,7 +371,7 @@ that list files, so your UI updates the same way it would after any mutation.
 ```tsx title="src/components/FileUpload.tsx"
 import { useUploadRoute } from "pushduck/client";
 import { trpc } from "~/utils/trpc";
-import type { AppUploadRouter } from "~/lib/upload";
+import type { AppUploadRouter } from "~/lib/storage";
 
 export function FileUpload() {
   const utils = trpc.useUtils();
@@ -380,7 +379,7 @@ export function FileUpload() {
   const { files, progress, isUploading, uploadFiles, cancel } =
     useUploadRoute<AppUploadRouter>("imageUpload", {
       endpoint: "/api/upload",
-      onSuccess: async () => {
+      onComplete: async () => {
         // Same invalidation you would run after a tRPC mutation — the upload
         // just happened over a different transport.
         await utils.files.list.invalidate();
@@ -502,7 +501,7 @@ import { trpc } from "~/utils/trpc";
 export function FileManager() {
   const utils = trpc.useUtils();
 
-  const { data: files, isLoading } = trpc.files.list.useQuery({});
+  const { data, isLoading } = trpc.files.list.useQuery({});
 
   const deleteFile = trpc.files.delete.useMutation({
     onSuccess: () => utils.files.list.invalidate(),
@@ -510,7 +509,7 @@ export function FileManager() {
 
   const { uploadFiles, isUploading, progress } = useUploadRoute("imageUpload", {
     endpoint: "/api/upload",
-    onSuccess: () => utils.files.list.invalidate(),
+    onComplete: () => utils.files.list.invalidate(),
   });
 
   if (isLoading) return <p>Loading…</p>;
@@ -526,7 +525,7 @@ export function FileManager() {
       {isUploading && <progress value={progress} max={100} />}
 
       <ul>
-        {files?.map((file) => (
+        {data?.files.map((file) => (
           <li key={file.key}>
             {file.key}
             <button
@@ -603,17 +602,17 @@ export const protectedProcedure = t.procedure.use(isAuthenticated);
 export const router = t.router;
 ```
 
-```typescript title="src/lib/upload.ts"
+```typescript title="src/lib/storage.ts"
 import { getUserFromRequest } from "~/server/auth";
 
-const uploadRouter = s3.createRouter({
-  imageUpload: s3
+export const uploadRouter = upload.createRouter({
+  imageUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     // The same resolver tRPC uses — one place to change auth rules.
     .middleware(async ({ req }) => {
       const user = await getUserFromRequest(req);
-      if (!user) throw new Error("Unauthorized");
+      if (!user) throw new UploadError("UNAUTHORIZED", "Unauthorized");
 
       return {
         userId: user.id,
@@ -628,7 +627,6 @@ const uploadRouter = s3.createRouter({
 });
 
 export type AppUploadRouter = typeof uploadRouter;
-export const { GET, POST } = uploadRouter.handlers;
 ```
 
 <Callout type="warn">
@@ -638,30 +636,33 @@ export const { GET, POST } = uploadRouter.handlers;
   user's objects.
 </Callout>
 
-### Reusing tRPC Procedures in `onUploadComplete`
+### Reusing tRPC Procedures in `onComplete`
 
 When an upload finishes you usually want to write a database row — logic that
 probably already exists as a tRPC procedure. Use `createCaller` to invoke it
 server-side instead of duplicating it:
 
-```typescript title="src/lib/upload.ts"
+```typescript title="src/lib/storage.ts"
+import { getUserFromRequest } from "~/server/auth";
 import { appRouter } from "~/server/routers/_app";
 
-const uploadRouter = s3.createRouter({
-  imageUpload: s3
+export const uploadRouter = upload.createRouter({
+  imageUpload: upload
     .image()
     .middleware(async ({ req }) => {
       const user = await getUserFromRequest(req);
-      if (!user) throw new Error("Unauthorized");
+      if (!user) throw new UploadError("UNAUTHORIZED", "Unauthorized");
       return { userId: user.id, user };
     })
-    .onUploadComplete(async ({ file, metadata }) => {
+    .onComplete(async ({ file, storagePath, metadata }) => {
+      if (!storagePath) return;
+
       // Same procedure your client calls — one implementation, one set of
       // validation rules, called with an authenticated context.
       const caller = appRouter.createCaller({ user: metadata.user });
 
       await caller.files.record({
-        key: file.key,
+        key: storagePath,
         name: file.name,
         size: file.size,
         contentType: file.type,
@@ -690,7 +691,7 @@ export const filesRouter = router({
     .query(async ({ input, ctx }) => {
       // Same prefix convention the upload router writes to.
       const userPrefix = `users/${ctx.user.id}/${input.prefix ?? ""}`;
-      return storage.list.files({ prefix: userPrefix });
+      return { files: await storage.list.files({ prefix: userPrefix }) };
     }),
 
   delete: protectedProcedure
@@ -699,7 +700,8 @@ export const filesRouter = router({
       if (!input.key.startsWith(`users/${ctx.user.id}/`)) {
         throw new TRPCError({ code: "FORBIDDEN" });
       }
-      return storage.delete.file(input.key);
+      await storage.delete.file(input.key);
+      return { success: true };
     }),
 
   record: protectedProcedure
@@ -796,30 +798,19 @@ export const emitFileEvent = (type: 'uploaded' | 'deleted', file: any, userId: s
 
 ### Debug Mode
 
-```typescript title="lib/debug.ts"
-// Enable debug logging for both systems
-export const debugConfig = {
-  trpc: process.env.NODE_ENV === 'development',
-  storage: process.env.NODE_ENV === 'development',
-};
+One config serves both the upload router and the storage procedures, so one
+switch turns on debug logging for both:
 
-// Storage debug logging
-export const storage = createStorage(config).middleware?.(async (operation, params) => {
-  if (debugConfig.storage) {
-    console.log("Storage operation:", operation, params);
-  }
-});
-
-// Upload debug logging  
-export const uploadRouter = createS3Router({
-  // ... routes
-}).middleware(async ({ req, file }) => {
-  if (debugConfig.storage) {
-    console.log("Upload request:", req.url);
-    console.log("File:", file.name, file.size);
-  }
-  return {};
-});
+```typescript title="lib/storage.ts"
+export const { upload, storage } = createUploadConfig()
+  .provider("cloudflareR2", {
+    // ... your options
+  })
+  .debug(process.env.NODE_ENV === 'development')
+  .build();
 ```
+
+Debug mode also puts internal error details in responses, so keep it off in
+production. To log procedure calls, use tRPC's own `loggerLink` on the client.
 
 This architecture gives you **framework-native file uploads** with **type-safe storage management**, combining the strengths of both pushduck and tRPC for a superior developer experience. 

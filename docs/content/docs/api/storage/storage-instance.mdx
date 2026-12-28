@@ -15,24 +15,18 @@ The `storage` instance comes from your upload configuration, not created separat
 // lib/upload.ts
 import { createUploadConfig } from 'pushduck/server'
 
-const { storage, s3, config } = createUploadConfig()
-  .provider("cloudflareR2",{
+const { storage, upload } = createUploadConfig()
+  .provider("cloudflareR2", () => ({
+    accountId: process.env.R2_ACCOUNT_ID,
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-    region: 'auto',
-    endpoint: process.env.AWS_ENDPOINT_URL,
     bucket: process.env.S3_BUCKET_NAME,
-    accountId: process.env.R2_ACCOUNT_ID,
-  })
-  .defaults({
-    maxFileSize: '10MB',
-    acl: 'public-read',
-  })
+  }))
   .paths({ prefix: 'uploads' })
   .build()
 
-// Export the storage instance
-export { storage }
+// Export both: one config backs your routes and your file operations
+export { storage, upload }
 ```
 
 Then use it in your API routes:
@@ -80,7 +74,7 @@ Get provider information:
 
 ```typescript
 const info = storage.getProviderInfo()
-// Returns: { provider: 'aws-s3', bucket: 'my-bucket', region: 'us-east-1' }
+// Returns: { provider: 'aws', bucket: 'my-bucket', region: 'us-east-1' }
 ```
 
 ## Error Handling
@@ -103,20 +97,29 @@ try {
 }
 ```
 
-Listing and delete operations throw structured `PushduckError` instances:
+`delete.file`, `delete.files` and the presigning methods throw a
+`PushduckError`:
 
 ```typescript
 import { isPushduckError } from 'pushduck/server'
 
 try {
-  const files = await storage.list.files()
+  await storage.delete.file('uploads/old.jpg')
 } catch (error) {
   if (isPushduckError(error)) {
-    console.log(error.code)     // Error code
-    console.log(error.context)  // Additional context
+    console.log(error.code)     // 'S3_CONNECTION_FAILED'
+    console.log(error.message)  // 'Failed to delete file: ... 403 Forbidden'
+    console.log(error.context)  // { operation, key, originalError }
   }
 }
 ```
+
+Listing, `delete.byPrefix`, `upload.file` and `upload.presignedBatch` throw a
+plain `Error` whose message holds the provider's status, for example
+`Failed to list files: 403 Forbidden`.
+
+`metadata.getBatch`, `validation.validateFile` and `validation.connection` do
+not throw. They report failures in their result.
 
 ## TypeScript Support
 
@@ -127,7 +130,7 @@ import type { FileInfo, ListFilesOptions } from 'pushduck/server'
 
 const options: ListFilesOptions = {
   prefix: 'uploads/',
-  maxResults: 100
+  maxFiles: 100
 }
 
 const files: FileInfo[] = await storage.list.files(options)

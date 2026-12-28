@@ -19,9 +19,9 @@
 - **Config-Aware Architecture**: Type-safe configuration with multiple provider support
 - **Type Safety**: Full TypeScript support with schema validation
 - **Progress Tracking**: Real-time upload progress with comprehensive state management
-- **Lifecycle Callbacks**: Complete upload lifecycle with `onStart`, `onProgress`, `onSuccess`, and `onError`
-- **Error Handling**: Robust error handling with retry mechanisms
-- **Cancellation**: Cancel uploads with AbortController support
+- **Lifecycle Callbacks**: Complete upload lifecycle with `onStart`, `onProgress`, `onComplete`, and `onError`
+- **Error Handling**: Typed errors with stable codes, and per-part retries for large files
+- **Cancellation**: Cancel one file or the whole batch
 - **Multi-Provider**: AWS S3, Cloudflare R2, DigitalOcean Spaces, MinIO, Neon Object Storage, and more
 - **Security**: Private/public bucket support with presigned URLs
 - **Validation**: Built-in file type, size, and custom validation
@@ -58,18 +58,15 @@ export const { upload, storage, isConfigured } = createUploadConfig()
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
   }))
-  .defaults({
-    maxFileSize: '10MB',
-    acl: 'public-read',
-  })
+  .defaults({ acl: 'public-read' })
   .paths({ prefix: 'uploads' })
   .build();
 
 // Create router with your upload routes
 const router = upload.createRouter({
-  imageUpload: upload.image().maxFileSize('5MB'),
+  imageUpload: upload.image().maxSize('5MB'),
   documentUpload: upload.file({ maxSize: '10MB' }),
-  avatarUpload: upload.image().maxFileSize('2MB').middleware(async ({ metadata }) => ({
+  avatarUpload: upload.image().maxSize('2MB').middleware(async ({ metadata }) => ({
     ...metadata,
     userId: metadata.userId || 'anonymous',
   })),
@@ -98,7 +95,9 @@ import { useUpload } from 'pushduck/client';
 import type { AppRouter } from '@/lib/upload';
 
 export default function UploadPage() {
-  const { uploadFiles, files, isUploading, error, reset } = useUpload<AppRouter>('imageUpload');
+  const { uploadFiles, files, isUploading, errors, reset } = useUpload<AppRouter>('imageUpload', {
+    endpoint: '/api/upload', // where you mounted the route; defaults to /api/s3-upload
+  });
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
@@ -135,9 +134,9 @@ export default function UploadPage() {
             />
           </div>
           
-          {file.status === 'success' && file.url && (
+          {file.status === 'success' && file.presignedUrl && (
             <a 
-              href={file.url} 
+              href={file.presignedUrl} 
               target="_blank" 
               rel="noopener noreferrer"
               className="text-blue-600 hover:underline text-sm"
@@ -150,6 +149,10 @@ export default function UploadPage() {
             <p className="text-red-600 text-sm mt-1">Error: {file.error}</p>
           )}
         </div>
+      ))}
+
+      {errors.map((message) => (
+        <p key={message} className="text-red-600 text-sm">{message}</p>
       ))}
 
       <button 
@@ -170,7 +173,9 @@ Pushduck provides comprehensive callback support for handling the complete uploa
 
 ```typescript
 const { uploadFiles } = useUpload<AppRouter>('imageUpload', {
-  // Called when upload process begins (after validation passes)
+  endpoint: '/api/upload',
+
+  // Called once the server has accepted the request
   onStart: (files) => {
     console.log(`Starting upload of ${files.length} files`);
     setUploadStarted(true);
@@ -182,14 +187,14 @@ const { uploadFiles } = useUpload<AppRouter>('imageUpload', {
     setProgress(progress);
   },
   
-  // Called when all uploads complete successfully
-  onSuccess: (results) => {
+  // Called when the batch settles, with the files that uploaded
+  onComplete: (results) => {
     console.log('Upload complete!', results);
     setUploadStarted(false);
     // Update your UI with uploaded file URLs
   },
   
-  // Called when upload fails
+  // Called for each failed file, or once if the request is rejected
   onError: (error) => {
     console.error('Upload failed:', error.message);
     setUploadStarted(false);
@@ -202,9 +207,9 @@ const { uploadFiles } = useUpload<AppRouter>('imageUpload', {
 
 The callbacks follow a predictable sequence:
 
-- **Validation errors** (size limits, file types): Only `onError` is called
-- **Successful uploads**: `onStart` → `onProgress(0)` → `onProgress(n)` → `onSuccess`
-- **Upload errors** (network issues): `onStart` → `onProgress(0)` → `onError`
+- **Successful uploads**: `onStart` → `onProgress(0)` → `onProgress(n)` → `onComplete`
+- **Request errors** (rejected auth, server unreachable): Only `onError` is called, once
+- **File errors** (size limits, file types, failed transfers): `onStart` → `onProgress(0)` → `onError` for each failed file. `onComplete` still runs with the files that uploaded
 
 ### Using onStart for Better UX
 
@@ -212,7 +217,7 @@ The `onStart` callback is perfect for:
 
 ```typescript
 onStart: (files) => {
-  // Show loading state immediately
+  // Show loading state
   setIsUploading(true);
   
   // Display file list being uploaded
@@ -294,18 +299,15 @@ createUploadConfig().provider("neonStorage", {
 
 ### Advanced Configuration
 
-#### File Validation & Defaults
+#### File Validation
+
+Limits are set on each route:
 
 ```typescript
-.defaults({
-  maxFileSize: '10MB',
-  allowedFileTypes: ['image/*', 'application/pdf'],
-  acl: 'public-read',
-  metadata: {
-    uploadedBy: 'system',
-    environment: process.env.NODE_ENV,
-  },
-})
+upload.file()
+  .accept(['image/*', 'application/pdf'])
+  .maxSize('10MB')
+  .maxFiles(5);
 ```
 
 #### Path Configuration
@@ -330,20 +332,21 @@ empty segment, an absolute path) fails that file instead of being signed.
 
 #### Lifecycle Hooks
 
+Hooks run on the server and are set on each route:
+
 ```typescript
-.hooks({
-  onUploadStart: async ({ file, metadata }) => {
+upload.file()
+  .onStart(async ({ file }) => {
     console.log(`Starting upload: ${file.name}`);
-  },
-  onUploadComplete: async ({ file, metadata, url, key }) => {
-    console.log(`Upload complete: ${file.name} -> ${url}`);
-    // Save to database, send notifications, etc.
-  },
-  onUploadError: async ({ file, metadata, error }) => {
+  })
+  .onComplete(async ({ file, storagePath }) => {
+    console.log(`Upload complete: ${file.name} -> ${storagePath}`);
+    // Save storagePath to your database, send notifications, etc.
+  })
+  .onError(async ({ file, error }) => {
     console.error(`Upload failed: ${file.name}`, error);
     // Log error, send alerts, etc.
-  },
-})
+  });
 ```
 
 ## API Reference
@@ -352,33 +355,34 @@ empty segment, an absolute path) fails that file instead of being signed.
 
 ```typescript
 // Image validation
-s3.image().maxFileSize('5MB')
+upload.image().maxSize('5MB')
 
 // File validation
-s3.file({ maxSize: '10MB', allowedTypes: ['application/pdf'] })
+upload.file({ maxSize: '10MB', allowedTypes: ['application/pdf'] })
 
 // Custom validation
-s3.file().validate(async (file) => {
-  if (file.name.includes('virus')) {
-    throw new Error('Suspicious file detected');
-  }
-})
+upload.file().refine(
+  ({ file }) => file.name.length <= 100,
+  'Filename must be 100 characters or less'
+)
 
 // Middleware for metadata
-s3.image().middleware(async ({ file, metadata }) => ({
+upload.image().middleware(async ({ file, metadata }) => ({
   ...metadata,
   processedAt: new Date().toISOString(),
 }))
 
 // Route-specific paths
-s3.image()
+upload.image()
   .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
   .paths({ prefix: ({ metadata }) => `avatars/${metadata.userId}`, name: 'unique' })
 
 // Lifecycle hooks per route
-s3.image().onUploadComplete(async ({ file, url, metadata }) => {
-  await updateUserAvatar(metadata.userId, url);
-})
+upload.image()
+  .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
+  .onComplete(async ({ publicUrl, metadata }) => {
+    await updateUserAvatar(metadata.userId, publicUrl);
+  })
 ```
 
 ### Client Hooks
@@ -387,49 +391,73 @@ s3.image().onUploadComplete(async ({ file, url, metadata }) => {
 
 ```typescript
 const {
-  uploadFiles,     // (files: File[]) => Promise<void>
-  files,          // UploadFile[] - reactive file state
-  isUploading,    // boolean
-  error,          // Error | null
-  reset,          // () => void
-} = useUpload<AppRouter>('routeName', {
-  onSuccess: (results) => console.log('Success:', results),
-  onError: (error) => console.error('Error:', error),
+  uploadFiles,       // (files, metadata?) => Promise<S3UploadedFile[]>, never rejects
+  uploadFilesAsync,  // same, but rejects if the whole request fails
+  files,             // S3UploadedFile[] - reactive file state
+  isUploading,       // boolean
+  progress,          // number, 0-100 across all files
+  uploadSpeed,       // number, bytes per second
+  eta,               // number, seconds remaining
+  errors,            // string[] - request failures; a file's own is on file.error
+  cancel,            // (fileId: string) => void
+  cancelAll,         // () => void
+  reset,             // () => void
+} = useUpload<AppRouter>('imageUpload', {
+  endpoint: '/api/upload',
+  onComplete: (results) => console.log('Success:', results),
+  onError: (error) => console.error(error.code, error.message),
 });
 ```
 
 #### useUploadRoute Hook
 
+The same hook under its original name. Its options also accept `multipart`, for tuning large uploads:
+
 ```typescript
-const {
-  uploadFiles,
-  files,
-  isUploading,
-  progress,
-  cancel,
-  retry,
-} = useUploadRoute('routeName', {
-  onProgress: (progress) => console.log(`${progress.percentage}%`),
-  onComplete: (results) => console.log('Complete:', results),
+const { uploadFiles, progress } = useUploadRoute<AppRouter>('videoUpload', {
+  endpoint: '/api/upload',
+  multipart: { concurrency: 6 },
+  onProgress: (progress) => console.log(`${progress}%`),
 });
 ```
 
 ### Upload Client
 
-For more control, use the upload client directly:
+To set the endpoint once and access routes as properties, create an upload client:
 
 ```typescript
 import { createUploadClient } from 'pushduck/client';
 import type { AppRouter } from '@/lib/upload';
 
-const client = createUploadClient<AppRouter>({
+export const client = createUploadClient<AppRouter>({
   endpoint: '/api/upload',
 });
+```
 
-// Upload files
-await client.imageUpload.upload(files, {
-  onProgress: (progress) => console.log(`${progress.percentage}%`),
-  metadata: { userId: '123' },
+Each route is a hook, so call it inside a component:
+
+```typescript
+const { uploadFiles } = client.imageUpload({
+  onProgress: (progress) => console.log(`${progress}%`),
+});
+
+// The second argument is metadata for your server middleware
+await uploadFiles(files, { albumId: 'vacation-2025' });
+```
+
+To send auth headers, pass a `fetcher`:
+
+```typescript
+import { createUploadClient } from 'pushduck/client';
+import type { AppRouter } from '@/lib/upload';
+
+export const client = createUploadClient<AppRouter>({
+  endpoint: '/api/upload',
+  fetcher: (input, init) =>
+    fetch(input, {
+      ...init,
+      headers: { ...init?.headers, Authorization: `Bearer ${getAuthToken()}` },
+    }),
 });
 ```
 
@@ -439,8 +467,8 @@ await client.imageUpload.upload(files, {
 
 ```typescript
 function MultiUploadForm() {
-  const imageUpload = useUpload<AppRouter>('imageUpload');
-  const documentUpload = useUpload<AppRouter>('documentUpload');
+  const imageUpload = useUpload<AppRouter>('imageUpload', { endpoint: '/api/upload' });
+  const documentUpload = useUpload<AppRouter>('documentUpload', { endpoint: '/api/upload' });
 
   return (
     <div>
@@ -474,7 +502,9 @@ function MultiUploadForm() {
 
 ```typescript
 function CustomUploader() {
-  const { uploadFiles, files, isUploading } = useUpload<AppRouter>('imageUpload');
+  const { uploadFiles, files, isUploading } = useUpload<AppRouter>('imageUpload', {
+    endpoint: '/api/upload',
+  });
   const [dragActive, setDragActive] = useState(false);
 
   const handleDrop = (e: React.DragEvent) => {
@@ -497,7 +527,7 @@ function CustomUploader() {
       {isUploading ? (
         <p>Uploading...</p>
       ) : (
-        <p>Drag and drop files here, or click to select</p>
+        <p>Drag and drop files here</p>
       )}
     </div>
   );
@@ -536,7 +566,7 @@ NEON_STORAGE_BUCKET=your_bucket
 
 ## Migration Guide
 
-If you're upgrading from an older version, see our [Migration Guide](https://pushduck.org/docs/guides/migration) for step-by-step instructions.
+If you're upgrading from an older version, see our [Migration Guide](https://pushduck.org/docs/guides/migrate-to-enhanced-client) for step-by-step instructions.
 
 ## Contributing
 

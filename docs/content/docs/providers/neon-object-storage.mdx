@@ -121,9 +121,6 @@ export const { upload, storage } = createUploadConfig()
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
     region: process.env.AWS_REGION, // Optional: read from the endpoint when omitted
   })
-  .defaults({
-    maxFileSize: "10MB",
-  })
   .build();
 ```
 
@@ -140,7 +137,7 @@ export const { upload, storage } = createUploadConfig()
   **Path-style only.** Neon does not serve virtual-hosted URLs (`bucket.br-....neon.tech`). The provider always addresses `{endpoint}/{bucket}/{key}`, so there is no `forcePathStyle` option to set.
 </Callout>
 
-Your routes, client hooks and components need no Neon-specific changes. See [Quick Start](/docs/quick-start) for the rest of the setup.
+Set size limits on each route with `.maxSize()`. Your routes, client hooks and components need no Neon-specific changes. See [Quick Start](/docs/quick-start) for the rest of the setup.
 
 ## 4. Configure CORS
 
@@ -198,14 +195,14 @@ const result = await storage.validation.connection();
 
 ## Reading Uploaded Files
 
-Store the returned `key` in your database, then serve the file according to the bucket's access level.
+Store the upload's `storagePath` in your database, then serve the file according to the bucket's access level.
 
 ### Private buckets
 
 Generate a short-lived presigned URL on the server:
 
 ```typescript
-const url = await storage.download.presignedUrl(file.key, 3600); // 1 hour
+const url = await storage.download.presignedUrl(row.storagePath, 3600); // 1 hour
 ```
 
 The plain object URL returns `403` for a private bucket.
@@ -215,7 +212,7 @@ The plain object URL returns `403` for a private bucket.
 Objects in a `public_read` bucket are served at `{endpoint}/{bucket}/{key}` without a credential:
 
 ```typescript
-const url = storage.download.url(file.key);
+const url = storage.download.url(row.storagePath);
 // https://br-....storage.c-6.us-east-2.aws.neon.tech/public-assets/avatars/me.png
 ```
 
@@ -238,7 +235,7 @@ Because objects branch with your database, a key stored in a branch's Postgres t
 Neon supports multipart uploads, and pushduck uses them automatically above the multipart threshold. See [Large Files](/docs/guides/large-files) for the client options.
 
 <Callout type="warn">
-  Neon Object Storage currently caps objects at **5 GiB**, whether they are uploaded in one request or in parts. A larger multipart upload transfers every part and is then rejected at completion, so set `maxFileSize` at or below `5GB` on Neon routes.
+  Neon Object Storage currently caps objects at **5 GiB**, whether they are uploaded in one request or in parts. A larger multipart upload transfers every part and is then rejected at completion, so keep `.maxSize()` at or below `"5GB"` on Neon routes.
 </Callout>
 
 ## Storage API

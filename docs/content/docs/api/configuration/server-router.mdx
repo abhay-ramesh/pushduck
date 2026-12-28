@@ -48,63 +48,49 @@ A typical Next.js project with pushduck follows this structure:
 
 <Steps>
   <Step>
-    **Create your upload route**
+    **Configure your storage**
     
-    Start by creating the API route that will handle your uploads:
+    Start with the provider your uploads go to:
 
-    ```typescript title="app/api/upload/route.ts"
-    import { s3 } from '@/lib/upload'
+    ```typescript title="lib/upload.ts"
+    import { createUploadConfig } from 'pushduck/server'
 
-    const s3Router = s3.createRouter({
-      imageUpload: s3
-        .image()
-        .maxFileSize('4MB')
-        .maxFiles(10)
-        .middleware(async ({ req }) => {
-        // Add your authentication logic here
-        return { userId: "user_123" }
-      }),
-
-      documentUpload: s3
-        .file()
-        .maxFileSize('10MB')
-        .accept(['application/pdf'])
-        .maxFiles(1)
-    })
-
-    export const { POST, GET } = s3Router.handlers
+    export const { upload, storage } = createUploadConfig()
+      .provider("cloudflareR2", () => ({
+        accountId: process.env.R2_ACCOUNT_ID,
+        accessKeyId: process.env.R2_ACCESS_KEY_ID,
+        secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+        bucket: process.env.R2_BUCKET,
+      }))
+      .build()
     ```
 
   </Step>
 
   <Step>
-    **Export router types**
+    **Create your upload route**
     
-    Create a separate file to export your router types for client-side usage:
+    Define the routes, export the handlers, and export the router's type for the client:
 
-    ```typescript title="lib/upload.ts"
-    import { createUploadConfig } from 'pushduck/server'
+    ```typescript title="app/api/upload/route.ts"
+    import { upload } from '@/lib/upload'
 
-    // Configure upload with provider and settings
-    const { s3, storage } = createUploadConfig()
-      .provider("cloudflareR2",{
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
-        endpoint: process.env.AWS_ENDPOINT_URL!,
-        bucket: process.env.S3_BUCKET_NAME!,
-        accountId: process.env.R2_ACCOUNT_ID!,
-      })
-      .build()
+    const s3Router = upload.createRouter({
+      imageUpload: upload
+        .image()
+        .maxSize('4MB')
+        .middleware(async ({ req }) => {
+          // Add your authentication logic here
+          return { userId: "user_123" }
+        }),
 
-    // Define your router
-    const s3Router = s3.createRouter({
-      imageUpload: s3.image().maxFileSize('4MB').maxFiles(10),
-      documentUpload: s3.file().maxFileSize('10MB').accept(['application/pdf']).maxFiles(1)
+      documentUpload: upload
+        .file()
+        .maxSize('10MB')
+        .accept(['application/pdf'])
     })
 
-    // Export for use in API routes and client
-    export { s3, storage }
+    export const { GET, POST } = s3Router.handlers
     export type AppS3Router = typeof s3Router
     ```
 
@@ -117,7 +103,7 @@ A typical Next.js project with pushduck follows this structure:
 
     ```typescript title="lib/upload-client.ts"
     import { createUploadClient } from 'pushduck/client'
-    import type { AppS3Router } from './upload'
+    import type { AppS3Router } from '@/app/api/upload/route'
 
     export const upload = createUploadClient<AppS3Router>({
       endpoint: '/api/upload'
@@ -129,97 +115,95 @@ A typical Next.js project with pushduck follows this structure:
 
 ## Schema Builder Reference
 
-The `s3` schema builders provide a fluent API for defining your upload requirements:
+A route starts with one of two builders:
 
 <TypeTable
   type={{
-    image: {
-      description: "Image file validation and processing options",
-      type: "FileConfig",
+    "upload.image()": {
+      description: "Accepts image files only (image/*)",
+      type: "S3ImageSchema",
     },
-    video: {
-      description: "Video file validation and processing options",
-      type: "FileConfig",
-    },
-    pdf: {
-      description: "PDF file validation options",
-      type: "FileConfig",
-    },
-    any: {
-      description: "Accept any file type with size/count limits",
-      type: "FileConfig",
+    "upload.file()": {
+      description: "Accepts any file type, unless narrowed with .accept()",
+      type: "S3FileSchema",
     },
   }}
 />
 
-### FileConfig Options
+### File Rules
+
+Call these first, before `.middleware()`, `.paths()` or a lifecycle hook:
 
 <TypeTable
   type={{
-    maxSize: {
-      description: 'Maximum file size (e.g., "4MB", "1GB")',
-      type: "string",
-      default: '"1MB"',
+    ".maxSize()": {
+      description: 'Largest file allowed, as a string ("4MB", "1GB") or bytes. No limit by default',
+      type: "string | number",
     },
-    maxCount: {
-      description: "Maximum number of files that can be uploaded",
-      type: "number",
-      default: "1",
+    ".minSize()": {
+      description: "Smallest file allowed",
+      type: "string | number",
     },
-    mimeTypes: {
+    ".accept()": {
       description:
-        "Allowed MIME types. Auto-detected from file type if not specified",
-      type: "string[]",
+        'Allowed MIME types, wildcards ("image/*") and dot-prefixed extensions (".pdf"). With both types and extensions, a file must match one of each',
+      type: "string | readonly string[]",
     },
-    processing: {
-      description: "File processing options (resize, format conversion, etc.)",
-      type: "ProcessingConfig",
+    ".maxFiles()": {
+      description:
+        "Number of files the route is meant for. The server does not enforce it; see below",
+      type: "number",
     },
   }}
 />
+
+Size and type are checked when the upload is signed and again against the stored
+object, which is deleted if it breaks the rules.
+
+<Callout type="warn">
+  `.maxFiles()` is not enforced: a request for more files than this is still
+  signed. Limit the selection in your UI, and count uploads per user in
+  `.middleware()` when the limit matters.
+</Callout>
+
+pushduck does not process files. To resize or convert images, see
+[Image Uploads](/docs/guides/image-uploads#image-processing-integration).
 
 ## Advanced Configuration
 
 ### Multiple File Types
 
-You can define schemas that accept multiple file types:
+List every type a route takes in `.accept()`. When the types need different limits, use one route per type:
 
-<Tabs items={["Images & Documents", "Mixed Media", "Any Files"]} groupId="file-types">
+<Tabs items={["Images & Documents", "Mixed Media", "One Route, Many Types"]} groupId="file-types">
   <Tab value="Images & Documents">
     ```typescript
-    const s3Router = s3.createRouter({
-      mixedUpload: s3.object({
-        images: s3.image().maxFileSize('4MB').maxFiles(5),
-        pdfs: s3.file().maxFileSize('10MB').accept(['application/pdf']).maxFiles(2),
-        documents: s3.file().maxFileSize('5MB').accept(['application/vnd.openxmlformats-officedocument.wordprocessingml.document']).maxFiles(3)
-      })
+    const s3Router = upload.createRouter({
+      images: upload.image().maxSize('4MB'),
+      pdfs: upload.file().maxSize('10MB').accept(['application/pdf']),
+      documents: upload.file().maxSize('5MB').accept(['application/vnd.openxmlformats-officedocument.wordprocessingml.document']),
     })
     ```
   </Tab>
   
   <Tab value="Mixed Media">
     ```typescript
-    const s3Router = s3.createRouter({
-      mediaUpload: s3.object({
-        images: s3.image()
-          .maxFileSize('4MB')
-          .maxFiles(10)
-          .accept(['image/jpeg', 'image/png', 'image/webp']),
-        videos: s3.file()
-          .maxFileSize('100MB')
-          .maxFiles(2)
-          .accept(['video/mp4', 'video/quicktime', 'video/avi'])
-      })
+    const s3Router = upload.createRouter({
+      images: upload.image()
+        .maxSize('4MB')
+        .accept(['image/jpeg', 'image/png', 'image/webp']),
+      videos: upload.file()
+        .maxSize('100MB')
+        .accept(['video/mp4', 'video/quicktime', 'video/x-msvideo']),
     })
     ```
   </Tab>
   
-  <Tab value="Any Files">
+  <Tab value="One Route, Many Types">
     ```typescript
-    const s3Router = s3.createRouter({
-      genericUpload: s3.file()
-        .maxFileSize('50MB')
-        .maxFiles(20)
+    const s3Router = upload.createRouter({
+      genericUpload: upload.file()
+        .maxSize('50MB')
         .accept([
           'image/*', 'video/*', 'application/pdf',
           'application/msword', 'text/plain'
@@ -231,88 +215,59 @@ You can define schemas that accept multiple file types:
 
 ### Global Configuration
 
-Configure settings that apply to all upload endpoints:
-
-<TypeTable
-  type={{
-    maxTotalSize: {
-      description: "Maximum total size across all files in a single upload",
-      type: "string",
-      default: '"100MB"',
-    },
-    allowedOrigins: {
-      description: "CORS origins allowed to upload",
-      type: "string[]",
-      default: '["*"]',
-    },
-    uploadTimeout: {
-      description: "Maximum time allowed for upload completion",
-      type: "number",
-      default: "300000",
-    },
-    pathPrefix: {
-      description: "Legacy S3 key prefix (deprecated - use hierarchical paths instead)",
-      type: "string",
-    },
-  }}
-/>
-
-<Callout type="warn">
-  **Deprecated:** The `pathPrefix` option is deprecated. Use the new [**hierarchical path configuration**](/docs/api/configuration/path-configuration) for better organization and flexibility.
-</Callout>
+Settings shared by every route are set on `createUploadConfig()`. A route's `prefix` nests under the global one:
 
 ```typescript
-// ❌ Deprecated approach - use modern createUploadConfig() instead
-// This section is kept for reference only
-```
+import { createUploadConfig } from "pushduck/server";
 
-**For new projects, use the [hierarchical path system](/docs/api/configuration/path-configuration) instead:**
-
-```typescript
-// ✅ Modern approach with hierarchical paths
-const { s3 } = createUploadConfig()
-  .provider("cloudflareR2",{ /* config */ })
+const { upload } = createUploadConfig()
+  .provider("cloudflareR2", () => ({ /* config */ }))
   .paths({ prefix: "uploads" })
   .build();
 
-const s3Router = s3.createRouter({
-  images: s3.image().paths({ prefix: "images", name: "unique" }),
-  documents: s3.file().paths({ prefix: "documents", name: "unique" })
+const s3Router = upload.createRouter({
+  // uploads/images/photo-k3x9m2a7qp.jpg
+  images: upload.image().paths({ prefix: "images", name: "unique" }),
+  // uploads/documents/report-k3x9m2a7qp.pdf
+  documents: upload.file().paths({ prefix: "documents", name: "unique" })
 });
 ```
 
+See [Upload Configuration](/docs/api/configuration/upload-config) for the other settings and [Path Configuration](/docs/api/configuration/path-configuration) for keys. Allowed origins are a [CORS rule on the bucket](/docs/guides/security/cors-and-acl), not a router setting.
+
 ### Multiple Providers
 
-Support different storage providers for different upload types:
+A config has one provider. For two providers, build two configs, each with its own router and API route:
 
-```typescript
-// ✅ Modern approach with multiple provider configurations
+```typescript title="lib/upload.ts"
 import { createUploadConfig } from "pushduck/server";
 
-const primaryConfig = createUploadConfig()
-  .provider("cloudflareR2",{
-    // Primary R2 config for production files
-    accessKeyId: process.env.R2_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
-    accountId: process.env.R2_ACCOUNT_ID!,
-    bucket: process.env.R2_BUCKET!,
-  })
+export const media = createUploadConfig()
+  .provider("cloudflareR2", () => ({
+    accountId: process.env.R2_ACCOUNT_ID,
+    accessKeyId: process.env.R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+    bucket: process.env.R2_BUCKET,
+  }))
   .build();
 
-const backupConfig = createUploadConfig()
-  .provider("aws",{
-    // AWS S3 config for backups
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: process.env.AWS_REGION!,
-    bucket: process.env.AWS_BACKUP_BUCKET!,
-  })
+export const archive = createUploadConfig()
+  .provider("aws", () => ({
+    region: process.env.AWS_REGION,
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    bucket: process.env.AWS_ARCHIVE_BUCKET,
+  }))
   .build();
 
-// Use primary config for main uploads
-const s3Router = primaryConfig.s3.createRouter({
-  productImages: primaryConfig.s3.image().maxFileSize("4MB").maxFiles(10),
-  // Backup handling would be done in lifecycle hooks
+// app/api/upload/media/route.ts exports mediaRouter.handlers
+export const mediaRouter = media.upload.createRouter({
+  productImages: media.upload.image().maxSize("4MB"),
+});
+
+// app/api/upload/archive/route.ts exports archiveRouter.handlers
+export const archiveRouter = archive.upload.createRouter({
+  contracts: archive.upload.file().maxSize("25MB").accept(["application/pdf"]),
 });
 ```
 
@@ -323,15 +278,14 @@ Add authentication, logging, and custom validation:
 ### Authentication Middleware
 
 ```typescript
-const s3Router = s3.createRouter({
-  privateUploads: s3.image()
-    .maxFileSize("4MB")
-    .maxFiles(5)
+const s3Router = upload.createRouter({
+  privateUploads: upload.image()
+    .maxSize("4MB")
     .middleware(async ({ req, metadata }) => {
       const session = await getServerSession(req);
 
       if (!session?.user?.id) {
-        throw new Error("Unauthorized");
+        throw new UploadError("UNAUTHORIZED", "Unauthorized");
       }
 
       return {
@@ -341,23 +295,21 @@ const s3Router = s3.createRouter({
       };
     }),
 
-  publicUploads: s3.image()
-    .maxFileSize("1MB")
-    .maxFiles(1), // No middleware = publicly accessible
+  publicUploads: upload.image()
+    .maxSize("1MB"), // No middleware = publicly accessible
 });
 ```
 
 ### File Validation Middleware
 
-```typescript
-import { z } from "zod";
+Middleware receives the file's `name`, `size` and `type`, not its contents:
 
-const s3Router = s3.createRouter({
-  profilePicture: s3.image()
-    .maxFileSize("2MB")
-    .maxFiles(1)
+```typescript
+const s3Router = upload.createRouter({
+  profilePicture: upload.image()
+    .maxSize("2MB")
     .middleware(async ({ req, file, metadata }) => {
-      // Custom file validation
+      // Custom validation on the file's name
       if (file.name.includes("temp") || file.name.includes("test")) {
         throw new Error("Temporary files not allowed");
       }
@@ -371,10 +323,9 @@ const s3Router = s3.createRouter({
 ### Metadata Enhancement
 
 ```typescript
-const s3Router = s3.createRouter({
-  documentUpload: s3.file()
-    .maxFileSize("10MB")
-    .maxFiles(1)
+const s3Router = upload.createRouter({
+  documentUpload: upload.file()
+    .maxSize("10MB")
     .accept(["application/pdf"])
     .middleware(async ({ req, metadata }) => {
       const enrichedMetadata = {
@@ -395,43 +346,44 @@ Handle upload events for processing, notifications, and cleanup:
 
 <TypeTable
   type={{
-    onUploadStart: {
-      description: "Called when upload begins",
-      type: "(context) => void | Promise<void>",
+    onStart: {
+      description:
+        "Called when a file has passed middleware and validation, before its URL is signed",
+      type: "({ file, metadata }) => void | Promise<void>",
     },
-    onUploadProgress: {
-      description: "Called during upload progress",
-      type: "(context, progress) => void | Promise<void>",
+    onComplete: {
+      description: "Called when the file is stored and verified",
+      type: "({ file, storagePath, publicUrl, presignedUrl, uploadId, metadata }) => void | Promise<void>",
     },
-    onUploadComplete: {
-      description: "Called when upload succeeds",
-      type: "(context, result) => void | Promise<void>",
-    },
-    onUploadError: {
-      description: "Called when upload fails",
-      type: "(context, error) => void | Promise<void>",
+    onError: {
+      description:
+        "Called when signing or completing an upload fails on the server",
+      type: "({ file, metadata, error }) => void | Promise<void>",
     },
   }}
 />
 
+`file` has `name`, `size` and `type`. The file goes from the browser to storage
+directly, so progress and failed transfers are only visible on the client: use
+the hook's `progress`, `files` and `errors` there.
+
 ```typescript
-const s3Router = s3.createRouter({
-  imageUpload: s3.image()
-    .maxFileSize("4MB")
-    .maxFiles(10)
-    .onUploadComplete(async ({ file, url, metadata }) => {
-      // Process uploaded image - use permanent URL for processing
-      await generateThumbnail(url);
+const s3Router = upload.createRouter({
+  imageUpload: upload.image()
+    .maxSize("4MB")
+    .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
+    .onComplete(async ({ storagePath, publicUrl, metadata }) => {
+      await generateThumbnail(storagePath);
       await updateDatabase({
-        key: file.key,
-        publicUrl: url,
+        key: storagePath,
+        publicUrl,
         userId: metadata.userId
       });
     })
-    .onUploadError(async ({ error, metadata }) => {
+    .onError(async ({ error, file }) => {
       // Log errors and notify admins
       console.error("Upload failed:", error);
-      await notifyAdmins(`Upload failed for user ${metadata.userId}`);
+      await notifyAdmins(`Upload of ${file.name} failed: ${error.message}`);
     }),
 });
 ```
@@ -442,23 +394,28 @@ const s3Router = s3.createRouter({
 
 Export your router type for end-to-end type safety:
 
-```typescript title="lib/upload.ts"
-import { createUploadConfig } from "pushduck/server";
+```typescript title="app/api/upload/route.ts"
+import { upload } from "@/lib/upload";
 
-const { s3 } = createUploadConfig()
-  .provider("cloudflareR2",{ /* your config */ })
-  .build();
-
-const s3Router = s3.createRouter({
-  // ... your configuration
+const s3Router = upload.createRouter({
+  imageUpload: upload.image().maxSize("4MB"),
+  documentUpload: upload.file().maxSize("10MB"),
 });
 
-export { s3 };
+export const { GET, POST } = s3Router.handlers;
 export type AppS3Router = typeof s3Router;
+```
 
-// Extract individual endpoint types
-export type ImageUploadType = AppS3Router["imageUpload"];
-export type DocumentUploadType = AppS3Router["documentUpload"];
+Type helpers read route names and metadata from it:
+
+```typescript
+import type { GetRoute, InferRouteMetadata, RouteNames } from "pushduck/server";
+
+// "imageUpload" | "documentUpload"
+type UploadRouteName = RouteNames<AppS3Router>;
+
+// What the route's middleware returns
+type ImageMetadata = InferRouteMetadata<GetRoute<AppS3Router, "imageUpload">>;
 ```
 
 ### Custom Context Types
@@ -472,17 +429,16 @@ interface CustomContext {
   organizationId?: string;
 }
 
-const s3Router = s3.createRouter({
-  upload: s3.image()
-    .maxFileSize('4MB')
-    .maxFiles(5)
+const s3Router = upload.createRouter({
+  imageUpload: upload.image()
+    .maxSize('4MB')
     .middleware(async ({ req }): Promise<CustomContext> => {
-    // Your auth logic here
-    return {
-      userId: "user_123",
-      userRole: "user",
-    };
-  }),
+      // Your auth logic here
+      return {
+        userId: "user_123",
+        userRole: "user",
+      };
+    }),
 });
 ```
 
@@ -491,18 +447,18 @@ const s3Router = s3.createRouter({
 ### E-commerce Product Images
 
 ```typescript
-const ecommerceRouter = s3.createRouter({
-  productImages: s3.image()
-    .maxFileSize('5MB')
-    .maxFiles(8)
+const ecommerceRouter = upload.createRouter({
+  productImages: upload.image()
+    .maxSize('5MB')
     .accept(['image/webp', 'image/jpeg'])
     .middleware(async ({ req }) => {
       const vendorId = await getVendorId(req);
       return { vendorId, category: "products" };
     })
-    .onUploadComplete(async ({ files, metadata }) => {
-      // Update product catalog
-      await updateProductImages(metadata.vendorId, files);
+    .paths({ prefix: ({ metadata }) => `vendors/${metadata.vendorId}`, name: 'unique' })
+    .onComplete(async ({ storagePath, metadata }) => {
+      // Update product catalog. Runs once per file
+      await addProductImage(metadata.vendorId, storagePath);
     }),
 });
 ```
@@ -510,48 +466,44 @@ const ecommerceRouter = s3.createRouter({
 ### Document Management System
 
 ```typescript
-const docsRouter = s3.createRouter({
-  contracts: s3.file()
-    .maxFileSize('25MB')
+const docsRouter = upload.createRouter({
+  contracts: upload.file()
+    .maxSize('25MB')
     .accept(['application/pdf'])
-    .maxFiles(1)
     .middleware(async ({ req }) => {
-    const { userId, companyId } = await validateContractUpload(req);
-    return { userId, companyId, confidential: true };
-  }),
+      const { userId, companyId } = await validateContractUpload(req);
+      return { userId, companyId, confidential: true };
+    }),
 
-  proposals: s3.object({
-    pdfs: s3.file().maxFileSize('50MB').accept(['application/pdf']).maxFiles(3),
-    documents: s3.file().maxFileSize('25MB').accept(['application/vnd.openxmlformats-officedocument.wordprocessingml.document']).maxFiles(5),
-  }).middleware(async ({ req }) => {
-    const { userId, projectId } = await validateProposalUpload(req);
-    return { userId, projectId };
-  }),
+  proposals: upload.file()
+    .maxSize('50MB')
+    .accept([
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ])
+    .middleware(async ({ req }) => {
+      const { userId, projectId } = await validateProposalUpload(req);
+      return { userId, projectId };
+    }),
 });
 ```
 
 ### Social Media Platform
 
 ```typescript
-export const socialRouter = createUploadRouter({
-  profilePicture: uploadSchema({
-    image: {
-      maxSize: "2MB",
-      maxCount: 1,
-      processing: {
-        resize: { width: 400, height: 400 },
-        format: "webp",
-      },
-    },
-  }),
+const socialRouter = upload.createRouter({
+  profilePicture: upload.image()
+    .maxSize('2MB')
+    .middleware(async ({ req }) => ({ userId: await authenticateUser(req) })),
 
-  postMedia: uploadSchema({
-    image: { maxSize: "8MB", maxCount: 4 },
-    video: { maxSize: "100MB", maxCount: 1 },
-  }).middleware(async ({ req }) => {
-    const userId = await authenticateUser(req);
-    return { userId, postType: "media" };
-  }),
+  postImages: upload.image()
+    .maxSize('8MB')
+    .middleware(async ({ req }) => ({ userId: await authenticateUser(req) })),
+
+  postVideo: upload.file()
+    .maxSize('100MB')
+    .accept(['video/*'])
+    .middleware(async ({ req }) => ({ userId: await authenticateUser(req) })),
 });
 ```
 
@@ -564,49 +516,51 @@ export const socialRouter = createUploadRouter({
 
 ### Content Type Validation
 
+`.accept()` checks the MIME type the browser declares. To check the contents, read the stored file in `onComplete` and delete it if it is not what it claims to be:
+
 ```typescript
-export const router = createUploadRouter({
-  secureUpload: uploadSchema({
-    image: {
-      maxSize: "4MB",
-      maxCount: 5,
-      mimeTypes: ["image/jpeg", "image/png", "image/webp"], // Explicit whitelist
-    },
-  }).middleware(async ({ req, files }) => {
-    // Additional security checks
-    for (const file of files) {
-      // Validate file headers match content type
-      const isValidImage = await validateImageFile(file);
-      if (!isValidImage) {
+import { storage, upload } from "@/lib/upload";
+
+const s3Router = upload.createRouter({
+  secureUpload: upload.image()
+    .maxSize("4MB")
+    .accept(["image/jpeg", "image/png", "image/webp"]) // Explicit allowlist
+    .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
+    .onComplete(async ({ storagePath }) => {
+      if (!storagePath) return;
+
+      const bytes = await storage.download.bytes(storagePath);
+      if (!(await isValidImage(bytes))) {
+        await storage.delete.file(storagePath);
         throw new Error("Invalid image file");
       }
-    }
-
-    return { userId: await getUserId(req) };
-  }),
+    }),
 });
 ```
 
 ### Rate Limiting
 
 ```typescript
+import { UploadError } from "pushduck/server";
 import { ratelimit } from "@/lib/ratelimit";
 
-export const router = createUploadRouter({
-  upload: uploadSchema({
-    any: { maxSize: "10MB", maxCount: 3 },
-  }).middleware(async ({ req }) => {
-    const ip = req.headers.get("x-forwarded-for") || "unknown";
+const s3Router = upload.createRouter({
+  fileUpload: upload.file()
+    .maxSize("10MB")
+    .middleware(async ({ req }) => {
+      const ip = req.headers.get("x-forwarded-for") || "unknown";
 
-    const { success } = await ratelimit.limit(ip);
-    if (!success) {
-      throw new Error("Rate limit exceeded");
-    }
+      const { success } = await ratelimit.limit(ip);
+      if (!success) {
+        throw new UploadError("RATE_LIMITED"); // 429
+      }
 
-    return { ip };
-  }),
+      return { ip };
+    }),
 });
 ```
+
+Middleware runs for every file, and again when an upload completes. See [Rate limiting](/docs/recipes/rate-limiting) for quotas.
 
 ---
 

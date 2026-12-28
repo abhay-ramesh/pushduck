@@ -119,48 +119,37 @@ aws s3 ls s3://your-bucket --endpoint-url https://your-endpoint.com
 **Comprehensive CORS Guide**: For detailed CORS configuration, testing, and troubleshooting, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).
 </Callout>
 
-Run these commands to check and fix CORS with the credentials in `.env.local`:
+Many S3-compatible services require CORS configuration for web uploads. Save
+these rules as `cors.json`:
+
+```json title="cors.json"
+{
+  "CORSRules": [
+    {
+      "AllowedHeaders": ["*"],
+      "AllowedMethods": ["GET", "PUT"],
+      "AllowedOrigins": [
+        "http://localhost:3000",
+        "https://yourdomain.com"
+      ],
+      "ExposeHeaders": ["ETag"],
+      "MaxAgeSeconds": 3600
+    }
+  ]
+}
+```
+
+Then apply them with the AWS CLI:
 
 ```bash
-npx @pushduck/cli@latest cors check --origin http://localhost:3000 https://yourdomain.com
-npx @pushduck/cli@latest cors apply --origin http://localhost:3000 https://yourdomain.com
+aws s3api put-bucket-cors \
+  --bucket your-bucket \
+  --cors-configuration file://cors.json \
+  --endpoint-url https://your-endpoint.com
 ```
 
-`cors apply` uses `PutBucketCors`. If your service doesn't implement it, the command shows the service's error. In that case, use the service's own CORS settings.
-
-To set the rules by hand instead, use the steps below.
-
-Many S3-compatible services require CORS configuration for web uploads:
-
-### Standard CORS Configuration
-
-<Tabs items={['Generic JSON', 'MinIO/SeaweedFS' ]}>
-<Tab value="MinIO/SeaweedFS">
-```bash
-# Using MinIO client (mc)
-mc cors set your-bucket --rule "effect=Allow&origin=*&methods=GET,PUT,POST,DELETE&headers=*"
-
-# For production, restrict origins:
-mc cors set your-bucket --rule "effect=Allow&origin=https://yourdomain.com&methods=GET,PUT,POST,DELETE&headers=*"
-```
-</Tab>
-<Tab value="Generic JSON">
-```json
-[
-  {
-    "AllowedHeaders": ["*"],
-    "AllowedMethods": ["GET", "PUT", "POST", "DELETE", "HEAD"],
-    "AllowedOrigins": [
-      "http://localhost:3000",
-      "https://yourdomain.com"
-    ],
-    "ExposeHeaders": ["ETag", "Content-Length"],
-    "MaxAgeSeconds": 3600
-  }
-]
-```
-</Tab>
-</Tabs>
+If your service doesn't implement `PutBucketCors`, use its own CORS settings.
+MinIO sets CORS for the whole server, see the [MinIO guide](/docs/providers/minio).
 
 </Step>
 
@@ -264,7 +253,7 @@ Configure pushduck to use your S3-compatible service:
 // lib/upload.ts
 import { createUploadConfig } from "pushduck/server";
 
-export const { s3, config } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("s3Compatible", {
     endpoint: process.env.S3_ENDPOINT!,
     bucket: process.env.S3_BUCKET_NAME!,
@@ -277,19 +266,20 @@ export const { s3, config } = createUploadConfig()
     customDomain: process.env.S3_CUSTOM_DOMAIN,
   })
   .defaults({
-    maxFileSize: "50MB",
-    acl: "public-read", // Adjust based on your needs
+    acl: "public-read", // Default is "private". Your service must support ACLs
   })
   .build();
-
-export { s3 };
 ```
+
+Set size and type limits on each route, for example
+`upload.image().maxSize("10MB")`. See [Quick Start](/docs/quick-start) for the
+rest of the setup.
 
 ### Advanced Configuration
 
 ```typescript
 // For services with specific requirements
-export const { s3, config } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("s3Compatible", {
     endpoint: process.env.S3_ENDPOINT!,
     bucket: process.env.S3_BUCKET_NAME!,
@@ -300,12 +290,6 @@ export const { s3, config } = createUploadConfig()
   })
   // Routes choose their own folder and `name: "unique"` with `.paths()`
   .paths({ prefix: "uploads" })
-  .security({
-    allowedOrigins: [
-      process.env.FRONTEND_URL!,
-      "http://localhost:3000",
-    ],
-  })
   .build();
 ```
 
@@ -317,39 +301,24 @@ export const { s3, config } = createUploadConfig()
 
 Verify everything works correctly:
 
-```bash
-# Test with pushduck CLI
-npx @pushduck/cli@latest test --provider s3-compatible
+List the bucket from your server. If this works, the endpoint, signing and
+bucket access are all correct:
 
-# Or test manually in your app
-npm run dev
-```
+```typescript title="app/api/test-storage/route.ts"
+import { storage } from '@/lib/upload';
 
-### Manual Testing
-
-```typescript
-// Create a simple test route
-// pages/api/test-upload.ts or app/api/test-upload/route.ts
-
-import { s3 } from '@/lib/upload';
-
-export async function POST() {
+export async function GET() {
   try {
-    // Test creating an upload route
-    const imageUpload = s3.image().maxFileSize("5MB");
-    
-    return Response.json({ 
-      success: true, 
-      message: "S3-compatible storage configured correctly" 
-    });
+    const files = await storage.list.files({ maxFiles: 1 });
+    return Response.json({ success: true, found: files.length });
   } catch (error) {
-    return Response.json({ 
-      success: false, 
-      error: error.message 
-    }, { status: 500 });
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    return Response.json({ success: false, error: message }, { status: 500 });
   }
 }
 ```
+
+Then upload a file from your app to confirm CORS, and remove the test route.
 
 </Step>
 
@@ -369,7 +338,7 @@ Your S3-compatible storage is now configured! You can now:
 ### SeaweedFS
 
 ```typescript
-export const { s3, config } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("s3Compatible", {
     endpoint: "https://seaweedfs.yourdomain.com:8333",
     bucket: "uploads",
@@ -384,7 +353,7 @@ export const { s3, config } = createUploadConfig()
 ### Garage
 
 ```typescript
-export const { s3, config } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("s3Compatible", {
     endpoint: "https://garage.yourdomain.com",
     bucket: "my-app-files",
@@ -399,7 +368,7 @@ export const { s3, config } = createUploadConfig()
 ### Wasabi (Alternative to dedicated provider)
 
 ```typescript
-export const { s3, config } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("s3Compatible", {
     endpoint: "https://s3.wasabisys.com",
     bucket: "my-wasabi-bucket",
@@ -414,7 +383,7 @@ export const { s3, config } = createUploadConfig()
 ### Backblaze B2 (S3-Compatible API)
 
 ```typescript
-export const { s3, config } = createUploadConfig()
+export const { upload, storage } = createUploadConfig()
   .provider("s3Compatible", {
     endpoint: "https://s3.us-west-000.backblazeb2.com",
     bucket: "my-b2-bucket",
@@ -430,23 +399,19 @@ export const { s3, config } = createUploadConfig()
 
 ### Access Control
 
+Authenticate in the route and give each user their own folder:
+
 ```typescript
-// Implement user-based access control
-.middleware(async ({ req, file }) => {
-  const user = await authenticate(req);
-  
-  // Create user-specific paths
-  const userPath = `users/${user.id}`;
-  
-  return {
-    userId: user.id,
-    keyPrefix: userPath,
-    metadata: {
-      uploadedBy: user.id,
-      uploadedAt: new Date().toISOString(),
-    }
-  };
-})
+const router = upload.createRouter({
+  documentUpload: upload
+    .file()
+    .maxSize("10MB")
+    .middleware(async ({ req }) => {
+      const user = await authenticate(req);
+      return { userId: user.id };
+    })
+    .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
+});
 ```
 
 ### Bucket Policies
@@ -497,29 +462,31 @@ validateConfig();
 
 ### Health Monitoring
 
+Use a route's lifecycle hooks. Throwing in `.onStart()` stops the upload before
+a URL is issued:
+
 ```typescript
-// Monitor storage service health
-.hooks({
-  onUploadStart: async ({ file }) => {
-    // Check service availability
-    const isHealthy = await checkStorageHealth();
-    if (!isHealthy) {
-      throw new Error("Storage service unavailable");
-    }
-  },
-  onUploadComplete: async ({ file, metadata }) => {
-    // Track successful uploads
-    await analytics.track("upload_completed", {
-      provider: "s3-compatible",
-      service: process.env.S3_ENDPOINT,
-      fileSize: file.size,
-      duration: metadata.uploadTime,
-    });
-  }
-})
+const router = upload.createRouter({
+  fileUpload: upload
+    .file()
+    .maxSize("50MB")
+    .onStart(async () => {
+      if (!(await checkStorageHealth())) {
+        throw new Error("Storage service unavailable");
+      }
+    })
+    .onComplete(async ({ file, storagePath }) => {
+      await analytics.track("upload_completed", {
+        provider: "s3-compatible",
+        path: storagePath,
+        fileSize: file.size,
+      });
+    }),
+});
 
 async function checkStorageHealth(): Promise<boolean> {
   try {
+    // The health path depends on your service
     const response = await fetch(`${process.env.S3_ENDPOINT}/health`);
     return response.ok;
   } catch {
@@ -528,57 +495,24 @@ async function checkStorageHealth(): Promise<boolean> {
 }
 ```
 
-### Usage Analytics
+### Storage Usage
+
+Add up object sizes with the Storage API:
 
 ```typescript
-// Track storage usage patterns
-const getStorageMetrics = async () => {
-  try {
-    // Use your service's API to get metrics
-    const metrics = await fetch(`${process.env.S3_ENDPOINT}/metrics`, {
-      headers: {
-        'Authorization': `Bearer ${process.env.S3_ACCESS_KEY_ID}`,
-      }
-    });
-    
-    return await metrics.json();
-  } catch (error) {
-    console.error("Failed to fetch storage metrics:", error);
-    return null;
-  }
-};
+let bytes = 0;
+
+for await (const files of storage.list.paginatedGenerator({ prefix: "uploads/" })) {
+  for (const file of files) bytes += file.size;
+}
 ```
 
-## Performance Optimization
+## Large Files
 
-### Connection Pooling
-
-```typescript
-// Optimize for high throughput
-export const { s3, config } = createUploadConfig()
-  .provider("s3Compatible", {
-    // ... config
-    maxRetries: 3,
-    retryDelayOptions: {
-      base: 300,
-      customBackoff: (retryCount) => Math.pow(2, retryCount) * 100,
-    },
-    timeout: 60000,
-  })
-  .build();
-```
-
-### Parallel Uploads
-
-```typescript
-// Enable multipart uploads for large files
-.defaults({
-  maxFileSize: "100MB",
-  // Configure multipart threshold
-  multipartUploadThreshold: "25MB",
-  multipartUploadSize: "5MB",
-})
-```
+Files above 100 MiB upload in parallel parts, and each part is retried on its
+own. Your service must support multipart uploads and its CORS rules must expose
+`ETag`. To change the threshold or the number of parallel parts, see
+[Large Files](/docs/guides/large-files#tuning).
 
 ## 🆘 Common Issues
 
@@ -586,7 +520,7 @@ export const { s3, config } = createUploadConfig()
 
 **Certificate errors?** → Add SSL certificate or use `NODE_TLS_REJECT_UNAUTHORIZED=0` for development  
 **Connection refused?** → Verify endpoint URL and port are correct  
-**Timeout errors?** → Increase timeout settings or check network connectivity
+**Timeout errors?** → Check network connectivity and any proxy in front of the service
 
 ### Authentication Issues
 
@@ -597,7 +531,7 @@ export const { s3, config } = createUploadConfig()
 ### Upload Issues
 
 **CORS errors?** → Configure CORS policy on your storage service. For detailed CORS configuration, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).  
-**File size errors?** → Check service limits and adjust `maxFileSize`  
+**File size errors?** → Check service limits and the route's `.maxSize()`  
 **Path errors?** → Enable `forcePathStyle: true` for most self-hosted services
 
 ### Debugging Commands

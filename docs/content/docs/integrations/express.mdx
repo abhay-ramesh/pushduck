@@ -54,20 +54,19 @@ Express uses the traditional Node.js `req`/`res` API pattern. Pushduck provides 
     ```typescript title="lib/upload.ts"
     import { createUploadConfig } from 'pushduck/server';
 
-    const { s3, createS3Router } = createUploadConfig()
+    const { upload } = createUploadConfig()
       .provider("cloudflareR2",{
         accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-        region: 'auto',
         endpoint: process.env.AWS_ENDPOINT_URL!,
         bucket: process.env.S3_BUCKET_NAME!,
         accountId: process.env.R2_ACCOUNT_ID!,
       })
       .build();
 
-    export const uploadRouter = createS3Router({
-      imageUpload: s3.image().maxFileSize("5MB"),
-      documentUpload: s3.file().maxFileSize("10MB")
+    export const uploadRouter = upload.createRouter({
+      imageUpload: upload.image().maxSize("5MB"),
+      documentUpload: upload.file().maxSize("10MB")
     });
 
     export type AppUploadRouter = typeof uploadRouter;
@@ -83,6 +82,9 @@ Express uses the traditional Node.js `req`/`res` API pattern. Pushduck provides 
     import { toExpressHandler } from 'pushduck/adapters';
 
     const app = express();
+
+    // The adapter reads the parsed JSON body
+    app.use(express.json());
 
     // `app.use` rather than `app.all('/api/upload/*')`: the wildcard form
     // throws at startup on Express 5, whose path-to-regexp requires a *named*
@@ -155,27 +157,30 @@ const authenticateToken = (req: express.Request, res: express.Response, next: ex
   });
 };
 
-// Public upload route (no auth)
-app.use('/api/upload/public', toExpressHandler(uploadRouter.handlers));
-
-// Private upload route (with auth)
-app.use('/api/upload/private', authenticateToken, toExpressHandler(uploadRouter.handlers));
+// Every upload route now needs a valid token
+app.use('/api/upload', authenticateToken, toExpressHandler(uploadRouter.handlers));
 
 app.listen(3000);
 ```
 
+This protects the whole router. Mounting the same router twice, once without
+the check, would leave every route open: the route name is in the query string,
+not the path. To mix public and private routes, authenticate in each private
+route's `.middleware()` as shown below. It receives a Web `Request`, so
+`req.user` set by Express middleware is not available there; read the header
+or cookie again.
+
 ## Advanced Configuration
 
-### Upload Configuration with Express Context
+### Per-Route Authentication
 
 ```typescript title="lib/upload.ts"
-import { createUploadConfig } from 'pushduck/server';
+import { createUploadConfig, UploadError } from 'pushduck/server';
 
-const { s3, createS3Router } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("cloudflareR2",{
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    region: 'auto',
     endpoint: process.env.AWS_ENDPOINT_URL!,
     bucket: process.env.S3_BUCKET_NAME!,
     accountId: process.env.R2_ACCOUNT_ID!,
@@ -183,18 +188,18 @@ const { s3, createS3Router } = createUploadConfig()
   .paths({ prefix: 'uploads' })
   .build();
 
-export const uploadRouter = createS3Router({
+export const uploadRouter = upload.createRouter({
   // Profile pictures with authentication
-  profilePicture: s3
+  profilePicture: upload
     .image()
-    .maxFileSize("2MB")
+    .maxSize("2MB")
     .maxFiles(1)
     .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ req }) => {
       // Extract user from JWT token in Authorization header
       const authHeader = req.headers.get('authorization');
       if (!authHeader?.startsWith('Bearer ')) {
-        throw new Error('Authentication required');
+        throw new UploadError('UNAUTHORIZED', 'Authentication required');
       }
 
       const token = authHeader.substring(7);
@@ -209,9 +214,9 @@ export const uploadRouter = createS3Router({
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Document uploads for authenticated users
-  documents: s3
+  documents: upload
     .file()
-    .maxFileSize("10MB")
+    .maxSize("10MB")
     .maxFiles(5)
     .accept([
       "application/pdf",
@@ -222,7 +227,7 @@ export const uploadRouter = createS3Router({
     .middleware(async ({ req }) => {
       const authHeader = req.headers.get('authorization');
       if (!authHeader?.startsWith('Bearer ')) {
-        throw new Error('Authentication required');
+        throw new UploadError('UNAUTHORIZED', 'Authentication required');
       }
 
       const token = authHeader.substring(7);
@@ -236,9 +241,9 @@ export const uploadRouter = createS3Router({
     .paths({ prefix: ({ metadata }) => `users/${metadata.userId}`, name: "unique" }),
 
   // Public uploads (no authentication)
-  publicImages: s3
+  publicImages: upload
     .image()
-    .maxFileSize("1MB")
+    .maxSize("1MB")
     .maxFiles(1)
     .accept(["image/jpeg", "image/png"])
     // No middleware = public access
@@ -312,7 +317,7 @@ app.get('/api', (req, res) => {
     version: '1.0.0',
     endpoints: {
       health: '/health',
-      upload: '/api/upload/*'
+      upload: '/api/upload'
     },
     uploadTypes: [
       'profilePicture - Single profile picture (2MB max)',
@@ -326,7 +331,7 @@ app.get('/api', (req, res) => {
 app.use('/api/upload', uploadLimiter, toExpressHandler(uploadRouter.handlers));
 
 // 404 handler
-app.use('*', (req, res) => {
+app.use((req, res) => {
   res.status(404).json({
     error: 'Not Found',
     message: `Route ${req.originalUrl} not found`,
@@ -389,14 +394,13 @@ import { authenticateToken } from '../middleware/auth';
 
 const router = Router();
 
-// Public uploads
-router.use('/public', toExpressHandler(uploadRouter.handlers));
-
-// Private uploads (requires authentication)
-router.use('/private', authenticateToken, toExpressHandler(uploadRouter.handlers));
+router.use('/', authenticateToken, toExpressHandler(uploadRouter.handlers));
 
 export default router;
 ```
+
+Mount it in `server.ts`, after `express.json()`, with
+`app.use('/api/upload', uploadsRouter)`.
 
 ```typescript title="middleware/auth.ts"
 import { Request, Response, NextFunction } from 'express';

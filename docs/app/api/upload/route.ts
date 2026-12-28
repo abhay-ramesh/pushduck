@@ -1,12 +1,12 @@
 import { getPostHogClient } from "@/lib/posthog-server";
-import { s3 } from "@/lib/upload";
+import { upload } from "@/lib/upload";
 
 // Define upload routes with proper validation and lifecycle hooks
-const uploadRouter = s3.createRouter({
+const uploadRouter = upload.createRouter({
   // Image upload route with size and format validation
-  imageUpload: s3
+  imageUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ file, metadata }) => {
       console.log("Processing image upload:", file.name);
@@ -17,8 +17,8 @@ const uploadRouter = s3.createRouter({
         category: "images",
       };
     })
-    .onUploadComplete(async ({ file, url, metadata }) => {
-      console.log(`Image upload complete: ${file.name} -> ${url}`, metadata);
+    .onComplete(async ({ file, publicUrl, metadata }) => {
+      console.log(`Image upload complete: ${file.name} -> ${publicUrl}`, metadata);
       const posthog = getPostHogClient();
       posthog.capture({
         distinctId: metadata.userId ?? "anonymous",
@@ -34,9 +34,9 @@ const uploadRouter = s3.createRouter({
     }),
 
   // File upload route
-  fileUpload: s3
+  fileUpload: upload
     .file()
-    .maxFileSize("10MB")
+    .maxSize("10MB")
     .accept([
       "application/pdf",
       "application/msword",
@@ -53,8 +53,8 @@ const uploadRouter = s3.createRouter({
         category: "documents",
       };
     })
-    .onUploadComplete(async ({ file, url, metadata }) => {
-      console.log(`File upload complete: ${file.name} -> ${url}`, metadata);
+    .onComplete(async ({ file, publicUrl, metadata }) => {
+      console.log(`File upload complete: ${file.name} -> ${publicUrl}`, metadata);
       const posthog = getPostHogClient();
       posthog.capture({
         distinctId: metadata.userId ?? "anonymous",

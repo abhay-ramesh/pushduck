@@ -11,13 +11,13 @@ Presigned URLs allow secure access to private S3 files without exposing credenti
 
 ### Automatic Download URLs
 
-When files are uploaded through pushduck, download presigned URLs are automatically generated:
+When a file is uploaded through pushduck, the result includes a presigned download URL:
 
 ```typescript
 const { uploadFiles } = useUploadRoute('fileUpload', {
-  onSuccess: (results) => {
+  onComplete: (results) => {
     results.forEach(file => {
-      console.log('Public URL:', file.url);           // Permanent access
+      console.log('Storage path:', file.storagePath);  // Save this, to sign a new URL later
       console.log('Download URL:', file.presignedUrl); // Temporary access (1 hour)
     });
   }
@@ -33,8 +33,8 @@ You can also generate presigned URLs manually using the storage API:
 const url = await storage.download.presignedUrl('private/document.pdf')
 
 // Custom expiration (in seconds)
-const url = await storage.download.presignedUrl('private/image.jpg', 3600) // 1 hour
-const url = await storage.download.presignedUrl('private/video.mp4', 86400) // 24 hours
+const imageUrl = await storage.download.presignedUrl('private/image.jpg', 300) // 5 minutes
+const videoUrl = await storage.download.presignedUrl('private/video.mp4', 86400) // 24 hours
 ```
 
 ### Download with a Filename
@@ -72,8 +72,9 @@ signature.
 For public buckets, get direct URLs:
 
 ```typescript
-const publicUrl = await storage.download.url('public/image.jpg')
-// Returns: https://bucket.s3.amazonaws.com/public/image.jpg
+const publicUrl = storage.download.url('public/image.jpg')
+// Returns: https://bucket.s3.us-east-1.amazonaws.com/public/image.jpg
+// or, with customDomain: https://cdn.example.com/public/image.jpg
 ```
 
 ## Upload URLs
@@ -81,16 +82,30 @@ const publicUrl = await storage.download.url('public/image.jpg')
 ### Single Upload URL
 
 ```typescript
-const uploadUrl = await storage.upload.presignedUrl({
+const signed = await storage.upload.presignedUrl({
   key: 'uploads/new-file.jpg',
   contentType: 'image/jpeg',
+  contentLength: file.size, // storage refuses a body of any other size
   expiresIn: 300, // 5 minutes
-  maxFileSize: 5 * 1024 * 1024 // 5MB
 })
 
-console.log(uploadUrl.url)        // Presigned URL for PUT request
-console.log(uploadUrl.fields)     // Form fields for multipart upload
+console.log(signed.url)              // Presigned URL for a PUT request
+console.log(signed.requiredHeaders)  // Headers to send with it
 ```
+
+Send the file with a `PUT` and those headers:
+
+```typescript
+await fetch(signed.url, {
+  method: 'PUT',
+  headers: signed.requiredHeaders,
+  body: file,
+})
+```
+
+There is no maximum-size option. `contentLength` signs the exact size, so check
+the size your client declares before you sign it. An upload
+[route](/docs/api/s3-router) does this for you.
 
 ### Batch Upload URLs
 
@@ -103,39 +118,41 @@ const requests = [
 
 const urls = await storage.upload.presignedBatch(requests)
 
-urls.forEach((result, index) => {
-  if (result.success) {
-    console.log(`Upload URL for ${requests[index].key}:`, result.url)
-  } else {
-    console.log(`Failed to generate URL:`, result.error)
-  }
+urls.forEach((result) => {
+  console.log(`Upload URL for ${result.key}:`, result.url)
 })
 ```
+
+Results are in the order of the requests. If any URL cannot be signed, the call
+throws.
 
 ## Frontend Usage Examples
 
 ### Direct File Access
 
 ```typescript
-// API Route (app/api/files/[key]/route.ts)
+// API Route (app/api/files/[...key]/route.ts)
 import { storage } from '@/lib/upload'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { key: string } }
+  { params }: { params: Promise<{ key: string[] }> }
 ) {
-  try {
-    const url = await storage.download.presignedUrl(params.key, 3600)
-    return NextResponse.redirect(url)
-  } catch (error) {
-    return NextResponse.json(
-      { error: 'File not found' },
-      { status: 404 }
-    )
+  const key = (await params).key.join('/')
+
+  // Check that the user may read this key first (see Access Control below)
+
+  if (!(await storage.validation.exists(key))) {
+    return NextResponse.json({ error: 'File not found' }, { status: 404 })
   }
+
+  return NextResponse.redirect(await storage.download.presignedUrl(key, 3600))
 }
 ```
+
+Signing makes no request to storage, so it succeeds for a key that does not
+exist. That is why the route checks `exists` first.
 
 ### File Viewer Component
 
@@ -158,15 +175,12 @@ export function FileViewer({ fileKey }: FileViewerProps) {
         const response = await fetch('/api/presigned', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            operation: 'get-download-url', 
-            key: fileKey 
-          })
+          body: JSON.stringify({ key: fileKey })
         })
         
-        const data = await response.json()
-        if (data.success) {
-          setUrl(data.url)
+        if (response.ok) {
+          const { url } = await response.json()
+          setUrl(url)
         }
       } finally {
         setLoading(false)
@@ -196,43 +210,25 @@ import { storage } from '@/lib/upload'
 import { NextRequest, NextResponse } from 'next/server'
 
 export async function POST(request: NextRequest) {
-  try {
-    const { operation, key, expiresIn = 3600 } = await request.json()
-
-    switch (operation) {
-      case 'get-download-url':
-        const downloadUrl = await storage.download.presignedUrl(key, expiresIn)
-        return NextResponse.json({
-          success: true,
-          url: downloadUrl,
-          expiresIn
-        })
-
-      case 'get-upload-url':
-        const uploadUrl = await storage.upload.presignedUrl({
-          key,
-          expiresIn,
-          contentType: 'application/octet-stream'
-        })
-        return NextResponse.json({
-          success: true,
-          ...uploadUrl
-        })
-
-      default:
-        return NextResponse.json(
-          { success: false, error: 'Unknown operation' },
-          { status: 400 }
-        )
-    }
-  } catch (error) {
-    return NextResponse.json(
-      { success: false, error: error.message },
-      { status: 500 }
-    )
+  const user = await getAuthenticatedUser(request)
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
+
+  const { key } = await request.json()
+
+  // Only sign keys in the caller's folder
+  if (!storage.keys.inScope(key, `users/${user.id}`)) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
+
+  const url = await storage.download.presignedUrl(key, 3600)
+  return NextResponse.json({ url })
 }
 ```
+
+For uploads, use an upload [route](/docs/api/s3-router) rather than signing keys
+the client chooses: it checks the size and type and picks the key.
 
 ## Security Considerations
 
@@ -247,8 +243,8 @@ const sensitiveUrl = await storage.download.presignedUrl('private/sensitive.pdf'
 // Medium-lived for user content
 const userUrl = await storage.download.presignedUrl('user/profile.jpg', 3600) // 1 hour
 
-// Longer-lived for public content
-const publicUrl = await storage.download.presignedUrl('public/banner.jpg', 86400) // 24 hours
+// Longer-lived for large downloads
+const videoUrl = await storage.download.presignedUrl('user/video.mp4', 86400) // 24 hours
 ```
 
 ### Access Control
@@ -290,14 +286,13 @@ interface PresignedDownloadOptions {
 interface PresignedUrlOptions {
   key: string
   contentType?: string
-  expiresIn?: number
-  maxFileSize?: number
-  metadata?: Record<string, string>
+  contentLength?: number // exact body size in bytes, signed into the URL
+  expiresIn?: number // seconds, default 3600
 }
 
 interface PresignedUrlResult {
   url: string
-  fields?: Record<string, string>
-  expiresAt: Date
+  key: string
+  requiredHeaders?: Record<string, string> // send these with the PUT
 }
 ``` 

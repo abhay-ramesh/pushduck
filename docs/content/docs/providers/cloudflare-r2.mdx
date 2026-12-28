@@ -133,11 +133,10 @@ Add to your `.env.local`:
 
 ```bash
 # Cloudflare R2 Configuration
-AWS_ACCESS_KEY_ID=your_r2_access_key_id
-AWS_SECRET_ACCESS_KEY=your_r2_secret_access_key
-AWS_ENDPOINT_URL=https://account-id.r2.cloudflarestorage.com
-AWS_REGION=auto
-S3_BUCKET_NAME=your-bucket-name
+CLOUDFLARE_ACCOUNT_ID=your_account_id
+CLOUDFLARE_R2_ACCESS_KEY_ID=your_r2_access_key_id
+CLOUDFLARE_R2_SECRET_ACCESS_KEY=your_r2_secret_access_key
+R2_BUCKET=your-bucket-name
 
 # Optional: Custom domain for public files
 CLOUDFLARE_R2_CUSTOM_DOMAIN=https://uploads.yourdomain.com
@@ -177,20 +176,21 @@ For better performance and branding, you can use a custom domain:
 // lib/upload.ts
 import { createUploadConfig } from "pushduck/server";
 
-export const { s3,  } = createUploadConfig()
-  .provider("cloudflareR2",{
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
-    accountId: process.env.R2_ACCOUNT_ID!, // Found in R2 dashboard
-    bucket: process.env.S3_BUCKET_NAME!,
-    // Optional: Custom domain for faster access
+export const { upload, storage } = createUploadConfig()
+  .provider("cloudflareR2", {
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID!, // Found in R2 dashboard
+    accessKeyId: process.env.CLOUDFLARE_R2_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY!,
+    bucket: process.env.R2_BUCKET!,
+    // Optional: Custom domain for public file URLs
     customDomain: process.env.CLOUDFLARE_R2_CUSTOM_DOMAIN,
-  })
-  .defaults({
-    maxFileSize: "10MB",
   })
   .build();
 ```
+
+Set size and type limits on each route, for example
+`upload.image().maxSize("10MB")`. See [Quick Start](/docs/quick-start) for the
+rest of the setup.
 
 <Callout type="warn">
 **No `acl` on R2.** R2 has no per-object ACLs, so pushduck never sends
@@ -202,78 +202,63 @@ warning when `acl` is set on R2.
 ## 7. Test Your Setup
 
 ```bash
-npx @pushduck/cli@latest test --provider r2
+npx @pushduck/cli@latest test
 ```
 
-This will verify your R2 connection and upload a test file.
+This checks the credentials in `.env.local` and that the bucket is reachable.
 
 ## You're Ready!
 
 Your Cloudflare R2 is now configured! Files will be:
 
 - **Uploaded globally** via Cloudflare's edge network
-- **Served fast** with built-in CDN
+- **Served fast** through Cloudflare's CDN when you use a custom domain
 - **Cost effective** with zero egress fees
 
-## Performance Benefits
+## Serving Files
 
-### Global Upload Acceleration
+### Public files
 
-R2 automatically routes uploads to the nearest Cloudflare data center:
-
-```typescript
-// Automatic performance optimization
-const { uploadFiles } = upload.imageUpload();
-
-// Uploads are automatically optimized for:
-// - Nearest edge location
-// - Fastest route to storage
-// - Automatic retry on connection issues
-```
-
-### Built-in CDN
-
-Your uploaded files are automatically cached globally:
+With `customDomain` set, `publicUrl` points at your domain, so Cloudflare's CDN
+can cache the file:
 
 ```typescript
-// Files are served from 250+ locations worldwide
-const imageUrl = file.url; // Automatically CDN-accelerated
+const url = storage.download.url(storagePath);
+// https://uploads.yourdomain.com/<storagePath>
 ```
 
-## Advanced Configuration
+### Private files
 
-### Worker Integration
-
-Integrate with Cloudflare Workers for server-side processing:
+Presigned URLs always use the R2 S3 endpoint, not your custom domain, and are
+not cached by the CDN:
 
 ```typescript
-// Advanced R2 setup with Workers
-export const { s3,  } = createUploadConfig()
-  .provider("cloudflareR2",{
-    // ... basic config
-    workerScript: "image-transform", // Optional: Transform images on upload
-    webhookUrl: "https://api.yourdomain.com/webhook", // Optional: Post-upload webhook
-  })
-  .build();
+const url = await storage.download.presignedUrl(storagePath, 3600); // 1 hour
 ```
 
-### Analytics & Monitoring
+## After an Upload
 
-Track upload performance:
+To process a file, call a webhook or track analytics, use a route's
+`.onComplete()`. It runs on your server once the file is stored:
 
 ```typescript
-.hooks({
-  onUploadComplete: async ({ file, metadata }) => {
-    // Track successful uploads
-    await analytics.track("file_uploaded", {
-      provider: "cloudflare-r2",
-      size: file.size,
-      type: file.type,
-      location: metadata.cfRay, // Cloudflare location
-    });
-  }
-})
+const router = upload.createRouter({
+  imageUpload: upload
+    .image()
+    .maxSize("10MB")
+    .onComplete(async ({ file, storagePath }) => {
+      await analytics.track("file_uploaded", {
+        provider: "cloudflare-r2",
+        path: storagePath,
+        size: file.size,
+        type: file.type,
+      });
+    }),
+});
 ```
+
+Keep the hook fast and hand slow work to a queue. The
+[recipes](/docs/recipes) show thumbnails, transcoding and virus scanning.
 
 ## Security Best Practices
 
@@ -286,7 +271,7 @@ Track upload performance:
 
 **CORS errors?** → Check your domain is in AllowedOrigins and verify custom domain setup. For detailed CORS configuration, see the [CORS & ACL Configuration Guide](/docs/guides/security/cors-and-acl).  
 **Access denied?** → Verify API token has Object:Read and Object:Write permissions  
-**Slow uploads?** → Ensure you're using the correct endpoint URL with your account ID  
+**Slow uploads?** → Check your network and the bucket's location. Large files upload in parallel parts, see [Large Files](/docs/guides/large-files)  
 **Custom domain not working?** → Verify CNAME record and bucket public access settings
 
 ## Cost Comparison

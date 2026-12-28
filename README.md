@@ -44,7 +44,7 @@ Upload files directly to S3-compatible storage with just 3 lines of code. No hea
 - **Secure** - Presigned URLs, CORS handling, file validation
 - **Edge Runtime** - Runs on Vercel Edge, Cloudflare Workers, and more
 - **Progress Tracking** - Real-time progress, upload speed, and ETA estimation
-- **Lifecycle Callbacks** - Complete upload control with `onStart`, `onProgress`, `onSuccess`, and `onError`
+- **Lifecycle Callbacks** - Complete upload control with `onStart`, `onProgress`, `onComplete`, and `onError`
 - **Unopinionated** - You control auth, processing, and storage lifecycle
 - **Storage Operations** - Complete file management API (list, delete, metadata)
 - **Production Ready** - Used in production by many applications
@@ -88,7 +88,7 @@ const { upload } = createUploadConfig()
   .build();
 
 const router = upload.createRouter({
-  imageUpload: upload.image().maxFileSize('5MB'),
+  imageUpload: upload.image().maxSize('5MB'),
 });
 
 export const { GET, POST } = router.handlers;
@@ -259,7 +259,7 @@ Pushduck follows a **secure-by-default** architecture:
 ```typescript
 import { createUploadConfig } from "pushduck/server";
 
-const { s3 } = createUploadConfig()
+const { upload } = createUploadConfig()
   .provider("aws", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
@@ -286,10 +286,10 @@ const { s3 } = createUploadConfig()
   })
   .build();
 
-const router = s3.createRouter({
-  imageUpload: s3
+const router = upload.createRouter({
+  imageUpload: upload
     .image()
-    .maxFileSize("5MB")
+    .maxSize("5MB")
     .accept(["image/jpeg", "image/png", "image/webp"])
     .middleware(async ({ file, metadata }) => {
       // Add authentication and user context
@@ -314,7 +314,7 @@ import { createUploadConfig } from "pushduck/server";
 
 ```typescript
 // AWS S3
-const { s3: awsS3 } = createUploadConfig()
+const { upload: awsUpload } = createUploadConfig()
   .provider("aws", {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID!,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY!,
@@ -324,7 +324,7 @@ const { s3: awsS3 } = createUploadConfig()
   .build();
 
 // Cloudflare R2 (S3-compatible)
-const { s3: r2S3 } = createUploadConfig()
+const { upload: r2Upload } = createUploadConfig()
   .provider("cloudflareR2", {
     accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
     accessKeyId: process.env.CLOUDFLARE_ACCESS_KEY_ID!,
@@ -335,7 +335,7 @@ const { s3: r2S3 } = createUploadConfig()
   .build();
 
 // DigitalOcean Spaces (S3-compatible)
-const { s3: spacesS3 } = createUploadConfig()
+const { upload: spacesUpload } = createUploadConfig()
   .provider("digitalOceanSpaces", {
     accessKeyId: process.env.DO_SPACES_ACCESS_KEY_ID!,
     secretAccessKey: process.env.DO_SPACES_SECRET_ACCESS_KEY!,
@@ -345,7 +345,7 @@ const { s3: spacesS3 } = createUploadConfig()
   .build();
 
 // MinIO (S3-compatible)
-const { s3: minioS3 } = createUploadConfig()
+const { upload: minioUpload } = createUploadConfig()
   .provider("minio", {
     endpoint: process.env.MINIO_ENDPOINT!,
     accessKeyId: process.env.MINIO_ACCESS_KEY_ID!,

@@ -11,12 +11,12 @@ The S3 router provides a type-safe way to define upload endpoints with schema va
 
 ```typescript title="app/api/upload/route.ts"
 // app/api/upload/route.ts
-import { s3 } from '@/lib/upload'
+import { upload } from '@/lib/upload'
 
-const s3Router = s3.createRouter({
-  imageUpload: s3
+const s3Router = upload.createRouter({
+  imageUpload: upload
     .image()
-    .maxFileSize('5MB')
+    .maxSize('5MB')
     .accept(['image/jpeg', 'image/png', 'image/webp'])
     .middleware(async ({ file, metadata }) => { // [!code highlight]
       // Add authentication and user context
@@ -27,9 +27,9 @@ const s3Router = s3.createRouter({
       }
     }),
 
-  documentUpload: s3
+  documentUpload: upload
     .file()
-    .maxFileSize('10MB')
+    .maxSize('10MB')
     .accept(['application/pdf', 'text/plain'])
     .paths({
       prefix: 'documents',
@@ -45,41 +45,49 @@ export const { GET, POST } = s3Router.handlers; // [!code highlight]
 ### Image Schema
 
 ```typescript title="Image Schema Configuration"
-s3.image()
-  .maxFileSize('5MB') // [!code highlight]
+upload.image()
+  .maxSize('5MB') // [!code highlight]
   .accept(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-  .dimensions({ minWidth: 100, maxWidth: 2000 })
-  .quality(0.8) // JPEG quality
 ```
+
+pushduck sees a file's name, size and type, not its pixels, so there is no
+dimension or quality setting. See
+[Image Validation](/docs/guides/image-uploads#image-validation) for checking
+dimensions.
 
 ### File Schema
 
 ```typescript title="File Schema Configuration"
-s3.file()
-  .maxFileSize('10MB') // [!code highlight]
+upload.file()
+  .maxSize('10MB') // [!code highlight]
   .accept(['application/pdf', 'text/plain', 'application/json'])
 ```
 
-`accept` reads like HTML `<input accept>`: MIME types, wildcards such as `image/*`, and dot-prefixed extensions. It takes a readonly list, so one `as const` array can drive both the route and the file input:
+`accept` takes MIME types, wildcards such as `image/*`, and dot-prefixed extensions. If a list has both types and extensions, a file must match one of each, unlike HTML `<input accept>`. It takes a readonly list, so one `as const` array can drive both the route and the file input:
 
 ```typescript title="One accept list for route and input"
-export const LOGO_ACCEPT = ['image/png', 'image/svg+xml', '.svg'] as const
+export const LOGO_ACCEPT = ['image/png', 'image/svg+xml'] as const
 
-s3.image().accept(LOGO_ACCEPT)
+upload.image().accept(LOGO_ACCEPT)
 
 // In the client component
 <input type="file" accept={LOGO_ACCEPT.join(',')} />
 ```
 
-### Object Schema (Multiple Files)
+### Several Kinds of File
 
-```typescript title="Object Schema Configuration"
-s3.object({
-  images: s3.image().maxFileSize('5MB').maxFiles(5), // [!code highlight]
-  documents: s3.file().maxFileSize('10MB').maxFiles(2),
-  thumbnail: s3.image().maxFileSize('1MB').maxFiles(1),
+Give each kind its own route, so each has its own limits:
+
+```typescript title="One route per kind"
+const s3Router = upload.createRouter({
+  images: upload.image().maxSize('5MB'), // [!code highlight]
+  documents: upload.file().maxSize('10MB'),
+  thumbnail: upload.image().maxSize('1MB'),
 })
 ```
+
+The client uses one hook per route. Each hook takes an array, so several files
+of one kind can be uploaded together.
 
 ## Route Configuration
 
@@ -92,12 +100,12 @@ Add authentication, validation, and metadata:
   // Authentication
   const user = await authenticateUser(req)
   if (!user) {
-    throw new Error('Authentication required') // [!code highlight]
+    throw new UploadError('UNAUTHORIZED', 'Authentication required') // [!code highlight]
   }
 
-  // File validation
-  if (file.size > 10 * 1024 * 1024) {
-    throw new Error('File too large')
+  // Per-user limits (fixed ones belong in .maxSize())
+  if (file.size > user.maxFileSize) {
+    throw new Error('File too large for your plan')
   }
 
   // Return enriched metadata
@@ -187,7 +195,7 @@ does not fit; it is checked the same way. See
 React to upload events:
 
 ```typescript
-.onUploadStart(async ({ file, metadata }) => {
+.onStart(async ({ file, metadata }) => {
   console.log(`Starting upload: ${file.name}`)
   
   // Log to analytics
@@ -198,13 +206,13 @@ React to upload events:
   })
 })
 
-.onUploadComplete(async ({ file, url, metadata }) => {
-  console.log(`Upload complete: ${file.name} -> ${url}`)
+.onComplete(async ({ file, publicUrl, metadata }) => {
+  console.log(`Upload complete: ${file.name} -> ${publicUrl}`)
   
   // Save to database
   await db.files.create({
     filename: file.name,
-    url,
+    url: publicUrl,
     userId: metadata.userId,
     size: file.size,
     contentType: file.type,
@@ -219,7 +227,7 @@ React to upload events:
   })
 })
 
-.onUploadError(async ({ file, error, metadata }) => {
+.onError(async ({ file, error, metadata }) => {
   console.error(`Upload failed: ${file.name}`, error)
   
   // Log error
@@ -241,15 +249,15 @@ Passing a number sets the **upload** window only:
 
 ```typescript
 // Short-lived upload window — 5 minutes. The download URL stays at 1 hour.
-secureUpload: s3
+secureUpload: upload
   .file()
-  .maxFileSize('10MB')
+  .maxSize('10MB')
   .expiresIn(300) // [!code highlight]
 
 // Extended window for large files — 2 hours
-largeFileUpload: s3
+largeFileUpload: upload
   .file()
-  .maxFileSize('500MB')
+  .maxSize('500MB')
   .expiresIn(7200) // [!code highlight]
 ```
 
@@ -257,21 +265,21 @@ Pass an object to set either side explicitly:
 
 ```typescript
 // Tight upload window, long-lived download link
-sharedAsset: s3
+sharedAsset: upload
   .file()
   .expiresIn({ upload: 300, download: 86400 }) // [!code highlight]
 
 // Only lengthen the download link
-report: s3
+report: upload
   .file()
   .expiresIn({ download: 604800 }) // [!code highlight]
 ```
 
 <Callout type="warn">
   The `presignedUrl` returned on completion is meant for **immediate use**.
-  Persist the object `key`, not the URL — a stored URL expires while your record
+  Persist the `storagePath`, not the URL — a stored URL expires while your record
   still points at it. Mint a fresh one on demand with
-  `storage.download.presignedUrl(key, ttl)`.
+  `storage.download.presignedUrl(storagePath, ttl)`.
 </Callout>
 
 | Value | Duration |
@@ -288,12 +296,11 @@ report: s3
 ### E-commerce Product Images
 
 ```typescript
-const productRouter = s3.createRouter({
-  productImages: s3
+const productRouter = upload.createRouter({
+  productImages: upload
     .image()
-    .maxFileSize('5MB')
+    .maxSize('5MB')
     .accept(['image/jpeg', 'image/png', 'image/webp'])
-    .dimensions({ minWidth: 800, maxWidth: 2000 })
     .middleware(async ({ metadata, req }) => {
       const user = await authenticateUser(req)
       const productId = metadata.productId
@@ -318,30 +325,30 @@ const productRouter = s3.createRouter({
       prefix: ({ metadata }) => `products/${metadata.productId}/images`,
       name: 'unique',
     })
-    .onUploadComplete(async ({ url, metadata }) => {
+    .onComplete(async ({ publicUrl, metadata }) => {
       // Update product with new image
       await db.products.update({
         where: { id: metadata.productId },
         data: {
           images: {
-            push: url
+            push: publicUrl
           }
         }
       })
     }),
 
-  productDocuments: s3
+  productDocuments: upload
     .file()
-    .maxFileSize('10MB')
+    .maxSize('10MB')
     .accept(['application/pdf'])
     .paths({
       prefix: 'product-docs',
       name: 'unique',
     })
-    .onUploadComplete(async ({ url, metadata }) => {
+    .onComplete(async ({ publicUrl, metadata }) => {
       await db.productDocuments.create({
         productId: metadata.productId,
-        documentUrl: url,
+        documentUrl: publicUrl,
         type: 'specification',
       })
     }),
@@ -351,12 +358,11 @@ const productRouter = s3.createRouter({
 ### User Profile System
 
 ```typescript
-const profileRouter = s3.createRouter({
-  avatar: s3
+const profileRouter = upload.createRouter({
+  avatar: upload
     .image()
-    .maxFileSize('2MB')
+    .maxSize('2MB')
     .accept(['image/jpeg', 'image/png'])
-    .dimensions({ minWidth: 100, maxWidth: 500 })
     .middleware(async ({ req }) => {
       const user = await authenticateUser(req)
       return { userId: user.id, type: 'avatar' }
@@ -366,22 +372,21 @@ const profileRouter = s3.createRouter({
       prefix: ({ metadata }) => `users/${metadata.userId}`,
       name: () => 'avatar.jpg',
     })
-    .onUploadComplete(async ({ url, metadata }) => {
+    .onComplete(async ({ publicUrl, metadata }) => {
       // Update user profile
       await db.users.update({
         where: { id: metadata.userId },
-        data: { avatarUrl: url }
+        data: { avatarUrl: publicUrl }
       })
       
       // Invalidate cache
       await cache.del(`user:${metadata.userId}`)
     }),
 
-  documents: s3
-    .object({
-      resume: s3.file().maxFileSize('5MB').accept(['application/pdf']).maxFiles(1),
-      portfolio: s3.file().maxFileSize('10MB').maxFiles(3),
-    })
+  resume: upload
+    .file()
+    .maxSize('5MB')
+    .accept(['application/pdf'])
     .middleware(async ({ req }) => {
       const user = await authenticateUser(req)
       return { userId: user.id }
@@ -399,23 +404,20 @@ Once you have your router set up, use it from the client:
 
 ```typescript
 // components/FileUploader.tsx
-import { useUploadRoute } from 'pushduck'
+import { useUploadRoute } from 'pushduck/client'
 
 export function FileUploader() {
-  const { upload, isUploading } = useUploadRoute('imageUpload')
+  const { uploadFiles, isUploading, errors } = useUploadRoute('imageUpload')
 
   const handleUpload = async (files: FileList) => {
-    try {
-      const results = await upload(files, {
-        // This metadata will be passed to middleware
-        productId: 'product-123',
-        category: 'main-images',
-      })
-      
-      console.log('Upload complete:', results)
-    } catch (error) {
-      console.error('Upload failed:', error)
-    }
+    // Resolves with the files that succeeded. Failures are in `errors`
+    const results = await uploadFiles(Array.from(files), {
+      // This metadata will be passed to middleware
+      productId: 'product-123',
+      category: 'main-images',
+    })
+
+    console.log('Uploaded:', results.map((file) => file.storagePath))
   }
 
   return (
@@ -428,6 +430,7 @@ export function FileUploader() {
         disabled={isUploading}
       />
       {isUploading && <p>Uploading...</p>}
+      {errors.map((error) => <p key={error}>{error}</p>)}
     </div>
   )
 }
@@ -435,18 +438,16 @@ export function FileUploader() {
 
 ## Type Safety
 
-The router provides full TypeScript support:
+The router's type carries its route names and each route's metadata:
 
 ```typescript
-// Types are automatically inferred
-type RouterType = typeof s3Router
+import type { GetRoute, InferRouteMetadata, RouteNames } from 'pushduck/server'
+
+type AppRouter = typeof s3Router
 
 // Get route names
-type RouteNames = keyof RouterType // 'imageUpload' | 'documentUpload'
+type AppRouteNames = RouteNames<AppRouter> // 'imageUpload' | 'documentUpload'
 
-// Get route input types
-type ImageUploadInput = InferRouteInput<RouterType['imageUpload']>
-
-// Get route metadata types
-type ImageUploadMetadata = InferRouteMetadata<RouterType['imageUpload']>
+// Get what a route's middleware returns
+type ImageUploadMetadata = InferRouteMetadata<GetRoute<AppRouter, 'imageUpload'>>
 ```
