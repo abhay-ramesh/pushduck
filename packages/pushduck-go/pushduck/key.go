@@ -14,6 +14,7 @@ package pushduck
 // belong in a header; and the URL delimiters that change how a key parses.
 
 import (
+	"crypto/rand"
 	"fmt"
 	"hash/fnv"
 	"net/http"
@@ -86,6 +87,35 @@ func generateKey(originalName string) string {
 	}
 
 	return name
+}
+
+// base32 is Crockford's alphabet in lower case: no i, l, o or u, and safe on
+// case-insensitive disks.
+const base32 = "0123456789abcdefghjkmnpqrstvwxyz"
+
+// UniqueName is the sanitised filename with a random id before its extension, so
+// that two uploads of the same name are two objects: "Q3 report.pdf" becomes
+// "Q3_report-k3x9m2a7qp.pdf". Ten characters are 50 random bits.
+//
+// It is the key of a route without a StoragePath hook. Use it as the last part
+// of the path a hook returns: tenant + "/" + pushduck.UniqueName(file.Name).
+func UniqueName(originalName string) string {
+	id := make([]byte, 10)
+	if _, err := rand.Read(id); err != nil {
+		// Without randomness a key could overwrite someone's file, and no
+		// token this server signs could be trusted either.
+		panic("pushduck: no secure random source: " + err.Error())
+	}
+	for i, b := range id {
+		id[i] = base32[b&31]
+	}
+
+	name := generateKey(originalName)
+	// A dot at 0 is a dotfile (".env"), not an extension.
+	if dot := strings.LastIndex(name, "."); dot > 0 {
+		return name[:dot] + "-" + string(id) + name[dot:]
+	}
+	return name + "-" + string(id)
 }
 
 func collapseUnderscores(s string) string {
@@ -170,7 +200,7 @@ const maxTotalKeyBytes = 1024
 // *keyRefusal, which callers report against the one file.
 func (route Route) objectKey(r *http.Request, file FileMeta) (string, error) {
 	if route.StoragePath == nil {
-		return generateKey(file.Name), nil
+		return UniqueName(file.Name), nil
 	}
 
 	fragment, err := route.StoragePath(r, file)

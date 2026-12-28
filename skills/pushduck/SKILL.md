@@ -142,7 +142,7 @@ Other clients use the same router type: `pushduck/vue` (`useUploadRoute`, `creat
 
 ## 5. Keys
 
-By default a file is stored under its sanitised original name, so two uploads of `photo.jpg` overwrite each other. Set `.paths({ prefix, name: "unique" })` per route (above), or globally with `createUploadConfig().paths({ prefix: "uploads" })`. A computed prefix that resolves to an empty segment fails the file instead of writing to the wrong folder.
+Set `.paths({ prefix, name: "unique" })` per route (above). `"unique"` adds a random id to the filename and is the default after 0.8.0; up to 0.8.0 two uploads of `photo.jpg` overwrite each other unless you set it. For a prefix on every route, start the config with `createUploadConfig().paths({ prefix: "uploads" })`. A computed prefix that resolves to an empty segment fails the file instead of writing to the wrong folder.
 
 ## 6. Bucket CORS (required)
 

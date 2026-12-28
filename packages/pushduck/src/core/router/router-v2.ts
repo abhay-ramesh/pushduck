@@ -304,11 +304,11 @@ export type PathPrefix<TMetadata = any> =
 /**
  * The last part of a key.
  *
- * - `"original"` (default): the sanitised filename, `Q3 report.pdf` →
- *   `Q3_report.pdf`. Two uploads of the same name under the same prefix write
- *   the same object.
- * - `"unique"`: the sanitised filename with a random 10-character id before
- *   the extension, `Q3_report-k3x9m2a7qp.pdf`. Never overwrites.
+ * - `"unique"` (default): the sanitised filename with a random 10-character id
+ *   before the extension, `Q3 report.pdf` → `Q3_report-k3x9m2a7qp.pdf`. Never
+ *   overwrites.
+ * - `"original"`: the sanitised filename, `Q3_report.pdf`. Two uploads of the
+ *   same name under the same prefix write the same object.
  * - a function: any relative path; it may contain `/`.
  */
 export type PathName<TMetadata = any> =
@@ -332,7 +332,7 @@ export type PathName<TMetadata = any> =
 export interface S3RoutePathConfig<TMetadata = any> {
   /** Folder for this route's keys, nested under the global prefix. */
   prefix?: PathPrefix<TMetadata>;
-  /** The last part of the key. @default "original" */
+  /** The last part of the key. @default "unique" */
   name?: PathName<TMetadata>;
   /**
    * Escape hatch: returns the **whole** key, ignoring `prefix`, `name` and the
@@ -832,13 +832,13 @@ function objectKey<TMetadata>(
 
   const nameOf = (): string => {
     if (typeof name === "function") return name(ctx);
-    if (name === "unique") return uniqueName(ctx.file.name);
+    if (name === "original") return sanitizeFilename(ctx.file.name);
     // The global generateKey predates `name` and is the same thing: the part
     // of the key below the prefixes.
     if (!name && globalConfig.generateKey) {
       return globalConfig.generateKey(ctx.file, ctx.metadata);
     }
-    return sanitizeFilename(ctx.file.name);
+    return uniqueName(ctx.file.name);
   };
 
   return resolveKey(

@@ -130,9 +130,10 @@ type Route struct {
 	// MaxFiles limits one presign request. Zero means no limit.
 	MaxFiles int
 	Metadata []MetadataHook
-	// StoragePath scopes object keys. Nil keeps the default — the sanitised
-	// filename alone — under which two users uploading `photo.jpg` write the
-	// same object.
+	// StoragePath chooses object keys. Nil stores the sanitised filename with a
+	// random id, so no upload replaces another. A path the hook returns is used
+	// as it is: the same path twice is the same object, so return
+	// `file.Name` to have a new `photo.jpg` replace the old one.
 	StoragePath StoragePathHook
 	OnComplete  CompleteHook
 	// AllowUntokenedCompletion tolerates a completion that presents no token.

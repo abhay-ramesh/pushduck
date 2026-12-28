@@ -27,7 +27,7 @@ and every one is optional.
 
 ```python title="upload.py"
 import os
-from pushduck import Router, Route, UploadConfig, image, file
+from pushduck import Router, Route, UploadConfig, image, file, unique_name
 
 config = UploadConfig(
     bucket=os.environ["S3_BUCKET"],
@@ -43,7 +43,7 @@ router.add("imageUpload", Route(
     schema=image(max_size="5MB", max_files=5),
     authorize=[require_session],                       # raise to reject
     user=load_user,                                    # becomes ctx.user
-    storage_path=lambda ctx, f: f"{ctx.user.tenant}/{f.name}",  # a fragment, not the whole path
+    storage_path=lambda ctx, f: f"{ctx.user.tenant}/{unique_name(f.name)}",  # a fragment, not the whole path
     metadata=lambda ctx, f: {"user_id": ctx.user.id},  # the upload's metadata
     on_complete=[record_upload],
 ))
@@ -90,7 +90,7 @@ The `storage_path` channel returns a fragment. pushduck rejects `..` segments, a
 paths and URL delimiters, then re-sanitises every segment before signing:
 
 ```python
-storage_path=lambda ctx, f: f"{ctx.user.tenant}/{f.name}"
+storage_path=lambda ctx, f: f"{ctx.user.tenant}/{unique_name(f.name)}"
 # "acme/写真 photo.png"  ->  "acme/写真_photo.png"
 # "../../etc/passwd"    ->  refused: that file fails with VALIDATION_FAILED
 ```

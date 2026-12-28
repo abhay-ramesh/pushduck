@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, quote
 from . import tokens
 from .config import FileMeta, Schema, UploadConfig, choose_part_size
 from .errors import UploadError, as_upload_error, problem_document
-from .keys import generate_key, resolve_key
+from .keys import resolve_key, unique_name
 from .receipt import (
     COMPLETION_GRACE_SECONDS,
     MULTIPART_RECEIPT_SECONDS,
@@ -402,7 +402,7 @@ class Router:
             # the handling that keeps non-Latin filenames from colliding.
             key = resolve_key(await _invoke(route.storage_path, ctx, file), file.name)
         else:
-            key = generate_key(file.name)
+            key = unique_name(file.name)
 
         # A per-file view, so one file's key and metadata cannot leak into the
         # next. The request-level context stays the shared, read-mostly part.

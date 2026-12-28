@@ -8,12 +8,13 @@ not the others fails CI instead of quietly giving one upload two keys.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
 
 from pushduck import UploadError
-from pushduck.keys import generate_key, resolve_key
+from pushduck.keys import generate_key, resolve_key, unique_name
 
 CASES = json.loads(
     (
@@ -42,6 +43,23 @@ def test_rejects(case):
 @pytest.mark.parametrize("case", CASES["default"], ids=lambda c: _label(c["name"]))
 def test_default_key(case):
     assert generate_key(case["name"]) == case["key"]
+
+
+@pytest.mark.parametrize(
+    "name, shape",
+    [
+        ("Q3 report.pdf", r"Q3_report-[0-9a-z]{10}\.pdf"),
+        ("README", r"README-[0-9a-z]{10}"),
+        (".env", r"\.env-[0-9a-z]{10}"),
+        ("文档.pdf", r"文档-[0-9a-z]{10}\.pdf"),
+    ],
+)
+def test_unique_name_adds_an_id_before_the_extension(name, shape):
+    assert re.fullmatch(shape, unique_name(name))
+    assert unique_name(name) != unique_name(name)
+    # Survives the sanitising a channel's path goes through.
+    path = f"tenant/{unique_name(name)}"
+    assert resolve_key(path, name) == path
 
 
 def test_a_lone_surrogate_is_refused_not_a_crash():

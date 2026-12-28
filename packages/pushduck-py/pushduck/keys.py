@@ -14,6 +14,7 @@ header; and the URL delimiters that change how a key parses.
 
 from __future__ import annotations
 
+import secrets
 import unicodedata
 
 #: Leaves room below S3's 1024-byte limit for a prefix or suffix. The limit is
@@ -114,6 +115,27 @@ def generate_key(original_name: str) -> str:
         name = f"file-{_fingerprint(original_name)}"
 
     return name
+
+
+#: Crockford base32 in lower case: no i, l, o or u, and safe on
+#: case-insensitive disks.
+_BASE32 = "0123456789abcdefghjkmnpqrstvwxyz"
+
+
+def unique_name(original_name: str) -> str:
+    """:func:`generate_key` with a random id before the extension, so that two
+    uploads of the same name are two objects: ``Q3 report.pdf`` becomes
+    ``Q3_report-k3x9m2a7qp.pdf``. Ten characters are 50 random bits.
+
+    It is the key of a route without a ``storage_path`` channel. Use it as the
+    last part of the path a channel returns."""
+    ident = "".join(secrets.choice(_BASE32) for _ in range(10))
+    name = generate_key(original_name)
+    dot = name.rfind(".")
+    # A dot at 0 is a dotfile (``.env``), not an extension.
+    if dot > 0:
+        return f"{name[:dot]}-{ident}{name[dot:]}"
+    return f"{name}-{ident}"
 
 
 # ─── the chokepoint ──────────────────────────────────────────────────────────

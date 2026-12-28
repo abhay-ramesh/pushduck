@@ -72,7 +72,7 @@ export { upload, storage };
 //   .middleware(async ({ req }) => ({ userId: await getUserId(req) }))
 //   .paths({
 //     prefix: ({ metadata }) => `users/${metadata.userId}`, // typed metadata
-//     name: "unique", // "original" (default) | "unique" | (ctx) => string
+//     name: "unique", // "unique" (default) | "original" | (ctx) => string
 //   })
 //   // → uploads/users/42/photo-k3x9m2a7qp.jpg
 //

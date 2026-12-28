@@ -63,7 +63,7 @@ const router = upload.createRouter({
     })
     .paths({
       prefix: ({ metadata }) => `users/${metadata.userId}`,
-      name: "unique", // or a second photo.jpg replaces the first
+      name: "unique", // photo-k3x9m2a7qp.jpg: no upload replaces another
     })
     .onComplete(async ({ storagePath, metadata }) => {
       // Runs once the file is stored. Save storagePath: it never expires.
