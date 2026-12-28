@@ -18,6 +18,27 @@ npx skills add abhay-ramesh/pushduck
 
 The skill's source is [`skills/pushduck/SKILL.md`](https://github.com/abhay-ramesh/pushduck/blob/main/skills/pushduck/SKILL.md) in the repository.
 
+It also ships in the npm package, at `skills/pushduck/SKILL.md`, where [TanStack Intent](https://tanstack.com/intent) finds it.
+
+## Docs in the package
+
+The docs for the version you have installed are in `node_modules`:
+
+```text
+node_modules/pushduck/dist/docs/llms.txt      an index, one line per page
+node_modules/pushduck/dist/docs/**/*.md       the pages
+```
+
+An agent that reads them doesn't have to rely on what it remembers of the API, and needs no network. Tell yours in the file it always reads, `AGENTS.md` or `CLAUDE.md`:
+
+```md title="AGENTS.md"
+Uploads use pushduck. Before changing upload code, read the page you need from
+`node_modules/pushduck/dist/docs/llms.txt`. It matches the installed version,
+which may differ from what you remember.
+```
+
+`npx @pushduck/cli init` adds this for you.
+
 ## Docs as markdown
 
 Every page of these docs is also available as plain markdown, so an assistant or coding agent can read exactly the pages it needs instead of scraping HTML.
@@ -35,7 +56,9 @@ Every page of these docs is also available as plain markdown, so an assistant or
 Each markdown page starts with its title and URL:
 
 ```text
-# Quick Start (/docs/quick-start)
+# Quick Start
+
+Page: https://pushduck.org/docs/quick-start
 
 <the page, as markdown>
 ```

@@ -59,6 +59,7 @@ npx @pushduck/cli@latest init [options]
 | `--create-bucket`   | Create the bucket if it does not exist, and allow browser uploads from any origin                            |
 | `--skip-bucket`     | Do not offer to create the bucket                                                                            |
 | `--skip-install`    | Do not install packages                                                                                      |
+| `--skip-agents`     | Do not add the note for coding agents to `AGENTS.md`                                                         |
 | `--force`           | Overwrite files that have been edited                                                                        |
 | `-y, --yes`         | Ask nothing                                                                                                  |
 | `--dry-run`         | Show what would change, and change nothing                                                                   |
@@ -68,15 +69,16 @@ It can run more than once. Files that are already right are left alone, and one 
 
 ### What it writes
 
-| File                                             | Purpose                                             |
-| ------------------------------------------------ | --------------------------------------------------- |
-| `app/api/upload/route.ts`                        | The routes: what may be uploaded, by whom, where to |
-| `lib/upload-config.ts`                           | The storage provider, read from the environment     |
-| `lib/upload-client.ts`                           | The typed client, one hook per route                |
-| `components/ui/upload-zone.tsx`, `file-list.tsx` | Example components                                  |
-| `app/upload/page.tsx`                            | Example page                                        |
-| `.env.local`                                     | The provider's variables. Existing ones are kept    |
-| `.gitignore`                                     | Gets `.env.local`, if git would have accepted it    |
+| File                                             | Purpose                                                                                                     |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `app/api/upload/route.ts`                        | The routes: what may be uploaded, by whom, where to                                                         |
+| `lib/upload-config.ts`                           | The storage provider, read from the environment                                                             |
+| `lib/upload-client.ts`                           | The typed client, one hook per route                                                                        |
+| `components/ui/upload-zone.tsx`, `file-list.tsx` | Example components                                                                                          |
+| `app/upload/page.tsx`                            | Example page                                                                                                |
+| `.env.local`                                     | The provider's variables. Existing ones are kept                                                            |
+| `.gitignore`                                     | Gets `.env.local`, if git would have accepted it                                                            |
+| `AGENTS.md`                                      | A short note that tells coding agents where the installed docs are. `CLAUDE.md` if that is the one you have |
 
 It follows the project: `src/`, the Pages Router, JavaScript, and an `@/` import alias. It also installs `pushduck`, and `react-dropzone` for the examples, with the package manager the project uses (npm, pnpm, yarn or bun). In a monorepo, run it in the app's folder.
 

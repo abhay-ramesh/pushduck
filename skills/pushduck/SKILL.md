@@ -7,7 +7,7 @@ description: Add direct-to-storage file uploads to a web app with pushduck. Use 
 
 pushduck signs uploads on your server; the browser then sends the file straight to the bucket, so bytes never pass through the app. A working setup is four things: **a server route**, **a provider config**, **a client hook**, and **bucket CORS**. Missing CORS is the most common reason a correct setup fails, so never skip step 6.
 
-Full docs as markdown: https://pushduck.org/llms.txt (an index; fetch only the pages you need).
+Full docs as markdown: once pushduck is installed, `node_modules/pushduck/dist/docs/llms.txt`, which matches the installed version. If that file isn't there, https://pushduck.org/llms.txt. Both are an index; read only the pages you need, and trust them over what you remember.
 
 ## 1. Inspect the project first
 

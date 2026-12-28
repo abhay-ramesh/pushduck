@@ -6,6 +6,8 @@ node_modules
 .generated-*
 .next
 dist
+# Copied from skills/ by scripts/build-package-docs.ts
+packages/pushduck/skills
 dist-ssr
 *.local
 .env

@@ -48,6 +48,7 @@ export interface InitOptions {
   createBucket?: boolean;
   skipBucket?: boolean;
   skipInstall?: boolean;
+  skipAgents?: boolean;
   dryRun?: boolean;
   force?: boolean;
   yes?: boolean;
@@ -77,6 +78,7 @@ export async function initCommand(options: InitOptions = {}): Promise<number> {
     credentials,
     apiPath,
     examples,
+    skipAgents: options.skipAgents,
   });
   const packages = [
     "pushduck",

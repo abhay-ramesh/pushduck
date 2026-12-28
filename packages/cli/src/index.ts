@@ -72,6 +72,7 @@ program
   .option("--create-bucket", "Create the bucket if it does not exist")
   .option("--skip-bucket", "Do not offer to create the bucket")
   .option("--skip-install", "Do not install packages")
+  .option("--skip-agents", "Do not add a note for coding agents to AGENTS.md")
   .option("--force", "Overwrite files that have been edited")
   .option("-y, --yes", "Ask nothing; use the defaults")
   .option("--dry-run", "Show what would change, and change nothing")

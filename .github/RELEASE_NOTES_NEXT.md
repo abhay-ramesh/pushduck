@@ -41,3 +41,16 @@
   and `cors check` passed when it could not reach the bucket. A wrong or missing
   flag now exits 2. `init` no longer replaces a file you have edited unless you
   pass `--force`.
+
+### 🤖 For coding agents
+
+- **The docs ship in the package.** `node_modules/pushduck/dist/docs/llms.txt`
+  indexes 83 Markdown pages that match the installed version. The setup skill
+  is at `skills/pushduck/SKILL.md`. The package grows from 224 KB to 435 KB;
+  nothing is added to your bundle.
+- **`pushduck init` runs without a terminal.** Every question has a flag,
+  `--json` prints the result, `--dry-run` changes nothing. It also adds a short
+  note to `AGENTS.md` that points at those docs (`--skip-agents` leaves it out).
+- **`pushduck add-route`** writes the route into your router. It used to print it.
+- **Every error code has a page** that says what it means and how to fix it:
+  `pushduck.org/errors/<code>`.

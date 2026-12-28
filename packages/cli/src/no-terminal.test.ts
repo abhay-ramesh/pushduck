@@ -160,6 +160,27 @@ describe("init", () => {
     expect(read(".gitignore")).toBe("node_modules\n\n.env.local\n");
   });
 
+  it("points coding agents at the installed docs, in the file they read", () => {
+    write("CLAUDE.md", "# Rules\n\nBe kind.");
+    pushduck(INIT);
+    expect(existsSync(join(cwd, "AGENTS.md"))).toBe(false);
+    const first = read("CLAUDE.md");
+    expect(first).toStartWith("# Rules\n\nBe kind.\n\n<!-- BEGIN:pushduck -->");
+    expect(first).toContain("node_modules/pushduck/dist/docs/llms.txt");
+
+    // Again, for another path: the block changes, the rest does not.
+    write("CLAUDE.md", `${first}\nAfter.\n`);
+    pushduck([...INIT, "--api-path", "/api/files", "--force"]);
+    expect(read("CLAUDE.md")).toBe(
+      `${first.replace("app/api/upload/route.ts", "app/api/files/route.ts")}\nAfter.\n`,
+    );
+  });
+
+  it("--skip-agents leaves AGENTS.md out", () => {
+    pushduck([...INIT, "--skip-agents"]);
+    expect(existsSync(join(cwd, "AGENTS.md"))).toBe(false);
+  });
+
   it("leaves variables that are already set alone, even similar ones", () => {
     write(".env.local", "OLD_R2_BUCKET=x\nCLOUDFLARE_ACCOUNT_ID=abc\n");
     pushduck([...INIT, "--bucket", "uploads"]);

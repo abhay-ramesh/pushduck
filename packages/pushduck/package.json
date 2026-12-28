@@ -208,12 +208,13 @@
   },
   "files": [
     "dist/**/*",
+    "skills/**/*",
     "README.md",
     "CHANGELOG.md"
   ],
   "scripts": {
     "dev": "tsdown --watch",
-    "build": "tsdown",
+    "build": "tsdown && bun ../../scripts/build-package-docs.ts",
     "build:analyze": "bun run build && bun run bundle:analyze",
     "bundle:analyze": "bun run size-check && echo '\nFile Details:' && ls -la dist/",
     "bundle:visualize": "npx esbuild-visualizer dist/index.mjs --open",
@@ -276,7 +277,8 @@
     "upload-library",
     "web-development",
     "backend",
-    "frontend"
+    "frontend",
+    "tanstack-intent"
   ],
   "devDependencies": {
     "@effect/platform": "^0.97.2",
