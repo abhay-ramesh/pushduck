@@ -15,7 +15,7 @@
  *    same hook fires, with the same guarantees, whatever the file's size.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { UploadError } from "../core/errors";
 import { signCompletion } from "../core/router/multipart-session";

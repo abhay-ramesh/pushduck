@@ -7,7 +7,7 @@
  * - File validation and directory listing
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import {
   type FileInfo,
   type ListFilesOptions,

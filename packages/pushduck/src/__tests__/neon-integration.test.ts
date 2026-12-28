@@ -15,14 +15,14 @@
  * neon env pull --file .env.neon   # AWS_ENDPOINT_URL_S3, AWS_REGION, keys
  * NEON_STORAGE_BUCKET=pushduck-uploads \
  * NEON_STORAGE_PUBLIC_BUCKET=pushduck-public \
- *   npx dotenvx run -f .env.neon -- vitest run src/__tests__/neon-integration.test.ts
+ *   npx dotenvx run -f .env.neon -- bun test src/__tests__/neon-integration.test.ts
  * ```
  *
  * Skipped unless `NEON_STORAGE_BUCKET` and a Neon `AWS_ENDPOINT_URL_S3` are
  * set, so it never runs against AWS credentials that happen to be exported.
  */
 
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { createStorage } from "../core/storage/storage-api";
 import { uploadFiles } from "../core/upload";

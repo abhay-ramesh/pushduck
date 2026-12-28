@@ -16,7 +16,7 @@
  */
 
 import { createEffect, createRoot } from "solid-js";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { UploadClientConfig } from "../core/upload";
 import { createUploadRoute } from "../solid";
 

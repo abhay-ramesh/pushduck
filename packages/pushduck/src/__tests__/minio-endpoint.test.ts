@@ -8,7 +8,7 @@
  * build; `useSSL` and `port` were accepted and then ignored.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { getProviderEndpoint } from "../core/providers/providers";
 import {

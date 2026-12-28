@@ -18,7 +18,7 @@
  * of these fails instead of the difference surfacing as a 403 in production.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { createStorage } from "../core/storage/storage-api";
 import { generateFileKey } from "../core/storage/client";

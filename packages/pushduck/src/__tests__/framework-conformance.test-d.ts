@@ -23,10 +23,10 @@
  * `APIRoute`, this stops compiling — which is exactly when we want to hear
  * about it.
  *
- * Checked by `tsc --noEmit` and by `vitest --typecheck`.
+ * Checked by the `type-check` script; nothing here runs.
  */
 
-import { describe, expectTypeOf, it } from "vitest";
+import { describe, expectTypeOf, it } from "bun:test";
 import { toExpressHandler } from "../adapters/express";
 import { toFastifyHandler } from "../adapters/fastify";
 import { toNextJsHandler } from "../adapters/nextjs";

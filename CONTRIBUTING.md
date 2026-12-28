@@ -233,7 +233,7 @@ bun run test:coverage
 
 ```typescript
 // packages/pushduck/src/__tests__/client.test.ts
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'bun:test';
 import { createS3Client } from '../client';
 
 describe('createS3Client', () => {

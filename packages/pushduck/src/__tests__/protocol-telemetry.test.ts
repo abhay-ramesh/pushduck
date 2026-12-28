@@ -11,7 +11,7 @@
  * that disappears exactly when something goes wrong is worse than none.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { UploadError } from "../core/errors";
 import {

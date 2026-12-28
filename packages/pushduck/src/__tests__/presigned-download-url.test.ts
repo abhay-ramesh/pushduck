@@ -6,7 +6,7 @@
  * frozen because X-Amz-Date has second granularity and one test compares
  * two signatures produced by separate calls.
  */
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { createS3RouterWithConfig } from "../core/router/router-v2";
 import {

@@ -16,7 +16,7 @@
     // The provider registry is read from the library's source, so the CLI
     // type-checks, tests and bundles without pushduck being built first —
     // and ships the registry inside its bundle rather than depending on the
-    // whole package. Mirrored by the alias in vitest.config.ts and
+    // whole package. Mirrored by the alias in
     // tsdown.config.ts.
     "paths": {
       "pushduck/providers": ["../pushduck/src/providers.ts"]

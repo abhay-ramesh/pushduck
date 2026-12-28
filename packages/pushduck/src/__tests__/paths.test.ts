@@ -8,7 +8,7 @@
  * same chokepoint as every other key.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { resetS3Client } from "../core/storage/client";
 import { uniqueName } from "../core/storage/keys";

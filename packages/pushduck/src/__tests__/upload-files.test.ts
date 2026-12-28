@@ -12,7 +12,7 @@
  * resolves with partial results, because throwing would discard the successes.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { UploadClientConfig } from "../core/upload";
 import { UploadBatchError, uploadFile, uploadFiles } from "../core/upload";
 

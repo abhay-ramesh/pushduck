@@ -9,7 +9,7 @@
  * - expiresIn is preserved when .middleware() is called after .expiresIn()
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { S3Route } from "../core/router/router-v2";
 import * as client from "../core/storage/client";

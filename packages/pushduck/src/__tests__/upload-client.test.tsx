@@ -21,7 +21,7 @@
 
 import { act, render } from "@testing-library/react";
 import React from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { createUploadClient } from "../client/upload-client";
 import { MIB } from "../core/upload/multipart/limits";
 

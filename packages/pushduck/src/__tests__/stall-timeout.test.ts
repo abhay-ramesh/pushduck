@@ -23,7 +23,7 @@
  * time, so they assert the mechanism rather than the durations.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { UploadError } from "../core/errors";
 import { xhrTransport } from "../core/upload/transport";
 

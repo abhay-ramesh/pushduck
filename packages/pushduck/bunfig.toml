@@ -1,0 +1,8 @@
+[test]
+root = "src"
+preload = ["./test/svelte-plugin.ts"]
+clearMocks = true
+unstubGlobals = true
+# Helpers and fixtures are test scaffolding, not shipped code; counting them
+# puts a floor under the number that says nothing about the library.
+coveragePathIgnorePatterns = ["src/__tests__/**", "test/**", "dist/**", "../**"]

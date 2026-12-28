@@ -11,11 +11,9 @@
  * checks the response. Frameworks that genuinely need no adapter are proven to
  * need none, rather than assumed to.
  *
- * Elysia and Bun are absent from *this* file because they require the Bun
- * runtime, which vitest does not provide. They are covered for real in
- * `bun-runtime.test.ts`, which spawns the `bun` binary against a fixture that
- * starts actual servers — rather than the argument this comment used to make,
- * that their mounting pattern is identical to Hono's so they must work.
+ * Elysia and `Bun.serve` are covered in `bun-runtime.test.ts`, against real
+ * servers in their own process. Express and Fastify run again on Node, against
+ * the built package, in `test/node/`.
  */
 
 import express from "express";
@@ -23,7 +21,7 @@ import Fastify from "fastify";
 import { Hono } from "hono";
 import { createServer, type Server } from "node:http";
 import { AddressInfo } from "node:net";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { toExpressHandler } from "../adapters/express";
 import { toFastifyHandler } from "../adapters/fastify";
 import { createUploadConfig } from "../core/config/upload-config";

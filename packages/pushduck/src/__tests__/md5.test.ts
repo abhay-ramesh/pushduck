@@ -6,7 +6,7 @@
  */
 
 import { createHash } from "crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { md5Base64 } from "../core/utils/md5";
 
 // Convert hex string to base64 for readable assertions

@@ -10,7 +10,7 @@
  * hands the hook the observed size and type.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { resetS3Client } from "../core/storage/client";
 import { installFakeStorage, type FakeStorage } from "./fixtures/fake-storage";

@@ -1,0 +1,4 @@
+[test]
+root = "src"
+clearMocks = true
+coveragePathIgnorePatterns = ["dist/**", "../**"]

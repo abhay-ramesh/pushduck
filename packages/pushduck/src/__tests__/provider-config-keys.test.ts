@@ -24,7 +24,7 @@
  * defeat validation. What changes is that it is no longer silent.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { createProvider } from "../core/providers/providers";
 
 afterEach(() => {

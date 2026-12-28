@@ -29,7 +29,6 @@
   "exclude": [
     "node_modules",
     ".turbo",
-    "public",
-    "vitest.config.ts"
+    "public"
   ]
 }

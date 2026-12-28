@@ -8,7 +8,7 @@
  * and the warning says that once, when the config is built.
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import {
   PROVIDERS as REGISTRY,

@@ -11,7 +11,7 @@
  * choice: fail loudly rather than silently produce a wrong object.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { createUploadEngine } from "../core/upload";
 import { MIB } from "../core/upload/multipart/limits";
 import { createMemoryStore } from "../core/upload/multipart/store";

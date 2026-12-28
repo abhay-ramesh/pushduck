@@ -16,7 +16,7 @@
  * router presign → complete, CORS preflight) on 2026-11-10.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import {
   createProvider,

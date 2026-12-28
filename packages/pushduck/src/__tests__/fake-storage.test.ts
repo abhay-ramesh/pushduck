@@ -6,7 +6,7 @@
  * a 404, and nothing escapes to the network.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import {
   generatePresignedUploadUrl,

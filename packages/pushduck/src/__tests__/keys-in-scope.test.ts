@@ -7,7 +7,7 @@
  * keys, with the same normalisation.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { resetS3Client } from "../core/storage/client";
 import { inScope } from "../core/storage/keys";

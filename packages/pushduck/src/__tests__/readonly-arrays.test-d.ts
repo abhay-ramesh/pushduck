@@ -13,7 +13,7 @@
  * each fails to compile if a parameter regresses to a mutable array.
  */
 
-import { describe, expectTypeOf, it } from "vitest";
+import { describe, expectTypeOf, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { S3FileSchema, S3ImageSchema } from "../core/schema";
 

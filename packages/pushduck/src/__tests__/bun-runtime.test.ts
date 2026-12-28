@@ -13,8 +13,9 @@
  * `Request`/`Response`/`fetch`, its own HTTP server, and its own TypeScript
  * loader.
  *
- * Vitest runs on Node, so a Bun test written here would still execute on Node
- * and prove nothing. Instead this spawns the real `bun` binary against
+ * The servers run in a process of their own rather than inside the test runner,
+ * whose mocks and preloads are not part of what is being checked. So this
+ * spawns the `bun` binary against
  * `fixtures/bun-server.ts`, which starts real servers on real ports and reports
  * each check as JSON.
  *
@@ -25,7 +26,7 @@
 import { execFile } from "node:child_process";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 const run = promisify(execFile);
 

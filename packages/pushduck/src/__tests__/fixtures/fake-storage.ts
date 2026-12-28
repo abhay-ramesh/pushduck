@@ -23,7 +23,7 @@
  * ```
  */
 
-import { vi } from "vitest";
+import { vi } from "bun:test";
 
 export interface StoredObject {
   body: Uint8Array;
@@ -241,7 +241,7 @@ export function installFakeStorage(options: {
     }
   };
 
-  const spy = vi.spyOn(globalThis, "fetch").mockImplementation(handler);
+  const spy = vi.spyOn(globalThis, "fetch").mockImplementation(handler as typeof fetch);
 
   return {
     objects,

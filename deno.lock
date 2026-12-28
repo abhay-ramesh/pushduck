@@ -77,12 +77,12 @@
           "dependencies": [
             "npm:@aws-sdk/client-s3@^3.1152.0",
             "npm:@eslint/eslintrc@^3.3.7",
+            "npm:@types/bun@^1.5.0",
             "npm:@types/fs-extra@^11.0.4",
             "npm:@types/inquirer@^9.0.10",
             "npm:@types/node@^24.13.3",
             "npm:@typescript-eslint/eslint-plugin@^8.71.2",
             "npm:@typescript-eslint/parser@^8.71.2",
-            "npm:@vitest/coverage-v8@^4.1.11",
             "npm:chalk@^5.6.2",
             "npm:commander@^14.0.3",
             "npm:detect-package-manager@^3.0.2",
@@ -94,8 +94,7 @@
             "npm:inquirer@^12.11.1",
             "npm:ora@^9.4.1",
             "npm:tsdown@~0.23.1",
-            "npm:typescript@^5.9.3",
-            "npm:vitest@^4.1.11"
+            "npm:typescript@^5.9.3"
           ]
         }
       },
@@ -114,16 +113,14 @@
           "dependencies": [
             "npm:@effect/platform@~0.97.1",
             "npm:@sveltejs/kit@^2.70.3",
-            "npm:@sveltejs/vite-plugin-svelte@^7.3.0",
             "npm:@testing-library/react@^16.3.3",
             "npm:@testing-library/user-event@^14.6.7",
+            "npm:@types/bun@^1.5.0",
             "npm:@types/express@^5.0.6",
             "npm:@types/node@^24.13.3",
             "npm:@types/react@^19.3.0",
             "npm:@typescript-eslint/eslint-plugin@^8.71.2",
             "npm:@typescript-eslint/parser@^8.71.2",
-            "npm:@vitejs/plugin-react@^5.2.0",
-            "npm:@vitest/coverage-v8@^4.1.11",
             "npm:@vue/test-utils@^2.5.0",
             "npm:astro@^7.4.0",
             "npm:aws4fetch@^1.0.20",
@@ -147,7 +144,6 @@
             "npm:svelte@^5.57.0",
             "npm:tsdown@~0.23.1",
             "npm:typescript@^5.9.3",
-            "npm:vitest@^4.1.11",
             "npm:vue@^3.5.42",
             "npm:zod@^4.6.7"
           ]
@@ -159,13 +155,12 @@
             "npm:@eslint/eslintrc@^3.3.7",
             "npm:@testing-library/react@^16.3.3",
             "npm:@testing-library/user-event@^14.6.7",
+            "npm:@types/bun@^1.5.0",
             "npm:@types/node@^24.13.3",
             "npm:@types/react-dom@^19.3.0",
             "npm:@types/react@^19.3.0",
             "npm:@typescript-eslint/eslint-plugin@^8.71.2",
             "npm:@typescript-eslint/parser@^8.71.2",
-            "npm:@vitejs/plugin-react@^5.2.0",
-            "npm:@vitest/coverage-v8@^4.1.11",
             "npm:clsx@^2.1.1",
             "npm:eslint@^9.39.5",
             "npm:happy-dom@^20.13.2",
@@ -175,8 +170,7 @@
             "npm:tailwind-merge@^3.7.0",
             "npm:tailwindcss@^4.3.3",
             "npm:tsx@^4.23.13",
-            "npm:typescript@^5.9.3",
-            "npm:vitest@^4.1.11"
+            "npm:typescript@^5.9.3"
           ]
         }
       }

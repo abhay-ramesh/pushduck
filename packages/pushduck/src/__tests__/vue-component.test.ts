@@ -16,7 +16,7 @@
 
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h } from "vue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { UploadClientConfig } from "../core/upload";
 import { useUploadRoute } from "../vue";
 

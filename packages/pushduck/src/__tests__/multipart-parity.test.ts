@@ -12,7 +12,7 @@
  * what makes the guarantee real.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { createUploadEngine, type UploadEngineState } from "../core/upload";
 import { MIB } from "../core/upload/multipart/limits";
 import type { S3UploadedFile } from "../types";

@@ -7,7 +7,7 @@
  * which threw; these tests pin the real behaviour down.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 
 function buildRouter() {

@@ -16,7 +16,7 @@
  * knowing: the fixture misreads the specification, or the server does.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {

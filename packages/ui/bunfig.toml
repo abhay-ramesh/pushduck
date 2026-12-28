@@ -1,0 +1,5 @@
+[test]
+environment = "happy-dom"
+preload = ["./__tests__/setup.ts"]
+clearMocks = true
+coveragePathIgnorePatterns = ["__tests__/**", "../**"]

@@ -11,7 +11,7 @@
  * things and lead to different fixes, while a bare 400 means nothing.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import {
   abortMultipartUpload,
   completeMultipartUpload,

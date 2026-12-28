@@ -7,7 +7,7 @@
  * client sends; these tests pin it to the client's actual requests.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import {
   corsRequirements,
   corsRule,

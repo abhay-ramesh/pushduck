@@ -16,7 +16,7 @@
  * loudly rather than quietly downgrade.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import { signCompletion } from "../core/router/multipart-session";
 

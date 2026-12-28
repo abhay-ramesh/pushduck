@@ -10,7 +10,7 @@
  * These tests are therefore about forgery, not happy paths.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import {
   signSession,
   verifySession,

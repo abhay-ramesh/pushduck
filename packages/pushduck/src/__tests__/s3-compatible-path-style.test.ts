@@ -7,7 +7,7 @@
  * option" warning and every request went path-style regardless.
  */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "bun:test";
 import { createUploadConfig } from "../core/config/upload-config";
 import {
   generatePresignedUploadUrl,

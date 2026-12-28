@@ -30,7 +30,7 @@
  * express it. Clamping the ETA too would be the actual lie.
  */
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { createUploadEngine } from "../core/upload";
 import { MIB } from "../core/upload/multipart/limits";
 import type { S3UploadedFile } from "../types";

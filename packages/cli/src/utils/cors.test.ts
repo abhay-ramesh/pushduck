@@ -9,7 +9,7 @@
  */
 
 import { corsRequirements, type CorsRule } from "pushduck/providers";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import {
   diffRules,
   evaluateRules,
