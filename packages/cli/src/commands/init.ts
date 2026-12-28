@@ -101,8 +101,14 @@ export async function initCommand(options: InitOptions = {}): Promise<number> {
   }
   if (options.dryRun) {
     if (createBucket) say(`  ${"bucket".padEnd(9)}  ${credentials.bucket}`);
+    const needsForce = editedFiles(files).length > 0 && !options.force;
+    if (needsForce) {
+      say(
+        "\nFiles marked overwrite were edited: replacing them takes --force.",
+      );
+    }
     say("\nNothing was changed.");
-    emit({ ok: true, dryRun: true, ...summary, createBucket });
+    emit({ ok: true, dryRun: true, ...summary, createBucket, needsForce });
     return 0;
   }
 
@@ -255,13 +261,15 @@ async function chooseBucketCreation(
   return create;
 }
 
+/** Files already there with other content than we would write. */
+const editedFiles = (files: readonly PlannedFile[]): string[] =>
+  files.filter(({ action }) => action === "overwrite").map(({ path }) => path);
+
 async function confirmOverwrites(
   files: readonly PlannedFile[],
   options: InitOptions,
 ): Promise<void> {
-  const edited = files
-    .filter((file) => file.action === "overwrite")
-    .map((file) => file.path);
+  const edited = editedFiles(files);
   if (edited.length === 0 || options.force) return;
 
   if (canPrompt(options)) {

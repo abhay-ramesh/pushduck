@@ -138,6 +138,9 @@ describe("init", () => {
     ).toBe(true);
 
     write("lib/upload-config.ts", "// mine\n");
+    expect(pushduck([...INIT, "--json", "--dry-run"]).json()).toMatchObject({
+      needsForce: true,
+    });
     const refused = pushduck([...INIT, "--json"]);
     expect(refused.status).toBe(1);
     expect(refused.json().error).toMatchObject({

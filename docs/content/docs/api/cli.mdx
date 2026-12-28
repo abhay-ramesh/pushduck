@@ -27,7 +27,7 @@ npx @pushduck/cli@latest init --provider cloudflare-r2 --bucket uploads --yes --
 
 - `-y, --yes` asks nothing, even in a terminal.
 - `--json` prints one JSON document on stdout. Everything else goes to stderr.
-- `--dry-run` on `init` lists every file it would create or change, and changes nothing.
+- `--dry-run` on `init` lists every file it would create or change, and changes nothing. Files you have edited are marked `overwrite`, and only `--force` replaces them.
 - A failure says what to do next. With `--json` that is `error.code`, `error.message` and `error.fix`.
 
 | Exit code | Meaning                                                             |
