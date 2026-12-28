@@ -498,7 +498,7 @@ function summarize(runs: Run[]): void {
 /** A result is only true of the setup it was measured with. */
 async function profile(): Promise<string> {
   const claude = await $`claude --version`.nothrow().quiet().text();
-  const commit = await $`git describe --always --dirty`
+  const commit = await $`git describe --always --dirty --exclude ${"*"}`
     .cwd(ROOT)
     .nothrow()
     .quiet()
@@ -537,6 +537,7 @@ if (values.check) {
     throw new Error(`--runs must be a whole number, got "${values.runs}"`);
   }
   const work = await mkdtemp(path.join(tmpdir(), "pushduck-eval-"));
+  const measured = await profile();
   console.log("Building and packing the packages…");
   await $`bun run build:packages`.cwd(ROOT).quiet();
   const arms = values.baseline ? ["with our docs", "bare"] : ["with our docs"];
@@ -576,7 +577,7 @@ if (values.check) {
         }
       }),
     );
-    console.log(`\n${await profile()}`);
+    console.log(`\n${measured}`);
     for (const [arm, runs] of done) {
       if (values.baseline) console.log(`\n${arm}`);
       else if (count === 1) {
