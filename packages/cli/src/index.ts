@@ -71,6 +71,10 @@ program
   .option("--skip-examples", "Same as --examples none")
   .option("--create-bucket", "Create the bucket if it does not exist")
   .option("--skip-bucket", "Do not offer to create the bucket")
+  .option(
+    "--allow-origin <url...>",
+    "Let browsers upload to the bucket from these origins",
+  )
   .option("--skip-install", "Do not install packages")
   .option("--skip-agents", "Do not add a note for coding agents to AGENTS.md")
   .option("--force", "Overwrite files that have been edited")

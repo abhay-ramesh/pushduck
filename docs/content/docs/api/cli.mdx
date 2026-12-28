@@ -44,24 +44,25 @@ Adds an upload route, a config, a typed client and, unless you say otherwise, an
 npx @pushduck/cli@latest init [options]
 ```
 
-| Flag                | What it does                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `--provider <type>` | `aws`, `cloudflare-r2`, `digitalocean`, `minio`, `neon` or `gcs`. Found from the credentials if they are set |
-| `--bucket <name>`   | Bucket name                                                                                                  |
-| `--region <region>` | Bucket region                                                                                                |
-| `--endpoint <url>`  | Storage endpoint, for `minio` and `neon`                                                                     |
-| `--account-id <id>` | Cloudflare account ID, for `cloudflare-r2`                                                                   |
-| `--api-path <path>` | Path of the upload API. Default `/api/upload`                                                                |
-| `--examples <what>` | `full` (a page and its components), `components` or `none`. Default `full`                                   |
-| `--skip-examples`   | Same as `--examples none`                                                                                    |
-| `--create-bucket`   | Create the bucket if it does not exist, and allow browser uploads from any origin                            |
-| `--skip-bucket`     | Do not offer to create the bucket                                                                            |
-| `--skip-install`    | Do not install packages                                                                                      |
-| `--skip-agents`     | Do not add the note for coding agents to `AGENTS.md`                                                         |
-| `--force`           | Overwrite files that have been edited                                                                        |
-| `-y, --yes`         | Ask nothing                                                                                                  |
-| `--dry-run`         | Show what would change, and change nothing                                                                   |
-| `--json`            | Print the result as JSON                                                                                     |
+| Flag                      | What it does                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `--provider <type>`       | `aws`, `cloudflare-r2`, `digitalocean`, `minio`, `neon` or `gcs`. Found from the credentials if they are set |
+| `--bucket <name>`         | Bucket name                                                                                                  |
+| `--region <region>`       | Bucket region                                                                                                |
+| `--endpoint <url>`        | Storage endpoint, for `minio` and `neon`                                                                     |
+| `--account-id <id>`       | Cloudflare account ID, for `cloudflare-r2`                                                                   |
+| `--api-path <path>`       | Path of the upload API. Default `/api/upload`                                                                |
+| `--examples <what>`       | `full` (a page and its components), `components` or `none`. Default `full`                                   |
+| `--skip-examples`         | Same as `--examples none`                                                                                    |
+| `--create-bucket`         | Create the bucket if it does not exist, and allow browser uploads from any origin                            |
+| `--skip-bucket`           | Do not offer to create the bucket                                                                            |
+| `--allow-origin <url...>` | Let browsers upload to the bucket from these origins. Asked for `http://localhost:3000` in a terminal        |
+| `--skip-install`          | Do not install packages                                                                                      |
+| `--skip-agents`           | Do not add the note for coding agents to `AGENTS.md`                                                         |
+| `--force`                 | Overwrite files that have been edited                                                                        |
+| `-y, --yes`               | Ask nothing                                                                                                  |
+| `--dry-run`               | Show what would change, and change nothing                                                                   |
+| `--json`                  | Print the result as JSON                                                                                     |
 
 It can run more than once. Files that are already right are left alone, and one that has been edited is only replaced with `--force`. Variables it does not know a value for are added to `.env.local` empty, and listed at the end (`missingEnv` in the JSON).
 
@@ -80,7 +81,9 @@ It can run more than once. Files that are already right are left alone, and one 
 
 It follows the project: `src/`, the Pages Router, JavaScript, and an `@/` import alias. It also installs `pushduck`, and `react-dropzone` for the examples, with the package manager the project uses (npm, pnpm, yarn or bun). In a monorepo, run it in the app's folder.
 
-The middleware it writes accepts everyone as `demo-user`. Replace that with your own sign-in check before you deploy.
+With credentials that work, it also offers to let browsers upload from `http://localhost:3000`, and shows the bucket's new rules first. Without a terminal, pass the origins: `--allow-origin http://localhost:3000`. If the key may not change the bucket, the rest is still set up, and the step is listed at the end.
+
+The routes share one function, `requireUser()`. As written, it accepts everyone in development and **refuses everyone in production**. Put your own sign-in check there before you deploy.
 
 ## `test`
 
@@ -118,6 +121,8 @@ npx @pushduck/cli@latest add-route avatarUpload --type image --max-size 2MB --ma
 | `--file <path>`       | The file with the router. Found by default                                     |
 | `--print`             | Print the route instead of adding it                                           |
 | `--json`              | Print the result as JSON                                                       |
+
+In a router that `init` wrote, the route uses the same `requireUser()`. In any other, it gets a placeholder that refuses uploads in production until you replace it.
 
 ## `add`
 

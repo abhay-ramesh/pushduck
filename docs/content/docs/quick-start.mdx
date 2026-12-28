@@ -3,17 +3,29 @@ title: Quick Start
 description: Add an upload route and a client to a Next.js app, then upload a file.
 ---
 
-You need a [storage bucket](/docs/providers) and its credentials. For another framework, start from its [integration page](/docs/integrations).
+You need a [storage bucket](/docs/providers) and its credentials.
+
+## Have it written for you
+
+In a Next.js app:
+
+```bash
+npx @pushduck/cli@latest init
+```
+
+It writes the route, the storage config, the client and an example page, and installs `pushduck`. Then it checks your bucket and offers to let `http://localhost:3000` upload to it. Open `/upload` and send a file. Before you deploy, put your sign-in check in `requireUser()` in the route: until then, production refuses uploads. [Every flag](/docs/api/cli).
+
+In any other framework, give this to your coding agent, or start from the [integration page](/docs/integrations).
 
 <SetupPrompt />
 
-To have the files written for you, run `npx @pushduck/cli init`. The steps below do the same by hand.
+## Or write it yourself
 
 <Steps>
 
 <Step>
 
-## Install
+### Install
 
 ```npm
 npm install pushduck
@@ -32,7 +44,7 @@ S3_BUCKET=your-bucket
 
 <Step>
 
-## Create the route
+### Create the route
 
 ```ts title="app/api/upload/route.ts"
 import { createUploadConfig } from "pushduck/server";
@@ -62,7 +74,7 @@ Type, size and count are checked on your server before anything is signed, and t
 
 <Step>
 
-## Create the client
+### Create the client
 
 ```ts title="lib/upload-client.ts"
 import { createUploadClient } from "pushduck/client";
@@ -77,7 +89,7 @@ export const upload = createUploadClient<AppRouter>({
 
 <Step>
 
-## Use it in a component
+### Use it in a component
 
 ```tsx title="app/photo-upload.tsx"
 "use client";
@@ -112,7 +124,7 @@ export function PhotoUpload() {
 
 <Step>
 
-## Let the browser reach your bucket
+### Let the browser reach your bucket
 
 Files go straight from the browser to storage, so the bucket has to allow your site:
 

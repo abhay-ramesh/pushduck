@@ -183,7 +183,8 @@ function createApiRoute(
       "lib/upload-config",
       `${appDir}${apiPath}`,
     );
-    content = `import { upload } from ${uploadConfigImport};
+    content = `import { UploadError } from "pushduck/server";
+import { upload } from ${uploadConfigImport};
 
 ${uploadRouter(typescript)}
 export const { GET, POST } = uploadRouter.handlers;
@@ -197,6 +198,7 @@ export const { GET, POST } = uploadRouter.handlers;
       path.dirname(`${pagesDir}${apiPath}`),
     );
     content = `import { toNextJsPagesHandler } from "pushduck/adapters/nextjs-pages";
+import { UploadError } from "pushduck/server";
 import { upload } from ${uploadConfigImport};
 
 ${uploadRouter(typescript)}
@@ -209,16 +211,22 @@ export default toNextJsPagesHandler(uploadRouter.handlers);
 
 /** The routes both routers mount. */
 function uploadRouter(typescript: boolean): string {
-  return `const uploadRouter = upload.createRouter({
+  return `// Who is uploading. Replace this with your own sign-in check: return the user,
+// or throw. Until you do, it accepts everyone in development and no one in
+// production. If you need the request, .middleware() passes it as \`req\`.
+async function requireUser() {
+  if (process.env.NODE_ENV === "production") {
+    throw new UploadError("UNAUTHORIZED", "Sign in to upload");
+  }
+  return { id: "demo-user" };
+}
+
+const uploadRouter = upload.createRouter({
   imageUpload: upload
     .image()
     .maxSize("5MB")
     .accept(["image/jpeg", "image/png", "image/webp"])
-    .middleware(async () => {
-      // Check who is uploading here, and throw to refuse:
-      //   throw new UploadError("UNAUTHORIZED", "Sign in to upload")
-      return { userId: "demo-user" };
-    })
+    .middleware(async () => ({ userId: (await requireUser()).id }))
     .paths({ prefix: ({ metadata }) => \`users/\${metadata.userId}\`, name: "unique" })
     .onComplete(async ({ file, storagePath }) => {
       // Save storagePath: it identifies the file and never expires.
@@ -229,7 +237,7 @@ function uploadRouter(typescript: boolean): string {
     .file()
     .maxSize("10MB")
     .accept(["application/pdf", "application/msword", "text/plain"])
-    .middleware(async () => ({ userId: "demo-user" }))
+    .middleware(async () => ({ userId: (await requireUser()).id }))
     .paths({ prefix: ({ metadata }) => \`users/\${metadata.userId}\`, name: "unique" }),
 });
 ${

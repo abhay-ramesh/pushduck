@@ -92,6 +92,10 @@
   always empty, because files go straight to storage. Inspect contents in
   `.onComplete()`.
 - **A route's `.onProgress()` warns.** It was never called. Use the client's.
+- **`init` writes a route that refuses uploads in production** until you put your
+  sign-in check in its `requireUser()`. It used to accept everyone, with a
+  comment asking you to change that. In development it still accepts everyone.
+  Routes you already have are not touched.
 - **CLI: failures exit non-zero.** `test` exited 0 when it could not connect,
   and `cors check` passed when it could not reach the bucket. A wrong or missing
   flag now exits 2. `init` no longer replaces a file you have edited unless you
@@ -118,6 +122,11 @@
 - **`pushduck init` runs without a terminal.** Every question has a flag,
   `--json` prints the result, `--dry-run` changes nothing. It also adds a short
   note to `AGENTS.md` that points at those docs (`--skip-agents` leaves it out).
+- **`init` lets the browser reach your bucket.** After it checks the connection it
+  offers to add the CORS rule for `http://localhost:3000`, which was the step
+  people had to find for themselves. Without a terminal, pass
+  `--allow-origin <url...>`.
 - **`pushduck add-route`** writes the route into your router. It used to print it.
+  It uses the file's `requireUser()` when there is one.
 - **Every error code has a page** that says what it means and how to fix it:
   `pushduck.org/errors/<code>`.

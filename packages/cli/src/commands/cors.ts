@@ -42,12 +42,15 @@ import {
   requireConfiguredProvider,
   resolveTarget,
   s3ClientFor,
+  type ProviderCredentials,
   type ProviderType,
 } from "../utils/provider-setup";
 
 export interface CorsOptions {
   origin: string[];
   provider?: ProviderType;
+  /** The bucket to use, when the caller has it. Else the environment's. */
+  credentials?: ProviderCredentials;
   yes?: boolean;
 }
 
@@ -91,7 +94,7 @@ export async function corsCheckCommand(
   io: CorsIO = defaultIO,
 ): Promise<number> {
   const origins = parseOrigins(options.origin, false);
-  const bucket = await resolveBucket(options.provider);
+  const bucket = await resolveBucket(options);
 
   const { target, name, cors } = bucket;
   const requirements = corsRequirements(target);
@@ -228,22 +231,39 @@ function printOrigin(origin: string, lines: CheckLine[], io: CorsIO): void {
 // apply
 // ========================================
 
+/** `pushduck cors apply`. @returns The exit code */
+export async function corsApplyCommand(
+  options: CorsOptions,
+  io: CorsIO = defaultIO,
+): Promise<number> {
+  emit({ ok: true, ...(await applyCors(options, io)) });
+  return 0;
+}
+
+export interface CorsApplied {
+  /** Whether the bucket allows the origins now. */
+  applied: boolean;
+  /** Origins it did not allow before. */
+  added?: string[];
+  /** What to do by hand, for a provider without a CORS API. */
+  instructions?: string;
+}
+
 /**
  * Adds the origins to the bucket's CORS rules, keeping every other rule.
  *
  * Shows the change and asks first, unless `--yes`. Providers whose CORS is
  * not set through the S3 API get the exact steps instead.
  *
- * @returns The exit code
  * @throws {CliError} When the rules could not be read or written, or
  *   confirmation was needed and could not be asked for
  */
-export async function corsApplyCommand(
+export async function applyCors(
   options: CorsOptions,
   io: CorsIO = defaultIO,
-): Promise<number> {
+): Promise<CorsApplied> {
   const origins = parseOrigins(options.origin, true);
-  const bucket = await resolveBucket(options.provider);
+  const bucket = await resolveBucket(options);
 
   const { target, name, cors } = bucket;
 
@@ -253,8 +273,7 @@ export async function corsApplyCommand(
       target.bucket,
     );
     io.log(instructions);
-    emit({ ok: true, applied: false, instructions });
-    return 0;
+    return { applied: false, instructions };
   }
 
   const client = s3ClientFor(target);
@@ -274,8 +293,7 @@ export async function corsApplyCommand(
         `${name} bucket "${target.bucket}" already allows browser uploads from ${origins.join(", ")}.`,
       ),
     );
-    emit({ ok: true, applied: true, added });
-    return 0;
+    return { applied: true, added };
   }
 
   io.log(chalk.cyan(`CORS rules for ${name} bucket "${target.bucket}":\n`));
@@ -301,7 +319,7 @@ export async function corsApplyCommand(
     }
     if (!ok) {
       io.log("Not applied.");
-      return 0;
+      return { applied: false };
     }
 
     // PutBucketCors replaces the whole configuration and has no condition to
@@ -339,8 +357,7 @@ export async function corsApplyCommand(
       ),
     );
   }
-  emit({ ok: true, applied: true, added });
-  return 0;
+  return { applied: true, added };
 }
 
 // ========================================
@@ -368,8 +385,14 @@ function parseOrigins(
  * The bucket the app is configured for: the same credential lookup as
  * `pushduck test`, resolved through the library like the server does.
  */
-async function resolveBucket(provider: ProviderType | undefined) {
-  const found = await requireConfiguredProvider(provider);
+async function resolveBucket({
+  provider,
+  credentials,
+}: Pick<CorsOptions, "provider" | "credentials">) {
+  const found =
+    provider && credentials
+      ? { provider, credentials }
+      : await requireConfiguredProvider(provider);
   try {
     const target = resolveTarget(found.credentials, found.provider);
     return { target, ...definitionOf(found.provider) };
